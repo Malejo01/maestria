@@ -31,7 +31,8 @@ export function useEsEscritorio(): boolean {
 function enCampoDeTexto(): boolean {
   const el = document.activeElement as HTMLElement | null
   if (!el) return false
-  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable
+  // EQD3.2: en una fórmula ancha con foco, las flechas la deslizan; no pasan de pregunta.
+  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable || el.hasAttribute('data-formula-deslizable')
 }
 
 /**

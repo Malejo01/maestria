@@ -9471,3 +9471,9 @@ export const ENTREGA_SIN_GUARDAR = {
     return `Tu entrega de ${que} no se guardó: ${motivo}.${terminada} Contale a tu docente.`
   },
 }
+
+/** EQD3.2 · Una fórmula más ancha que la pantalla. `etiqueta` es su nombre al enfocarla con el teclado. */
+export const FORMULA_ANCHA = {
+  desliza: 'Deslizá para ver la fórmula entera',
+  etiqueta: 'Fórmula ancha',
+} as const

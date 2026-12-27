@@ -76,6 +76,20 @@ afterEach(async () => {
 })
 
 describe('L2 · atajos de teclado', () => {
+  it('EQD3.2: con el foco en una fórmula ancha, las teclas son de la fórmula y no eligen', async () => {
+    const usuario = userEvent.setup()
+    empezar([opcionMultiple, numerica])
+    render(<QuizEngine />)
+    const formula = document.body.appendChild(document.createElement('span'))
+    formula.setAttribute('data-formula-deslizable', '')
+    formula.tabIndex = 0
+    formula.focus()
+    await usuario.keyboard('1{ArrowDown}')
+    expect(document.activeElement).toBe(formula)
+    expect(screen.getAllByRole('radio').some((r) => r.getAttribute('aria-checked') === 'true')).toBe(false)
+    formula.remove()
+  })
+
   it('elegir con flechas y Espacio, y avanzar con Enter', async () => {
     const usuario = userEvent.setup()
     empezar([opcionMultiple, numerica])
