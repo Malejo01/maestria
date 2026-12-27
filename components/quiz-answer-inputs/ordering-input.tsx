@@ -5,6 +5,8 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { conFormulas } from './con-formulas'
+import { textosLegibles } from '@/lib/formula-legible'
 import { moverEnOrden } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { OrderingQuestion } from '@/lib/types'
@@ -44,7 +46,7 @@ export function OrderingInput({
     const indice = orden[lugar]
     const delta = dir === 'subir' ? -1 : 1
     onChange(moverEnOrden(orden, lugar, delta))
-    setAnuncio(T.ordenamiento.movido(question.items[indice] ?? '', lugar + delta + 1, orden.length))
+    setAnuncio(T.ordenamiento.movido(textosLegibles(question.items)[indice] ?? '', lugar + delta + 1, orden.length))
     seguir.current = { indice, dir }
   }
 
@@ -124,7 +126,7 @@ export function OrderingInput({
                   </span>
                 )}
               </div>
-              {mal && <p className="nota mt-2 font-semibold text-texto">{T.ordenamiento.iba(lugar + 1, question.items[lugar] ?? '')}</p>}
+              {mal && <p className="nota mt-2 font-semibold text-texto">{conFormulas(T.ordenamiento.iba(lugar + 1, question.items[lugar] ?? ''))}</p>}
             </motion.li>
           )
         })}

@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect } from 'react'
-import type { Question } from '@/lib/types'
+import type { CalculatedQuestion, NumericQuestion, Question } from '@/lib/types'
 import { captureClientInvariant } from '@/lib/observability'
 import { MultipleChoiceInput } from './multiple-choice-input'
 import { ShortAnswerInput } from './short-answer-input'
 import { TrueFalseInput } from './true-false-input'
-import { NumericInput } from './numeric-input'
+import { CorreccionNumerica, NumericInput } from './numeric-input'
 import { MultipleResponseInput } from './multiple-response-input'
 import { MatchingInput } from './matching-input'
 import { OrderingInput } from './ordering-input'
@@ -81,6 +81,8 @@ interface AnswerInputProps {
   onEditCorrectAnswer?: (index: number) => void
   /** BX4: la materia del cuestionario, para saber si ofrece los símbolos matemáticos. */
   materia?: string
+  /** EQD7.1: la correcta de una numérica la dibuja quien llama (`CorreccionDeNumero`). */
+  correccionAparte?: boolean
 }
 
 export function AnswerInput({
@@ -96,6 +98,7 @@ export function AnswerInput({
   onEditOption,
   onEditCorrectAnswer,
   materia,
+  correccionAparte,
 }: AnswerInputProps) {
   // EQC7.1: en una tarea el navegador no tiene la clave; si no se pudo corregir, ningún tipo puede marcar nada como bien ni mal.
   const sinCorregir = submitted && isCorrect === null
@@ -130,7 +133,7 @@ export function AnswerInput({
 
   if (question.type === 'numeric' && selection.type === 'numeric') {
     return (
-      <NumericInput
+      <NumericInput correccionAparte={correccionAparte}
         question={question}
         value={selection.value}
         submitted={submitted}
@@ -204,8 +207,8 @@ export function AnswerInput({
   // F7: la calculada se responde como una numérica (con coma, punto o fracción).
   if (question.type === 'calculated' && selection.type === 'calculated') {
     return (
-      <NumericInput
-        question={{ ...question, type: 'numeric', tolerance: margenAbsoluto(question.correctAnswer, question.tolerance) }}
+      <NumericInput correccionAparte={correccionAparte}
+        question={comoNumerica(question)}
         value={selection.value}
         submitted={submitted}
         disabled={disabled}
@@ -237,6 +240,17 @@ export function AnswerInput({
   }
 
   return <MismatchedSelection questionType={question.type} selectionType={selection.type} />
+}
+
+/** F7: la calculada se responde como una numérica, con su margen en absoluto. */
+function comoNumerica(question: CalculatedQuestion): NumericQuestion {
+  return { ...question, type: 'numeric', tolerance: margenAbsoluto(question.correctAnswer, question.tolerance) }
+}
+
+export function CorreccionDeNumero({ question, selection }: { question: Question; selection: AnswerSelection }) {
+  if (question.type !== 'numeric' && question.type !== 'calculated') return null
+  if (selection.type !== 'numeric' && selection.type !== 'calculated') return null
+  return <CorreccionNumerica question={question.type === 'calculated' ? comoNumerica(question) : question} value={selection.value} texto={selection.texto} />
 }
 
 /**

@@ -1,6 +1,7 @@
 'use client'
 
 import { LaTeXRenderer } from '@/components/latex-renderer'
+import { conFormulas } from './con-formulas'
 import { partesDelTexto } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { MissingWordQuestion, MultipleChoiceQuestion } from '@/lib/types'
@@ -44,7 +45,7 @@ export function MissingWordInput({
                 submitted && !sinCorregir && (bien ? 'border-logrado text-logrado' : 'border-flojo text-flojo'),
               )}
             >
-              {selected === null ? ' ' : question.options[selected]}
+              {selected === null ? ' ' : conFormulas(question.options[selected])}
             </span>
           ),
         )}

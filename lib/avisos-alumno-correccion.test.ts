@@ -107,3 +107,22 @@ describe('EQD2.1 · el aviso de corrección', () => {
     expect(aviso.noLeido).toBe(false)
   })
 })
+
+describe('EQD7.1 · el aviso de corrección dice la nota', () => {
+  it('cuando no falta nada por corregir', async () => {
+    filas = [fila({ score: '8.00', total_questions: 4, sin_calificar: '0' })]
+    expect((await pedir())[0].detalle).toBe('Historia · Parcial · Ese intento quedó en 8,0 de 10')
+  })
+  it('con algo pendiente, o sin el dato, no', async () => {
+    filas = [fila({ score: '8.00', total_questions: 4, sin_calificar: '1' })]
+    expect((await pedir())[0].detalle).toBe('Historia · Parcial')
+    filas = [fila({ score: null, total_questions: 4, sin_calificar: '0' })]
+    expect((await pedir())[0].detalle).toBe('Historia · Parcial')
+  })
+  it('sale de la misma consulta', async () => {
+    filas = [fila({ score: '8', total_questions: 4 })]
+    await pedir()
+    expect(textos().filter(esLaDeCorrecciones)).toHaveLength(1)
+    expect(textos().find(esLaDeCorrecciones)).toContain('att.score')
+  })
+})

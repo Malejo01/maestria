@@ -31,7 +31,7 @@ import { ExplanationModal } from './explanation-modal'
 import { AyudaDeAtajos, PistaDeAtajos, useAtajosDeCuestionario, useEsEscritorio } from './quiz-atajos'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { AnswerInput, emptySelectionFor, type AnswerSelection } from './quiz-answer-inputs'
+import { AnswerInput, CorreccionDeNumero, emptySelectionFor, type AnswerSelection } from './quiz-answer-inputs'
 import { AnswerRecap, answerRecapLine } from './answer-recap'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@/lib/answer-grading'
 import { construirRespuesta } from '@/lib/construir-respuesta'
@@ -1283,6 +1283,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           {/* Answer input */}
           <div ref={respuestaRef}>
           <AnswerInput
+            correccionAparte
             materia={config?.subjectName}
             question={currentQuestion}
             selection={answerState.selection}
@@ -1416,7 +1417,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
                   <h3 className="font-bold text-flojo text-lg">{ME.respuestaIncorrecta}</h3>
 
-                  {/* EQC7.3: en una numérica la respuesta correcta ya está bajo el campo, con su margen y su motivo. */}
+                  {/* EQC7.3 y EQD7.1: en una numérica la correcta va acá, una sola vez, con su margen y su motivo. */}
+                  <CorreccionDeNumero question={currentQuestion} selection={answerState.selection} />
                   {currentAnswer && currentQuestion.type !== 'numeric' && currentQuestion.type !== 'calculated' && <AnswerRecap answer={currentAnswer} />}
 
                   {currentQuestion.type === 'short_answer' && shortAnswerFeedback && (

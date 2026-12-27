@@ -41,6 +41,43 @@ interface NumericInputProps {
   onChange: (value: number | null, texto: string) => void
   isCorrect?: boolean | null
   disabled?: boolean
+  /** EQD7.1: la correcta la dibuja quien llama, después de «Respuesta incorrecta» (`CorreccionNumerica`). */
+  correccionAparte?: boolean
+}
+
+/**
+ * La respuesta correcta de una numérica mal contestada, con su margen y su motivo.
+ * K2: si el valor era el correcto pero la forma no (`6/8` por la irreducible), se le dice por qué.
+ */
+export function CorreccionNumerica({ question, value, texto }: { question: NumericQuestion; value: number | null; texto?: string }) {
+  const factoriza = esFactorizacion(question)
+  const escrito = texto ?? (value === null ? '' : formatearNumero(value))
+  const parsed = leer(escrito, question, factoriza)
+  const motivo = parsed !== null && (value === null || parsed === value) ? corregirNumerica(question, parsed, escrito).motivo : undefined
+  return (
+    <Card className="p-3 rounded-lg border border-logrado/30 bg-logrado-fondo text-center">
+      <span className="cuerpo-s font-semibold text-logrado">
+        {RN.respuestaCorrecta}{' '}
+        <LaTeXRenderer
+          content={
+            factoriza
+              ? factorizacionEnLatex(question.correctAnswer)
+              : respuestaNumerica(question.correctAnswer, question.tolerance, question.fraccion)
+          }
+        />
+      </span>
+      {motivo && MOTIVOS_DE_FACTORIZACION.includes(motivo) && (
+        <p className="mt-1 cuerpo-s text-texto">
+          {textoDeFactorizacion(motivo as MotivoDeFactorizacion, question.correctAnswer)}
+        </p>
+      )}
+      {motivo && !MOTIVOS_DE_FACTORIZACION.includes(motivo) && question.fraccion && (
+        <p className="mt-1 cuerpo-s text-texto">
+          <LaTeXRenderer content={textoDelMotivo(motivo as 'sin_simplificar' | 'no_es_fraccion', question.fraccion)} />
+        </p>
+      )}
+    </Card>
+  )
 }
 
 /**
@@ -61,7 +98,7 @@ interface NumericInputProps {
  * input devuelve la interpretación en pantalla ("Leímos: 0,5") y avisa **antes**
  * de enviar cuando no puede interpretar nada.
  */
-export function NumericInput({ question, value, submitted, onChange, isCorrect, disabled = false }: NumericInputProps) {
+export function NumericInput({ question, value, submitted, onChange, isCorrect, disabled = false, correccionAparte = false }: NumericInputProps) {
   // LS438: dos respuestas numéricas en la misma pantalla (la revisión del docente) no pueden repetir el id que el campo señala.
   const idUnico = useId()
   const idAyuda = `${idUnico}-ayuda`
@@ -88,8 +125,6 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
   const parsed = factoriza ? leer(raw, question, true) : (lectura?.valor ?? null)
   const esFraccion = Boolean(question.fraccion)
   const hasText = raw.trim().length > 0
-  // K2: si el valor era el correcto pero la forma no (`6/8` por la irreducible), se le dice por qué.
-  const motivo = submitted && isCorrect === false && parsed !== null && (value === null || parsed === value) ? corregirNumerica(question, parsed, raw).motivo : undefined
   const noSeEntiende = hasText && parsed === null
   // K1: `1.500` se lee mil quinientos. Se le dice siempre, aunque el número
   // mostrado coincida con lo que escribió: quien quiso decir 1,5 tiene que verlo.
@@ -194,30 +229,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         </p>
       )}
 
-      {submitted && isCorrect === false && (
-        <Card className="p-3 rounded-lg border border-logrado/30 bg-logrado-fondo text-center">
-          <span className="cuerpo-s font-semibold text-logrado">
-            {RN.respuestaCorrecta}{' '}
-            <LaTeXRenderer
-              content={
-                factoriza
-                  ? factorizacionEnLatex(question.correctAnswer)
-                  : respuestaNumerica(question.correctAnswer, question.tolerance, question.fraccion)
-              }
-            />
-          </span>
-          {motivo && MOTIVOS_DE_FACTORIZACION.includes(motivo) && (
-            <p className="mt-1 cuerpo-s text-texto">
-              {textoDeFactorizacion(motivo as MotivoDeFactorizacion, question.correctAnswer)}
-            </p>
-          )}
-          {motivo && !MOTIVOS_DE_FACTORIZACION.includes(motivo) && question.fraccion && (
-            <p className="mt-1 cuerpo-s text-texto">
-              <LaTeXRenderer content={textoDelMotivo(motivo as 'sin_simplificar' | 'no_es_fraccion', question.fraccion)} />
-            </p>
-          )}
-        </Card>
-      )}
+      {submitted && isCorrect === false && !correccionAparte && <CorreccionNumerica question={question} value={value} texto={raw} />}
     </div>
   )
 }
