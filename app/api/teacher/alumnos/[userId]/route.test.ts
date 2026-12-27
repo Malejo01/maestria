@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
   getTeacherViewer: vi.fn(),
@@ -27,6 +27,10 @@ vi.mock('@/lib/preparacion-server', () => ({ guardarPreparacion: m.guardarPrepar
 
 import { FICHA_PREPARACION } from '@/lib/textos'
 import { GET, PATCH } from './route'
+
+// EQD4.2 · Reloj fijo: la fecha del examen de PREP vence a «hace más de un año» el 12/12/2027.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T12:00:00Z') }))
+afterEach(() => void vi.useRealTimers())
 
 const ctx = { params: Promise.resolve({ userId: 'beto' }) }
 const patch = (cuerpo: unknown) => PATCH(new Request('http://x', { method: 'PATCH', body: JSON.stringify(cuerpo) }), ctx)
