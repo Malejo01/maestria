@@ -12,13 +12,6 @@ import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 /** Los campos de un intento que dicen cómo le fue. */
 const CAMPOS_DE_RESULTADO = ['score', 'passed', 'correct_answers', 'incorrect_answers'] as const
 
-/** El `tipo` de un cuestionario del docente que lo vuelve un diagnóstico. */
-export const TIPO_DIAGNOSTICO = 'diagnostico'
-
-export function esTipoDiagnostico(tipo: unknown): boolean {
-  return tipo === TIPO_DIAGNOSTICO
-}
-
 /**
  * La fila de un intento tal como la ve el alumno: si es de un diagnóstico, sin
  * el resultado y marcada `diagnostico: true`; si no, igual que antes.
