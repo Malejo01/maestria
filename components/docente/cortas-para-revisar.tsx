@@ -3,6 +3,7 @@
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
@@ -289,6 +290,16 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   const [enLote, setEnLote] = useState(false)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const tarjetas = useRef(new Map<number, HTMLElement>())
+  // EQC13.1 · Con «#cortas» el navegador busca la sección antes de que exista: se lleva al montar, si la persona no se movió.
+  const seccion = useRef<HTMLElement>(null)
+  const reducido = useReducedMotion()
+  const yaLlevada = useRef(false)
+  useEffect(() => {
+    if (yaLlevada.current) return
+    yaLlevada.current = true
+    if (window.location.hash !== '#cortas' || window.scrollY > 0) return
+    seccion.current?.scrollIntoView?.({ block: 'start', behavior: reducido ? 'auto' : 'smooth' })
+  }, [reducido])
   // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): el botón de la siguiente pendiente, o el aviso «Listo».
   const foco = useRef<{ id: number | null } | null>(null)
   const pendientes = cortas.filter(esperaRevision)
@@ -356,7 +367,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   }
 
   return (
-    <section id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
+    <section ref={seccion} id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
       <header className="flex flex-col gap-1">
         <h2 id="cortas-titulo" className="titulo-l text-texto">
           {T.titulo}

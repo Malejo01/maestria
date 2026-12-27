@@ -1988,11 +1988,11 @@ export const MIS_GRUPOS = {
     cuestionarioSinAprobar: (preguntas: number) => `${preguntas === 1 ? '1 pregunta' : `${preguntas} preguntas`} · sin aprobar: todavía no le llegó a nadie`,
     /** AD1: el alumno intenta entregar pasado el margen. */
     cerradoParaEntregar: 'Tu profe cerró este diagnóstico, así que ya no se puede entregar.',
-    cerrado: 'Cerrado: ya nadie puede rendirlo. Lo que respondieron queda en el reporte.',
+    cerrado: 'Cerrado: ya nadie puede empezarlo. Cuenta lo que entreguen; quien lo tenía abierto al cerrarse tiene 2 horas. Lo que quede a la mitad no aparece.',
     cerrar: {
       boton: 'Cerrar diagnóstico',
       titulo: '¿Cerrar este diagnóstico?',
-      detalle: 'Nadie más va a poder rendirlo. Lo que ya respondieron queda en el reporte y no se borra.',
+      detalle: 'Nadie más va a poder empezarlo. Cuenta lo que entreguen: quien lo tiene abierto puede hacerlo hasta 2 horas después. Quien lo deje a la mitad no aparece.',
       confirmar: 'Sí, cerrarlo',
       cancelar: 'Todavía no',
       cerrando: 'Cerrando…',
@@ -5678,6 +5678,8 @@ export const ENSAYO = {
     nota: 'Nota (0 a 10)',
     devolucionGeneral: 'Devolución para el alumno',
     confirmar: 'Confirmar y mostrar al alumno',
+    /** EQC13.1 · Por qué está apagado. */
+    faltaParaConfirmar: { criterios: 'Para confirmar, marcá cada criterio.', nota: 'Para confirmar, escribí la nota.', todo: 'Para confirmar, marcá cada criterio y escribí la nota.' },
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */
     confirmarYSeguir: 'Confirmar y pasar al siguiente',
     criterios: 'Criterios',
@@ -8675,6 +8677,8 @@ export const REVISION_DEL_CUESTIONARIO = {
   tenesCambios: 'Tenés cambios sin guardar',
   guardarComoCopia: 'Guardar como copia',
   cancelar: 'Cancelar',
+  /** EQC13.1 */
+  cambiasteLaClave: 'Cambiaste la respuesta correcta. Quien ya la rindió sigue viendo la anterior: avisale.',
   copiaDetalle: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
   /** EQC12.3 · La particular no tiene grupos. */
   copiaDetalleParticular: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
