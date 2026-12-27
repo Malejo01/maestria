@@ -7,9 +7,12 @@
  *   npx tsx scripts/medir-banco-del-programa.ts --env=production --correr --tope-usd=2
  *
  * Opciones: --n=80 (total, repartido por igual entre los tipos) o --n-por-tipo=20 · --programa=<id o slug> ·
- * --semilla=<texto> · --modelo=claude-opus-5 · --esfuerzo=bajo|medio · --salida=<carpeta, nunca dentro de docs/>
+ * --semilla=<texto> · --modelo=claude-opus-5 · --esfuerzo=bajo|medio · --salida=<carpeta, siempre fuera del repo>
  *
- * - SOLO LEE LA BASE, en cualquier entorno: el cliente pasa por `soloLectura`, que rechaza todo lo que no empiece con SELECT.
+ * Sin --env va a staging: DB_TARGET se ignora.
+ *
+ * - SOLO LEE LA BASE, en cualquier entorno: el cliente pasa por `soloLectura`, que rechaza todo lo que no empiece con SELECT y
+ *   corre cada consulta en una transacción de solo lectura.
  *   El juez se llama directo con `generateObject`, sin las funciones que anotan el uso, así que tampoco queda fila en
  *   `ai_usage_log`: el gasto se ve en la consola, en el JSON y en el panel del proveedor.
  * - Sin `--correr` no llama a la IA.
@@ -19,7 +22,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { estimateCostUsd, usoDelError, type AiSdkUsage } from '../lib/ai-usage'
 import { aptaParaElBanco } from '../lib/programas-compartidos-banco'
@@ -95,16 +98,29 @@ export function leerArgumentos(argv: string[]): Argumentos {
 
 export function rutaDeSalida(pedida: string | null, repo: string): string {
   const carpeta = resolve(pedida ?? join(tmpdir(), 'maestria-muestra-banco'))
-  const desdeDocs = relative(resolve(repo, 'docs').toLowerCase(), carpeta.toLowerCase())
-  if (!desdeDocs.startsWith('..') && !isAbsolute(desdeDocs)) throw new Error('--salida no puede estar dentro de docs/ (el repo es público).')
+  // Desde un worktree (.claude/worktrees/x), el repo es el checkout que lo contiene.
+  const raiz = resolve(repo).split(`${sep}.claude${sep}worktrees${sep}`)[0]
+  const desdeLaRaiz = relative(raiz.toLowerCase(), carpeta.toLowerCase())
+  const afuera = desdeLaRaiz === '..' || desdeLaRaiz.startsWith(`..${sep}`) || isAbsolute(desdeLaRaiz)
+  if (!afuera) throw new Error('--salida tiene que estar fuera del repo (es público y el detalle trae preguntas).')
   return carpeta
 }
 
-/** El cliente de la base que solo deja leer: cualquier sentencia que no empiece con SELECT tira antes de salir. */
+/** Sin `--env` se pide staging. `DB_TARGET` se borra: un valor olvidado en la terminal no puede llevar a producción. */
+export function argumentosConEntorno(argv: string[], env: Record<string, string | undefined>): { argv: string[]; pedido: string } {
+  delete env.DB_TARGET
+  const flag = argv.find((a) => a.startsWith('--env='))
+  return flag ? { argv, pedido: flag.slice('--env='.length) } : { argv: [...argv, '--env=staging'], pedido: 'staging' }
+}
+
+/**
+ * El cliente de la base que solo deja leer: cualquier sentencia que no empiece con SELECT tira antes de salir, y la que pasa va
+ * en una transacción READ ONLY (lo hace cumplir Postgres).
+ */
 export function soloLectura(sql: Sql): Sql {
   return ((partes: TemplateStringsArray, ...valores: unknown[]) => {
     if (!/^\s*SELECT\b/i.test(partes.join('?'))) throw new Error('Este script solo lee: la sentencia no es un SELECT.')
-    return (sql as unknown as (p: TemplateStringsArray, ...v: unknown[]) => unknown)(partes, ...valores)
+    return sql.transaction([sql(partes, ...valores)], { readOnly: true }).then((r) => r[0])
   }) as unknown as Sql
 }
 
@@ -243,17 +259,26 @@ export async function ejecutar(argv: string[], d: Deps) {
     return n ? `${x}/${n} = ${pct((100 * x) / n)} (IC 95 % ${pct(a)} a ${pct(b)})` : 'sin datos'
   }
   d.log('\nResultado:')
-  for (const r of resumen) d.log(`  ${r.tipo}: ${r.n} juzgadas${r.sinJuzgar ? ` (${r.sinJuzgar} sin juzgar)` : ''} · clave ${tasa(r.clave, r.n)} · consigna ${tasa(r.consigna, r.n)}`)
+  for (const r of resumen) d.log(`  ${r.tipo === 'total' ? 'total de la muestra estratificada (no es la tasa del banco)' : r.tipo}: ${r.n} juzgadas${r.sinJuzgar ? ` (${r.sinJuzgar} sin juzgar)` : ''} · clave ${tasa(r.clave, r.n)} · consigna ${tasa(r.consigna, r.n)}`)
   for (const cual of ['clave', 'consigna'] as const) {
     const t = tasaPonderada(resumen, enElBanco, cual)
-    if (t !== null) d.log(`  Ponderado por la composición del banco, error de ${cual}: ${pct(t)}`)
+    if (t !== null) d.log(`  Ponderado por la composición del banco, error de ${cual}: ${pct(t)} (sin intervalo de confianza: los intervalos son los de cada fila)`)
   }
+  // Las que no se juzgaron van aparte: si fueran justo las malas, las tasas de arriba se quedan cortas.
+  const total = resumen[resumen.length - 1]
+  if (total.sinJuzgar) {
+    const hasta = (x: number) => pct((100 * (x + total.sinJuzgar)) / resultados.length)
+    d.log(`Sin juzgar: ${total.sinJuzgar} de ${resultados.length} intentadas (ids ${resultados.filter((r) => !r.veredicto).map((r) => r.id).join(', ')}). No entran en las tasas; si todas tuvieran error: clave hasta ${hasta(total.clave)}, consigna hasta ${hasta(total.consigna)}.`)
+  }
+  if (resultados.length < muestra.length) d.log(`No se llegó a intentar ${muestra.length - resultados.length} de las ${muestra.length} de la muestra.`)
   const fallaron = resultados.filter((r) => r.pregunta)
   d.log(`\nFallaron ${fallaron.length}:`)
   for (const r of fallaron) {
     const v = r.veredicto as Veredicto
+    // Sin el motivo: es texto libre del modelo y puede citar el enunciado. Está en el JSON.
     const que = [v.errorDeClave ? 'clave' : null, v.errorDeConsigna ? 'consigna' : null].filter(Boolean).join(' y ')
-    d.log(`  id ${r.id} · ${r.tipo} · ${que} · ${v.motivo.slice(0, 140)}`)
+    const clases = [v.masDeUnaCorrecta ? 'más de una correcta' : null, v.faltaInformacion ? 'falta información' : null, v.ambigua ? 'ambigua' : null].filter(Boolean)
+    d.log(`  id ${r.id} · ${r.tipo} · ${que}${clases.length ? ` (${clases.join(', ')})` : ''}`)
   }
   guardar(true)
   d.log(`\nGastado: ${usd(gastadoUsd)} de USD ${args.topeUsd}. Detalle: ${archivo}`)
@@ -291,11 +316,10 @@ async function juezReal(args: Argumentos): Promise<Deps['juzgar']> {
 }
 
 async function main() {
-  // Staging por defecto: sin `--env` ni DB_TARGET, se pide staging.
-  if (!process.argv.some((a) => a.startsWith('--env=')) && !process.env.DB_TARGET) process.argv.push('--env=staging')
-  const argv = process.argv.slice(2)
+  const { argv, pedido } = argumentosConEntorno(process.argv.slice(2), process.env)
+  // db-target lee la bandera de process.argv.
+  if (!process.argv.some((a) => a.startsWith('--env='))) process.argv.push(`--env=${pedido}`)
   const args = leerArgumentos(argv)
-  const pedido = argv.find((a) => a.startsWith('--env='))?.slice('--env='.length) ?? process.env.DB_TARGET
 
   const { resolveDbTarget } = await import('./lib/db-target')
   // Solo lee: sin la confirmación de escritura de producción.

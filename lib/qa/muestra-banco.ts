@@ -131,6 +131,7 @@ export function tasaPonderada(resumen: ResumenDeTipo[], enElBanco: Record<string
 export const SISTEMA_DEL_JUEZ_DEL_BANCO =
   'Sos un revisor experto que controla un banco de preguntas de estudio. Primero resolvé la pregunta vos, de cero y con todas las cuentas, ' +
   'y escribí tu resultado en "respuesta_propia"; recién después compará con la clave. ' +
+  'Si trae "grafico", el alumno ve dibujadas las curvas de esas expresiones en ese dominio, con esos puntos marcados: usalo como parte de la consigna. ' +
   'clave_correcta = false sólo si la respuesta marcada como correcta no lo es (en respuesta corta: si las respuestas aceptadas no son correctas). ' +
   'mas_de_una_correcta = true si otra opción, o una respuesta sustancialmente distinta de las aceptadas, también sería correcta. ' +
   'falta_informacion = true si la consigna pide o menciona algo que no está (un texto, un gráfico, un dato, un caso). ' +
@@ -176,7 +177,8 @@ const LETRAS = 'ABCDEFGHIJ'
 
 /** Lo que ve el juez de una pregunta: el enunciado, las opciones y la clave. La explicación no, para que no lo arrastre. */
 export function itemParaElJuez(tipo: string, q: Record<string, unknown>): Record<string, unknown> {
-  const base = { tipo, enunciado: String(q.question ?? '') }
+  // El gráfico es parte de la consigna: en funciones se responde mirando la curva.
+  const base = { tipo, enunciado: String(q.question ?? ''), ...(q.grafico ? { grafico: q.grafico } : {}) }
   if (tipo === 'multiple_choice') {
     const ops = Array.isArray(q.options) ? q.options.map(String) : []
     const i = typeof q.correctAnswer === 'number' ? q.correctAnswer : -1

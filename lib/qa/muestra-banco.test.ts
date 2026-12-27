@@ -99,6 +99,16 @@ describe('itemParaElJuez', () => {
   })
 })
 
+describe('gráfico', () => {
+  it('el juez recibe la curva que ve el alumno, en cualquier tipo', () => {
+    const grafico = { expresiones: ['x^2 - 4'], dominio: [-4, 4], puntos: [{ x: 2, y: 0, etiqueta: 'A' }] }
+    for (const tipo of TIPOS_DE_LA_MUESTRA) {
+      expect(itemParaElJuez(tipo, { question: 'Mirá la curva', correctAnswer: 2, options: ['2'], acceptedAnswers: ['2'], grafico }).grafico).toEqual(grafico)
+    }
+    expect(itemParaElJuez('numeric', { question: 'x', correctAnswer: 1 })).not.toHaveProperty('grafico')
+  })
+})
+
 describe('agregados', () => {
   const r = (tipo: string, clave: boolean, consigna: boolean) => ({ tipo, veredicto: { errorDeClave: clave, errorDeConsigna: consigna } })
   it('cuenta por tipo y en total; las no juzgadas no entran en el denominador', () => {

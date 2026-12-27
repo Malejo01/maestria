@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { ejecutar, leerArgumentos, rutaDeSalida, soloLectura, MODELO_POR_DEFECTO, type Deps } from './medir-banco-del-programa'
+import { argumentosConEntorno, ejecutar, leerArgumentos, rutaDeSalida, soloLectura, MODELO_POR_DEFECTO, type Deps } from './medir-banco-del-programa'
 import type { Sql } from './lib/db-target'
 
 const pregunta = (id: number, tipo: string) => {
@@ -16,10 +17,19 @@ const FILAS = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, programa_id: 7,
 
 function armar(juzgar?: Deps['juzgar']) {
   const consultas: string[] = []
-  const sql = ((partes: TemplateStringsArray) => {
-    consultas.push(partes.join('?'))
-    return Promise.resolve(partes.join('').includes('to_regclass') ? [{ preguntas: 'x' }] : FILAS)
-  }) as unknown as Sql
+  const transacciones: unknown[] = []
+  const sql = Object.assign(
+    (partes: TemplateStringsArray) => {
+      consultas.push(partes.join('?'))
+      return FILAS
+    },
+    {
+      transaction: async (qs: unknown[], opciones: unknown) => {
+        transacciones.push(opciones)
+        return qs
+      },
+    },
+  ) as unknown as Sql
   const lineas: string[] = []
   const guardado: { ruta: string; contenido: string }[] = []
   const llamada = vi.fn<Deps['juzgar']>(
@@ -27,7 +37,7 @@ function armar(juzgar?: Deps['juzgar']) {
       (async () => ({ objeto: { respuesta_propia: '2', clave_correcta: true, mas_de_una_correcta: false, falta_informacion: false, ambigua: false, motivo: '' }, usage: { inputTokens: 1000, outputTokens: 500 } })),
   )
   const d: Deps = { sql, juzgar: llamada, log: (m) => lineas.push(m), guardar: (ruta, contenido) => guardado.push({ ruta, contenido }), produccion: false }
-  return { d, consultas, lineas, guardado, llamada }
+  return { d, consultas, transacciones, lineas, guardado, llamada }
 }
 
 describe('argumentos', () => {
@@ -45,11 +55,25 @@ describe('argumentos', () => {
     expect(() => leerArgumentos(['--correr', '--estimar'])).toThrow()
     expect(() => leerArgumentos(['--n=10', '--n-por-tipo=5'])).toThrow()
   })
-  it('la salida queda fuera del repo por defecto y nunca dentro de docs/', () => {
+  it('la salida queda fuera del repo por defecto y nunca adentro', () => {
     const repo = join(__dirname, '..')
     expect(rutaDeSalida(null, repo).startsWith(repo)).toBe(false)
-    expect(() => rutaDeSalida(join(repo, 'docs', 'calidad'), repo)).toThrow(/docs/)
-    expect(() => rutaDeSalida(join(repo, 'Docs'), repo)).toThrow(/docs/)
+    for (const adentro of ['.', 'qa-fixtures', repo, join(repo, 'docs', 'calidad'), join(repo, 'Docs'), join(repo, '..foo')]) {
+      expect(() => rutaDeSalida(adentro, repo)).toThrow(/repo/)
+    }
+    const ficticio = join(tmpdir(), 'repo-ficticio')
+    expect(rutaDeSalida(join(ficticio, '..', 'afuera'), ficticio)).toBe(join(tmpdir(), 'afuera'))
+  })
+  it('desde un worktree tampoco vale el checkout que lo contiene', () => {
+    const principal = join(__dirname, 'ficticio')
+    const worktree = join(principal, '.claude', 'worktrees', 'x')
+    expect(() => rutaDeSalida(join(principal, 'qa-fixtures'), worktree)).toThrow(/repo/)
+  })
+  it('sin --env va a staging aunque DB_TARGET diga otra cosa', () => {
+    const env = { DB_TARGET: 'production' } as Record<string, string | undefined>
+    expect(argumentosConEntorno(['--estimar'], env)).toEqual({ argv: ['--estimar', '--env=staging'], pedido: 'staging' })
+    expect(env.DB_TARGET).toBeUndefined()
+    expect(argumentosConEntorno(['--env=production'], {})).toEqual({ argv: ['--env=production'], pedido: 'production' })
   })
 })
 
@@ -62,7 +86,7 @@ describe('solo lectura', () => {
     }
   })
   it('el cliente de la base deja pasar solo SELECT', async () => {
-    const real = vi.fn(async () => [])
+    const real = Object.assign(vi.fn(() => 'consulta'), { transaction: vi.fn(async () => [[]]) })
     const sql = soloLectura(real as unknown as Sql)
     await sql`SELECT 1`
     for (const hacer of [() => sql`INSERT INTO x VALUES (1)`, () => sql`UPDATE x SET a = 1`, () => sql`DELETE FROM x`, () => sql`WITH a AS (DELETE FROM x RETURNING 1) SELECT 1`]) {
@@ -70,11 +94,13 @@ describe('solo lectura', () => {
     }
     expect(real).toHaveBeenCalledTimes(1)
   })
-  it('una corrida entera solo consulta con SELECT', async () => {
-    const { d, consultas } = armar()
+  it('una corrida entera solo consulta con SELECT, en transacción de solo lectura', async () => {
+    const { d, consultas, transacciones } = armar()
     await ejecutar(['--correr', '--n=8'], d)
     expect(consultas.length).toBeGreaterThan(0)
     for (const c of consultas) expect(c.trim()).toMatch(/^SELECT/i)
+    expect(transacciones).toHaveLength(consultas.length)
+    for (const t of transacciones) expect(t).toEqual({ readOnly: true })
   })
 })
 
@@ -101,6 +127,27 @@ describe('ejecutar', () => {
     const json = JSON.parse(guardado.at(-1)!.contenido)
     expect(json.resultados).toHaveLength(8)
     expect(json.resultados.filter((x: { pregunta?: unknown }) => x.pregunta)).toHaveLength(2)
+  })
+  it('el motivo del juez no sale por la consola, solo al JSON; la consola dice la clase del defecto', async () => {
+    const cita = 'El enunciado «ENUNCIADO-1: ¿cuánto es 1 más 1?» no alcanza'
+    const { d, lineas, guardado } = armar(async () => ({ objeto: { respuesta_propia: 'SECRETO', clave_correcta: false, mas_de_una_correcta: true, falta_informacion: false, ambigua: true, motivo: cita }, usage: { inputTokens: 100, outputTokens: 100 } }))
+    await ejecutar(['--correr', '--n=4'], d)
+    const salida = lineas.join('\n')
+    expect(salida).not.toContain('ENUNCIADO-')
+    expect(salida).not.toContain('no alcanza')
+    expect(salida).not.toContain('SECRETO')
+    expect(salida).toMatch(/id \d+ · \w+ · clave y consigna \(más de una correcta, ambigua\)$/m)
+    expect(guardado.at(-1)!.contenido).toContain('no alcanza')
+  })
+  it('dice que la total es de la muestra, que la ponderada no tiene intervalo, y cuenta aparte las sin juzgar', async () => {
+    let n = 0
+    const { d, lineas } = armar(async () => ({ objeto: ++n === 1 ? {} : { respuesta_propia: '1', clave_correcta: true, mas_de_una_correcta: false, falta_informacion: false, ambigua: false, motivo: '' }, usage: { inputTokens: 100, outputTokens: 100 } }))
+    await ejecutar(['--correr', '--n=8'], d)
+    const salida = lineas.join('\n')
+    expect(salida).toMatch(/total de la muestra estratificada \(no es la tasa del banco\)/)
+    expect(salida).toMatch(/Ponderado.*sin intervalo/)
+    expect(salida).toMatch(/Sin juzgar: 1 de 8 intentadas/)
+    expect(salida).toMatch(/clave hasta 12\.5 %/)
   })
   it('nunca pasa el tope, ni siquiera con llamadas que gastan el máximo', async () => {
     const { d, llamada, lineas } = armar(async ({ maxSalida }) => ({ objeto: {}, usage: { inputTokens: 2000, outputTokens: maxSalida } }))
