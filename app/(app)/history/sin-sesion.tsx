@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -30,16 +30,16 @@ export function SinSesion() {
     }
   }, [update])
 
+  // Una vez al llegar: `update` cambia de identidad con la sesión y no es motivo para volver a preguntar.
+  const alLlegar = useEffectEvent(() => void mirar())
   useEffect(() => {
     let vigente = true
     queueMicrotask(() => {
-      if (vigente) void mirar()
+      if (vigente) alLlegar()
     })
     return () => {
       vigente = false
     }
-    // Una vez al llegar: `update` cambia de identidad con la sesión y no es motivo para volver a preguntar.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
