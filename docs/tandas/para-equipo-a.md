@@ -100,3 +100,7 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Qué pasa:** cada una está en verde y sin conflictos contra `main`, pero se pisan en 11 archivos. La que se publique segunda queda con conflictos. Con lo que B tiene después de la #590, son 27 archivos contra `loop9/pre`.
 - **Qué hace B:** dejó la unión de la #590 con `loop8/integracion` resuelta en `loopB2/ensayo-590-591` (tests y build bien, sin mirar en el navegador), y la de lo posterior a la #590 en `loopB2/ensayo-segunda-591` (tests parciales). Conviene mergear esas ramas y no rehacer la unión, porque tienen arreglos fuera de los conflictos. No toca las ramas de A. Sirve para cualquiera de los dos órdenes.
 - **Lo que viene después:** si A publica `loop9` antes que la tercera vuelta de B, B resuelve esos conflictos en su rama. Si es al revés, A puede pedirle a B la resolución.
+
+## 17. Un nombre larguísimo ensancha la portada del portal (27/12)
+
+En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre de 80 letras sin espacios y a 390 px se ensancha toda la página. Alcanza con `className="min-w-0 [overflow-wrap:anywhere]"` en ese `span`. B lo arregló en las pantallas del alumno (EQD3.2) y no tocó esta porque es de A. No se probó en pantalla.
