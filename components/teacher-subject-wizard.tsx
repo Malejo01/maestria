@@ -565,6 +565,14 @@ function TeacherSubjectWizardConEstado({
     return created.id
   }
 
+  /** L14-b: al pasar al plan oficial, una unidad abierta a mano y sin escribir nada no queda frenando el guardado. */
+  const sacarUnidadesVacias = () => {
+    const vacias = new Set(units.filter((u) => !u.name.trim() && u.topics.length === 0).map((u) => u.id))
+    if (vacias.size === 0) return
+    setUnits((prev) => prev.filter((u) => !vacias.has(u.id)))
+    setActiveUnitId((prev) => (prev && vacias.has(prev) ? null : prev))
+  }
+
   // ─── I4: los otros caminos, cuando el archivo no se pudo leer ──────────────
 
   /** "Escribirlo yo": deja el archivo y abre una unidad en blanco. */
@@ -580,6 +588,7 @@ function TeacherSubjectWizardConEstado({
    * orden del plan oficial y empieza por elegirlos.
    */
   const irAlPlanOficial = () => {
+    sacarUnidadesVacias()
     setShowFileImport(false)
     setRespuestaArchivo('plan')
     setShowCurriculumSection(true)
@@ -835,6 +844,7 @@ function TeacherSubjectWizardConEstado({
     setRespuestaArchivo('archivo')
   }
   const responderNo = () => {
+    sacarUnidadesVacias()
     setShowCurriculumSection(true)
     setRespuestaArchivo('plan')
   }

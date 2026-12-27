@@ -160,6 +160,30 @@ describe('TeacherSubjectWizard · subir el programa sin archivo (L14-b)', () => 
     expect(document.activeElement).toBe(nombre)
   })
 
+  it('«Escribirlo yo» y después «Usar el plan oficial»: la unidad en blanco se va y no frena el guardado', async () => {
+    simular(['Física de Prueba'])
+    montar()
+    const plan = await screen.findByRole('button', { name: SUBIR_PROGRAMA.usarElPlan })
+    fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
+    expect(await screen.findByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toBeTruthy()
+    fireEvent.click(plan)
+    expect(screen.queryByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: /^Movimiento/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar MRU' }))
+    expect(screen.getAllByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toHaveLength(1)
+    expect(screen.queryByText(WIZARD_TEMARIO.bloqueos.unidadSinNombre)).toBeNull()
+  })
+
+  it('al pasar al plan oficial, una unidad con nombre se conserva', async () => {
+    simular(['Física de Prueba'])
+    montar()
+    const plan = await screen.findByRole('button', { name: SUBIR_PROGRAMA.usarElPlan })
+    fireEvent.click(screen.getByRole('button', { name: SUBIR_PROGRAMA.escribirlo }))
+    fireEvent.change(await screen.findByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad), { target: { value: 'Óptica' } })
+    fireEvent.click(plan)
+    expect((screen.getByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad) as HTMLInputElement).value).toBe('Óptica')
+  })
+
   it('sin plan oficial para ese nivel y año, solo queda «Escribirlo yo»', async () => {
     simular([])
     montar()
