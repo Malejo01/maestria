@@ -216,9 +216,8 @@ export function QuizEngine() {
    * teacher preview's `previousQuestion` went through it; the remount covers
    * the two by construction. See components/quiz-engine.test.tsx.
    */
-  // EQC15.1: la clave sigue a la pregunta aunque se reordenen; en «Repasar hoy» los ids se repiten, así que va con cuál es.
-  const aparicion = questions.slice(0, currentIndex).filter((q) => q.id === currentQuestion.id).length
-  return <QuizQuestionRunner key={`${currentQuestion.id}#${aparicion}`} question={currentQuestion} tareaCambiada={cambiada && currentIndex === 0} sumadas={otraPestana.sumadasEn === currentQuestion.id} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
+  // EQC15.1: la clave sigue a la pregunta aunque se reordenen (EQC15.5: los ids llegan únicos del store).
+  return <QuizQuestionRunner key={currentQuestion.id} question={currentQuestion} tareaCambiada={cambiada && currentIndex === 0} sumadas={otraPestana.sumadasEn === currentQuestion.id} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
 }
 
 /** EQC12.3 · La región se monta vacía y el texto entra después: así el lector de pantalla lo anuncia, sin mover el foco. */
