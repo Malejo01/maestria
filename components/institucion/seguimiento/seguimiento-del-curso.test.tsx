@@ -635,7 +635,8 @@ describe('L22-d (C424) · el seguimiento dice si el link del curso no sirve', ()
     expect(linea(container)?.textContent).toBe(LINK.porVencer(fechaLargaAR(venceEl)))
     expect(linea(container)?.classList.contains('text-texto')).toBe(true)
     expect(linea(container)?.querySelector('[data-icono-link]')).toBeTruthy()
-    expect(botonNuevo().getAttribute('aria-describedby')).toBe(screen.getByRole('heading', { level: 2 }).id)
+    // L23-a: el botón se describe con el curso y con el aviso de que el link anterior deja de servir.
+    expect(botonNuevo().getAttribute('aria-describedby')).toBe(`${screen.getByRole('heading', { level: 2 }).id} ${screen.getByText(LINK.aviso).id}`)
   })
 
   it('vencido hace poco: «El link ya no sirve» con ícono; vencido hace mucho: en suave y sin ícono', () => {
@@ -658,7 +659,7 @@ describe('L22-d (C424) · el seguimiento dice si el link del curso no sirve', ()
 
   it.each(['vencido', 'vencidoViejo'] as const)('L23-a (C427) · %s: sin el aviso, el anterior ya no sirve', (estado) => {
     render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado, venceEl }} />)
-    expect(botonNuevo()).toBeTruthy()
+    expect(botonNuevo().getAttribute('aria-describedby')).toBe(screen.getByRole('heading', { level: 2 }).id)
     expect(screen.queryByText(LINK.aviso)).toBeNull()
   })
 
