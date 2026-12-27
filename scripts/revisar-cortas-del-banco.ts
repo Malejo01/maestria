@@ -284,6 +284,8 @@ async function main() {
   const { argv, pedido } = argumentosConEntorno(process.argv.slice(2), process.env)
   // Antes de resolver el destino: ni se conecta.
   if (argv.includes('--env=production')) throw new Error(NO_EN_PRODUCCION)
+  // Revisión de L22-a: solo staging (tampoco --env=local, que carga .env.local).
+  if (pedido !== 'staging' || argv.some((x) => x.startsWith('--env=') && x !== '--env=staging')) throw new Error(NO_EN_PRODUCCION)
   // db-target lee la bandera de process.argv.
   if (!process.argv.some((a) => a.startsWith('--env='))) process.argv.push(`--env=${pedido}`)
   const args = leerArgumentos(argv)

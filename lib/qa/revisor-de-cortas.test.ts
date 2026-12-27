@@ -100,6 +100,10 @@ describe('C420', () => {
       expect(leer(filas)).toMatchObject({ lectura: 'no se recomienda', completaBien: false })
     }
   })
+  it('C420 · una completada que vuelve con otro error (por ejemplo, la clave) tampoco se recomienda', () => {
+    const r = { ...resumirLaTerceraVia(base()), completadasConOtroError: 1 }
+    expect(leerLaTerceraVia(r)).toMatchObject({ lectura: 'no se recomienda', completaBien: false })
+  })
   it('sin datos si algo quedó sin medir o no hay marcadas', () => {
     for (const fila of [corta(null, null), corta('dejar', null), corta('completar', marcada, completada(null))]) {
       expect(leer([...base(), fila]).lectura).toBe('sin datos')

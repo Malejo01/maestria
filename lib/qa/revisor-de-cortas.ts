@@ -161,7 +161,8 @@ export function leerLaTerceraVia(r: ResumenDeLaTerceraVia): LecturaDeLaTerceraVi
   // En enteros: 4 de 5 justo tiene que pasar.
   const ataca = r.marcadasAtacadas * C420_ATACADAS_DE_CADA.de >= r.marcadas * C420_ATACADAS_DE_CADA.atacadas
   const cuidaLasSanas = r.sanasRetiradas * C420_SANAS_RETIRADAS_COMO_MUCHO.de <= r.sanas * C420_SANAS_RETIRADAS_COMO_MUCHO.retiradas
-  const completaBien = r.completadasConMasDeUna === 0 && r.completadasFrenadas === 0
+  // C420 (ajuste de la revisión, antes de correr): una completada que vuelve con cualquier otro error (clave mal, sigue ambigua) también frena.
+  const completaBien = r.completadasConMasDeUna === 0 && r.completadasConOtroError === 0 && r.completadasFrenadas === 0
   const faltan = r.sinRevisar + r.sinJuzgar + r.completadasSinJuzgar > 0 || r.marcadas === 0
   const lectura = faltan ? 'sin datos' : ataca && cuidaLasSanas && completaBien ? 'se recomienda' : 'no se recomienda'
   return { lectura, ataca, cuidaLasSanas, completaBien }

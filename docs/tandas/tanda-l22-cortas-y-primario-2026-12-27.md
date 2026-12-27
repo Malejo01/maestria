@@ -31,7 +31,7 @@ Antes de armar la tanda se verificó:
 - **C420 (cómo se lee, escrito antes de medir):** se recomienda si se cumplen las tres:
   1. retira o completa al menos 4 de las 5 que el juez marca en la original;
   2. retira como mucho el 20 % de las cortas sanas;
-  3. ninguna completada vuelve con «más de una correcta» ni la frena `motivoDeNoAptaParaElBanco`.
+  3. ninguna completada vuelve con «más de una correcta», con otro error (clave o consigna, ajuste de la revisión antes de correr) ni la frena `motivoDeNoAptaParaElBanco`.
   - Las constantes van en el módulo puro, con su test, y no se tocan después de correr.
   - Con n = 20, el resultado orienta.
   - El revisor es `claude-sonnet-5-5` y el juez sigue siendo `claude-opus-5` con esfuerzo bajo.
