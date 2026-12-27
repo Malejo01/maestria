@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 
 /**
  * L22-b (C421) · Un solo primario con la sugerencia de la docente: «Practicar estos temas» es principal solo con diagnóstico y sin
@@ -20,6 +21,7 @@ vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConPro
 vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: () => null }))
 vi.mock('@/components/autodidacta/guardar-progreso', () => ({ GuardarProgreso: () => null }))
 
+import userEvent from '@testing-library/user-event'
 import MateriaAutodidactaPage from './page'
 import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial'
 import { CURSOS_INSTITUTO } from '@/lib/textos'
@@ -119,9 +121,43 @@ describe('C421 · en la tarjeta del curso (todavía no decidió)', () => {
     expect(principalesHabilitados(c)).toHaveLength(1)
   })
 
-  it('con la práctica de hoy hecha, la sugerencia es principal', async () => {
-    await montar({ practicoHoy: true }, false)
+  it('con la práctica de hoy hecha, la sugerencia es el único principal y «Generar» secundario', async () => {
+    const c = await montar({ practicoHoy: true }, false)
     enLaTarjeta()
-    expect(esPrimario(sugerida())).toBe(true)
+    expect(esPrimario(generar(c))).toBe(false)
+    expect(principalesHabilitados(c)).toEqual([sugerida()])
+  })
+
+  it('ya en el HTML del servidor «Generar» es secundario (no cambia de color al hidratar)', () => {
+    const c = document.createElement('div')
+    c.innerHTML = renderToString(
+      <MateriaInicialProvider materia={{ ...base, practicoHoy: true } as never} curso={curso(false) as never}>
+        <MateriaAutodidactaPage />
+      </MateriaInicialProvider>,
+    )
+    expect(generar(c)).not.toBeNull()
+    expect(esPrimario(generar(c))).toBe(false)
+  })
+
+  it('leída por fetch (sin lectura del servidor), también queda un solo principal', async () => {
+    pedirJson.mockImplementation(async (url: string) => (url.endsWith('/curso') ? { data: curso(false) } : { error: 'sin red' }))
+    const { container: c } = render(
+      <MateriaInicialProvider materia={{ ...base, practicoHoy: true } as never}>
+        <MateriaAutodidactaPage />
+      </MateriaInicialProvider>,
+    )
+    await screen.findByRole('button', { name: CURSOS_INSTITUTO.sugerencia.practicar })
+    enLaTarjeta()
+    await waitFor(() => expect(principalesHabilitados(c)).toEqual([sugerida()]))
+    expect(esPrimario(generar(c))).toBe(false)
+  })
+
+  it('al salir del curso desde la tarjeta, «Generar» recupera el principal', async () => {
+    pedirJson.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'DELETE' ? { data: { ok: true } } : { error: 'sin red' }))
+    const c = await montar({ practicoHoy: true }, false)
+    await userEvent.click(screen.getByRole('button', { name: CURSOS_INSTITUTO.consentimiento.salir }))
+    await userEvent.click(await screen.findByRole('button', { name: CURSOS_INSTITUTO.consentimiento.salirConfirmar }))
+    await waitFor(() => expect(esPrimario(generar(c))).toBe(true))
+    expect(c.querySelector('[data-sugerencia-del-docente]')).toBeNull()
   })
 })
