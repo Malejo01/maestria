@@ -441,6 +441,16 @@ describe('CursosDocente · L21-b el link avisa antes de vencer', () => {
   it('L23-a (C427) · por vencer: el aviso va antes del botón, una sola vez', () => {
     render(<CursosDocente cursosIniciales={[de(1, enTresDias)]} programas={programas} />)
     expect(screen.getByText(T.docente.link.aviso).compareDocumentPosition(botonNuevo(1)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const titulo = screen.getByRole('heading', { name: 'Curso 1' }).id
+    expect(botonNuevo(1).getAttribute('aria-describedby')).toBe(`${titulo} ${screen.getByText(T.docente.link.aviso).id}`)
+  })
+  it.each([
+    ['vencido hace poco', '2026-12-25T15:00:00.000Z'],
+    ['vencido hace mucho', '2026-12-17T15:00:00.000Z'],
+  ])('L23-a (C427) · %s: sin el aviso, el anterior ya no sirve', (_, venceEl) => {
+    render(<CursosDocente cursosIniciales={[de(1, venceEl, false)]} programas={programas} />)
+    expect(screen.queryByText(T.docente.link.aviso)).toBeNull()
+    expect(botonNuevo(1).getAttribute('aria-describedby')).toBe(screen.getByRole('heading', { name: 'Curso 1' }).id)
   })
   it('L23-a (C427) · vigente o vencido hace mucho: «Nuevo link» sigue en la fila de botones', () => {
     render(<CursosDocente cursosIniciales={[de(1, enVeinte), de(2, '2026-12-17T15:00:00.000Z', false)]} programas={programas} />)

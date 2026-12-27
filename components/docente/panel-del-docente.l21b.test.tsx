@@ -82,6 +82,10 @@ describe('L21-b · el acceso avisa que el link de un curso vence', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto]} sugerenciasVencidas={[{ cursoId: 4, curso: 'Análisis I' }]} />)
     expect(acceso()?.getAttribute('href')).toBe('/teacher/institucion/seguimiento?curso=4')
   })
+  it('L23-a (C427) · el link de un curso y la sugerencia de otro: a la lista', () => {
+    render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto]} sugerenciasVencidas={[{ cursoId: 5, curso: 'Álgebra' }]} />)
+    expect(acceso()?.getAttribute('href')).toBe('/teacher/institucion/cursos')
+  })
   it('L23-a (C427) · links de dos cursos: a la lista', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto, vencido]} />)
     expect(acceso()?.getAttribute('href')).toBe('/teacher/institucion/cursos')

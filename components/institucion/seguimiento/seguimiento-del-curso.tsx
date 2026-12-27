@@ -86,6 +86,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
   /** Dónde queda el foco al terminar «Nuevo link» (un objeto nuevo en cada intento). */
   const [enfocar, setEnfocar] = useState<{ destino: 'campo' | 'boton' } | null>(null)
   const idCurso = useId()
+  const idAvisoDelLink = useId()
   // CK3 (C71): «Temas para reforzar» se calcula en el servidor (el cliente no tiene los conteos por tema). Al quitar se esconde en el momento,
   // atada a la `vista` con la que se escondió: cuando `router.refresh()` trae una vista nueva, vuelve solo si la lectura nueva la trae.
   const [escondidaPara, setEscondidaPara] = useState<VistaDelCurso | null>(null)
@@ -240,9 +241,9 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
             </span>
           </p>
           {/* L23-a (C427): el link todavía sirve, así que antes del botón se dice que uno nuevo lo mata. */}
-          {estadoDelLink === 'vencePronto' && <p className="nota text-texto-suave">{CURSOS_INSTITUTO.docente.link.aviso}</p>}
+          {estadoDelLink === 'vencePronto' && <p id={idAvisoDelLink} className="nota text-texto-suave">{CURSOS_INSTITUTO.docente.link.aviso}</p>}
           {errorDeLink && <p role="alert" className="cuerpo-s text-flojo">{CURSOS_INSTITUTO.docente.link.error}</p>}
-          <Boton variante="secundario" aria-describedby={idCurso} data-nuevo-link disabled={generando} onClick={() => void renovarElLink()}>
+          <Boton variante="secundario" aria-describedby={estadoDelLink === 'vencePronto' ? `${idCurso} ${idAvisoDelLink}` : idCurso} data-nuevo-link disabled={generando} onClick={() => void renovarElLink()}>
             {generando ? CURSOS_INSTITUTO.docente.link.generando : CURSOS_INSTITUTO.docente.link.nuevo}
           </Boton>
         </div>

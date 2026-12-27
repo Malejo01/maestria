@@ -237,10 +237,15 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
             // L23-a (C427): con el link por vencer o recién vencido, «Nuevo link» sube junto a la línea del reloj.
             const linkUrgente = !link && avisaDelLink
             const porVencer = linkUrgente && estadoDelLink === 'vencePronto'
-            const avisoDelLinkNuevo = <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
+            // Un link vencido no tiene anterior que matar: ahí el aviso no va (igual que en el seguimiento).
+            const conAviso = estadoDelLink !== 'vencido' && estadoDelLink !== 'vencidoViejo'
+            const idAviso = `${tituloDe(curso.id)}-aviso`
+            const avisoDelLinkNuevo = (
+              <p id={idAviso} className="nota text-texto-suave">{T.docente.link.aviso}</p>
+            )
             const alertaDelLink = errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>
             const botonNuevo = (
-              <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
+              <Boton variante="secundario" aria-describedby={porVencer ? `${tituloDe(curso.id)} ${idAviso}` : tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
                 {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
               </Boton>
             )
@@ -280,7 +285,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                 ) : (
                   lineaDelLink
                 )}
-                {!porVencer && avisoDelLinkNuevo}
+                {!porVencer && conAviso && avisoDelLinkNuevo}
                 {sugerencia && (
                   <p className={cn('nota flex items-start gap-2', sugerencia.estado === 'vencida' ? 'text-texto' : 'text-texto-suave')} data-sugerencia-del-curso={sugerencia.estado}>
                     {sugerencia.estado === 'vencida' && <Clock aria-hidden="true" data-icono-vencida className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
