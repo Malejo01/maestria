@@ -27,4 +27,22 @@ describe('AvisoDeClave', () => {
     const { container } = render(<AvisoDeClave pregunta={mc(['a'.repeat(47), 'b'.repeat(40), 'c'.repeat(40), 'd'.repeat(40)])} numero={1} onEditar={() => {}} />)
     expect(container.innerHTML).toBe('')
   })
+
+  it.each([
+    ['corta', { type: 'short_answer', question: 'q', acceptedAnswers: ['12', '13'], explanation: '' }],
+    ['numérica', { type: 'numeric', question: 'q', correctAnswer: 7, explanation: 'La respuesta correcta es 8.' }],
+    ['V/F', { type: 'true_false', question: 'q', correctAnswer: 'si', explanation: '' }],
+  ])('sin opciones (%s): título y «Editar» hablan de la respuesta correcta', (_tipo, pregunta) => {
+    render(<AvisoDeClave pregunta={pregunta} numero={3} onEditar={() => {}} />)
+    const aviso = screen.getByRole('note')
+    expect(aviso.getAttribute('aria-label')?.startsWith(AVISOS_DE_CLAVE.tituloSinOpciones)).toBe(true)
+    expect(within(aviso).getByText(AVISOS_DE_CLAVE.tituloSinOpciones)).toBeTruthy()
+    expect(within(aviso).queryByText(AVISOS_DE_CLAVE.titulo)).toBeNull()
+    expect(within(aviso).getByRole('button', { name: /^Editar la respuesta correcta: pregunta 3/ })).toBeTruthy()
+  })
+
+  it('en opción múltiple el título no cambia', () => {
+    render(<AvisoDeClave pregunta={mc(['a', 'a', 'b', 'c'])} numero={1} />)
+    expect(within(screen.getByRole('note')).getByText(AVISOS_DE_CLAVE.titulo)).toBeTruthy()
+  })
 })

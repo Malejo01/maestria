@@ -64,6 +64,10 @@ describe('aptaParaElBanco (C270)', () => {
     expect(aptaParaElBanco(q)).toBe(false)
     expect(motivoDeNoAptaParaElBanco(q)).toBe('clave')
   })
+  it('rechaza una corta que acepta dos números distintos (L13.3)', () => {
+    const q = { type: 'short_answer', question: '¿Cuánto es 6 + 6?', acceptedAnswers: ['12', '13'], explanation: 'Se suma.' }
+    expect(motivoDeNoAptaParaElBanco(q)).toBe('clave')
+  })
   it('rechaza opciones equivalentes', () => {
     const q = { ...buena, question: '¿Cuánto es 3 + 4?', options: ['7', '7,0', '8', '9'], correctAnswer: 0 }
     expect(aptaParaElBanco(q)).toBe(false)
