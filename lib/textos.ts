@@ -8674,6 +8674,10 @@ export const MOTOR_DEL_CUESTIONARIO = {
   explicarConIa: 'Explicar con IA',
   /** BX4 · Con el botón de seguir deshabilitado en una respuesta escrita: qué falta. */
   escribiTuRespuesta: 'Escribí tu respuesta para seguir',
+  /** EQD3.2 · Lo mismo en los demás tipos de pregunta. */
+  elegiUnaOpcion: 'Elegí una opción para seguir',
+  elegiAlMenosUna: 'Elegí al menos una opción para seguir',
+  completaTodo: 'Completá todos los casilleros para seguir',
   revancha: 'Revancha',
   siguiente: 'Siguiente',
   volverAlEditor: 'Volver al editor',

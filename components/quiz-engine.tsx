@@ -89,6 +89,24 @@ function respuestaLista(selection: AnswerSelection): boolean {
   }
 }
 
+/** BX4 y EQD3.2 · Qué decir junto a «Verificar» apagado. */
+function loQueFalta(selection: AnswerSelection): string {
+  switch (selection.type) {
+    case 'multiple_choice':
+    case 'true_false':
+    case 'missing_word':
+      return ME.elegiUnaOpcion
+    case 'multiple_response':
+      return ME.elegiAlMenosUna
+    case 'matching':
+    case 'gapselect':
+    case 'ddwtos':
+      return ME.completaTodo
+    default:
+      return ME.escribiTuRespuesta
+  }
+}
+
 /**
  * CQ1 (D2) · El diagnóstico de «Me preparo solo» se cobra al responder la PRIMERA pregunta. Un solo `POST /uso` por cobro
  * (la ref guarda la hora firmada): responder la segunda o la décima no manda otro. Si falla, la ref se libera y la respuesta
@@ -1391,10 +1409,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
             </Aviso>
           </div>
         )}
-        {/* BX4: el botón deshabilitado dice qué falta (en respuesta escrita). */}
-        {!isPreviewMode && !answerState.submitted && !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay') && (
+        {/* BX4 y EQD3.2: el botón deshabilitado dice qué falta. */}
+        {!isPreviewMode && !answerState.submitted && !isAnswerReady && (
           <p id={idFaltaRespuesta} className="mb-2 cuerpo-s text-texto-suave">
-            {ME.escribiTuRespuesta}
+            {loQueFalta(answerState.selection)}
           </p>
         )}
         <div className={cn(isPreviewMode ? 'flex flex-col gap-2.5' : 'flex gap-2.5')}>
@@ -1527,7 +1545,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
               aria-describedby={
                 alFinal && esperandoLaSiguiente && isAnswerReady
                   ? idEsperaDeLaSiguiente
-                  : !isAnswerReady && (answerState.selection.type === 'short_answer' || answerState.selection.type === 'essay')
+                  : !isAnswerReady
                     ? idFaltaRespuesta
                     : undefined
               }
