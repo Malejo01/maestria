@@ -1,3 +1,4 @@
+import { parseNumericAnswer } from '@/lib/numeric-answer'
 import type { Question } from '@/lib/types'
 import { PISTA } from '@/lib/textos'
 import { sinTildesEnMinuscula, sinTildesYEspacios } from '@/lib/texto-comparable'
@@ -51,9 +52,31 @@ function normalizar(texto: string): string {
   return sinTildesYEspacios(quitarInvisibles(texto))
 }
 
-/** Los números de un texto, con coma o punto decimal, como números. */
+/** Un número con sus separadores, entero: «1.200», «3,5», «1.234,5». */
+const NUMERO_ESCRITO = /-?\d+(?:[.,]\d+)*/g
+
+/**
+ * Los números de un texto, leídos como los lee la corrección («1.200» es mil doscientos). Lo que no es un solo
+ * número («1.2.3») se lee de a pedazos. Los invisibles se sacan antes: «3\u200b6» es 36.
+ */
 function numerosDe(texto: string): number[] {
-  return [...texto.matchAll(/-?\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(',', '.')))
+  return [...quitarInvisibles(texto).matchAll(NUMERO_ESCRITO)].flatMap(([escrito]) => {
+    const n = parseNumericAnswer(escrito)
+    if (n !== null) return [n]
+    return (escrito.match(/-?\d+(?:[.,]\d+)?/g) ?? []).map((x) => Number(x.replace(',', '.')))
+  })
+}
+
+/** ¿El texto nombra el número? También tal cual está guardado: una clave 3.141 escrita «3.141» no son miles. */
+function nombraElNumero(texto: string, n: number): boolean {
+  if (numerosDe(texto).some((x) => Math.abs(x - n) < 1e-9)) return true
+  return [...quitarInvisibles(texto).matchAll(NUMERO_ESCRITO)].some((m) => m[0] === String(n))
+}
+
+/** Lo que valen las fracciones escritas en un texto («3/4», «\frac{3}{4}»). */
+function fraccionesDe(texto: string): number[] {
+  const escritas: string[] = quitarInvisibles(texto).match(/-?\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}|-?\d+(?:[.,]\d+)*\s*\/\s*\d+(?:[.,]\d+)*/g) ?? []
+  return escritas.map(parseNumericAnswer).filter((n): n is number => n !== null)
 }
 
 /**
@@ -147,7 +170,7 @@ function dichoEnPalabras(texto: string, n: number, enunciado: string): boolean {
 
 /** El número ya está en el enunciado (en cifras): decirlo en palabras no regala nada. */
 function yaEstaEnElEnunciado(n: number, enunciado: string): boolean {
-  return numerosDe(enunciado).some((x) => Math.abs(x - n) < 1e-9)
+  return nombraElNumero(enunciado, n)
 }
 
 // ─── «Se llama igual que…» ───────────────────────────────────────────────────
@@ -258,23 +281,26 @@ export function pistaRevelaLaRespuesta(pista: string, q: Question): boolean {
   for (const t of textos) {
     const n = normalizar(String(t))
     // Un número suelto se mira como número (abajo), no como texto.
-    if (/^-?\d+(?:[.,]\d+)?$/.test(n)) {
-      numeros.push(Number(n.replace(',', '.')))
+    const valor = /^-?\d+(?:[.,]\d+)*$/.test(n) ? parseNumericAnswer(n) : null
+    if (valor !== null) {
+      numeros.push(valor)
       continue
     }
     if (n.length >= 4 && texto.includes(n)) return true
   }
   if (ladeaLaRaiz(texto, numeros, q)) return true
   if (numeros.length > 0) {
-    const enLaPista = numerosDe(pista)
+    // Una fracción del enunciado repetida en la pista no agrega nada; la del enunciado tampoco cuenta como la
+    // clave decimal ya dicha (con «3/4» en el enunciado, decir «0,75» sí regala).
+    const delEnunciado = fraccionesDe(q.question)
+    const fracciones = fraccionesDe(pista).filter((x) => !delEnunciado.some((y) => Math.abs(x - y) < 1e-9))
     for (const objetivo of numeros) {
       if (!Number.isFinite(objetivo)) continue
       // «siete», «séptimo»: el número dicho en palabras u ordinal también es el número.
       if (!yaEstaEnElEnunciado(objetivo, q.question) && dichoEnPalabras(texto, objetivo, q.question)) return true
-      if (enLaPista.some((x) => Math.abs(x - objetivo) < 1e-9)) {
-        // Un número que ya está en el enunciado no regala nada.
-        if (!numerosDe(q.question).some((x) => Math.abs(x - objetivo) < 1e-9)) return true
-      }
+      const loDice = nombraElNumero(pista, objetivo) || fracciones.some((x) => Math.abs(x - objetivo) < 1e-9)
+      // Un número que ya está en el enunciado no regala nada.
+      if (loDice && !yaEstaEnElEnunciado(objetivo, q.question)) return true
     }
   }
   if (q.type === 'true_false' && /(?<![\p{L}\d_])(?:es|son|resulta) (?:verdader|fals)/u.test(texto)) return true

@@ -12,9 +12,13 @@
  * Se niega a arrancar si `.env.staging.local` no existe o si su base es la
  * misma que la de `.env.local`: el punto entero de este script es no escribir
  * en producción desde una máquina de desarrollo.
+ *
+ * Si la carpeta pedida es un worktree, define además `MAESTRIA_TURBOPACK_ROOT`
+ * (ver scripts/lib/raiz-turbopack.mjs): no hace falta editar next.config.mjs.
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { carpetaPedida, carpetaPrincipal, raizTurbopack } from './lib/raiz-turbopack.mjs'
 
 function leer(archivo) {
   if (!existsSync(archivo)) return {}
@@ -51,9 +55,21 @@ if (!hostStaging || hostStaging === hostDe(local.DATABASE_URL)) {
 
 console.log(`→ next dev contra STAGING · ${hostStaging}`)
 
-const hijo = spawn('npx', ['next', 'dev', ...process.argv.slice(2)], {
+const argumentos = process.argv.slice(2)
+const env = { ...process.env, ...staging }
+const raiz = raizTurbopack({
+  carpeta: carpetaPedida(argumentos, process.cwd()),
+  principal: carpetaPrincipal(),
+  yaDefinida: env.MAESTRIA_TURBOPACK_ROOT,
+})
+if (raiz) {
+  env.MAESTRIA_TURBOPACK_ROOT = raiz
+  console.log(`→ worktree: turbopack.root = ${raiz}`)
+}
+
+const hijo = spawn('npx', ['next', 'dev', ...argumentos], {
   stdio: 'inherit',
   shell: true,
-  env: { ...process.env, ...staging },
+  env,
 })
 hijo.on('exit', (codigo) => process.exit(codigo ?? 0))
