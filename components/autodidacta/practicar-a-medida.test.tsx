@@ -536,3 +536,15 @@ describe('L21-a (C413) · «Generar» secundario', () => {
     expect(/(^|\s)bg-accion(\s|$)/.test(screen.getByRole('button', { name: /^Generar/ }).className)).toBe(primario)
   })
 })
+
+describe('C428 · el motivo que ya está a la vista', () => {
+  it('deshabilitado y sin aviso, «Generar» referencia el texto de afuera', () => {
+    montar({ deshabilitado: true, idDelMotivo: 'motivo', todoTildado: true })
+    expect(screen.getByRole('button', { name: /^Generar/ }).getAttribute('aria-describedby')).toBe('motivo')
+  })
+
+  it('habilitado no lo referencia', () => {
+    montar({ idDelMotivo: 'motivo', todoTildado: true })
+    expect(screen.getByRole('button', { name: /^Generar/ }).getAttribute('aria-describedby')).toBeNull()
+  })
+})

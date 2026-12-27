@@ -128,6 +128,8 @@ export default function MateriaAutodidactaPage() {
   const [fechaCambiada, setFechaCambiada] = useState(false)
   // CK7a: la fecha nueva vino de «¿Cómo te fue?» (el texto no dice «de nuevo»).
   const [fechaNueva, setFechaNueva] = useState(false)
+  // L23-b (C428): la fecha se puso por primera vez en esta visita: «Agendar» va dentro de la tarjeta de la fecha.
+  const [fechaPrimera, setFechaPrimera] = useState(false)
   // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una). P3-18: llega ya calculado del servidor,
   // así está en el primer HTML; al montar, sessionStorage lo confirma.
   const cambiosIniciales = useCambiosIniciales(id)
@@ -255,6 +257,7 @@ export default function MateriaAutodidactaPage() {
   // LS458: un fallo de lectura no es «no existe»: se dice que no cargó y se puede reintentar.
   if (errorDeCarga) return <CargaFallida que={T.queCargamos} detalle={errorDeCarga} onReintentar={() => {
     setErrorDeCarga(null)
+    setFechaPrimera(false)
     setVersion((v) => v + 1)
   }} />
   if (!materia) return <Cargando />
@@ -270,6 +273,8 @@ export default function MateriaAutodidactaPage() {
         alTerminar={() => {
           setTrabajo(null)
           setBorradorDelTP(null)
+          // La tarjeta de la fecha se volvió a montar sin su «Listo»: «Agendar» queda en el plegado.
+          setFechaPrimera(false)
           setVersion((v) => v + 1)
         }}
       />
@@ -374,8 +379,11 @@ export default function MateriaAutodidactaPage() {
   const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados)
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
   // L20-a: en la semana del final un día de simulacro es, en «Para hoy», una línea sin botón: si sus temas ya son los que
-  // la caja manda a repasar, no se dibuja. Sin cupo sigue, porque dice el motivo y a dónde ir.
-  const paraHoyRepite = Boolean(hoy?.simulacro && hoy.temas.length > 0 && hoy.temas.every((t) => flojos.includes(t)) && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'practica'))
+  // la caja manda a repasar, o (C428) la caja ya ofrece repasar, no se dibuja. Sin cupo sigue, porque dice el motivo y a dónde ir.
+  const semanaDelFinal = avisoDeLaSemanaDelFinal(dias)
+  const cajaOfreceRepasar = flojos.length > 0 && (semanaDelFinal?.tipo === 'hoy-es-el-examen' || !puedeGenerar(materia.acceso, 'simulacro'))
+  const temasYaEnLaCaja = Boolean(hoy && hoy.temas.length > 0 && hoy.temas.every((t) => flojos.includes(t)) && semanaDelFinal?.tipo === 'faltan')
+  const paraHoyRepite = Boolean(hoy?.simulacro && semanaDelFinal && (temasYaEnLaCaja || cajaOfreceRepasar) && puedeGenerar(materia.acceso, 'practica'))
   // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
   // CJ2: con una práctica o un simulacro de hoy en la semana del final, «listo por hoy» y lo de mañana los dice el aviso: «Para hoy» no los repite.
@@ -392,7 +400,8 @@ export default function MateriaAutodidactaPage() {
   const hayPrimarioDelDia = !portal && (conResultados
     ? primarioDeLaSemana({ dias, puedeSimulacro: puedeGenerar(acceso, 'simulacro'), puedePracticar: puedeGenerar(acceso, 'practica'), hayFlojos: flojos.length > 0, practicoHoy: Boolean(materia.practicoHoy) }) || primarioDeParaHoy
     : puedeGenerar(acceso, 'diagnostico') && !topeDe('diagnostico') && !diagnosticoUsado && diag.preguntas > 0)
-  // L21-a (C412): puesta o cambiada la fecha en esta visita, «Agendar» sube junto al aviso; si no, queda en el plegado.
+  // L21-a (C412): cambiada la fecha en esta visita, «Agendar» sube junto al aviso. C428: puesta por primera vez, va en la
+  // tarjeta de la fecha; si no, queda en el plegado.
   const agendarALaVista = fechaCambiada || fechaNueva
   const agendar = (className: string) => (
     <AgendarExamen className={className} materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} />
@@ -424,7 +433,7 @@ export default function MateriaAutodidactaPage() {
             ) : (
               <>
                 {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
-                <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
+                <p id="autodidacta-motivo-del-pase" className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
                 {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
               </>
             )}
@@ -433,6 +442,9 @@ export default function MateriaAutodidactaPage() {
           </div>
           )
   )
+
+  // L23-b (C428): sin cupo y con la caja del pase a la vista, el motivo lo dice ella sola.
+  const motivoEnLaCaja = cajaDelPaseVisible && !conElTope && !acceso.pase && !acceso.basico && !puedeGenerar(acceso, 'practica') && !topeDe('medida')
 
   // L22-b (C421): «Practicar estos temas» es principal solo con diagnóstico y sin primario del día. Mientras genera sigue siéndolo (deshabilitado).
   const sugerenciaPrincipal = !portal && materia.hizoDiagnostico && !hayPrimarioDelDia && puedeGenerar(acceso, 'practica') && !topeDe('medida')
@@ -449,11 +461,12 @@ export default function MateriaAutodidactaPage() {
       unidades={materia.unidades}
       estados={materia.estados}
       deshabilitado={generando || !puedeGenerar(acceso, 'practica') || Boolean(topeDe('medida'))}
+      idDelMotivo={motivoEnLaCaja ? 'autodidacta-motivo-del-pase' : undefined}
       aviso={
         topeDe('medida') ? (
           <p role="alert" data-error-de-generacion="">{topeDe('medida')?.texto}</p>
         ) : (
-          !puedeGenerar(acceso, 'practica') && !acceso.basico && (
+          !puedeGenerar(acceso, 'practica') && !acceso.basico && !motivoEnLaCaja && (
             cajaDelPaseVisible ? (
               <p className="nota text-texto-suave" data-practicas-usadas="">{T.practicasYaUsadas}</p>
             ) : (
@@ -537,9 +550,7 @@ export default function MateriaAutodidactaPage() {
       )}
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
-        {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
-        {!portal && !enSuLugar && tarjetaDelCurso}
-        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} /></div>}
+        {/* C428: la fecha del examen va antes de la sugerencia de la docente. */}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
@@ -549,6 +560,9 @@ export default function MateriaAutodidactaPage() {
                 : `${T.examenEl(fechaCompletaDeDiaAR(materia.fechaExamen))} · ${T.faltan(dias)}`}
           </p>
         )}
+        {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
+        {!portal && !enSuLugar && tarjetaDelCurso}
+        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} /></div>}
         {/* L18-a: arriba queda solo la fecha; el nombre, los temas y el calendario van después de «Para hoy». */}
         {!portal && !pideLaFecha && (
           <CambiarFechaDelExamen
@@ -556,7 +570,7 @@ export default function MateriaAutodidactaPage() {
             materiaId={materia.id}
             fechaExamen={materia.fechaExamen}
             // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-            onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setVersion((v) => v + 1) }}
+            onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setFechaPrimera(false); setVersion((v) => v + 1) }}
           />
         )}
         {/* C398: el aviso de volver a agendar, junto a la fecha; C412: con él, el botón. */}
@@ -586,7 +600,8 @@ export default function MateriaAutodidactaPage() {
         conResultados={conResultados}
         proximaMesa={materia.proximaMesa}
         alCambiarVisible={setPideLaFecha}
-        alGuardar={() => { setFechaCambiada(false); setFechaNueva(true); setVersion((v) => v + 1) }}
+        alGuardar={() => { setFechaPrimera(true); setFechaCambiada(false); setFechaNueva(false); setVersion((v) => v + 1) }}
+        sinAgendar={agendarALaVista}
       />
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
           La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
@@ -636,7 +651,7 @@ export default function MateriaAutodidactaPage() {
           apiladas: «Compartir con tu profe» baja al lugar de siempre, debajo de la práctica). */}
       {!portal && examenYaPaso(dias) && (
         <div className="space-y-3" data-post-examen="">
-          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => { setFechaNueva(true); setVersion((v) => v + 1) }} />
+          <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => { setFechaNueva(true); setFechaPrimera(false); setVersion((v) => v + 1) }} />
           {/* BR4: la encuesta, no bloqueante y una sola vez por momento; junto a «¿Cómo te fue?». */}
           <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
         </div>
@@ -735,7 +750,7 @@ export default function MateriaAutodidactaPage() {
             {/* CO1: sumar temas escribiéndolos; solo donde se pueden editar. */}
             {materia.temasEditables && <SumarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} alGuardar={() => setVersion((v) => v + 1)} />}
             {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
-            {!agendarALaVista && agendar('basis-full')}
+            {!agendarALaVista && !fechaPrimera && agendar('basis-full')}
           </div>
         </details>
       )}

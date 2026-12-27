@@ -93,8 +93,12 @@ describe('L20-a · la semana del final no se repite', () => {
     expect(c.querySelector('[data-para-hoy]')).toBeNull()
   })
 
+  it('C428 · tampoco si trae un tema de más: la caja ya ofrece repasar', async () => {
+    const c = await montar({ plan: [corto(0, ['A', 'B'])] })
+    expect(c.querySelector('[data-para-hoy]')).toBeNull()
+  })
+
   it.each([
-    ['trae un tema que la caja no repasa', { plan: [corto(0, ['A', 'B'])] }],
     ['no hay temas a reforzar', { estados: [] }],
     ['no hay cupo (dice el motivo)', { acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } } }],
   ])('«Para hoy» sigue si %s', async (_caso, extra) => {

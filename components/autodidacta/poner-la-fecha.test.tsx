@@ -91,6 +91,21 @@ describe('L13.1-a · «¿Cuándo rendís?»', () => {
     expect(screen.queryByRole('heading', { name: T.titulo })).toBeNull()
   })
 
+  it('C428 · bajo «Listo: …» ofrece agendar el examen', async () => {
+    pedirJson.mockResolvedValue({ data: { fechaExamen: '2027-02-12', pase: null, resultado: 'sin-pase' } })
+    const { container, rerender } = render(<PonerLaFecha {...props} />)
+    expect(container.querySelector('[data-agendar-examen]')).toBeNull()
+    elegirYGuardar()
+    const aviso = await screen.findByText(A.calendario.agendarPrimera)
+    const link = screen.getByRole('link', { name: A.calendario.boton })
+    expect(link.getAttribute('href')).toBe('/api/autodidacta/57/calendario')
+    expect(aviso.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // La pantalla ya lo ofrece en otro lado (cambió la fecha): acá no se repite.
+    rerender(<PonerLaFecha {...props} fechaExamen="2027-02-12" sinAgendar />)
+    expect(container.querySelector('[data-agendar-examen]')).toBeNull()
+    expect(screen.queryByText(A.calendario.agendarPrimera)).toBeNull()
+  })
+
   it('con un error lo dice, marca el campo y le devuelve el foco', async () => {
     pedirJson.mockResolvedValue({ error: 'No pudimos cambiar la fecha.' })
     render(<PonerLaFecha {...props} />)
