@@ -176,7 +176,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                WHERE ia.classroom_id = ${classroomId}
                  AND (COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL
                       OR ia.id = ANY(${deLista}::int[]))))
-        WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
+        WHERE m.classroom_id = ${classroomId} AND m.status = 'active' AND m.user_id <> ${teacher.id}
         GROUP BY m.id, m.user_id, m.display_name, m.is_verified, m.joined_at
         ORDER BY m.display_name
       `,
@@ -194,7 +194,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         CROSS JOIN (VALUES (false), (true)) AS v(con_sueltas)
-        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL
+        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL AND att.user_id <> ${teacher.id}
           -- EQD1.4: el diagnóstico que se quedó sin tarea no entra: no es práctica.
           AND (att.assignment_id IS NOT NULL OR NOT ${fueDiagnostico('att')})
           -- EQB36.3d: sólo de miembros activos, como las tarjetas.
@@ -248,7 +248,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                    FROM quiz_attempts inner_att
                    WHERE inner_att.assignment_id = a.id
                      AND EXISTS (SELECT 1 FROM classroom_members im
-                                 WHERE im.classroom_id = a.classroom_id AND im.user_id = inner_att.user_id AND im.status = 'active')
+                                 WHERE im.classroom_id = a.classroom_id AND im.user_id = inner_att.user_id AND im.status = 'active' AND im.user_id <> ${teacher.id})
                      AND inner_att.total_questions > COALESCE(inner_att.ungraded_answers, 0)
                    GROUP BY inner_att.user_id
                  ) per_student
@@ -258,7 +258,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         -- EQB36.3: sólo de miembros activos (como el encabezado): quien ya no está en el grupo no cuenta.
         LEFT JOIN quiz_attempts att ON att.assignment_id = a.id
           AND EXISTS (SELECT 1 FROM classroom_members am
-                      WHERE am.classroom_id = a.classroom_id AND am.user_id = att.user_id AND am.status = 'active')
+                      WHERE am.classroom_id = a.classroom_id AND am.user_id = att.user_id AND am.status = 'active' AND am.user_id <> ${teacher.id})
         LEFT JOIN classroom_members dm
           ON dm.classroom_id = a.classroom_id AND dm.user_id = to_jsonb(a) ->> 'solo_user_id'
         LEFT JOIN classroom_invitations di

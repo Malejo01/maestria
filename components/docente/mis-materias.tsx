@@ -1,5 +1,6 @@
 'use client'
 
+import { CLASES_DE_DESTACADA, useDestacar } from '@/hooks/use-destacar'
 import { SEGUIR_CON_EL_CURSO, SEGUIR_CON_IMPORTAR } from '@/lib/textos'
 
 const SIGUE = { curso: SEGUIR_CON_EL_CURSO, importar: SEGUIR_CON_IMPORTAR } as const
@@ -188,6 +189,18 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     cuadro = window.requestAnimationFrame(buscar)
     return () => window.cancelAnimationFrame(cuadro)
   }, [materiaNuevaId])
+  // EQD8.2 · La materia que se buscó: sin filtros que la escondan, con el foco y marcada.
+  const destacada = useDestacar('data-materia-id', `${teacherSection}|${teacherPrograms.map((p) => p.id).join()}`)
+  const sacarFiltros = useRef(() => {})
+  useEffect(() => {
+    sacarFiltros.current = () => {
+      setTeacherProgramFilters({ name: '', level: '', degree: '', mode: '', createdAfter: '' })
+      setShowOnlyMySubjects(false)
+    }
+  })
+  useEffect(() => {
+    if (destacada) sacarFiltros.current()
+  }, [destacada])
   const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
 
   const renderTeacherProgramCard = (
@@ -208,7 +221,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
       <Card
         key={program.id}
         data-materia-id={program.id}
-        className={`relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
+        className={`${CLASES_DE_DESTACADA} relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
       >
         {/* AF3: la tarjeta es un botón de verdad que la cubre (teclado y lector
             de pantalla); los botones de adentro van encima, sin anidarse.

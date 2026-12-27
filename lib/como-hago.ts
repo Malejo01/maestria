@@ -12,7 +12,7 @@
  */
 import { ayudaEnModalidad, esGuia, type GuiaLeida } from '@/lib/ayuda'
 import type { Modalidad } from '@/lib/modalidad'
-import { COMO_HAGO_CREAR_GRUPO, COMO_HAGO_POR_MODALIDAD as PM, COMO_HAGO_QUITAR_ALUMNO as QUITAR, MENSAJES_WHATSAPP, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
+import { COMO_HAGO_CREAR_GRUPO, COMO_HAGO_POR_MODALIDAD as PM, COMO_HAGO_QUITAR_ALUMNO as QUITAR, MENSAJES_WHATSAPP, MODO, SIN_GRUPOS_PARA_ABRIR, vocabularioDe } from '@/lib/textos'
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 
 export interface AccionDeAyuda {
@@ -281,6 +281,35 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     titulo: 'Ver mi cuenta y mis datos',
     texto: 'Esta es «Mi cuenta»: Cómo das clases, Mails que recibís y Novedades. Se abre desde el menú de arriba a la derecha, tocando tu nombre.',
     sinonimos: ['mi cuenta', 'mis datos', 'perfil', 'mi perfil', 'cambiar mis datos', 'mi usuario', 'cuenta'],
+  },
+  // EQD8.2 · Cosas que están en pantalla y el buscador no encontraba.
+  {
+    id: 'cerrar-tarea',
+    boton: '«Cerrar tarea» (en la tarea de tu grupo, pestaña Tareas)',
+    ruta: '/teacher?seccion=alumnos&vista=grupos',
+    objetivo: 'lista-de-grupos',
+    previa: { id: 'crear-grupo', aviso: SIN_GRUPOS_PARA_ABRIR },
+    titulo: 'Cerrar o reabrir una tarea',
+    texto: 'Abrí tu grupo tocando su nombre y entrá a la pestaña «Tareas»: en cada tarea que sigue abierta está «Cerrar tarea», y en una cerrada o vencida, «Reabrir».',
+    sinonimos: ['cerrar tarea', 'cerrar una tarea', 'reabrir', 'reabrir tarea', 'volver a abrir una tarea', 'que no la entreguen más', 'terminar el plazo'],
+  },
+  {
+    id: 'cerrar-sesion',
+    boton: '«Cerrar sesión» (en el menú de arriba a la derecha)',
+    ruta: '/teacher',
+    objetivo: 'menu-cuenta',
+    titulo: 'Cerrar sesión',
+    texto: 'Tocá el botón con tu inicial y elegí «Cerrar sesión», al final del menú.',
+    sinonimos: ['cerrar sesión', 'salir de mi cuenta', 'salir', 'desloguearme', 'cambiar de cuenta', 'entrar con otra cuenta'],
+  },
+  {
+    id: 'modo-oscuro',
+    boton: `«${MODO.aOscuro}» (el botón de la luna, arriba)`,
+    ruta: '/teacher',
+    objetivo: 'modo',
+    titulo: 'Usar el modo oscuro',
+    texto: 'Este botón cambia entre el modo claro y el oscuro.',
+    sinonimos: ['modo oscuro', 'modo noche', 'tema oscuro', 'fondo negro', 'modo claro', 'cambiar los colores'],
   },
   {
     id: 'algo-no-anduvo',

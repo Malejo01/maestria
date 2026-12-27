@@ -48,6 +48,7 @@ import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
+import { CLASES_DE_DESTACADA, useDestacar } from '@/hooks/use-destacar'
 import { cursosMandados, hrefDeQuienHizo } from '@/lib/quien-hizo'
 import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { formatScore } from '@/components/classroom-report-parts'
@@ -252,6 +253,22 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   const pestanaListasRef = useRef<HTMLButtonElement>(null)
   const focoALasListas = useRef(false)
   const visibles = sinTerminarAbierto ? [...listas, ...borradores] : listas
+  // EQD8.2 · Lo que se buscó tiene que quedar a la vista: en su pestaña, sin filtros y, si es un borrador, desplegado.
+  const [pestana, setPestana] = useState('guardados')
+  const destacada = useDestacar('data-tarea-id', `${pestana}|${tipo}|${sinTerminarAbierto}|${visibles.map((q) => q.id).join()}`)
+  const [destacarVisto, setDestacarVisto] = useState('')
+  if (destacada !== destacarVisto) {
+    setDestacarVisto(destacada)
+    if (destacada) {
+      setPestana('guardados')
+      setTipo('todas')
+    }
+  }
+  if (destacada && !sinTerminarAbierto && borradores.some((q) => String(q.id) === destacada)) setSinTerminarAbierto(true)
+  const filtrarPorMateria = useUltimo(setQuizSubjectFilter)
+  useEffect(() => {
+    if (destacada) filtrarPorMateria.current('all')
+  }, [destacada, filtrarPorMateria])
   const cabeceraSinTerminar = borradores.length > 0 && (
     <li data-sin-terminar className="flex flex-wrap items-center justify-between gap-2 lg:col-span-2">
       <button
@@ -381,7 +398,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 }}
               />
             ) : (
-            <Tabs defaultValue="guardados">
+            <Tabs value={pestana} onValueChange={setPestana}>
               {/* LS38: el base del trigger mide 36 px; para el dedo, 44. */}
               <TabsList>
                 <TabsTrigger ref={pestanaListasRef} value="guardados" className="min-h-11">
@@ -415,7 +432,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   {visibles.map((quiz, i) => (
                     <Fragment key={quiz.id}>
                       {quiz.borrador && (i === 0 || !visibles[i - 1].borrador) && cabeceraSinTerminar}
-                      <li className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4 [overflow-wrap:anywhere]">
+                      <li data-tarea-id={quiz.id} className={cn('flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4 [overflow-wrap:anywhere]', CLASES_DE_DESTACADA)}>
                         <div>
                           {quiz.borrador && (
                             <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 font-bold text-texto">

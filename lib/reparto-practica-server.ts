@@ -298,8 +298,8 @@ export async function aprobarPractica(teacherId: string, repartoId: number, prac
 
   // Los que siguen en el grupo: alguno puede haberse ido entre generar y aprobar.
   const quedan = (await sql`
-    SELECT user_id FROM classroom_members
-    WHERE classroom_id = ${Number(f.classroom_id)} AND status = 'active' AND user_id = ANY(${(f.user_ids as string[]) ?? []}::text[])
+    SELECT m.user_id FROM classroom_members m
+    WHERE m.classroom_id = ${Number(f.classroom_id)} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id) AND m.user_id = ANY(${(f.user_ids as string[]) ?? []}::text[])
   `) as Fila[]
   if (quedan.length === 0) return 'sin_alumnos'
 

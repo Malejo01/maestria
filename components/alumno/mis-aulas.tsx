@@ -13,7 +13,7 @@ import { useEnvioUnico } from '@/hooks/use-envio-unico'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
-import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, MIS_TAREAS_SEGUN_DOCENTE as SEGUN, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe } from '@/lib/textos'
+import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, MIS_TAREAS_SEGUN_DOCENTE as SEGUN, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe, VISTA_PREVIA_SIN_TAREAS } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
@@ -90,7 +90,7 @@ export interface AulasIniciales {
   leidoEl?: string
 }
 
-export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
+export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasIniciales; vistaPrevia?: boolean }) {
   const { status } = useSession()
   const { toast } = useToast()
   const { startQuiz, setActiveView } = useAppStore()
@@ -656,7 +656,19 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               </div>
             </div>
           )}
-          {tareas.length === 0 ? (
+          {tareas.length === 0 && vistaPrevia ? (
+            // EQD8.2 · En la vista previa, en vez del vacío del alumno: dónde mira la docente una de sus tareas.
+            <EstadoVacio
+              nivel="h3"
+              titulo={VISTA_PREVIA_SIN_TAREAS.titulo}
+              detalle={VISTA_PREVIA_SIN_TAREAS.detalle}
+              accion={
+                <Boton asChild>
+                  <Link href="/teacher?seccion=tareas">{VISTA_PREVIA_SIN_TAREAS.accion}</Link>
+                </Boton>
+              }
+            />
+          ) : tareas.length === 0 ? (
             <EstadoVacio
               nivel="h3"
               titulo={vacio.titulo}

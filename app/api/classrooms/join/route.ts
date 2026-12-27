@@ -118,6 +118,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
     }
 
+    // EQD8.2 · La docente no se suma a su propio grupo (quien es docente y cursa con otra, sí).
+    if (viewer && viewer.id === String(classroom.teacher_id)) {
+      return NextResponse.json({ error: ERRORES_API.eseGrupoEsTuyo, grupoPropio: true }, { status: 403 })
+    }
+
     // K5: ¿entra como un alumno que el docente ya había sumado por nombre? Lo
     // eligió en "¿Sos alguno de estos?", o escribió exactamente ese nombre.
     const pendientes = await pendientesSinRomper(Number(classroom.id))
@@ -165,8 +170,7 @@ export async function POST(req: Request) {
               is_verified = EXCLUDED.is_verified,
               updated_at = NOW()
       `
-      // AW1: el propio docente (probando su grupo) no es un alumno.
-      if (viewer.id !== String(classroom.teacher_id)) marcarHitoDespues(String(classroom.teacher_id), 'primer_alumno', { deGrupo: Number(classroom.id) })
+      marcarHitoDespues(String(classroom.teacher_id), 'primer_alumno', { deGrupo: Number(classroom.id) })
 
       // A guest who re-joins under a new name should be renamed everywhere,
       // otherwise the teacher sees two different labels for the same person.

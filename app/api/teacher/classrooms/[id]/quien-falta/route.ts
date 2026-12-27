@@ -51,7 +51,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       sql`
         SELECT m.user_id, m.display_name, m.joined_at
         FROM classroom_members m
-        WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
+        WHERE m.classroom_id = ${classroomId} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id)
         ORDER BY m.display_name
       ` as unknown as Promise<Fila[]>,
       sql`

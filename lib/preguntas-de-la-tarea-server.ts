@@ -55,7 +55,7 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
       SELECT DISTINCT ON (att.user_id) att.id, att.user_id
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
-      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
+      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active' AND m.user_id <> c.teacher_id
       WHERE att.assignment_id = ${assignmentId} AND att.classroom_id = ${classroomId}
       ORDER BY att.user_id, att.completed_at ASC NULLS LAST, att.id ASC
     )

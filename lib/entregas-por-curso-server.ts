@@ -41,7 +41,7 @@ export async function conEntregasPorCurso(teacherId: string, mandadas: Map<numbe
       SELECT m.classroom_id, m.user_id, m.joined_at
       FROM classroom_members m
       JOIN classrooms c ON c.id = m.classroom_id
-      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active'
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active' AND m.user_id <> c.teacher_id
       LIMIT ${TOPE_DE_FILAS}
     ` as unknown as Promise<Fila[]>,
     // La mejor nota calificada de cada alumno en cada tarea (sin nada calificado, el 0 guardado no es una nota).

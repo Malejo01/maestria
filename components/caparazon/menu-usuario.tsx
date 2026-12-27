@@ -137,6 +137,7 @@ export function MenuUsuario({
             type="button"
             aria-label={enElAvatar.estado || enElAvatar.fundadora ? etiquetaDelAvatar(nombre, enElAvatar, CUENTA.abrirMenu) : CUENTA.abrirMenu}
             data-plan={plan?.estado}
+            data-recorrido="menu-cuenta"
             className="relative flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-suave font-titulo text-[0.9375rem] font-extrabold text-accion-hover hover:border-borde-fuerte"
           >
             <span aria-hidden="true">{inicial}</span>

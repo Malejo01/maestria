@@ -72,7 +72,7 @@ export async function getClassroomMembers(classroomId: number) {
     FROM classroom_members m
     LEFT JOIN quiz_attempts a
       ON a.user_id = m.user_id AND a.classroom_id = m.classroom_id
-    WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
+    WHERE m.classroom_id = ${classroomId} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id)
     GROUP BY m.id, m.user_id, m.display_name, m.is_verified, m.joined_at
     ORDER BY m.display_name
   `) as FilaSql[]
@@ -92,7 +92,7 @@ export async function getClassroomAssignments(classroomId: number) {
   const conLista = await conDestinatarios(filas)
   if (!conLista.some((f) => Array.isArray(f.destinatarios))) return conLista
   const activos = ((await sql`
-    SELECT user_id FROM classroom_members WHERE classroom_id = ${classroomId} AND status = 'active'
+    SELECT m.user_id FROM classroom_members m WHERE m.classroom_id = ${classroomId} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id)
   `) as FilaSql[]).map((m) => String(m.user_id))
   return conLista.map((f) =>
     Array.isArray(f.destinatarios)

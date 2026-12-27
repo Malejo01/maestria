@@ -613,3 +613,38 @@ describe('EQD7.2 (revisión) · cada curso dice lo que dice su tarjeta', () => {
     ])
   })
 })
+
+describe('EQD8.2 · `?destacar=` del buscador', () => {
+  afterEach(() => {
+    url.query = ''
+    window.history.replaceState(null, '', '/')
+  })
+  const entrar = (id: number, extra: Partial<PanelDocente> = {}) => {
+    url.query = `seccion=tareas&destacar=${id}`
+    window.history.replaceState(null, '', `/teacher?${url.query}`)
+    Element.prototype.scrollIntoView = vi.fn()
+    return render(<MisTareas panel={panel(extra)} />)
+  }
+  const tarjeta = (id: number) => document.querySelector<HTMLElement>(`[data-tarea-id="${id}"]`)!
+
+  it('lleva el foco a la tarea, la marca y saca los filtros', async () => {
+    const setQuizSubjectFilter = vi.fn()
+    entrar(5, { teacherQuizzes: [quiz], quizSubjectFilter: 'teacher-3', setQuizSubjectFilter })
+    await waitFor(() => expect(document.activeElement).toBe(tarjeta(5)))
+    expect(tarjeta(5).hasAttribute('data-destacada')).toBe(true)
+    expect(tarjeta(5).className).toContain('data-[destacada]:outline-[3px]')
+    expect(setQuizSubjectFilter).toHaveBeenCalledWith('all')
+    expect(window.location.search).toBe('?seccion=tareas')
+  })
+
+  it('un borrador plegado en «Sin terminar» se abre', async () => {
+    entrar(8, { teacherQuizzes: [quiz, { ...quiz, id: 8, borrador: true }] })
+    await waitFor(() => expect(document.activeElement).toBe(tarjeta(8)))
+  })
+
+  it('si ya no está, queda la lista', () => {
+    entrar(99, { teacherQuizzes: [quiz] })
+    expect(tarjeta(5)).toBeTruthy()
+    expect(document.querySelector('[data-destacada]')).toBeNull()
+  })
+})

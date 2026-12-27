@@ -6671,6 +6671,8 @@ export const ERRORES_API = {
   elCodigoTiene6Caracteres: 'El código tiene 6 caracteres.',
   noEncontramosNingunGrupoConEse: 'No encontramos ningún grupo con ese código.',
   eseGrupoEstaCerradoPorEl: 'Ese grupo está cerrado por el docente.',
+  /** EQD8.2 · La docente abre su propio código o link. */
+  eseGrupoEsTuyo: 'Este grupo es tuyo: no hace falta que te sumes. Tus alumnos entran con este mismo link.',
   eseNombreYaNoEstaEsperando: 'Ese nombre ya no está esperando en el grupo. Entrá con el tuyo.',
   escribiTuNombreYApellidoPara: 'Escribí tu nombre y apellido para entrar al grupo.',
   noPudimosBuscarElGrupo: 'No pudimos buscar el grupo. Probá de nuevo en un momento.',
@@ -9523,6 +9525,10 @@ export const COMO_HAGO_POR_MODALIDAD = {
       boton: '«Imprimir informe» (en el botón de los tres puntos de tu materia)',
       texto: `Tocá «${MIS_GRUPOS.verLink}» y abrí tu materia. En el botón de los tres puntos está «Imprimir informe»: podés imprimirlo o guardarlo como PDF. Viene con un plan pago.`,
     },
+    'cerrar-tarea': {
+      boton: '«Cerrar tarea» (en la tarea de tu materia, pestaña Tareas)',
+      texto: `Tocá «${MIS_GRUPOS.verLink}», abrí tu materia y entrá a la pestaña «Tareas»: en cada tarea que sigue abierta está «Cerrar tarea», y en una cerrada o vencida, «Reabrir».`,
+    },
     'quien-falta': {
       boton: '«Quién falta» (en la tarea de tu materia, pestaña Tareas)',
       texto: `Tocá «${MIS_GRUPOS.verLink}», abrí tu materia y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «${MENSAJES_WHATSAPP.botones.recordarATodos}» arma el mensaje para mandarlo por WhatsApp.`,
@@ -9709,4 +9715,11 @@ export const SEGUIR_CON_EL_CURSO = {
   texto: 'Materia creada. Ya podés crear el curso.',
   seguir: 'Crear el curso',
   despues: 'Ahora no',
+} as const
+
+/** EQD8.2 · «Mis tareas» vacía, para la docente que está en la vista de alumno. */
+export const VISTA_PREVIA_SIN_TAREAS = {
+  titulo: 'Acá tus alumnos ven sus tareas',
+  detalle: `Para ver una de las tuyas como la ve un alumno, entrá a Tareas, tocá «${MIS_TAREAS.mas}» en la tarea y elegí «${MIS_TAREAS.verComoAlumno}».`,
+  accion: 'Ir a Tareas',
 } as const

@@ -65,7 +65,7 @@ export async function GET() {
              p.icon_name,
              p.color_name,
              (SELECT COUNT(*)::int FROM classroom_members m
-               WHERE m.classroom_id = c.id AND m.status = 'active') AS member_count,
+               WHERE m.classroom_id = c.id AND m.status = 'active' AND m.user_id <> c.teacher_id) AS member_count,
              -- L0: las tareas del grupo; lo armado para un solo alumno no cuenta.
              (SELECT COUNT(*)::int FROM classroom_assignments a
                WHERE a.classroom_id = c.id

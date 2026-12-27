@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ACCIONES, accionPorId, accionesPara, articulosDeAyuda, indiceEnTexto, pasoDeLaAccion, respuestaEnModalidad } from '@/lib/como-hago'
 import { GUIAS, type GuiaLeida } from '@/lib/ayuda'
+import { resultadosDeAyuda } from '@/lib/buscador-de-la-barra'
 import { CREAR_GRUPO, INFORME_IMPRESO, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO, MIS_GRUPOS, MIS_TAREAS, vocabularioDe } from '@/lib/textos'
 
 function fuentes(dir: string, salida: string[] = []): string[] {
@@ -184,7 +185,7 @@ describe('EQB32.2 · la particular lee lo que ve: Alumnos y la materia', () => {
   it.each(['curso', null] as const)('EQB34.2b · lo que manda a abrir un grupo no señala «Crear grupo» (%s)', (m) => {
     // La excepción dice «o creá uno con este botón»: ahí el botón iluminado es el que corresponde.
     const abren = accionesPara(m).filter((a) => /abrí tu (curso|grupo)/i.test(a.texto) && !a.texto.includes('creá uno con este botón'))
-    expect(abren.map((a) => a.id)).toEqual(['descargar-notas', 'imprimir-informe', 'en-vivo', 'quien-falta'])
+    expect(abren.map((a) => a.id)).toEqual(['descargar-notas', 'imprimir-informe', 'en-vivo', 'quien-falta', 'cerrar-tarea'])
     for (const a of abren) {
       expect(a.objetivo, a.id).toBe('lista-de-grupos')
       expect(a.previa?.id, a.id).toBe('crear-grupo')
@@ -293,5 +294,25 @@ describe('EQB39.3 · quitar un alumno', () => {
     expect(a.boton).toContain(boton)
     expect(a.texto).toContain(boton)
     expect(a.previa?.id).toBe('agregar-alumno')
+  })
+})
+
+describe('EQD8.2 · lo que existe y el buscador no encontraba', () => {
+  it.each([
+    ['cerrar tarea', 'cerrar-tarea'],
+    ['reabrir', 'cerrar-tarea'],
+    ['cerrar sesión', 'cerrar-sesion'],
+    ['salir de mi cuenta', 'cerrar-sesion'],
+    ['modo oscuro', 'modo-oscuro'],
+  ])('«%s» encuentra %s', (texto, id) => {
+    const acciones = resultadosDeAyuda(accionesPara(null), [], texto).filter((r) => r.tipo === 'accion')
+    expect(acciones[0]?.accionId).toBe(id)
+  })
+
+  it.each(['curso', 'particular', null] as const)('cerrar una tarea nombra el botón que se ve (%s)', (m) => {
+    const a = accionPorId('cerrar-tarea', m)!
+    expect(a.texto).toContain(`«${PAGINA_DEL_GRUPO.tareas.cerrar}»`)
+    expect(a.texto).toContain(`«${PAGINA_DEL_GRUPO.tareas.reabrir}»`)
+    if (m === 'particular') expect([a.objetivo, /grupo|curso/i.test(a.texto + a.boton)]).toEqual(['link-materia', false])
   })
 })
