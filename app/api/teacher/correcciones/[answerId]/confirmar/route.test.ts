@@ -8,6 +8,8 @@ const m = vi.hoisted(() => ({
   ensayo: { respuestaId: 5, intentoId: 7, rubrica: [{ criterio: 'Define el concepto' }, { criterio: 'Da un ejemplo' }, { criterio: 'Cita' }] } as Record<string, unknown> | null,
   leidas: [] as unknown[][],
   confirmadas: [] as unknown[][],
+  yaConfirmada: null as Record<string, unknown> | null,
+  buscadas: [] as unknown[][],
 }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => m.docente }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
@@ -15,6 +17,10 @@ vi.mock('@/lib/correcciones-server', () => ({
   ensayoDelDocente: async (...args: unknown[]) => {
     m.leidas.push(args)
     return m.ensayo
+  },
+  correccionYaConfirmada: async (...args: unknown[]) => {
+    m.buscadas.push(args)
+    return m.yaConfirmada
   },
   confirmarCorreccion: async (...args: unknown[]) => {
     m.confirmadas.push(args)
@@ -32,6 +38,8 @@ beforeEach(() => {
   m.ensayo = { respuestaId: 5, intentoId: 7, rubrica: [{ criterio: 'Define el concepto' }, { criterio: 'Da un ejemplo' }, { criterio: 'Cita' }] }
   m.leidas = []
   m.confirmadas = []
+  m.yaConfirmada = null
+  m.buscadas = []
 })
 
 describe('POST /api/teacher/correcciones/[answerId]/confirmar (LS266)', () => {
@@ -85,5 +93,40 @@ describe('LS413 · las devoluciones tienen tope y se avisa', () => {
   })
   it('de 600 justos pasa', async () => {
     expect((await confirmar({ nota: 7, devolucion: 'a'.repeat(600), criterios: [{ nivel: 'logrado', devolucion: 'a'.repeat(600) }] })).status).toBe(200)
+  })
+})
+
+describe('EQD5.1 (1) · se guardó y la respuesta se perdió', () => {
+  const guardada = {
+    nota: 7.3,
+    correccion: { nota: 7.3, devolucion: 'Bien', criterios: [{ criterio: 'Define el concepto', nivel: 'logrado', devolucion: '' }] },
+  }
+  const mismo = { nota: 7.25, devolucion: ' Bien ', criterios: [{ nivel: 'logrado', devolucion: '' }] }
+
+  it('reintentar con lo mismo: 200, como si recién se guardara, sin escribir', async () => {
+    m.ensayo = null
+    m.yaConfirmada = guardada
+    const res = await confirmar(mismo)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, correccion: guardada.correccion, nota: 7.3 })
+    expect(m.buscadas).toEqual([['docente-1', 5]])
+    expect(m.confirmadas).toEqual([])
+  })
+
+  it('con algo distinto: lo dice y devuelve lo que quedó, sin pisarlo', async () => {
+    m.ensayo = null
+    m.yaConfirmada = guardada
+    for (const cuerpo of [{ ...mismo, nota: 9 }, { ...mismo, devolucion: 'Otra' }, { ...mismo, criterios: [{ nivel: 'parcial' }] }]) {
+      const res = await confirmar(cuerpo)
+      expect(await res.json()).toEqual({ ok: false, yaCorregida: true, correccion: guardada.correccion, nota: 7.3 })
+    }
+    expect(m.confirmadas).toEqual([])
+  })
+
+  it('lo que no es de esta docente sigue siendo 404', async () => {
+    m.ensayo = null
+    const res = await confirmar(mismo)
+    expect(res.status).toBe(404)
+    expect(JSON.stringify(await res.json())).not.toContain('Bien')
   })
 })

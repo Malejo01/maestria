@@ -5739,6 +5739,9 @@ export const ENSAYO = {
     nota: 'Nota (0 a 10)',
     devolucionGeneral: 'Devolución para el alumno',
     confirmar: 'Confirmar y mostrar al alumno',
+    /** EQD5.1 · Ya estaba confirmada con otra cosa: se muestra lo que quedó. */
+    yaEstabaCorregida: 'Esta respuesta ya estaba corregida. Lo que ve el alumno es esto, no lo de arriba:',
+    sacarDeLaLista: 'Entendido, sacar de la lista',
     /** EQC13.1 · Por qué está apagado. */
     faltaParaConfirmar: { criterios: 'Para confirmar, marcá cada criterio.', nota: 'Para confirmar, escribí la nota.', todo: 'Para confirmar, marcá cada criterio y escribí la nota.' },
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */

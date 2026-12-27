@@ -132,6 +132,24 @@ export async function ensayoDelDocente(teacherId: string, respuestaId: number): 
   return f ? armar(f) : null
 }
 
+/**
+ * EQD5.1 · La corrección que ESTA docente ya confirmó en un grupo suyo, o null. Para el reintento de quien no recibió la
+ * respuesta: lo ajeno (otra docente, otro grupo) no aparece, y la ruta contesta lo mismo que si no existiera.
+ */
+export async function correccionYaConfirmada(teacherId: string, respuestaId: number): Promise<{ correccion: Correccion; nota: number } | null> {
+  const [f] = (await sql`
+    SELECT ce.correccion, att.score
+    FROM correcciones_ensayo ce
+    JOIN quiz_answers a ON a.id = ce.quiz_answer_id
+    JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
+    JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+    WHERE ce.quiz_answer_id = ${respuestaId}
+      AND ce.teacher_id = ${teacherId}
+      AND ce.confirmada_el IS NOT NULL
+  `) as Fila[]
+  return f?.correccion ? { correccion: f.correccion as Correccion, nota: Number(f.score) } : null
+}
+
 export async function guardarSugerencia(teacherId: string, respuestaId: number, sugerencia: Correccion): Promise<void> {
   await sql`
     INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, sugerencia, sugerida_el)

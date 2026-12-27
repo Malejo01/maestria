@@ -78,6 +78,8 @@ function TarjetaDeEnsayo({
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
   const [error, setError] = useState<string | null>(null)
+  // EQD5.1 · Ya estaba confirmada con otra cosa (otra pestaña, o un primer envío que se perdió y después se cambió).
+  const [quedo, setQuedo] = useState<{ correccion: Correccion; nota: number | null } | null>(null)
   // EQB33.2 · El error de «Sugerir nota» va junto a su botón: el de confirmar queda lejos, fuera de la pantalla.
   const [errorSugerir, setErrorSugerir] = useState<string | null>(null)
   // EQB34.2 · El botón se deshabilita mientras sugiere y el foco del teclado se perdía: se devuelve cuando ya está habilitado.
@@ -145,7 +147,7 @@ function TarjetaDeEnsayo({
     setEstado('confirmando')
     setError(null)
     setErrorSugerir(null)
-    const r = await pedirJson<{ nota?: number | null }>(`/api/teacher/correcciones/${ensayo.respuestaId}/confirmar`, {
+    const r = await pedirJson<{ nota?: number | null; yaCorregida?: boolean; correccion?: Correccion }>(`/api/teacher/correcciones/${ensayo.respuestaId}/confirmar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -157,9 +159,15 @@ function TarjetaDeEnsayo({
     setEstado('quieto')
     // LS479 · Con la sesión vencida la nota y las devoluciones siguen en pantalla (el borrador es estado de esta tarjeta): se dice y no se borra.
     if ('error' in r) return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
+    const nota = typeof r.data?.nota === 'number' ? r.data.nota : null
+    if (r.data?.yaCorregida && r.data.correccion) return setQuedo({ correccion: r.data.correccion, nota })
+    terminar(nota)
+  }
+
+  function terminar(nota: number | null) {
     borrador.borrar()
     avisarQueCambioLoPendiente()
-    onConfirmada(typeof r.data?.nota === 'number' ? r.data.nota : null)
+    onConfirmada(nota)
   }
 
   return (
@@ -263,10 +271,33 @@ function TarjetaDeEnsayo({
           {error}
         </p>
       )}
+      {quedo ? (
+        <div className="space-y-3">
+          <div role="alert" className="space-y-2 rounded-md border border-borde bg-superficie-suave p-3 cuerpo-s text-texto">
+            <p className="font-semibold">{T.yaEstabaCorregida}</p>
+            <p>
+              {T.nota}: {notaEnPantalla(quedo.correccion.nota)}
+            </p>
+            <ul className="space-y-1">
+              {quedo.correccion.criterios.map((c, i) => (
+                <li key={i} className="break-words">
+                  {c.criterio}: {T.niveles[c.nivel]}
+                  {c.devolucion && <span className="block whitespace-pre-line">{c.devolucion}</span>}
+                </li>
+              ))}
+            </ul>
+            {quedo.correccion.devolucion && <p className="whitespace-pre-line break-words">{quedo.correccion.devolucion}</p>}
+          </div>
+          <Boton variante="secundario" onClick={() => terminar(quedo.nota)}>
+            {T.sacarDeLaLista}
+          </Boton>
+        </div>
+      ) : (
       <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={motivo ? `${idNota}-falta` : undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
-      {motivo && (
+      )}
+      {!quedo && motivo && (
         <p id={`${idNota}-falta`} className="nota text-texto-suave">
           {motivo}
         </p>
