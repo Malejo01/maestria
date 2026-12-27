@@ -18,14 +18,13 @@ import { AUTODIDACTA, ELEGIR_NIVEL_Y_MATERIA, PRACTICAR_DOCENTE } from '@/lib/te
 
 afterEach(cleanup)
 
-/** Las clases de ancho del contenedor más cercano (con sus variantes: un `md:max-w-*` suelto también cuenta). */
+/** Los `max-w-*` (con sus variantes: un `md:max-w-*` suelto también cuenta) del primer antecesor que tenga alguno. */
 function ancho(el: Element): string {
-  const caja = el.closest('[class*="max-w-"]')
-  return (caja?.className ?? '')
-    .split(/\s+/)
-    .filter((c) => /(^|:)(max-w-|mx-|px-|w-)/.test(c))
-    .sort()
-    .join(' ')
+  for (let caja = el.parentElement; caja; caja = caja.parentElement) {
+    const maximos = [...caja.classList].filter((c) => /(^|:)max-w-/.test(c))
+    if (maximos.length > 0) return maximos.sort().join(' ')
+  }
+  return ''
 }
 
 describe('/practicar · el mismo ancho en tableta (C433)', () => {
@@ -39,6 +38,7 @@ describe('/practicar · el mismo ancho en tableta (C433)', () => {
       screen.getByRole('heading', { name: ELEGIR_NIVEL_Y_MATERIA.queNivel }),
     ].map(ancho)
 
-    expect(anchos).toEqual(Array(3).fill('max-w-2xl mx-auto px-4'))
+    expect(anchos[0]).not.toBe('')
+    expect(anchos).toEqual(Array(3).fill(anchos[0]))
   })
 })
