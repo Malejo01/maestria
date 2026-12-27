@@ -36,10 +36,12 @@
 | L13.5 | Deuda de A: la pista no regala la clave escrita con separador de miles, invisible o como fracción; `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_ROOT` solo si está definida (en Vercel no cambia nada) |
 | L14 | El lado docente: el repaso de un alumno se manda sin elegir tema cuando el Banco alcanza; «Subir programa» ofrece el plan oficial o escribirlo; lo que erró se ve con fórmulas; «falta corregir» lleva a corregir; una nota baja de la semana aparece en «Para hoy» (mejor intento, como la planilla) |
 | L15 | Corregir más rápido: `/teacher/correcciones?alumno=` filtra lo de un alumno; «Todo logrado» y «Falta marcar…» en la corrección del TP; la pantalla sin el bloque de largas cuando no hay, y con anclas cuando hay de las dos |
+| L16 | F3 del lado de A: el alumno de «Me preparo solo» y del portal lee «A reforzar» (textos en Borrador); el correo de las páginas legales corta de línea en el celular |
 | Nota 9 de B | El único error de ESLint del proyecto |
 
 ### Verificación local (las ramas de integración no tienen CI)
 
+- **Suite completa con L16** (`f56d4914`): 17673 en verde y ninguno en rojo. e2e del lado docente (`e2e/l14-l15-docente.spec.ts`): 17 de 17 a 390 y 1280, sin IA.
 - **Suite completa sobre `loop9/pre` con L14 y L15** (`a8b0a9cf`): 17668 en verde y ninguno en rojo (1495 archivos). Build en verde sobre el mismo commit.
 - **Antes, con L13 completo,** (`1b579360`, con L11, L12 y L13.1 a L13.5): 17597 tests en verde y ninguno en rojo (1492 archivos).
 - **Build** en verde sobre el mismo commit, con el chequeo de tipos incluido. En un worktree corre con `MAESTRIA_TURBOPACK_ROOT`; en Vercel la variable no está y la config no cambia.
