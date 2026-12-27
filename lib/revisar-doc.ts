@@ -15,7 +15,7 @@ const FIRMA_OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
  * seguir él (MSAT, tablas de sectores, directorio y los dos flujos que abre) y rechaza un ciclo o un índice fuera del archivo.
  * Acota lo que ella sigue sin tope. Lineal y sin recursión.
  */
-export function revisarOle(bytes: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true } | Rechazo {
+function revisar(bytes: Uint8Array, topes: TopesDeWord): { ok: true; confundibles: number[] } | Rechazo {
   const no = (motivo: string): Rechazo => ({ ok: false, motivo })
   if (bytes.length < 512 || !FIRMA_OLE.every((b, i) => bytes[i] === b)) return no('no es un documento OLE')
   // Lo que cae más allá del final se lee como ceros, igual que la librería.
@@ -117,29 +117,53 @@ export function revisarOle(bytes: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD
 
   const ssat = tablaDe(deSsat)
   /** El contenido de un flujo, como lo arma la librería; null si su cadena no sirve. */
-  const leerFlujo = (nombre: string): Uint8Array | null => {
+  const leerFlujo = (nombre: string): { contenido: Uint8Array; enArchivo: (posicion: number) => number } | null => {
     const n = deLaRaiz.get(nombre)
-    if (n === undefined) return new Uint8Array(0)
+    if (n === undefined) return { contenido: new Uint8Array(0), enArchivo: () => -1 }
     const o = entrada(n)
     const medida = entero(o + 120)
     const chico = medida < entero(56)
     const paso = chico ? 64 : tamano
     const ids = chico ? cadena(entero(o + 116), ssat, (cadenaRaiz.length * tamano) / 64) : cadena(entero(o + 116), sat, sectores)
     if (!ids || medida < 0) return null
-    const flujo = new Uint8Array(Math.min(medida, ids.length * paso))
+    const contenido = new Uint8Array(Math.min(medida, ids.length * paso))
     const porSectorGrande = tamano / 64
-    for (let i = 0; i * paso < flujo.length; i++) {
-      const id = ids[i]
-      const donde = chico ? desde(cadenaRaiz[Math.floor(id / porSectorGrande)]) + (id % porSectorGrande) * 64 : desde(id)
-      flujo.set(bytes.subarray(donde, donde + Math.min(paso, flujo.length - i * paso)), i * paso)
+    /** Dónde está en el archivo el trozo número `i` del flujo. */
+    const donde = (i: number) => (chico ? desde(cadenaRaiz[Math.floor(ids[i] / porSectorGrande)]) + (ids[i] % porSectorGrande) * 64 : desde(ids[i]))
+    for (let i = 0; i * paso < contenido.length; i++) {
+      contenido.set(bytes.subarray(donde(i), donde(i) + Math.min(paso, contenido.length - i * paso)), i * paso)
     }
-    return flujo
+    return { contenido, enArchivo: (posicion: number) => donde(Math.floor(posicion / paso)) + (posicion % paso) }
   }
 
-  const word = leerFlujo('WordDocument')
-  if (!word) return no(mala)
+  const flujoDeWord = leerFlujo('WordDocument')
+  if (!flujoDeWord) return no(mala)
+  const word = flujoDeWord.contenido
   const marcas = word.length > 11 ? word[10] | (word[11] << 8) : 0
   const tabla = leerFlujo(marcas & 0x0200 ? '1Table' : '0Table')
   if (!tabla) return no(mala)
-  return revisarTablasDeWord(word, tabla, topes)
+  const revision = revisarTablasDeWord(word, tabla.contenido, topes)
+  return revision.ok ? { ok: true, confundibles: revision.confundibles.map(flujoDeWord.enArchivo) } : revision
+}
+
+/**
+ * EQC10.8 · El .doc que se le da a word-extractor. Si tiene formatos que la librería confunde con texto borrado, va una copia
+ * con esos códigos cambiados (el bit de más abajo: siguen midiendo lo mismo y ya no terminan como el de borrado). La copia se
+ * revisa de nuevo entera: la librería lee exactamente lo que pasó la revisión.
+ */
+export function prepararDoc(bytes: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true; bytes: Uint8Array } | Rechazo {
+  const primera = revisar(bytes, topes)
+  if (!primera.ok) return primera
+  if (primera.confundibles.length === 0) return { ok: true, bytes }
+  const copia = Uint8Array.from(bytes)
+  for (const posicion of primera.confundibles) copia[posicion] |= 1
+  const segunda = revisar(copia, topes)
+  if (!segunda.ok) return segunda
+  if (segunda.confundibles.length > 0) return { ok: false, motivo: 'formatos de carácter superpuestos' }
+  return { ok: true, bytes: copia }
+}
+
+export function revisarOle(bytes: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true } | Rechazo {
+  const revision = prepararDoc(bytes, topes)
+  return revision.ok ? { ok: true } : revision
 }

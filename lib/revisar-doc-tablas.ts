@@ -8,11 +8,10 @@ export const TOPES_DE_WORD = {
   /** Trozos de texto: un documento guardado muchas veces llega a unos miles. */
   trozos: 20_000,
   /**
-   * Caracteres copiados o recorridos en total. Medido: un PDF convertido a Word de 85 páginas, con el espaciado ajustado
-   * palabra por palabra, pide 14.000 millones (la librería tarda 2,5 s); un programa de 181 páginas con tablas, 700 millones.
-   * Lo peor que entra se lee en unos 5 s.
+   * Caracteres copiados o recorridos en total. Medido: un programa de 181 páginas con tablas pide 700 millones; un PDF
+   * convertido a Word de 85 páginas, 300 millones.
    */
-  trabajo: 30_000_000_000,
+  trabajo: 8_000_000_000,
   /** Lo que cuesta un reemplazo aunque el texto sea corto. */
   porReemplazo: 1_000,
 }
@@ -41,19 +40,26 @@ function codigosQue(bloque: Uint8Array, desde: number, cuenta: (codigo: number, 
   return n
 }
 
-export function revisarTablasDeWord(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true } | { ok: false; motivo: string } {
+/**
+ * EQC10.8 · Borrado con control de cambios (sprmCFRMarkDel). word-extractor mira solo los 5 bits de abajo del código, así que
+ * toma por borrado cualquier formato de carácter que termine igual y tenga un valor impar (el espaciado entre letras, entre otros).
+ */
+const CODIGO_DE_BORRADO = 0x0800
+
+/** Si pasa: `confundibles`, las posiciones de `word` con un código que la librería confundiría con el de borrado. */
+export function revisarTablasDeWord(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord = TOPES_DE_WORD): { ok: true; confundibles: number[] } | { ok: false; motivo: string } {
   // Sin la marca de Word, la librería lo rechaza sin leer nada más.
-  if (word.length < 2 || (word[0] | (word[1] << 8)) !== 0xa5ec) return { ok: true }
+  if (word.length < 2 || (word[0] | (word[1] << 8)) !== 0xa5ec) return { ok: true, confundibles: [] }
   try {
-    revisar(word, tabla, topes)
-    return { ok: true }
+    return { ok: true, confundibles: revisar(word, tabla, topes) }
   } catch (error) {
     if (error instanceof Excedido) return { ok: false, motivo: error.message }
     throw error
   }
 }
 
-function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): void {
+function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): number[] {
+  const confundibles: number[] = []
   let trabajo = 0
   const gastar = (n: number) => {
     trabajo += n
@@ -116,7 +122,7 @@ function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): void 
   }
 
   // ─── Las páginas de formato: cada una figura una sola vez ───
-  const porPaginas = (fib: number, leer: (pagina: Uint8Array) => void) => {
+  const porPaginas = (fib: number, leer: (pagina: Uint8Array, donde: number) => void) => {
     const desde = u32(word, fib)
     const largo = u32(word, fib + 4)
     if (largo <= 4) return
@@ -128,11 +134,11 @@ function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): void 
       const numero = u32(indice, (n + 1) * 4 + i * 4)
       if (vistas.has(numero) || (numero + 1) * 512 > word.length) throw new Excedido('páginas de formato repetidas o fuera del flujo')
       vistas.add(numero)
-      leer(word.subarray(numero * 512, (numero + 1) * 512))
+      leer(word.subarray(numero * 512, (numero + 1) * 512), numero * 512)
     }
   }
 
-  porPaginas(0x00fa, (pagina) => {
+  porPaginas(0x00fa, (pagina, inicioDePagina) => {
     const corridas = u8(pagina, 511)
     for (let j = 0; j < corridas; j++) {
       const desde = u32(pagina, j * 4)
@@ -140,7 +146,13 @@ function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): void 
       const donde = u8(pagina, (corridas + 1) * 4 + j) * 2
       if (donde === 0) continue
       const bloque = pagina.subarray(donde + 1, donde + 1 + u8(pagina, donde))
-      const borrados = codigosQue(bloque, 0, (codigo, o) => (codigo & 0x1f) === 0 && (bloque[o] & 1) === 1)
+      const borrados = codigosQue(bloque, 0, (codigo, o) => {
+        if ((bloque[o] & 1) !== 1) return false
+        if (codigo === CODIGO_DE_BORRADO) return true
+        // El código está en los dos bytes de antes del valor; se anota el de abajo.
+        if ((codigo & 0x1f) === 0) confundibles.push(inicioDePagina + donde + 1 + o - 2)
+        return false
+      })
       for (let k = 0; k < borrados; k++) reemplazar(maximoEnBytes, desde, hasta)
     }
   })
@@ -212,4 +224,5 @@ function revisar(word: Uint8Array, tabla: Uint8Array, topes: TopesDeWord): void 
   cerrarSinFinal()
   // Una pasada por nivel de anidamiento. Si se reemplazó texto, pudieron borrarse finales: se cuenta el máximo posible.
   gastar((reemplazos > 0 ? Math.min(comienzos, finales) : masHondo) * total)
+  return confundibles
 }

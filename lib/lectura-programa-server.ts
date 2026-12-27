@@ -12,7 +12,7 @@ import {
   ZIP_MAXIMO_DE_XML_BYTES,
   ZIP_MAXIMO_DESCOMPRIMIDO_BYTES,
 } from '@/lib/lectura-programa'
-import { revisarOle } from '@/lib/revisar-doc'
+import { prepararDoc } from '@/lib/revisar-doc'
 import { extraerTextoDePdf } from '@/lib/pdf-texto'
 import { textoDeHtmlDeWord } from '@/lib/html-de-word'
 
@@ -156,12 +156,13 @@ async function leerDocx(buffer: Buffer): Promise<string> {
 
 async function leerDoc(buffer: Buffer): Promise<string> {
   // EQC10.7: solo OLE (todas las rutas exigen su cabecera para un .doc); lo demás que sabe abrir la librería no se le pasa.
-  const revision = revisarOle(buffer)
+  // EQC10.8: la copia preparada solo difiere cuando la librería iba a borrar texto que no está borrado.
+  const revision = prepararDoc(buffer)
   if (!revision.ok) throw new Error(`doc no seguro: ${revision.motivo}`)
   const wordExtractorModule = await import('word-extractor')
   const WordExtractor = wordExtractorModule.default
   const extractor = new WordExtractor()
-  const document = await extractor.extract(buffer)
+  const document = await extractor.extract(Buffer.from(revision.bytes.buffer, revision.bytes.byteOffset, revision.bytes.byteLength))
   return String(document.getBody() || '').trim()
 }
 
