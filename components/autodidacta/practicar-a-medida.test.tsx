@@ -526,3 +526,13 @@ describe('L20-a · el texto sigue a «Todo el programa»', () => {
     expect(screen.getByText(T.detallePortal)).toBeTruthy()
   })
 })
+
+describe('L21-a (C413) · «Generar» secundario', () => {
+  it.each([
+    ['sin la prop, es primario', {}, true],
+    ['con `secundario`, no', { secundario: true }, false],
+  ])('%s', (_caso, extra, primario) => {
+    montar(extra)
+    expect(/(^|\s)bg-accion(\s|$)/.test(screen.getByRole('button', { name: /^Generar/ }).className)).toBe(primario)
+  })
+})
