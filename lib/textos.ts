@@ -8281,10 +8281,13 @@ export const SESION_VENCIDA = {
   titulo: 'Tu sesión venció',
   detalle: 'Volvé a entrar para seguir. Lo que ya guardaste no se pierde.',
   accion: 'Volver a entrar',
-  /** El invitado no tiene cuenta: entra con su nombre y el código del grupo. */
+  /** El invitado no tiene cuenta: con su nombre entraría como otra persona, así que no hay botón (EQD4.4). */
   tituloInvitado: 'Tu sesión venció',
-  detalleInvitado: 'Volvé a entrar con tu nombre para seguir.',
-  accionInvitado: 'Entrar con mi nombre',
+  detalleInvitado: 'Abrí tu link personal para seguir como vos; si no lo tenés, pedíselo a tu docente. Lo que respondiste queda en este equipo.',
+  /** EQD4.4 · El alumno con cuenta: lo que no «guardó» él también está. */
+  detalleAlumno: 'Volvé a entrar para seguir. Lo que respondiste queda en este equipo.',
+  /** EQD4.4 · En la pregunta que no se llegó a corregir. */
+  respuestaAnotada: 'Tu sesión venció. Tu respuesta queda anotada.',
   /** LS479 · Lo que dice un formulario cuando guardar dio «sesión vencida»: el texto sigue en pantalla, pero volver a entrar recarga la página. */
   sinGuardar: 'Tu sesión venció, así que no se pudo guardar. Lo que escribiste sigue en pantalla: copialo antes de volver a entrar.',
 } as const
