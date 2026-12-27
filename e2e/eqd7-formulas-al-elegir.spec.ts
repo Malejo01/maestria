@@ -129,6 +129,7 @@ const preguntas = () => [
   { ...base('sel', 'eqd7 SEL Completá.'), type: 'gapselect', text: 'La mitad es [[1]], dos al cubo es [[2]] y el alfajor sale [[3]].', choices: F.lista },
   { ...base('arr', 'eqd7 ARR Poné cada cosa en su lugar.'), type: 'ddwtos', text: 'Tres cuartos es [[1]], la raíz es [[2]], uno y medio es [[3]] y el jugo cuesta [[4]].', choices: F.arrastre },
   { ...base('fal', 'eqd7 FAL Elegí lo que falta.'), type: 'missing_word', text: 'Un medio más un cuarto es [[1]].', options: F.falta, correctAnswer: 0 },
+  { ...base('mc', 'eqd7 MC ¿Cuánto es diez por diez?'), type: 'multiple_choice', options: ['$100$', '$200$', '$x^{2}$', '$500'], correctAnswer: 0 },
   { ...base('num', 'eqd7 NUM Escribí como decimal $\\frac{7}{2}$'), type: 'numeric', correctAnswer: 3.5 },
   { ...base('cal', 'eqd7 CAL Un bien cuesta 200 pesos y sube un 10 %. ¿Cuánto cuesta?'), type: 'calculated', plantilla: 'Un bien cuesta {p} pesos y sube un {x} %. ¿Cuánto cuesta?', formula: '{p} * (1 + {x} / 100)', variables: [{ name: 'p', min: 100, max: 500, decimals: 0 }, { name: 'x', min: 5, max: 20, decimals: 0 }], valores: { p: 200, x: 10 }, correctAnswer: 220, tolerance: 0 },
 ]
@@ -181,7 +182,7 @@ async function medir(page: Page, donde: string) {
 }
 
 type Modo = 'bien' | 'mal'
-const claveDe = async (page: Page) => (await texto(capa(page).locator('main').first())).match(/eqd7 (ORD|UNI|SEL|ARR|FAL|NUM|CAL)/)?.[1] ?? '?'
+const claveDe = async (page: Page) => (await texto(capa(page).locator('main').first())).match(/eqd7 (ORD|UNI|SEL|ARR|FAL|MC|NUM|CAL)/)?.[1] ?? '?'
 
 async function responder(page: Page, clave: string, modo: Modo, tactil: boolean, ancho: number, detalle: boolean) {
   const c = capa(page)
@@ -236,9 +237,70 @@ async function responder(page: Page, clave: string, modo: Modo, tactil: boolean,
   } else if (clave === 'FAL') {
     const tex = bien ? '\\frac{3}{4}' : '\\frac{2}{6}'
     await tocar(c.getByRole('radio').filter({ hasText: tex }))
+  } else if (clave === 'MC') {
+    await tocar(c.getByRole('radio').filter({ has: page.locator('annotation', { hasText: new RegExp(`^${bien ? '100' : '200'}$`) }) }))
   } else {
     const valor = clave === 'NUM' ? (bien ? '3,5' : '2,5') : bien ? '220' : '210'
     await c.locator('main input[type="text"]').fill(valor)
+  }
+}
+
+/** LaTeX en crudo dentro de una zona: en el texto (nodo por nodo, sin el MathML oculto) y en los nombres. */
+const crudoDe = (zona: Locator) =>
+  zona.evaluate((raiz) => {
+    const crudo = (x: string) => x.replace(/\$(500|800)(?![\d])/g, '«precio»').match(/.{0,30}(\\[a-zA-Z]+|\$|\^\{).{0,30}/g) ?? []
+    const c = raiz.cloneNode(true) as HTMLElement
+    c.querySelectorAll('.katex-mathml, style, script').forEach((x) => x.remove())
+    const trozos: string[] = []
+    const camina = document.createTreeWalker(c, NodeFilter.SHOW_TEXT)
+    while (camina.nextNode()) trozos.push(camina.currentNode.textContent ?? '')
+    const nombres = [...raiz.querySelectorAll('[aria-label], [title]')].map((x) => `${x.getAttribute('aria-label') ?? ''} ${x.getAttribute('title') ?? ''}`)
+    return { texto: trozos.flatMap(crudo).slice(0, 4), nombres: nombres.flatMap(crudo).slice(0, 4), formulas: raiz.querySelectorAll('.katex').length, precios: (c.textContent ?? '').match(/\$[58]00/g)?.length ?? 0 }
+  })
+
+async function mirarZona(page: Page, zona: Locator, donde: string, conRespuestas = true) {
+  await page.waitForTimeout(1500)
+  const m = await crudoDe(zona)
+  const doc = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  console.log(`[eqd7 r] ${donde}: ${JSON.stringify(m)} · doc ${doc}`)
+  expect.soft(m.texto, `${donde}: LaTeX a la vista`).toEqual([])
+  expect.soft(m.nombres, `${donde}: nombre con LaTeX`).toEqual([])
+  // Mi progreso no muestra la respuesta de las que están bien.
+  if (conRespuestas) {
+    expect.soft(m.formulas, `${donde}: hay fórmulas dibujadas`).toBeGreaterThan(0)
+    expect.soft(m.precios, `${donde}: hay precios`).toBeGreaterThan(0)
+  }
+  expect.soft(doc, donde).toBeLessThanOrEqual(0)
+}
+
+/** La pantalla de resultados, con la lista abierta. */
+async function resultados(page: Page, ancho: number, modo: Modo) {
+  const boton = capa(page).getByRole('button', { name: modo === 'mal' ? /incorrectas/i : /correctas/i }).first()
+  await boton.click({ timeout: 90_000 })
+  await expect(boton).toHaveAttribute('aria-expanded', 'true')
+  await mirarZona(page, capa(page), `${ancho} resultados ${modo}`)
+  if (ancho === 390) await axe(page, `resultados ${modo}`)
+  if (modo === 'mal' && ancho === 390) {
+    await capa(page).getByText('Uní cada una con su igual').first().scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${carpetaDeCapturas('eqd')}/e7-resultados-390.png` })
+  }
+}
+
+async function miProgreso(page: Page, ancho: number, modo: Modo, intentoId: number, cerrada = false) {
+  await ir(page, `/history?intento=${intentoId}`)
+  const zona = contenido(page)
+  await expect(zona.getByText('eqd7 UNI', { exact: false }).first()).toBeVisible({ timeout: 90_000 })
+  // Las respuestas plegadas se abren de a una.
+  for (let i = 0; i < 12; i++) {
+    const plegada = zona.locator('[aria-expanded="false"]').filter({ hasText: /eqd7 (ORD|UNI|SEL|ARR|FAL|MC|NUM|CAL)/ })
+    if (!(await plegada.count())) break
+    await plegada.first().click()
+  }
+  await mirarZona(page, zona, `${ancho} Mi progreso ${modo}${cerrada ? ', tarea cerrada' : ''}`, modo === 'mal')
+  if (ancho === 390) await axe(page, `Mi progreso ${modo}`)
+  if (modo === 'mal' && ancho === 390 && !cerrada) {
+    await zona.getByText('eqd7 UNI', { exact: false }).first().scrollIntoViewIfNeeded()
+    await page.screenshot({ path: `${carpetaDeCapturas('eqd')}/e7-mi-progreso-390.png` })
   }
 }
 
@@ -259,11 +321,13 @@ async function recorrer(page: Page, ancho: number, tactil: boolean, modo: Modo, 
       const antes = await texto(capa(page))
       expect.soft(antes, `${donde} antes: nada revela la correcta`).not.toMatch(/Correctas?\b|iba:|Respuesta correcta/)
       await expect.soft(capa(page).locator('[data-estado-hueco]')).toHaveCount(0)
-      if (clave === 'ARR' || clave === 'FAL') {
+      if (clave === 'ARR' || clave === 'FAL' || clave === 'MC') {
         const cdp = await page.context().newCDPSession(page)
         const { nodes } = (await cdp.send('Accessibility.getFullAXTree')) as { nodes: { ignored?: boolean; role?: { value?: string }; name?: { value?: string } }[] }
         console.log(`[eqd7 2] ${donde} nombres que arma Chrome: ${JSON.stringify(nodes.filter((n) => !n.ignored && (n.role?.value === 'button' || n.role?.value === 'radio')).map((n) => `${n.role?.value}:${n.name?.value ?? ''}`))}`)
         await cdp.detach()
+        const sinLetra = nodes.filter((n) => !n.ignored && n.role?.value === 'radio' && !(n.name?.value ?? '').replace(/^[A-E][.)]\s*/, '').trim())
+        expect.soft(sinLetra.length, `${donde}: opciones sin nombre`).toBe(0)
         expect.soft(nodes.filter((n) => !n.ignored && n.role?.value === 'button' && !n.name?.value).length, `${donde}: botones sin nombre accesible`).toBe(0)
       }
       if (ancho === 390) await axe(page, `${donde} antes`)
@@ -316,9 +380,79 @@ for (const [ancho, tactil] of [[390, true], [768, true], [1280, false]] as const
       const filas = (await sql`SELECT a.question_type, a.is_correct FROM quiz_answers a WHERE a.quiz_attempt_id = (SELECT MAX(id) FROM quiz_attempts WHERE user_id = ${a.id}) ORDER BY a.question_type`) as { question_type: string; is_correct: boolean }[]
       console.log(`[eqd7 1] ${ancho} servidor (${modo}): ${filas.map((f) => `${f.question_type}=${f.is_correct}`).join(' ')}`)
       if (modo === 'bien') console.log(`[eqd7 bien] ${ancho} guardado ${JSON.stringify(await sql`SELECT a.question_type, a.answer_payload FROM quiz_answers a WHERE a.is_correct IS NOT TRUE AND a.quiz_attempt_id = (SELECT MAX(id) FROM quiz_attempts WHERE user_id = ${a.id})`)}`)
+      await resultados(a.page, ancho, modo)
+      const [ultimo] = (await sql`SELECT MAX(id)::int AS id FROM quiz_attempts WHERE user_id = ${a.id}`) as { id: number }[]
+      await miProgreso(a.page, ancho, modo, ultimo.id)
       expect.soft(filas).toHaveLength(preguntas().length)
       expect.soft(filas.filter((f) => f.is_correct !== (modo === 'bien')).map((f) => f.question_type), `servidor, ${modo}`).toEqual([])
     }
+    // Cerrada, Mi progreso ya trae la correcta: el mismo intento errado, con precio y fórmula en las dos líneas.
+    await sql`UPDATE classroom_assignments SET created_at = NOW() - INTERVAL '2 days', opens_at = NOW() - INTERVAL '2 days', due_at = NOW() - INTERVAL '1 minute' WHERE id = ${t.asignacionId}`
+    const [primero] = (await sql`SELECT MIN(id)::int AS id FROM quiz_attempts WHERE user_id = ${a.id}`) as { id: number }[]
+    await miProgreso(a.page, ancho, 'mal', primero.id, true)
+  })
+}
+
+// ── coma decimal ────────────────────────────────────────────────────────────────────────────────
+
+const CODIGO = ['range(0.5)', 'v1.5', '3.5 m']
+const conComa = () => [
+  { ...base('cm', 'eqd7 CM La varilla mide 2.5 m. ¿Cuál es una llamada de Python?'), type: 'multiple_choice', options: [...CODIGO, '4 m'], correctAnswer: 0 },
+  { ...base('cs', 'eqd7 CS La varilla mide 2.5 m. Completá.'), type: 'gapselect', text: 'La llamada es [[1]] y la versión es [[2]].', choices: CODIGO },
+  { ...base('ca', 'eqd7 CA La varilla mide 2.5 m. Arrastrá.'), type: 'ddwtos', text: 'La llamada es [[1]] y la versión es [[2]].', choices: CODIGO },
+]
+
+for (const ancho of [390, 1280]) {
+  test(`coma decimal · a ${ancho}: la medida con coma; el código y la versión con punto`, async ({ browser }) => {
+    const e = await escenario(browser)
+    const t = await tarea(e, `eqd7 Coma ${suf}`, conComa())
+    const a = await alumno(browser, e, 'Ana', ancho)
+    const page = a.page
+    await ir(page, '/aulas')
+    await contenido(page).getByRole('listitem').filter({ hasText: t.titulo }).first().getByRole('button', { name: /^Empezar/ }).click()
+    await expect(capa(page)).toBeVisible({ timeout: 90_000 })
+    const revisar = async (zona: Locator, donde: string) => {
+      const visto = await texto(zona)
+      const opciones = (await zona.locator('option').allInnerTexts()).join(' | ')
+      console.log(`[eqd7 c] ${ancho} ${donde}: «${visto.replaceAll(suf, '').slice(0, 500)}» · opciones «${opciones}»`)
+      expect.soft(visto, `${donde}: la medida`).not.toMatch(/2\.5 ?m/)
+      expect.soft(`${visto} ${opciones}`, `${donde}: código y versión con punto`).not.toMatch(/range\(0,5\)|v1,5/)
+      return `${visto} ${opciones}`
+    }
+    for (let i = 0; i < 3; i++) {
+      await expect(capa(page).getByText(`${i + 1}/3`, { exact: true })).toBeVisible({ timeout: 60_000 })
+      await page.waitForTimeout(900)
+      const clave = (await texto(capa(page).locator('main').first())).match(/eqd7 (CM|CS|CA)/)![1]
+      const antes = await revisar(capa(page), `${clave} antes`)
+      expect.soft(antes).toContain('2,5 m')
+      expect.soft(antes).toContain('range(0.5)')
+      expect.soft(antes).toContain('v1.5')
+      if (clave === 'CM') await capa(page).getByRole('radio').filter({ hasText: 'v1.5' }).click()
+      else if (clave === 'CS') for (const n of [1, 2]) await capa(page).locator(`select[data-hueco="${n}"]`).selectOption({ index: n })
+      else {
+        for (const [n, ficha] of [[1, 'v1.5'], [2, 'range(0.5)']] as const) {
+          await capa(page).locator('button[data-palabra]').filter({ hasText: ficha }).click()
+          await capa(page).locator(`button[data-hueco="${n}"]`).click()
+        }
+      }
+      await revisar(capa(page), `${clave} respondida`)
+      await barra(page).getByRole('button', { name: /^Verificar/ }).click()
+      const siguiente = barra(page).getByRole('button', { name: /^(Siguiente|Ver resultados)/ })
+      await expect(siguiente).toBeVisible({ timeout: 60_000 })
+      await page.waitForTimeout(900)
+      await revisar(capa(page), `${clave} verificada`)
+      await siguiente.click()
+    }
+    const boton = capa(page).getByRole('button', { name: /incorrectas/i }).first()
+    await boton.click({ timeout: 90_000 })
+    await page.waitForTimeout(1500)
+    await revisar(capa(page), 'resultados')
+    await expect.poll(async () => ((await sql`SELECT COUNT(*)::int AS n FROM quiz_attempts WHERE user_id = ${a.id}`) as { n: number }[])[0].n, { timeout: 90_000, message: 'se entrega' }).toBe(1)
+    const [ultimo] = (await sql`SELECT MAX(id)::int AS id FROM quiz_attempts WHERE user_id = ${a.id}`) as { id: number }[]
+    await ir(page, `/history?intento=${ultimo.id}`)
+    await expect(contenido(page).getByText('eqd7 CM', { exact: false }).first()).toBeVisible({ timeout: 90_000 })
+    await page.waitForTimeout(1500)
+    await revisar(contenido(page), 'Mi progreso')
   })
 }
 
