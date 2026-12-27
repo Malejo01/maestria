@@ -355,6 +355,18 @@ export function RetomarCuestionario({
   )
 }
 
+/** La práctica libre a medio hacer que todavía sirve. `descartar`: la que ya no sirve y hay que borrar. */
+function revisarPractica(viewerId: string, id: string) {
+  moverBorradorViejoDeMateria(almacenDelNavegador(), viewerId, id)
+  const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
+  if (!guardado) return null
+  // CL1: en /practicar no se ofrece uno de «Me preparo solo» (ranura vieja anterior a CL1): esa práctica se retoma en su materia.
+  if (id === 'practica' && guardado.config.autodidacta) return null
+  return evaluarBorrador(guardado, { ahora: new Date() }).valido ? { borrador: guardado, descartar: false } : { borrador: null, descartar: true }
+}
+
+export const hayPracticaAMedias = (viewerId: string) => Boolean(revisarPractica(viewerId, 'practica')?.borrador)
+
 /**
  * /practicar: la práctica libre a medio hacer se ofrece ANTES de generar otra
  * (sus preguntas las generó la IA para este alumno y sólo existen en el
@@ -364,28 +376,24 @@ export function BorradorDePractica({
   id = 'practica',
   titulo,
   onDescartado,
+  alCerrar,
+  conSalir = false,
 }: {
   /** CL1: el borrador que se lee: `practica` (/practicar) o `materia-<id>` («Me preparo solo»). */
   id?: string
   /** CL1: el título de la capa; por defecto, «Práctica de {materia}» (o el diagnóstico, si lo era). */
   titulo?: string
   onDescartado?: () => void
+  /** EQC15.4 · Se cerró, eligiendo cualquiera de las opciones. */
+  alCerrar?: () => void
+  /** EQC15.4 · Se abrió por haber tocado otra práctica: se puede salir sin elegir. */
+  conSalir?: boolean
 }) {
   const viewerId = useViewerId()
   const [cerrado, setCerrado] = useState(false)
   const retomar = useRetomar()
 
-  const revision = useMemo(() => {
-    if (!viewerId) return null
-    moverBorradorViejoDeMateria(almacenDelNavegador(), viewerId, id)
-    const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
-    if (!guardado) return null
-    // CL1: en /practicar no se ofrece uno de «Me preparo solo» (ranura vieja anterior a CL1): esa práctica se retoma en su materia.
-    if (id === 'practica' && guardado.config.autodidacta) return null
-    return evaluarBorrador(guardado, { ahora: new Date() }).valido
-      ? { borrador: guardado, descartar: false }
-      : { borrador: null, descartar: true }
-  }, [viewerId, id])
+  const revision = useMemo(() => (viewerId ? revisarPractica(viewerId, id) : null), [viewerId, id])
 
   useEffect(() => {
     if (revision?.descartar && viewerId) descartarBorrador(almacenDelNavegador(), viewerId, id)
@@ -430,13 +438,23 @@ export function BorradorDePractica({
         idDelDetalle={idDelDetalle}
         ademasTP={ademasTP}
         titulo={titulo ?? tituloDelBorrador(borrador)}
+        onSalir={
+          conSalir
+            ? () => {
+                setCerrado(true)
+                alCerrar?.()
+              }
+            : undefined
+        }
         onSeguir={() => {
           setCerrado(true)
+          alCerrar?.()
           retomar(borrador)
         }}
         onEmpezarDeNuevo={() => {
           descartarBorrador(almacenDelNavegador(), viewerId, id)
           setCerrado(true)
+          alCerrar?.()
           onDescartado?.()
         }}
       />

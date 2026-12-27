@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { useToast } from '@/hooks/use-toast'
@@ -48,6 +49,7 @@ export function PracticarTema({
   const setActiveView = useAppStore((s) => s.setActiveView)
   const getUsedQuestionIds = useAppStore((s) => s.getUsedQuestionIds)
   const { toast } = useToast()
+  const { antes, aviso } = useAntesDePracticar()
 
   async function practicar() {
     if (enCurso.current || bloqueado) return
@@ -116,9 +118,12 @@ export function PracticarTema({
   }
 
   return (
-    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} aria-label={soloTema && !armando ? T.practicarTemaSolo(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON)) : undefined} onClick={() => void practicar()}>
+    <>
+    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} aria-label={soloTema && !armando ? T.practicarTemaSolo(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON)) : undefined} onClick={() => antes(() => void practicar())}>
       {armando && <Cargando />}
       {armando ? T.armando : soloTema ? temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON) : T.practicarTema(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON))}
     </Boton>
+    {aviso}
+    </>
   )
 }

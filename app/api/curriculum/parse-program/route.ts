@@ -77,7 +77,8 @@ export async function POST(req: Request) {
     paginas = leido.paginas
   } catch (parsingError) {
     fallo = true
-    porGrande = mensajeDePdfGrande(parsingError)
+    // El selector de currículum no tiene dónde pegar texto y lo dice en el pedido.
+    porGrande = mensajeDePdfGrande(parsingError, formData?.get('sinPegar') ? LECTURA_DE_PROGRAMA.seguirConMenos : undefined)
     captureFileParsingFailure(parsingError, {
       parser: parserPara(mime),
       mimeType: mime,

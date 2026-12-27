@@ -22,13 +22,10 @@ function mismasPreguntas(a: Borrador, b: Borrador): boolean {
   return b.ordenDePreguntas.every((id, i) => huellas.get(id) === b.huellas[i])
 }
 
-/** En «Repasar hoy» se mezclan tareas y los ids se repiten: ahí un id no dice de qué pregunta es la respuesta. */
-const conIdsRepetidos = (ids: string[]) => new Set(ids).size !== ids.length
-
 /** Como `guardarBorrador`, pero sin borrar las respuestas que ya estaban guardadas de estas mismas preguntas. */
 export function guardarSumando(almacen: Almacen | null, viewerId: string, borrador: Borrador): boolean {
   // La práctica tiene una sola ranura y lo que hay puede ser de una vuelta abandonada: se guarda como siempre.
-  if (esPractica(borrador.id) || conIdsRepetidos(borrador.ordenDePreguntas)) return guardarBorrador(almacen, viewerId, borrador)
+  if (esPractica(borrador.id)) return guardarBorrador(almacen, viewerId, borrador)
   const antes = cargarBorrador(almacen, viewerId, borrador.id)
   const todo = antes && mismasPreguntas(antes, borrador) ? { ...borrador, answers: unirRespuestas(borrador.answers, antes.answers) } : borrador
   return guardarBorrador(almacen, viewerId, todo)
@@ -49,7 +46,6 @@ export function sumarDeOtraPestana(
   estado: { questions: Question[]; answers: Answer[]; currentIndex: number },
   guardadas: Answer[],
 ): { questions: Question[]; answers: Answer[]; currentIndex: number; todas: boolean } | null {
-  if (conIdsRepetidos(estado.questions.map((q) => q.id))) return null
   const ids = new Set(estado.questions.map((q) => q.id))
   const aca = new Set(estado.answers.map((a) => a.questionId))
   const nuevas = guardadas.filter((a) => ids.has(a.questionId) && !aca.has(a.questionId))

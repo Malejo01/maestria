@@ -243,12 +243,12 @@ export class PdfDemasiadoGrande extends Error {
   }
 }
 
-/** Qué decirle a quien subió el archivo, o null si el error es de otra cosa. */
-export function mensajeDePdfGrande(error: unknown): string | null {
+/** Qué decirle a quien subió el archivo, o null si el error es de otra cosa. `comoSeguir`: lo que su pantalla permite hacer. */
+export function mensajeDePdfGrande(error: unknown, comoSeguir: string = LECTURA_DE_PROGRAMA.seguirPegando): string | null {
   if (!(error instanceof PdfDemasiadoGrande)) return null
   return error.motivo === 'paginas'
-    ? LECTURA_DE_PROGRAMA.pdfConDemasiadasPaginas(error.paginas, PDF_MAXIMO_DE_PAGINAS)
-    : LECTURA_DE_PROGRAMA.pdfDemasiadoPesado
+    ? LECTURA_DE_PROGRAMA.pdfConDemasiadasPaginas(error.paginas, PDF_MAXIMO_DE_PAGINAS, comoSeguir)
+    : LECTURA_DE_PROGRAMA.pdfDemasiadoPesado(comoSeguir)
 }
 
 // ─── I4: cuando algo falla, qué pasó y qué puede hacer ───────────────────────

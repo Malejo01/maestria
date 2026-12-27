@@ -318,7 +318,7 @@ async function procesarArchivo({
       })
       // Un PDF que pdf-parse no puede abrir todavía lo puede leer el modelo.
       // Un Word roto, no: el modelo no recibe .docx. EQC14.5: un PDF pasado de los topes, tampoco.
-      const porGrande = mensajeDePdfGrande(parsingError)
+      const porGrande = mensajeDePdfGrande(parsingError, LECTURA_DE_PROGRAMA.seguirAMano)
       if (porGrande || !elModeloLoLee(normalizedMimeType)) {
         await guard.fail()
         return { status: 422, body: { error: porGrande ?? NO_SE_PUDO_LEER } }

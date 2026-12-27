@@ -3,6 +3,7 @@ import { extraerTextoDePdf, TOPES_DE_PDF } from './pdf-texto'
 import { extraerTextoDePrograma } from './lectura-programa-server'
 import { MIME_PDF, mensajeDePdfGrande, PdfDemasiadoGrande } from './lectura-programa'
 import { pdfDePrueba } from '@/tests/pdf-sintetico'
+import { LECTURA_DE_PROGRAMA } from './textos'
 
 const rechazo = (promesa: Promise<unknown>) => promesa.then(() => null, (e: unknown) => e as PdfDemasiadoGrande)
 
@@ -42,6 +43,22 @@ describe('EQC14.5 · topes al leer un PDF', () => {
   it('las imágenes no cuentan como contenido', async () => {
     const pdf = pdfDePrueba({ contenido: ' '.repeat(2000), comprimido: true, diccionario: '/Subtype /Image ' })
     await expect(extraerTextoDePdf(pdf, { ...TOPES_DE_PDF, bytesDeUnFlujo: 1000 })).resolves.toMatchObject({ paginas: 1 })
+  })
+
+  it('EQC14.5 · también mira el reloj después de la última tanda', async () => {
+    let llamadas = 0
+    // Arranque, comienzo de la página y su única tanda dentro del tiempo; después, pasado.
+    const reloj = () => (++llamadas <= 3 ? 0 : 1_000_000)
+    expect(await rechazo(extraerTextoDePdf(pdfDePrueba(), TOPES_DE_PDF, reloj))).toMatchObject({ motivo: 'tiempo' })
+  })
+
+  it('donde no hay dónde pegar, el mensaje no lo ofrece', () => {
+    for (const error of [new PdfDemasiadoGrande('paginas', 812), new PdfDemasiadoGrande('tiempo')]) {
+      expect(mensajeDePdfGrande(error, LECTURA_DE_PROGRAMA.seguirAMano)).toContain('Subí solo las páginas del programa o escribí los temas a mano.')
+      const solo = mensajeDePdfGrande(error, LECTURA_DE_PROGRAMA.seguirConMenos)!
+      expect(solo).toContain('Subí solo las páginas del programa.')
+      expect(solo).not.toMatch(/pegá|a mano/)
+    }
   })
 
   it('el mensaje dice qué hacer', () => {
