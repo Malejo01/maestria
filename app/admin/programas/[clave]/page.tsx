@@ -13,6 +13,7 @@ import { urlDelPedido } from '@/lib/sitio'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { portalDelPrograma } from '@/lib/portal-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { BancoDelPrograma } from '@/components/admin/banco-del-programa'
 import { dailyBudgetUsd, readDailySpend } from '@/lib/ai-usage'
 import { idModeloPara } from '@/lib/modelos-ia'
@@ -117,7 +118,11 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
   const codigos = await leerCodigos()
   const banco = await seccionDelBanco(programa)
   // L19-d · Si no se puede saber (sin la 074 o falla la lectura), la página va sin la línea.
-  const asignacion = await portalDelPrograma(programa.id).catch(() => null)
+  // La falta de la 074 no llega acá (devuelve null): lo que se atrapa es una falla real y se registra.
+  const asignacion = await portalDelPrograma(programa.id).catch((error: unknown) => {
+    captureRouteFailure(error, { endpoint: '/admin/programas/[clave]', operation: 'portal-del-programa' })
+    return null
+  })
   const instituto = asignacion?.instituto ?? null
   const portal = instituto ? { nombre: instituto.nombre, visible: instituto.portalActivo && portalGlobalActivo() } : null
 
@@ -129,7 +134,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
         </Link>
         <h1 className="titulo-l text-texto">{programa.nombre}</h1>
         {asignacion && (
-          <p className="cuerpo-s text-texto-suave" data-portal-del-programa>
+          <p className="cuerpo-s break-words text-texto-suave" data-portal-del-programa>
             {!portal
               ? T.portal.sinInstituto
               : !portal.visible
@@ -139,7 +144,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
                   : T.portal.sinPublicar(portal.nombre)}{' '}
             <Link
               href={instituto ? `/admin/instituciones/${instituto.id}` : '/admin/instituciones'}
-              className="inline-flex min-h-11 items-center font-semibold text-accion hover:underline"
+              className="inline-flex min-h-11 max-w-full items-center font-semibold text-accion [overflow-wrap:anywhere] hover:underline"
             >
               {instituto ? T.portal.ver(instituto.nombre) : T.portal.asignar}
             </Link>

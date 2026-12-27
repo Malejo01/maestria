@@ -397,7 +397,8 @@ export function EditorDePrograma({
       <ConfirmarAccion
         abierto={pidiendoArchivar}
         titulo={T.estado.archivarTitulo(nombreGuardado)}
-        detalle={T.estado.archivarDetalle}
+        // L19-d · La línea del portal va en el detalle: es lo que el lector de pantalla lee al abrir (y ya parte los nombres largos).
+        detalle={portal ? `${T.estado.archivarDetalle} ${T.estado.archivarEnPortal(portal.nombre)}` : T.estado.archivarDetalle}
         textoConfirmar={T.estado.archivarConfirmar}
         textoCancelar={T.estado.archivarCancelar}
         alCancelar={() => setPidiendoArchivar(false)}
@@ -406,7 +407,6 @@ export function EditorDePrograma({
           enviar({ estado: 'archivado' }, true)
         }}
       >
-        {portal && <p className="cuerpo-s text-texto">{T.estado.archivarEnPortal(portal.nombre)}</p>}
         {hayCambiosSinGuardar && (
           <p className="cuerpo-s font-semibold text-texto" data-cambios-sin-guardar>
             {T.estado.archivarSinGuardar}
