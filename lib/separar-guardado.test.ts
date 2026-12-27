@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarSeparacion, temasLargos, validarPedazos } from './separar-guardado'
+import { aplicarSeparacion, validarPedazos } from './separar-guardado'
 
 const LARGO = 'La antropología como disciplina científica y su objeto de estudio, el trabajo de campo y la observación participante, el concepto de cultura'
 const PROGRAMA = [
@@ -8,10 +8,6 @@ const PROGRAMA = [
 ]
 
 describe('D2 · separar lo guardado', () => {
-  it('encuentra los temas largos', () => {
-    expect(temasLargos(PROGRAMA)).toEqual([{ unidadId: 'u1', temaId: 'tp-u-1-t-1', nombre: LARGO }])
-  })
-
   it('el primer tema conserva el id original (A reforzar y diagnósticos siguen apuntando); los demás, ids nuevos y únicos', () => {
     const r = aplicarSeparacion(PROGRAMA, 'u1', 'tp-u-1-t-1', ['La antropología como disciplina', 'El trabajo de campo', 'El concepto de cultura'])!
     expect(r[0].topics.map((t) => t.id)).toEqual(['tp-u-1-t-1', 'tp-u-1-t-1-s2-1', 'tp-u-1-t-1-s3', 'tp-u-1-t-2'])

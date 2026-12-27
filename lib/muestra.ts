@@ -17,10 +17,6 @@ export type NivelDeMuestra = (typeof NIVELES_DE_MUESTRA)[number]
 /** Los tipos que la muestra puede usar: los que se corrigen sin IA. */
 export const TIPOS_DE_MUESTRA = ['multiple_choice', 'true_false', 'numeric'] as const
 
-export function esNivelDeMuestra(valor: unknown): valor is NivelDeMuestra {
-  return typeof valor === 'string' && (NIVELES_DE_MUESTRA as readonly string[]).includes(valor)
-}
-
 /** El segmento de la URL (`/probar/primario`) de cada nivel. */
 export function segmentoDeNivel(nivel: NivelDeMuestra): string {
   return nivel.toLowerCase()

@@ -41,11 +41,8 @@ describe('AC2 · ninguna tarea se manda sin aprobar', () => {
     expect(caminoAlMandar({ status: 'saved' })).toBe('mandar')
     expect(necesitaRevision(null)).toBe(false)
   })
-  it('después de generar: «Compartir» → revisión; «Guardar» → la lista; «Realizar» → el cuestionario', async () => {
-    const { despuesDeGenerar, rutaDeRevisarYAprobar } = await import('./revisa-y-aproba')
-    expect(despuesDeGenerar('compartir')).toBe('revision')
-    expect(despuesDeGenerar('guardar')).toBe('lista')
-    expect(despuesDeGenerar('realizar')).toBe('cuestionario')
+  it('la ruta de «Revisá y aprobá» de una tarea', async () => {
+    const { rutaDeRevisarYAprobar } = await import('./revisa-y-aproba')
     expect(rutaDeRevisarYAprobar(7)).toBe('/teacher?seccion=tareas&revisar=7')
   })
 })
