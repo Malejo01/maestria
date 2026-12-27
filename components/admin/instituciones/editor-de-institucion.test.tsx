@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
@@ -204,8 +204,63 @@ describe('L19-c · qué ve quien abre el link', () => {
     expect(screen.queryByText(T.resumen.apagado)).toBeNull()
   })
 
+  it.each([
+    [false, true, 1, 'Se vería 1 materia.'],
+    [true, false, 1, 'Se vería 1 materia.'],
+    [false, false, 1, 'Se vería 1 materia.'],
+    [false, true, 0, 'No se vería ninguna materia.'],
+  ])('apagado (instituto %s, global %s) con %i: «%s»', (activo, global, cuantas, texto) => {
+    conPortal({ ...INST, portalActivo: activo, programaIds: cuantas ? [11] : [] }, global)
+    expect(resumen().textContent).toContain(texto)
+    expect(resumen().textContent).not.toMatch(/Se ve 1 materia|No se ve ninguna/)
+  })
+
+  it('con la variable global apagada lo dice, y eso gana sobre «sin materias» y sobre la llave del instituto', () => {
+    for (const activo of [true, false]) {
+      conPortal({ ...INST, portalActivo: activo, programaIds: [] }, false)
+      const aviso = screen.getByText(T.resumen.apagadoGlobal)
+      expect(resumen().contains(aviso)).toBe(true)
+      expect(screen.queryByText(T.resumen.sinMaterias)).toBeNull()
+      expect(screen.queryByText(T.resumen.apagado)).toBeNull()
+      cleanup()
+    }
+    conPortal({ ...INST, portalActivo: true })
+    expect(screen.queryByText(T.resumen.apagadoGlobal)).toBeNull()
+  })
+
+  it('copiar y guardar dentro de los 2,5 s: los dos avisos se apagan', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+      montar()
+      const esperar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+      const guardar = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' }))
+      const copiar = () => fireEvent.click(screen.getByRole('button', { name: 'Copiar link' }))
+      // Guardar y enseguida copiar: el de guardado no queda fijo.
+      guardar()
+      await esperar(100)
+      copiar()
+      await esperar(100)
+      expect(screen.getByText(T.datos.guardado)).toBeTruthy()
+      expect(screen.getByText(T.link.copiado)).toBeTruthy()
+      await esperar(2600)
+      expect(screen.queryByText(T.datos.guardado)).toBeNull()
+      expect(screen.queryByText(T.link.copiado)).toBeNull()
+      // Y al revés: el de la copia tampoco.
+      copiar()
+      await esperar(100)
+      guardar()
+      await esperar(2600)
+      expect(screen.queryByText(T.datos.guardado)).toBeNull()
+      expect(screen.queryByText(T.link.copiado)).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('con el portal apagado no avisa la portada vacía y dice que nadie lo ve', () => {
     conPortal({ ...INST, programaIds: [] })
+    expect(screen.queryByText(T.resumen.apagadoGlobal)).toBeNull()
     expect(screen.queryByText(T.resumen.sinMaterias)).toBeNull()
     expect(screen.getByText(T.resumen.apagado)).toBeTruthy()
   })
@@ -218,13 +273,13 @@ describe('L19-c · qué ve quien abre el link', () => {
         programas={[...PROGRAMAS, { id: 13, nombre: 'Química I', carrera: '', anio: null, nivel: 'Superior', estado: 'publicado', enOtro: null }]}
       />,
     )
-    expect(resumen().textContent).toContain('Se ven 2 materias.')
+    expect(resumen().textContent).toContain('Se verían 2 materias.')
     expect(resumen().textContent).toContain(T.resumen.noSeVen(1))
     expect(resumen().textContent).toContain(T.resumen.otrasMaterias(1))
   })
 
   it('un tilde sin guardar muestra la línea de cambios y no cambia el conteo; al guardar, sí', async () => {
-    montar()
+    conPortal({ ...INST, portalActivo: true })
     expect(screen.queryByText(T.resumen.sinGuardar)).toBeNull()
     fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ }))
     expect(screen.getByText(T.resumen.sinGuardar)).toBeTruthy()
@@ -271,14 +326,16 @@ describe('L19-c · qué ve quien abre el link', () => {
 
   it('LS473 · «Abrir el portal» va a /i/<slug> en otra pestaña, solo con las dos llaves', () => {
     conPortal({ ...INST, portalActivo: true })
-    const link = screen.getByRole('link', { name: 'Abrir el portal' })
+    // El nombre avisa que abre otra pestaña y contiene el texto visible.
+    const link = screen.getByRole('link', { name: 'Abrir el portal (se abre en otra pestaña)' })
+    expect(link.querySelector('.sr-only')?.textContent?.trim()).toBe(T.resumen.enOtraPestana)
     expect(link.getAttribute('href')).toBe('/i/instituto-demo')
     expect(link.getAttribute('target')).toBe('_blank')
     expect(link.getAttribute('rel')).toBe('noopener')
     for (const [activo, global] of [[false, true], [true, false], [false, false]]) {
       cleanup()
       conPortal({ ...INST, portalActivo: activo }, global)
-      expect(screen.queryByRole('link', { name: 'Abrir el portal' })).toBeNull()
+      expect(screen.queryByRole('link', { name: /Abrir el portal/ })).toBeNull()
     }
   })
 })

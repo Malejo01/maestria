@@ -75,7 +75,9 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   const idSlug = `${id}-slug`
   const idDescripcion = `${id}-descripcion`
   const idCarreras = `${id}-carreras`
+  // Un temporizador por cada uno: con uno solo, copiar dejaba fijo el aviso de guardado (y al revés).
   const apagarAviso = useAvisoTemporal(2500)
+  const apagarCopia = useAvisoTemporal(2500)
   const [nombre, setNombre] = useState(institucion.nombre)
   const [slug, setSlug] = useState(institucion.slug ?? '')
   const [guardadoSlug, setGuardadoSlug] = useState(institucion.slug)
@@ -123,7 +125,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
 
   function avisarCopia(texto: string) {
     setCopiado(texto)
-    apagarAviso(() => setCopiado(''))
+    apagarCopia(() => setCopiado(''))
   }
 
   async function guardar(seccion: Seccion, url: string, metodo: 'PATCH' | 'PUT', cuerpo: unknown, listo: string): Promise<boolean> {
@@ -197,10 +199,11 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
         <h2 id={`${id}-resumen`} className="titulo-m text-texto">
           {T.resumen.titulo}
         </h2>
-        <p className="cuerpo-s font-semibold text-texto">{T.resumen.seVen(seVe.visibles)}</p>
-        {!activo && <p className="cuerpo-s text-texto">{T.resumen.apagado}</p>}
+        <p className="cuerpo-s font-semibold text-texto">{activo && portalGlobal ? T.resumen.seVen(seVe.visibles) : T.resumen.seVerian(seVe.visibles)}</p>
+        {/* La variable global gana: con ella apagada el link da 404, esté como esté la llave del instituto. */}
+        {!portalGlobal ? <p className="cuerpo-s font-semibold text-texto">{T.resumen.apagadoGlobal}</p> : !activo && <p className="cuerpo-s text-texto">{T.resumen.apagado}</p>}
         <div role="status" aria-live="polite" className="empty:sr-only">
-          {activo && seVe.visibles === 0 && <p className="cuerpo-s font-semibold text-texto">{T.resumen.sinMaterias}</p>}
+          {activo && portalGlobal && seVe.visibles === 0 && <p className="cuerpo-s font-semibold text-texto">{T.resumen.sinMaterias}</p>}
         </div>
         {seVe.noSeVen > 0 && <p className="nota text-texto-suave">{T.resumen.noSeVen(seVe.noSeVen)}</p>}
         {seVe.otrasMaterias > 0 && <p className="nota text-texto-suave">{T.resumen.otrasMaterias(seVe.otrasMaterias)}</p>}
@@ -236,7 +239,10 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
                 <Boton asChild variante="secundario">
                   <a href={`/i/${guardadoSlug}`} target="_blank" rel="noopener">
                     <ExternalLink aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
-                    {T.resumen.abrir}
+                    <span>
+                      {T.resumen.abrir}{' '}
+                      <span className="sr-only">{T.resumen.enOtraPestana}</span>
+                    </span>
                   </a>
                 </Boton>
               )}

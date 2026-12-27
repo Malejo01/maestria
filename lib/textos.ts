@@ -4634,13 +4634,18 @@ export const ADMIN_INSTITUCIONES = {
   resumen: {
     titulo: 'Qué ve quien abre el link',
     seVen: (n: number) => (n === 0 ? 'No se ve ninguna materia.' : n === 1 ? 'Se ve 1 materia.' : `Se ven ${n} materias.`),
+    /** C404 · Con el portal apagado (por la llave o por la variable) la cuenta va en condicional. */
+    seVerian: (n: number) => (n === 0 ? 'No se vería ninguna materia.' : n === 1 ? 'Se vería 1 materia.' : `Se verían ${n} materias.`),
     apagado: 'Por ahora nadie lo ve: el portal de este instituto está apagado.',
+    apagadoGlobal: 'El portal de la plataforma está apagado: por ahora nadie ve este link.',
     sinMaterias: 'El portal está prendido y quien abra el link no va a encontrar ninguna materia. Para que aparezcan, publicá un programa, tildalo en «Programas del instituto» y guardá.',
     noSeVen: (n: number) => (n === 1 ? '1 programa asignado no se ve: no está publicado.' : `${n} programas asignados no se ven: no están publicados.`),
     otrasMaterias: (n: number) =>
       n === 1 ? '1 materia cae en «Otras materias»: su programa no dice el año.' : `${n} materias caen en «Otras materias»: sus programas no dicen el año.`,
     sinGuardar: 'Hay cambios sin guardar en los programas. Este resumen muestra lo último que guardaste.',
     abrir: 'Abrir el portal',
+    /** Solo para lectores de pantalla, después de «Abrir el portal». */
+    enOtraPestana: '(se abre en otra pestaña)',
   },
   link: {
     titulo: 'Link del portal',
