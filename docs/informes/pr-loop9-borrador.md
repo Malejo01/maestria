@@ -40,7 +40,8 @@
 
 ### Verificación local (las ramas de integración no tienen CI)
 
-- **Suite completa sobre `loop9/pre`** (`1b579360`, con L11, L12 y L13.1 a L13.5): 17597 tests en verde y ninguno en rojo (1492 archivos).
+- **Suite completa sobre `loop9/pre` con L14 y L15** (`a8b0a9cf`): 17668 en verde y ninguno en rojo (1495 archivos). Build en verde sobre el mismo commit.
+- **Antes, con L13 completo,** (`1b579360`, con L11, L12 y L13.1 a L13.5): 17597 tests en verde y ninguno en rojo (1492 archivos).
 - **Build** en verde sobre el mismo commit, con el chequeo de tipos incluido. En un worktree corre con `MAESTRIA_TURBOPACK_ROOT`; en Vercel la variable no está y la config no cambia.
 - **e2e sin IA en staging:** un solo dev server en :3100, levantado con el `dev-staging.mjs` nuevo y sin tocar `next.config.mjs`. Dieron L11 7/7, L12.2 2/2, L13.1-c 9/9 y L13.2-c 8/8: **26/26**, sin ningún pedido a la IA y con la limpieza de sus datos `eqa-`.
 
