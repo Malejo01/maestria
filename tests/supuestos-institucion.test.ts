@@ -289,3 +289,51 @@ describe('pregunta 9 · la coordinación no ve temas flojos por curso (TEMAS_POR
     expect(vista.totales.alumnos).toBe(30)
   })
 })
+
+// ── Corte 7 (L13.2) · guardias de ausencia (docs/diseno/instituciones.md) ──────────────────────────────────────────────────
+
+describe('C346 · la docente no recibe aviso de que alguien empezó a compartir', () => {
+  it('ningún lib/avisos-docente*.ts nombra cursos_institucion, compartido_en ni curso_id', () => {
+    const lista = readdirSync(path.join(RAIZ, 'lib'))
+      .filter((n) => /^avisos-docente.*\.ts$/.test(n) && !/\.test\./.test(n))
+      .map((n) => `lib/${n}`)
+    expect(lista).toEqual(expect.arrayContaining(['lib/avisos-docente.ts', 'lib/avisos-docente-server.ts']))
+    for (const a of lista) expect(leer(a), a).not.toMatch(/cursos_institucion|compartido_en|curso_id/)
+  })
+})
+
+describe('C343 · el conteo y el tramo de actividad son solo de prácticas', () => {
+  const FUENTE = leer('lib/cursos-institucion-server.ts')
+
+  /** Desde el conteo de prácticas hasta `AS tramo`, con los espacios colapsados. */
+  function actividad(funcion: string): string {
+    const desde = FUENTE.indexOf(`export async function ${funcion}(`)
+    expect(desde, funcion).toBeGreaterThan(-1)
+    const cuerpo = FUENTE.slice(desde, FUENTE.indexOf('\n}\n', desde))
+    return (cuerpo.match(/COUNT\(r\.id\)[\s\S]*?AS tramo,/)?.[0] ?? '').replace(/\s+/g, ' ')
+  }
+
+  const ULTIMA = "MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica')"
+  const ESPERADO =
+    "COUNT(r.id) FILTER (WHERE r.tipo = 'practica')::int AS practicas, " +
+    `CASE WHEN ${ULTIMA} IS NULL THEN 'sin_actividad' ` +
+    `WHEN ${ULTIMA} > NOW() - INTERVAL '7 days' THEN 'esta_semana' ` +
+    `WHEN ${ULTIMA} > NOW() - INTERVAL '14 days' THEN '1_2_semanas' ` +
+    "ELSE 'mas_de_2' END AS tramo,"
+
+  it('leerVistaDelCurso y leerComoTeVeTuDocente lo calculan igual, filtrando por práctica', () => {
+    expect(actividad('leerVistaDelCurso')).toBe(ESPERADO)
+    expect(actividad('leerComoTeVeTuDocente')).toBe(ESPERADO)
+  })
+})
+
+describe('C344 · desde los componentes del instituto no se arma ninguna URL con una alumna', () => {
+  /** `?alumno=`, `&alumno=`, una cadena que empieza con `alumno=` o el parámetro puesto a mano. `data-alumno=` no cuenta. */
+  const URL_CON_ALUMNO = /[?&'"`]alumno=|\.(set|append)\(\s*['"`]alumno['"`]|(query:|URLSearchParams\()\s*\{[^}]*\balumno\b/
+
+  it('ningún archivo de components/institucion lleva `alumno=` en un href o una URL', () => {
+    const lista = archivos('components/institucion')
+    expect(lista).toContain('components/institucion/seguimiento/seguimiento-del-curso.tsx')
+    for (const a of lista) expect(leer(a), a).not.toMatch(URL_CON_ALUMNO)
+  })
+})
