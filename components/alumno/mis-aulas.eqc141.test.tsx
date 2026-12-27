@@ -5,6 +5,7 @@ import { MisAulas } from './mis-aulas'
 import { olvidarVariosTemas } from './varios-temas-perezoso'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { CARGA_FALLIDA, CARGANDO, ETIQUETAS_ACCESIBLES, MIS_TAREAS_ALUMNO as T, PIEZA_QUE_NO_LLEGO } from '@/lib/textos'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const importar = vi.hoisted(() => vi.fn())
 vi.mock('@/components/alumno/cargar-varios-temas', () => ({ importarVariosTemas: importar }))
@@ -18,7 +19,12 @@ const modulo = { SubjectContent: () => <h4>Armador de práctica</h4> }
 const boton = () => screen.findByRole('button', { name: ETIQUETAS_ACCESIBLES.conContexto(T.secciones.variosTemas, 'Matemática de Prueba') })
 const quieto: (() => void)[] = []
 const ahorro = (saveData: boolean) => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData } })
+/**
+ * El adelanto se anota en un efecto, y `findByRole` puede volver antes de que corra (pasaba 2 de cada 10 veces con la
+ * máquina cargada): antes de «quedarse quieto» se le dan vueltas al bucle de eventos.
+ */
 async function pasarAQuieto() {
+  await act(async () => void (await dejarPasar(0)))
   await act(async () => quieto.splice(0).forEach((f) => f()))
 }
 
@@ -49,6 +55,7 @@ describe('MisAulas · EQC14.1, el armador de varios temas se baja aparte', () =>
     render(<MisAulas />)
     await boton()
     expect(importar).not.toHaveBeenCalled()
+    await waitFor(() => expect(quieto.length).toBeGreaterThan(0))
     await pasarAQuieto()
     expect(importar).toHaveBeenCalledTimes(1)
   })

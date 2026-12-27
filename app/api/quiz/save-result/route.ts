@@ -27,6 +27,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { resultadoDelClienteValido, CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import type { CorreccionDelServidor } from '@/lib/types'
 import { CODIGO_TAREA_CAMBIADA } from '@/lib/guardado-pendiente'
+import { respuestaSinSesion } from '@/lib/sesion-vencida'
 
 /** Cómo quedó una respuesta, o cómo la mandó el navegador. */
 type Quedo = CorreccionDelServidor['preguntas'][string]
@@ -191,7 +192,14 @@ export async function POST(req: Request) {
     const viewer = await getViewer()
     const userId = viewer?.id ?? null
 
+    // EQD4.3 · La ruta es pública (invitados), así que el proxy no le pone «sesión vencida»: la dice ella. Un resultado que trae
+    // `duenio` es de alguien que tenía sesión, o la cookie de invitado, y el dispositivo tiene que conservarlo hasta que vuelva.
+    // Se contesta sin consultar nada: no dice si ese id existe.
     if (!userId) {
+      const sinSesion = await leerCuerpoJson(req)
+      if (typeof sinSesion?.duenio === 'string' && sinSesion.duenio) {
+        return respuestaSinSesion()
+      }
       return NextResponse.json({ error: ERRORES_API.necesitasEntrar }, { status: 401 })
     }
 

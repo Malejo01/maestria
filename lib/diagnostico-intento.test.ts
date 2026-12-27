@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esTipoDiagnostico, intentoParaElAlumno } from './diagnostico-intento'
+import { intentoParaElAlumno } from './diagnostico-intento'
 
 const FILA = { id: 7, subject: 'Matemática', mode: 'practico', total_questions: 5, correct_answers: 4, incorrect_answers: 1, score: '8.00', passed: true, completed_at: '2026-11-01' }
 
@@ -25,13 +25,5 @@ describe('BJ7 · intentoParaElAlumno de una materia de «Me preparo solo»', () 
 
   it('una tarea o una práctica común conservan su nota', () => {
     expect(intentoParaElAlumno({ ...FILA, es_diagnostico: false, es_autodidacta: false })).toEqual(FILA)
-  })
-})
-
-describe('esTipoDiagnostico', () => {
-  it('sólo el tipo diagnostico', () => {
-    expect(esTipoDiagnostico('diagnostico')).toBe(true)
-    expect(esTipoDiagnostico('tarea')).toBe(false)
-    expect(esTipoDiagnostico(null)).toBe(false)
   })
 })

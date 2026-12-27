@@ -12,6 +12,7 @@ import { leerFuente } from './lib/fuente'
  * cuando no hay sesión de Auth.js. Las rutas que responden 401 «No autorizado» a quien tiene sesión pero no es docente
  * (correcciones, informes, referidos, tour, ejemplo, rúbrica, sugerir, guide) NO disparan el aviso: se ve su texto, no
  * la franja. Este test fija las tres piezas para que nadie rompa la separación sin darse cuenta.
+ * EQD4.3/4.4 · La excepción: las rutas públicas de la pantalla del alumno (el proxy no las mira) lo dicen ellas, solo cuando no hay nadie.
  * Ver docs/calidad/ls312-401-o-403.md.
  */
 
@@ -28,11 +29,18 @@ function rutas(dir: string): string[] {
 }
 
 describe('el código sesion_vencida', () => {
-  it('ninguna ruta de app/api lo emite: es sólo del proxy', () => {
+  it('de app/api solo lo emiten las públicas que usa el alumno: el resto es del proxy', () => {
     const emisoras = rutas(join(RAIZ, 'app', 'api'))
       .map((r) => relative(RAIZ, r).replace(/\\/g, '/'))
-      .filter((r) => /sesion_vencida|CODIGO_SESION_VENCIDA/.test(leerFuente(join(RAIZ, r))))
-    expect(emisoras).toEqual([])
+      .filter((r) => /sesion_vencida|CODIGO_SESION_VENCIDA|respuestaSinSesion|avisaSinSesion/.test(leerFuente(join(RAIZ, r))))
+    expect(emisoras.sort()).toEqual([
+      'app/api/explain-error/route.ts',
+      'app/api/quiz/grade-short-answer/route.ts',
+      'app/api/quiz/pista/route.ts',
+      'app/api/quiz/revancha/route.ts',
+      'app/api/quiz/save-result/route.ts',
+      'app/api/student/assignments/[id]/corregir/route.ts',
+    ])
   })
 
   it('el cliente sólo lo reconoce con status 401 y ese texto exacto', async () => {

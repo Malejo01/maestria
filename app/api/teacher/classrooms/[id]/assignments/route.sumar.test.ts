@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** EQB14.3 (decisión 17): mandar desde la ficha una tarea que ya va a algunos alumnos. La ruta con `crearTareaParaAlumnos` de verdad. */
 const { sqlMock, getTeacherViewer } = vi.hoisted(() => ({ sqlMock: vi.fn(), getTeacherViewer: vi.fn() }))
@@ -20,6 +20,10 @@ vi.mock('@/lib/classrooms-server', () => ({
 import { POST } from './route'
 import { olvidarLa052 } from '@/lib/destinatarios-server'
 import { MANDAR_A_ALUMNOS, TAREA_PARA_VARIOS } from '@/lib/textos'
+
+// EQD4.2 · Reloj fijo: la fecha pedida (5/1/2027) pasaba a ser pasada y el 409 se volvía 400.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T12:00:00Z') }))
+afterEach(() => void vi.useRealTimers())
 
 /** La asignación que ya existe, y su lista (un Set: como el índice único de la 052). */
 let paraVarios: boolean

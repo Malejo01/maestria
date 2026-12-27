@@ -7,7 +7,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 
 /** EQD3.3 · La lista de tareas: las últimas `cerradas` (ya vienen al final) se pliegan. */
-export function ListaDeTareas({ cerradas, intentos, children }: { cerradas: number; intentos: string[]; children: ReactNode[] }) {
+export function ListaDeTareas({ cerradas, intentos, children }: { cerradas: number; intentos: string[][]; children: ReactNode[] }) {
   const corte = children.length - cerradas
   return (
     <>
@@ -29,7 +29,7 @@ export function ListaDeTareas({ cerradas, intentos, children }: { cerradas: numb
  * EQD3.3 · Las tareas cerradas, plegadas. Lo que hay adentro para ver se dice afuera: resultados, y las correcciones que la
  * campanita todavía tiene sin leer (`/api/avisos`, que solo se pide si hay plegado).
  */
-function TareasCerradas({ cantidad, intentos, children }: { cantidad: number; intentos: string[]; children: ReactNode }) {
+function TareasCerradas({ cantidad, intentos, children }: { cantidad: number; intentos: string[][]; children: ReactNode }) {
   const [sinLeer, setSinLeer] = useState<string[]>([])
   useEffect(() => {
     let vigente = true
@@ -41,7 +41,8 @@ function TareasCerradas({ cantidad, intentos, children }: { cantidad: number; in
       vigente = false
     }
   }, [])
-  const corregidas = intentos.filter((id) => sinLeer.includes(`/history?intento=${id}`)).length
+  // Cuántas tareas tienen algo sin leer, en cualquiera de sus intentos.
+  const corregidas = intentos.filter((ids) => ids.some((id) => sinLeer.includes(`/history?intento=${id}`))).length
   return (
     <details data-cerradas="" className="group rounded-lg border border-borde bg-superficie-tarjeta px-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2">

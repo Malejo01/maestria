@@ -105,6 +105,10 @@ export function AgregarAlumno({
   const masDatosAbierto = masDatos || Boolean(errores.preparacion || errores.fecha)
   // Plegado también se envía lo cargado: el botón avisa cuántos datos hay.
   const completados = (preparacion.tipo ? 1 : 0) + (preparacion.fecha ? 1 : 0)
+  // EQD5.1 · Ya hay uno con ese nombre en el curso: la respuesta vale mientras no cambie lo que se manda.
+  const [repetido, setRepetido] = useState<{ para: string; codigo: string; materiaNueva: { id: number; nombre: string } | null } | null>(null)
+  const loQueSeManda = JSON.stringify([nombre.trim(), eleccion ?? null, nombreNueva.trim(), cursoElegido])
+  const preguntaRepetido = repetido?.para === loQueSeManda ? repetido : null
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [listo, setListo] = useState<{
@@ -161,6 +165,7 @@ export function AgregarAlumno({
       setErrores({})
       setError(null)
       setListo(null)
+      setRepetido(null)
       setCopiado('no')
       setBloqueo(null)
     }
@@ -236,8 +241,21 @@ export function AgregarAlumno({
     })
   }
 
+  function esElMismo() {
+    if (!preguntaRepetido) return
+    setListo({ nombre: nombre.trim(), codigo: preguntaRepetido.codigo, materiaNueva: preguntaRepetido.materiaNueva })
+    setRepetido(null)
+    alAgregar()
+  }
+
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
+    // Con la pregunta a la vista, Enter no decide por ella.
+    if (preguntaRepetido) return
+    await mandar(false)
+  }
+
+  async function mandar(igual: boolean) {
     if (enviando) return
     const materia: EleccionDeMateria = esNueva
       ? { tipo: 'nueva', nombre: nombreNueva }
@@ -273,6 +291,7 @@ export function AgregarAlumno({
           materia: nueva ? { tipo: 'nueva', nombre: nueva.nombre } : datos.materia,
           preparacion: datos.preparacion ?? undefined,
           grupoId: delCurso.id ?? undefined,
+          igual: igual || undefined,
         }),
       })
       const data = await res.json().catch(() => null)
@@ -288,6 +307,14 @@ export function AgregarAlumno({
         focoAlCurso.current = true
         setPedidoDeFoco((n) => n + 1)
         alAgregar()
+        return
+      }
+      if (res.status === 409 && data?.codigo === 'yaEsta') {
+        setRepetido({
+          para: loQueSeManda,
+          codigo: String(data.grupo.codigo),
+          materiaNueva: datos.materia.tipo === 'nueva' && Number.isInteger(data.materiaId) ? { id: Number(data.materiaId), nombre: datos.materia.nombre } : null,
+        })
         return
       }
       if (!res.ok) throw new Error(data?.error || T.fallo)
@@ -649,10 +676,26 @@ export function AgregarAlumno({
               )}
 
               <div className="sticky bottom-0 -mx-6 -mb-6 border-t border-borde bg-superficie-tarjeta px-6 pb-6 pt-3">
-                <Boton type="submit" ancho disabled={enviando}>
-                  {enviando && <Cargando />}
-                  {enviando ? T.agregando : T.boton}
-                </Boton>
+                {preguntaRepetido ? (
+                  <div className="flex flex-col gap-2">
+                    <div role="alert">
+                      <p className="cuerpo-s break-words font-semibold text-texto">{T.repetido.pregunta(nombre.trim())}</p>
+                      <p className="nota text-texto-suave">{T.repetido.ayuda}</p>
+                    </div>
+                    <Boton type="button" ancho onClick={esElMismo} disabled={enviando}>
+                      {T.repetido.esElMismo}
+                    </Boton>
+                    <Boton type="button" variante="secundario" ancho onClick={() => void mandar(true)} disabled={enviando}>
+                      {enviando && <Cargando />}
+                      {enviando ? T.agregando : T.repetido.esOtro}
+                    </Boton>
+                  </div>
+                ) : (
+                  <Boton type="submit" ancho disabled={enviando}>
+                    {enviando && <Cargando />}
+                    {enviando ? T.agregando : T.boton}
+                  </Boton>
+                )}
               </div>
             </form>
           </>

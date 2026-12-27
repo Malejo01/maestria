@@ -12,7 +12,8 @@
  */
 
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { esPertenenciaParticular, type Modalidad } from '@/lib/modalidad'
+import { esPertenenciaParticular, seMuestraComoParticular, trabajaSoloConCursos, type Modalidad } from '@/lib/modalidad'
+import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { ESTA_SEMANA, REPORTE_DOS, TEMA_CON_MATERIA } from '@/lib/textos'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 
@@ -173,11 +174,15 @@ export function repartirPorClase(filas: readonly FilaDeLaSemana[]): ClasesDeLaSe
  */
 export { esPertenenciaParticular }
 
-/** AT6b · `soloParticular` de una fila de alumno: quien no entró es particular; si no, todas sus pertenencias lo son. */
-export function esSoloParticular(fila: { pendiente?: unknown; pertenencias?: { particular: boolean }[] }, modalidad: Modalidad | null): boolean {
+/**
+ * AT6b · `soloParticular` de una fila de alumno: quien no entró es particular; si no, todas sus pertenencias lo son.
+ * EQD5.1: con la misma regla que Mis alumnos y el buscador (`seMuestraComoParticular`).
+ */
+export function esSoloParticular(fila: { pendiente?: unknown; pertenencias?: { particular: boolean }[] }, modalidad: Modalidad | null, inicio?: PerfilDeInicio | null): boolean {
+  if (trabajaSoloConCursos(modalidad, inicio)) return false
   if (fila.pendiente) return true
   const pertenencias = fila.pertenencias ?? []
-  return pertenencias.length > 0 && pertenencias.every((p) => esPertenenciaParticular(p, modalidad))
+  return pertenencias.length > 0 && pertenencias.every((p) => seMuestraComoParticular(p, modalidad, inicio))
 }
 
 /**

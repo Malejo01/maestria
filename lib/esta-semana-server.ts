@@ -19,11 +19,11 @@ import { contarCortasParaRevisar } from '@/lib/cortas-revisadas-server'
 import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
 import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
-import type { Modalidad } from '@/lib/modalidad'
+import { seMuestraComoParticular, type Modalidad } from '@/lib/modalidad'
+import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import {
   armarCursoDeLaSemana,
   DIAS_DE_LA_SEMANA,
-  esPertenenciaParticular,
   esSoloParticular,
   resumenDeLaSemana,
   type AlumnoDeLaSemana,
@@ -118,7 +118,7 @@ async function leerUltimaEntrega(teacherId: string): Promise<{ grupoId: number; 
  * uno); lo de los últimos 7 días, de `quiz_attempts` en sus grupos abiertos.
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
-export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
+export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio | null = null): Promise<EstaSemana> {
   // LS314 (P6): los miembros se leen una vez y también los usa leerMisAlumnos.
   const miembrosLeidos = leerMiembros(teacherId)
   // EQB39.1 · Las invitaciones sin usar, leídas una sola vez (y sólo si alguien las pide): las usan los cursos y «N de M».
@@ -222,8 +222,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         temaMasFlojoMateria: fila.temaMasFlojoMateria,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
-        // EQB27.3: en curso, a quien sumó con su nombre está en un curso, no es «particular».
-        soloParticular: modalidad !== 'curso' && esSoloParticular(fila, modalidad),
+        // EQB27.3 / EQD5.1: para quien trabaja sólo con cursos, a quien sumó con su nombre no es «particular».
+        soloParticular: esSoloParticular(fila, modalidad, inicio),
         tareasAsignadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.asignadas ?? 0 : 0,
         tareasEntregadas: fila.userId ? tareasPorAlumno.get(fila.userId)?.entregadas ?? 0 : 0,
       }
@@ -298,7 +298,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     contarParaCorregir(teacherId).catch((error) => avisarYDar0(error, 'contarParaCorregir')),
     // BO3: lo mismo para las cortas que revisa la docente.
     contarCortasParaRevisar(teacherId).catch((error) => avisarYDar0(error, 'contarCortasParaRevisar')),
-    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), leerInvitados, modalidad),
+    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), leerInvitados, modalidad, inicio),
   ])
 
   return {
@@ -322,7 +322,7 @@ type InvitadosPorGrupo = Map<number, { id: number; nombre: string; creadaEl?: st
 
 /**
  * AT2 · Los cursos: grupos con alumnos que entraron con el código (no los que sumó el docente con su
- * invitación). EQB27.3: con modalidad curso, todos sus grupos con alumnos, hayan entrado o no. De cada uno, la última tarea del grupo entero que está a la vista esta semana (ya abierta,
+ * invitación). EQB27.3: para quien trabaja sólo con cursos, todos sus grupos con alumnos, hayan entrado o no. De cada uno, la última tarea del grupo entero que está a la vista esta semana (ya abierta,
  * y sin plazo o vencida hace menos de 7 días; sin diagnósticos ni tareas para algunos alumnos) y quién la
  * entregó. Los invitados que no entraron cuentan como «no» (AT3). Sólo lee; si algo falla, sin cursos.
  */
@@ -332,11 +332,12 @@ async function leerCursos(
   miembros: Awaited<ReturnType<typeof leerMiembros>>,
   leerInvitados: () => Promise<InvitadosPorGrupo>,
   modalidad: Modalidad | null = null,
+  inicio: PerfilDeInicio | null = null,
 ): Promise<CursoDeLaSemana[]> {
   try {
     const grupos = new Map<number, { nombre: string; materia: string }>()
     for (const alumno of alumnos) {
-      for (const p of alumno.pertenencias ?? []) if ((modalidad === 'curso' || !esPertenenciaParticular(p, modalidad)) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
+      for (const p of alumno.pertenencias ?? []) if (!seMuestraComoParticular(p, modalidad, inicio) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
     }
     if (grupos.size === 0) return []
     const ids = [...grupos.keys()]

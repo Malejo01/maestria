@@ -46,6 +46,8 @@ export interface Pendiente {
   creadoEl: string
   /** EQC11.1 · El título de la tarea, para poder nombrarla si se rechaza. No viaja al servidor; los viejos no lo tienen. */
   titulo?: string
+  /** La tarea tiene fecha de cierre: pasada, ya no se acepta. */
+  cierra?: boolean
   /** LS479b · Se marca cuando el servidor dijo «sesión vencida»: desde ahí corre el plazo de 14 días. */
   sinSesion?: boolean
 }
@@ -152,7 +154,8 @@ async function mandar(fetchImpl: typeof fetch, pendiente: Pendiente, signal: Abo
   if (respuesta.status >= 500 || respuesta.status === 408 || respuesta.status === 429) return { tipo: 'reintentar' }
   const datos = (await respuesta.json().catch(() => null)) as { error?: unknown; codigo?: unknown } | null
   // LS479 · Un 401 `sesion_vencida` es la sesión que venció, no un error del resultado: no se descarta, se espera a que vuelva a
-  // entrar. LS479b · Cualquier otro 401 (un invitado sin cookie válida, `necesitasEntrar`) sigue siendo el error definitivo.
+  // entrar. EQD4.3 · La cookie de invitado vencida también: save-result la contesta así cuando el resultado dice de quién es.
+  // Cualquier otro 401 es el error definitivo.
   if (respuesta.status === 401 && (datos?.error === CODIGO_SESION_VENCIDA || datos?.codigo === CODIGO_SESION_VENCIDA)) return { tipo: 'sesion-vencida' }
   // LS479b · Es de otra cuenta: no se borra (su dueño lo manda cuando vuelva a entrar) ni se reintenta en bucle.
   if (respuesta.status === 409 && datos?.codigo === CODIGO_DE_OTRA_CUENTA) return { tipo: 'de-otra-cuenta' }
@@ -167,6 +170,24 @@ async function mandar(fetchImpl: typeof fetch, pendiente: Pendiente, signal: Abo
 export function vencio(pendiente: Pendiente, ahora: Date): boolean {
   const creado = Date.parse(pendiente.creadoEl)
   return Number.isFinite(creado) && ahora.getTime() - creado > DIAS_DE_UN_PENDIENTE_SIN_SESION * 86_400_000
+}
+
+/** Lo que se descarta por el plazo se avisa como una entrega rechazada (EQC11.1). Solo tareas. `false`: no se pudo anotar. */
+function anotarPlazo(almacen: Almacen | null, viewerId: string, pendiente: Pendiente, ahora: Date): boolean {
+  const { cuerpo } = pendiente
+  if (!cuerpo.assignmentId) return true
+  return anotarRechazo(
+    almacen,
+    viewerId,
+    {
+      id: pendiente.clientAttemptId,
+      ...(pendiente.titulo ? { titulo: pendiente.titulo } : {}),
+      ...(typeof cuerpo.subject === 'string' && cuerpo.subject ? { materia: cuerpo.subject } : {}),
+      terminadoEl: pendiente.creadoEl,
+      motivo: 'plazo',
+    },
+    ahora,
+  )
 }
 
 /** LS479b · Cierre de sesión explícito: los pendientes de esa persona se borran de este dispositivo. */
@@ -230,8 +251,11 @@ export async function probarPendientesDeOtros(
     for (const pendiente of listarPendientes(almacen, duenio)) {
       // EQC6.4 · El mismo plazo que en la cola propia (`reintentarTodos`): el que esperó una sesión más de 14 días se descarta.
       if (pendiente.sinSesion && vencio(pendiente, ahora)) {
+        const anotado = anotarPlazo(almacen, duenio, pendiente, ahora)
         try {
           almacen.removeItem(claveDePendiente(duenio, pendiente.clientAttemptId))
+          // Con el almacén lleno: se prueba con el lugar que dejó.
+          if (!anotado) anotarPlazo(almacen, duenio, pendiente, ahora)
         } catch {
           // Queda para la próxima carga.
         }
@@ -274,7 +298,7 @@ export function leerPendiente(crudo: string | null): Pendiente | null {
   try {
     const dato = JSON.parse(crudo) as Partial<Pendiente>
     if (typeof dato?.clientAttemptId !== 'string' || !dato.cuerpo || typeof dato.cuerpo !== 'object') return null
-    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(typeof dato.titulo === 'string' ? { titulo: dato.titulo } : {}), ...(dato.sinSesion ? { sinSesion: true } : {}) }
+    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(typeof dato.titulo === 'string' ? { titulo: dato.titulo } : {}), ...(dato.sinSesion ? { sinSesion: true } : {}), ...(dato.cierra ? { cierra: true } : {}) }
   } catch {
     return null
   }
@@ -336,13 +360,14 @@ export class ColaDeGuardado {
    * Guarda el resultado como pendiente y lo manda. Devuelve si quedó escrito en
    * el almacén (si no, sólo vive mientras la pestaña siga abierta).
    */
-  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>, datos: { titulo?: string } = {}): boolean {
+  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>, datos: { titulo?: string; cierra?: boolean } = {}): boolean {
     const pendiente: Pendiente = {
       clientAttemptId,
       // LS479b · `duenio`: con quién se creó, para que el servidor no lo guarde a nombre de otra persona.
       cuerpo: { ...cuerpo, clientAttemptId, duenio: this.viewerId },
       creadoEl: this.entorno.ahora().toISOString(),
       ...(datos.titulo ? { titulo: datos.titulo } : {}),
+      ...(datos.cierra ? { cierra: true } : {}),
     }
     let escrito = false
     try {
@@ -367,7 +392,9 @@ export class ColaDeGuardado {
     for (const [id, p] of [...todos]) {
       if (p.sinSesion && vencio(p, this.entorno.ahora())) {
         todos.delete(id)
+        const anotado = anotarPlazo(this.entorno.almacen, this.viewerId, p, this.entorno.ahora())
         this.olvidar(id)
+        if (!anotado) anotarPlazo(this.entorno.almacen, this.viewerId, p, this.entorno.ahora())
         this.estados.delete(id)
       }
     }

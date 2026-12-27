@@ -714,6 +714,16 @@ export const CURSO_POR_LINK = {
   sinCurso: 'Primero creá tu curso: ahí te damos el link.',
 } as const
 
+/** EQD5.1 · Al recuperar lo escrito en «Revisá y aprobá», las preguntas que cambiaron mientras tanto. */
+export const BORRADOR_DE_REVISION = {
+  titulo: 'Lo que escribiste y no se puso solo',
+  cambio: 'Esta pregunta cambió mientras tanto. Lo que habías escrito:',
+  yaNoEsta: 'Esta pregunta ya no está. Lo que habías escrito:',
+  usarLoMio: 'Poner lo mío',
+  dejarLaDeAhora: 'Dejar la de ahora',
+  descartar: 'Descartar',
+} as const
+
 export const AGREGAR_ALUMNO = {
   titulo: 'Agregar alumno',
   detalle: 'Escribí su nombre y te damos el link para pasarle. Entra con su nombre, sin crear una cuenta.',
@@ -784,6 +794,13 @@ export const AGREGAR_ALUMNO = {
   boton: 'Agregar alumno',
   agregando: 'Agregando…',
   fallo: 'No pudimos agregarlo. Probá de nuevo.',
+  /** EQD5.1 · Un reintento sin respuesta, o dos personas con el mismo nombre. */
+  repetido: {
+    pregunta: (nombre: string) => `Ya hay un alumno que se llama ${nombre} en ese curso. ¿Es el mismo?`,
+    ayuda: 'Si se cortó la señal al agregarlo, es el mismo y no hace falta sumarlo de nuevo.',
+    esElMismo: 'Es el mismo',
+    esOtro: 'Es otro: sumarlo igual',
+  },
   listo: {
     titulo: (nombre: string) => `Listo. Pasale este link a ${nombre}`,
     detalle: 'Hasta que entre, lo vas a ver en el listado como "Todavía no entró".',
@@ -2894,8 +2911,10 @@ export const MIS_TAREAS_ALUMNO = {
   /** EQD3.1 · La tarea lleva más de 6 segundos abriéndose. */
   abriendoLento: 'Abriendo tu tarea… con poca señal puede tardar.',
   /** EQD3.1 · Lo mismo, cuando lo que falta es volver a entrar. */
-  entregaSinSesion: (n: number) =>
-    n === 1 ? 'Tu entrega está guardada en este equipo. Volvé a entrar y la mandamos.' : `Tus ${n} entregas están guardadas en este equipo. Volvé a entrar y las mandamos.`,
+  entregaSinSesion: (n: number, conCierre: boolean = false) =>
+    n === 1
+      ? `Tu entrega está guardada en este equipo. Volvé a entrar${conCierre ? ' antes de que cierre' : ''} y la mandamos.`
+      : `Tus ${n} entregas están guardadas en este equipo. Volvé a entrar${conCierre ? ' antes de que cierren' : ''} y las mandamos.`,
   /** EQD3.1 · No se pudo cargar la lista y hay tareas terminadas sin mandar. */
   entregaGuardada: (n: number) =>
     n === 1 ? 'Tu entrega está guardada en este equipo. La mandamos en cuanto se pueda.' : `Tus ${n} entregas están guardadas en este equipo. Las mandamos en cuanto se pueda.`,
@@ -3448,10 +3467,11 @@ export const GUARDADO_DEL_RESULTADO = {
   noSeGuardoElAvance: 'No pudimos guardar tu avance en la materia.',
   /** LS479 · La sesión venció al mandar el resultado: queda guardado en el dispositivo y sale al volver a entrar. */
   sesionVencida: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo y se manda solo cuando vuelvas a entrar.',
-  /** LS479b · Un invitado no tiene cuenta a la que volver: no se le promete que se mande solo. */
+  sesionVencidaConCierre: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo: volvé a entrar antes de que cierre la tarea y se manda solo.',
   /** LS479c · El resultado es de otra cuenta (mismo texto que la API, pero de la pantalla: no depende de lo que mande el servidor). */
   deOtraCuenta: 'Este resultado es de otra cuenta. No lo guardamos con la tuya: queda para cuando esa persona vuelva a entrar.',
-  sesionVencidaInvitado: 'Tu sesión venció y no se pudo guardar tu resultado. Avisale a tu docente.',
+  /** LS479b · Un invitado puede no tener cómo volver: no se le promete que se mande solo. */
+  sesionVencidaInvitado: 'Tu sesión venció y tu resultado todavía no se mandó. Avisale a tu docente.',
 } as const
 
 /** O12: el embudo del docente (solo admin). */
@@ -5739,6 +5759,9 @@ export const ENSAYO = {
     nota: 'Nota (0 a 10)',
     devolucionGeneral: 'Devolución para el alumno',
     confirmar: 'Confirmar y mostrar al alumno',
+    /** EQD5.1 · Ya estaba confirmada con otra cosa: se muestra lo que quedó. */
+    yaEstabaCorregida: 'Esta respuesta ya estaba corregida. Lo que ve el alumno es esto, no lo de arriba:',
+    sacarDeLaLista: 'Entendido, sacar de la lista',
     /** EQC13.1 · Por qué está apagado. */
     faltaParaConfirmar: { criterios: 'Para confirmar, marcá cada criterio.', nota: 'Para confirmar, escribí la nota.', todo: 'Para confirmar, marcá cada criterio y escribí la nota.' },
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */
@@ -8281,10 +8304,13 @@ export const SESION_VENCIDA = {
   titulo: 'Tu sesión venció',
   detalle: 'Volvé a entrar para seguir. Lo que ya guardaste no se pierde.',
   accion: 'Volver a entrar',
-  /** El invitado no tiene cuenta: entra con su nombre y el código del grupo. */
+  /** El invitado no tiene cuenta: con su nombre entraría como otra persona, así que no hay botón (EQD4.4). */
   tituloInvitado: 'Tu sesión venció',
-  detalleInvitado: 'Volvé a entrar con tu nombre para seguir.',
-  accionInvitado: 'Entrar con mi nombre',
+  detalleInvitado: 'Abrí tu link personal para seguir como vos; si no lo tenés, pedíselo a tu docente. Lo que respondiste queda en este equipo.',
+  /** EQD4.4 · El alumno con cuenta: lo que no «guardó» él también está. */
+  detalleAlumno: 'Volvé a entrar para seguir. Lo que respondiste queda en este equipo.',
+  /** EQD4.4 · En la pregunta que no se llegó a corregir. */
+  respuestaAnotada: 'Tu sesión venció. Tu respuesta queda anotada.',
   /** LS479 · Lo que dice un formulario cuando guardar dio «sesión vencida»: el texto sigue en pantalla, pero volver a entrar recarga la página. */
   sinGuardar: 'Tu sesión venció, así que no se pudo guardar. Lo que escribiste sigue en pantalla: copialo antes de volver a entrar.',
 } as const
@@ -8633,16 +8659,19 @@ export const PANTALLA_DE_RESULTADOS = {
       detalle: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos.',
       detalleConNota: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos y vas a ver tu nota.',
       detalleSinSesion: 'Quedó guardada en este equipo. Volvé a entrar y la mandamos.',
+      /** La tarea tiene fecha: pasado el cierre el servidor no la acepta. */
+      detalleSinSesionConCierre: 'Quedó guardada en este equipo. Volvé a entrar antes de que cierre y la mandamos.',
     },
     practica: {
       titulo: 'Falta mandar tu resultado',
       detalle: 'Quedó guardado en este equipo. En cuanto se pueda lo mandamos.',
       detalleSinSesion: 'Quedó guardado en este equipo. Volvé a entrar y lo mandamos.',
     },
-    /** La sesión de un invitado no se recupera: no se le promete que se mande. */
+    /** EQD4.3 · Un invitado vuelve a ser la misma persona con su link personal: solo entonces se manda. */
     invitado: {
       titulo: (tarea: boolean) => (tarea ? 'Tu tarea no se mandó' : 'Tu resultado no se mandó'),
-      detalle: 'Tu sesión venció. Avisale a tu docente.',
+      detalle: (tarea: boolean, conCierre: boolean = false) =>
+        `Tu sesión venció. Quedó ${tarea ? 'guardada' : 'guardado'} en este equipo: si tenés tu link personal, entrá con él${conCierre ? ' antes de que cierre' : ''} y ${tarea ? 'la' : 'lo'} mandamos. Si no, avisale a tu docente.`,
     },
     /** No se pudo escribir en el equipo: solo vive mientras la pantalla siga abierta. */
     soloAbierta: 'No cierres esta pantalla: se manda en cuanto se pueda.',
@@ -9511,6 +9540,7 @@ export const ENTREGA_SIN_GUARDAR = {
     programada: 'la tarea todavía no está abierta',
     cambiada: 'tu docente la cambió y las preguntas que respondiste ya no están',
     no_esta: 'la tarea ya no está entre las tuyas',
+    plazo: 'pasaron más de 14 días sin que volvieras a entrar',
     otro: 'no la pudimos registrar',
   },
   frase: (titulo: string | null, materia: string | null, motivo: string, cuando: string | null): string => {

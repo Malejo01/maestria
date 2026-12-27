@@ -174,13 +174,20 @@ describe('EQD3.1 (revisión) · la sesión venció', () => {
     expect(document.body.textContent).not.toMatch(/internet/i)
   })
 
-  it('a un invitado no le promete nada: que avise a su docente', async () => {
+  // EQD4.3: se conserva, y sale solo si vuelve a ser la misma persona (su link personal); con el nombre sería otra.
+  it('a un invitado le dice que se manda solo con su link personal, o que avise a su docente', async () => {
     viewer.id = `guest_${corrida + 1}`
     sesion.status = 'unauthenticated'
     mostrar(tarea, sinVerificar)
     await waitFor(() => expect(titulo()).toBe(PR.sinMandar.invitado.titulo(true)))
-    expect(screen.getByText(PR.sinMandar.invitado.detalle)).toBeTruthy()
-    expect(document.body.textContent).not.toMatch(/internet|volvé a entrar|quedó guardad/i)
+    expect(screen.getByText(PR.sinMandar.invitado.detalle(true))).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/internet|volvé a entrar/i)
+  })
+
+  it('si la tarea tiene fecha, la promesa de mandarla dice hasta cuándo', async () => {
+    mostrar({ ...tarea, dueAt: '2027-01-10T12:00:00.000Z' } as QuizConfig, bien)
+    await waitFor(() => expect(screen.getByText(PR.sinMandar.tarea.detalleSinSesionConCierre)).toBeTruthy())
+    expect(screen.getByText(GUARDADO_DEL_RESULTADO.sesionVencidaConCierre)).toBeTruthy()
   })
 
   it('un diagnóstico también lo dice, y el reintento no anuncia «entregada»', async () => {

@@ -141,7 +141,8 @@ export function ResultsScreen() {
   const estadoDeGuardado = cola ? cola.estado(clientAttemptId) : undefined
   // EQD3.1 · Si next-auth pierde la sesión (volver a la pestaña sin red), lo que empezó alguien con cuenta se guarda igual a
   // su nombre (EQC6: el dueño del cuestionario, o el que el navegador recuerda). Un visitante no tiene id, o es de invitado.
-  const deUnaCuenta = Boolean(viewerId) && !viewerId!.startsWith('guest_')
+  // EQD4.3: la invitada de un portal nunca se encola a nombre de la cuenta que el navegador recuerda.
+  const deUnaCuenta = Boolean(viewerId) && !viewerId!.startsWith('guest_') && !config?.autodidacta?.portal
   // EQC11.1: mientras esta pantalla está, un rechazo se ve acá y no se anota para Mis tareas. Va antes de encolar.
   useEffect(() => cola?.mirar(clientAttemptId), [cola, clientAttemptId])
 
@@ -212,7 +213,7 @@ export function ResultsScreen() {
         explanation: a.explanation || '',
         topicName: a.topicName || ''
       }))
-    }, { titulo: config.quizTitle })
+    }, { titulo: config.quizTitle, cierra: Boolean(config.dueAt) })
 
     // El borrador ya no hace falta: el trabajo quedó en el pendiente, que se
     // reintenta solo. Borrarlo evita que al volver a abrir la tarea se ofrezca
@@ -628,11 +629,12 @@ export function ResultsScreen() {
   const textoSinMandar = () => {
     const tarea = Boolean(config?.assignmentId)
     const sinSesion = estadoDeGuardado?.tipo === 'sesion-vencida'
-    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: PR.sinMandar.invitado.detalle }
+    const conCierre = tarea && Boolean(config?.dueAt)
     const enElEquipo = Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
+    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: enElEquipo ? PR.sinMandar.invitado.detalle(tarea, conCierre) : PR.sinMandar.soloAbiertaSinSesion }
     const t = tarea ? PR.sinMandar.tarea : PR.sinMandar.practica
     if (!enElEquipo) return { title: t.titulo, subtitle: sinSesion ? PR.sinMandar.soloAbiertaSinSesion : PR.sinMandar.soloAbierta }
-    if (sinSesion) return { title: t.titulo, subtitle: t.detalleSinSesion }
+    if (sinSesion) return { title: t.titulo, subtitle: conCierre ? PR.sinMandar.tarea.detalleSinSesionConCierre : t.detalleSinSesion }
     // Lo de desarrollo lo corrige la docente: mandarla no trae la nota.
     const traeLaNota = tarea && sinCorregir && !esDiagnostico && !answers.some((a) => a.type === 'essay')
     return { title: t.titulo, subtitle: traeLaNota ? PR.sinMandar.tarea.detalleConNota : t.detalle }
@@ -788,7 +790,7 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} />
+        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
         {avisoDeCorte && (
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>

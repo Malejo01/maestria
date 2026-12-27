@@ -241,3 +241,21 @@ describe('EQC13.1 · el botón apagado dice por qué', () => {
     expect(boton().getAttribute('aria-describedby')).toBeNull()
   })
 })
+
+describe('EQD5.1 (1) · ya estaba corregida con otra cosa', () => {
+  const quedo = { nota: 6, devolucion: 'Lo que ya estaba', criterios: [{ criterio: 'Claridad', nivel: 'parcial', devolucion: 'falta' }] }
+
+  it('lo dice, muestra lo que quedó y no saca la tarjeta hasta que ella lo lee', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => res({ ok: false, yaCorregida: true, correccion: quedo, nota: 6 })))
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar y mostrar al alumno' }))
+    const aviso = await screen.findByRole('alert')
+    expect(aviso.textContent).toContain(ENSAYO.correcciones.yaEstabaCorregida)
+    expect(aviso.textContent).toContain('Lo que ya estaba')
+    expect(aviso.textContent).toContain('falta')
+    expect(screen.queryByRole('button', { name: 'Confirmar y mostrar al alumno' })).toBeNull()
+    expect(container.querySelector('[data-ensayo="1"]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: ENSAYO.correcciones.sacarDeLaLista }))
+    await waitFor(() => expect(container.querySelector('[data-ensayo="1"]')).toBeNull())
+  })
+})
