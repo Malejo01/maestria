@@ -89,7 +89,9 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQC15** ([tanda](tandas/tanda-eqc15-2026-12-27.md)): la misma tarea en dos pestañas no pierde respuestas; empezar otra práctica no borra la que quedó a medias; «Repasar hoy» cuenta todas las respuestas.
      - **EQD1** ([tanda](tandas/tanda-eqd1-2026-12-27.md)): decisiones F3 a F6 de Mauro. El alumno lee «A reforzar»; el nivel de un tema es por materia. El intento recuerda que fue un diagnóstico aunque se borre el cuestionario (F4): lleva la **migración 084**, que corre Mauro; sin ella todo anda como antes.
      - **EQD2** ([tanda](tandas/tanda-eqd2-2026-12-27.md)): el alumno recibe un aviso cuando su docente le corrige; «En vivo» no da por ido a quien piensa una pregunta larga; corregir un diagnóstico ya mandado pasa entero o no pasa.
-     - **EQD3** ([tanda](tandas/tanda-eqd3-2026-12-27.md)), en curso: lo que el alumno lee sin señal, con una fórmula ancha o con el celular acostado.
+     - **EQD3** ([tanda](tandas/tanda-eqd3-2026-12-27.md)): lo que el alumno lee sin señal, con una fórmula ancha o con el celular acostado.
+     - **EQD4:** con la sesión vencida, la tarea terminada ya no se pierde (en producción, hasta publicar esto, sí); el alumno no lee «(versión anterior)»; se arregló un test que ponía el CI en rojo desde el 5/1/2027.
+     - **EQD5** ([tanda](tandas/tanda-eqd5-2026-12-27.md)), en curso: el docente con poca señal, muchos alumnos y letra grande.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**
