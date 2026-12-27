@@ -48,6 +48,8 @@ export interface Pendiente {
   titulo?: string
   /** La tarea tiene fecha de cierre: pasada, ya no se acepta. */
   cierra?: boolean
+  /** EQD4.4 · Cuándo cierra, para no pedir que vuelva «antes» de una fecha que ya pasó. Los viejos no lo tienen. */
+  cierraEl?: string
   /** LS479b · Se marca cuando el servidor dijo «sesión vencida»: desde ahí corre el plazo de 14 días. */
   sinSesion?: boolean
 }
@@ -164,6 +166,11 @@ async function mandar(fetchImpl: typeof fetch, pendiente: Pendiente, signal: Abo
     mensaje: typeof datos?.error === 'string' ? datos.error : `Error ${respuesta.status}`,
     ...(datos?.codigo === CODIGO_TAREA_CAMBIADA ? { codigo: CODIGO_TAREA_CAMBIADA } : {}),
   }
+}
+
+/** EQD4.4 · Sin fecha (o con una que no se entiende), no cerró. El pendiente se manda igual: decide el servidor. */
+export function yaCerro(cierraEl: unknown, ahora: number = Date.now()): boolean {
+  return typeof cierraEl === 'string' && Date.parse(cierraEl) < ahora
 }
 
 /** LS479b · ¿Pasaron más de 14 días desde que se creó? */
@@ -298,7 +305,7 @@ export function leerPendiente(crudo: string | null): Pendiente | null {
   try {
     const dato = JSON.parse(crudo) as Partial<Pendiente>
     if (typeof dato?.clientAttemptId !== 'string' || !dato.cuerpo || typeof dato.cuerpo !== 'object') return null
-    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(typeof dato.titulo === 'string' ? { titulo: dato.titulo } : {}), ...(dato.sinSesion ? { sinSesion: true } : {}), ...(dato.cierra ? { cierra: true } : {}) }
+    return { clientAttemptId: dato.clientAttemptId, cuerpo: dato.cuerpo, creadoEl: String(dato.creadoEl ?? ''), ...(typeof dato.titulo === 'string' ? { titulo: dato.titulo } : {}), ...(dato.sinSesion ? { sinSesion: true } : {}), ...(dato.cierra ? { cierra: true } : {}), ...(typeof dato.cierraEl === 'string' ? { cierraEl: dato.cierraEl } : {}) }
   } catch {
     return null
   }
@@ -360,7 +367,7 @@ export class ColaDeGuardado {
    * Guarda el resultado como pendiente y lo manda. Devuelve si quedó escrito en
    * el almacén (si no, sólo vive mientras la pestaña siga abierta).
    */
-  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>, datos: { titulo?: string; cierra?: boolean } = {}): boolean {
+  encolar(clientAttemptId: string, cuerpo: Record<string, unknown>, datos: { titulo?: string; cierra?: boolean; cierraEl?: string } = {}): boolean {
     const pendiente: Pendiente = {
       clientAttemptId,
       // LS479b · `duenio`: con quién se creó, para que el servidor no lo guarde a nombre de otra persona.
@@ -368,6 +375,7 @@ export class ColaDeGuardado {
       creadoEl: this.entorno.ahora().toISOString(),
       ...(datos.titulo ? { titulo: datos.titulo } : {}),
       ...(datos.cierra ? { cierra: true } : {}),
+      ...(datos.cierraEl ? { cierraEl: datos.cierraEl } : {}),
     }
     let escrito = false
     try {

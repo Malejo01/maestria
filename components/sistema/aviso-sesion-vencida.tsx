@@ -13,11 +13,16 @@ import { SESION_VENCIDA as T } from '@/lib/textos'
  */
 export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitado: boolean; esAlumno?: boolean }) {
   const [visible, setVisible] = useState(false)
+  // EQD4.4 · La invitada del portal se reconoce por dónde está: solo ella usa «Me preparo solo» sin cuenta.
+  const [delPortal, setDelPortal] = useState(false)
 
   useEffect(() => {
     // BK6: los `fetch` que no pasan por pedirJson también disparan el aviso.
     instalarAvisoDeSesionVencida()
-    const abrir = () => setVisible(true)
+    const abrir = () => {
+      setDelPortal(/^\/autodidacta(\/|$)/.test(window.location.pathname))
+      setVisible(true)
+    }
     window.addEventListener(EVENTO_SESION_VENCIDA, abrir)
     return () => window.removeEventListener(EVENTO_SESION_VENCIDA, abrir)
   }, [])
@@ -28,9 +33,18 @@ export function AvisoSesionVencida({ esInvitado, esAlumno = false }: { esInvitad
   }
 
   return (
-    <Aviso visible={visible} urgente etiqueta={T.etiqueta} accion={esInvitado ? undefined : <Boton onClick={volver}>{T.accion}</Boton>}>
+    <Aviso visible={visible} urgente etiqueta={T.etiqueta} accion={
+        esInvitado ? (
+          <Boton variante="secundario" onClick={() => setVisible(false)}>
+            {T.cerrar}
+          </Boton>
+        ) : (
+          <Boton onClick={volver}>{T.accion}</Boton>
+        )
+      }
+    >
       <span className="cuerpo-s block font-bold text-texto">{esInvitado ? T.tituloInvitado : T.titulo}</span>
-      <span className="nota block text-texto-suave">{esInvitado ? T.detalleInvitado : esAlumno ? T.detalleAlumno : T.detalle}</span>
+      <span className="nota block text-texto-suave">{esInvitado ? (delPortal ? T.detalleInvitadoDelPortal : T.detalleInvitado) : esAlumno ? T.detalleAlumno : T.detalle}</span>
     </Aviso>
   )
 }

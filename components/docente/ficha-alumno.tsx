@@ -12,7 +12,7 @@ import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
-import { Boton } from '@/components/sistema/boton'
+import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { hrefDeArmarParaAlumno, materiaParaArmarle } from '@/lib/tarea-para-alumno'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
@@ -243,7 +243,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-          <h1 className="titulo-l text-texto">{ficha.nombre}</h1>
+          <h1 className="titulo-l min-w-0 text-texto [overflow-wrap:anywhere]">{ficha.nombre}</h1>
           <ComoFunciona guia="grupos-y-alumnos" soloIcono />
         </div>
           <p className="nota mt-1 text-texto-suave">
@@ -265,7 +265,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             <TareasQueEsperan classroomId={ficha.grupos ?? ficha.grupoParaMarcar} userId={ficha.userId} />
           )}
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
-          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
+          <div className={cn('mt-3 flex flex-wrap items-center gap-2', BOTONES_QUE_PARTEN)} role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
             {/* AS2 + AS7b: «Mandarle una tarea» (si hay tareas guardadas) y «Armarle una tarea nueva»; una sola es la principal. */}
             <MandarAUnAlumno
               destino={{ userId: ficha.userId }}

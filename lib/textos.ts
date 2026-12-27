@@ -288,7 +288,7 @@ export const PANEL_DOCENTE = {
     armar: 'Armar tarea',
     /** AG2 · Las pestañas de Tareas, siempre visibles. */
     etiqueta: 'Tareas',
-    pestanas: { guardadas: 'Guardadas', armar: 'Armar', banco: 'Banco', importar: 'Importar preguntas (Moodle)', corregir: (n: number) => (n === 0 ? 'Corregir respuestas' : `Corregir respuestas (${n})`) },
+    pestanas: { guardadas: 'Guardadas', armar: 'Armar', banco: 'Banco', importar: 'Traer preguntas de Moodle', corregir: (n: number) => (n === 0 ? 'Corregir respuestas' : `Corregir respuestas (${n})`) },
   },
   /** Lo que escucha un lector de pantalla mientras se ve el esqueleto. */
   cargando: {
@@ -527,6 +527,8 @@ export const ESTA_SEMANA = {
 
 /** AN0 · Encontrar a un alumno: filtros de la lista y buscador por nombre. */
 export const BUSCAR_ALUMNO = {
+  /** EQD5.2 · Junto al nombre de un curso plegado. */
+  cuantos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
   particular: 'Particular',
   particulares: 'Particulares',
   filtro: {
@@ -5767,12 +5769,23 @@ export const ENSAYO = {
     /** EQB3.3 · Con otra sin corregir de la misma pregunta, confirma y abre la próxima. */
     confirmarYSeguir: 'Confirmar y pasar al siguiente',
     criterios: 'Criterios',
+    /** EQD5.2 · La consigna larga viene plegada. */
+    verConsigna: 'Ver la consigna entera',
+    plegarConsigna: 'Ver menos',
+    /** EQD5.2 · Elegir qué corregir cuando hay más de un grupo o más de una tarea. */
+    filtro: {
+      grupo: 'Grupo o curso',
+      tarea: 'Tarea',
+      todos: 'Todos',
+      todas: 'Todas',
+      afuera: (n: number) => (n === 1 ? '1 respuesta queda fuera de lo que elegiste.' : `${n} respuestas quedan fuera de lo que elegiste.`),
+    },
     faltan: (n: number, total: number) => (n === 1 ? `Falta 1 de ${total}` : `Faltan ${n} de ${total}`),
     confirmando: 'Guardando…',
     confirmada: 'Listo: el alumno ya la ve.',
     /** EQB2.3 · Con la nota que quedó en el intento (como las cortas). */
     confirmadaConNota: (alumno: string, nota: string) => `Listo: la tarea de ${alumno} quedó en ${nota}. Ya la ve.`,
-    noSePudoConfirmar: 'No se pudo guardar la corrección.',
+    noSePudoConfirmar: 'No pudimos guardar. Lo que escribiste sigue acá: probá de nuevo.',
     sugerida: 'Sugerencia de MaestrIA: revisala antes de confirmar.',
   },
 } as const
@@ -5780,7 +5793,7 @@ export const ENSAYO = {
 /** BO3 · Revisar las respuestas cortas que corrigió la IA: ver su corrección, cambiarla, y que el intento se recalcule. */
 export const CORTAS_REVISADAS = {
   titulo: 'Respuestas cortas para revisar',
-  detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y el intento se recalcula: cuenta para el informe, el diagnóstico y «Cómo le va en cada tema».',
+  detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y se actualiza la nota.',
   cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
   vacio: {
     titulo: 'No hay respuestas cortas para revisar',
@@ -8304,6 +8317,11 @@ export const SESION_VENCIDA = {
   titulo: 'Tu sesión venció',
   detalle: 'Volvé a entrar para seguir. Lo que ya guardaste no se pierde.',
   accion: 'Volver a entrar',
+  cerrar: 'Cerrar',
+  /** EQD4.4 · La tarea cerró mientras estaba sin sesión. */
+  tareaCerrada: (n: number) => `Tu sesión venció y ${n === 1 ? 'la tarea ya cerró' : 'las tareas ya cerraron'}. Contale a tu docente.`,
+  /** EQD4.4 · La invitada del portal no tiene docente ni link personal. */
+  detalleInvitadoDelPortal: 'Para seguir practicando, entrá de nuevo desde la página de tu instituto. Lo que respondiste queda en este equipo.',
   /** El invitado no tiene cuenta: con su nombre entraría como otra persona, así que no hay botón (EQD4.4). */
   tituloInvitado: 'Tu sesión venció',
   detalleInvitado: 'Abrí tu link personal para seguir como vos; si no lo tenés, pedíselo a tu docente. Lo que respondiste queda en este equipo.',

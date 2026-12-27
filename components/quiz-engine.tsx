@@ -974,6 +974,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
         setShowExplanationModal(true)
         return
       }
+      // La franja queda tapada por el cuestionario: se dice acá.
+      if (await esRespuestaDeSesionVencida(response)) {
+        setFalloDeExplicacion({ mensaje: SESION_VENCIDA.titulo, reintentable: false })
+        setShowExplanationModal(true)
+        return
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
       let data: { explanation: string; misconceptionType?: string; tipText?: string }
