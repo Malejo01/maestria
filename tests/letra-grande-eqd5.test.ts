@@ -34,3 +34,14 @@ describe('EQD5.2 · nombres largos sin espacios', () => {
     expect(fuente('components/docente/mis-tareas.tsx')).toMatch(/className=\{cn\('flex flex-wrap gap-2', BOTONES_QUE_PARTEN\)\}/)
   })
 })
+
+describe('EQD5.2 · nombres largos en las pantallas del alumno', () => {
+  it('«Practicar sin nota»: la unidad y el botón del tema parten', () => {
+    const s = fuente('components/alumno/temas-por-unidad.tsx')
+    expect(s).toContain('<span className="min-w-0 [overflow-wrap:anywhere]">')
+    expect(s).toContain("<li key={tema.id} className={cn('min-w-0 [overflow-wrap:anywhere]', BOTONES_QUE_PARTEN)}>")
+  })
+  it('«Por tema»: toda la tarjeta parte, también el botón', () => {
+    expect(fuente('components/alumno/progreso/progreso-por-tema.tsx')).toContain("<li key={clave} className={cn('flex min-w-0 flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-3 [overflow-wrap:anywhere]', BOTONES_QUE_PARTEN)}>")
+  })
+})
