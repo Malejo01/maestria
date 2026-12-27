@@ -3,10 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CompartirElPortal } from './compartir-el-portal'
-import { urlDelSitio } from '@/lib/sitio'
 import { PORTAL_VUELTA as T } from '@/lib/textos'
 
-const URL_ESPERADA = `${urlDelSitio()}/i/instituto-demo`
+const URL_ESPERADA = `${window.location.origin}/i/instituto-demo`
 
 function preparar({ share, writeText }: { share?: (d: ShareData) => Promise<void>; writeText?: (t: string) => Promise<void> }) {
   const usuario = userEvent.setup()
@@ -18,8 +17,14 @@ function preparar({ share, writeText }: { share?: (d: ShareData) => Promise<void
 }
 const tocar = (u: ReturnType<typeof userEvent.setup>) => u.click(screen.getByRole('button', { name: T.compartir }))
 
-beforeEach(() => window.history.pushState(null, '', '/i/instituto-demo?anio=2&carrera=x'))
-afterEach(() => cleanup())
+beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
+  window.history.pushState(null, '', '/i/instituto-demo?anio=2&carrera=x')
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllEnvs()
+})
 
 describe('CompartirElPortal', () => {
   it('la región viva está montada de antemano y vacía', () => {
@@ -43,11 +48,32 @@ describe('CompartirElPortal', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.copiado))
   })
 
-  it('si cierran la hoja de compartir no pasa nada', async () => {
+  it('con NEXT_PUBLIC_SITE_URL cargada, manda el dominio propio', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://ejemplo.test/')
     const writeText = vi.fn(async () => {})
-    await tocar(preparar({ share: async () => Promise.reject(new DOMException('x', 'AbortError')), writeText }))
+    await tocar(preparar({ writeText }))
+    expect(writeText).toHaveBeenCalledWith('https://ejemplo.test/i/instituto-demo')
+  })
+
+  it.each(['AbortError', 'InvalidStateError'])('con %s (hoja cerrada o ya abierta) no copia', async (nombre) => {
+    const writeText = vi.fn(async () => {})
+    await tocar(preparar({ share: async () => Promise.reject(new DOMException('x', nombre)), writeText }))
     expect(writeText).not.toHaveBeenCalled()
     expect(screen.getByRole('status').textContent).toBe('')
+  })
+
+  it('un doble toque no dispara dos share; mientras la hoja está abierta el botón queda con aria-disabled', async () => {
+    let cerrarHoja: () => void = () => {}
+    const share = vi.fn(() => new Promise<void>((r) => (cerrarHoja = r)))
+    const usuario = preparar({ share })
+    const boton = screen.getByRole('button', { name: T.compartir })
+    await usuario.dblClick(boton)
+    expect(share).toHaveBeenCalledTimes(1)
+    expect(boton.getAttribute('aria-disabled')).toBe('true')
+    cerrarHoja()
+    await waitFor(() => expect(boton.getAttribute('aria-disabled')).toBeNull())
+    await usuario.click(boton)
+    expect(share).toHaveBeenCalledTimes(2)
   })
 
   it('si share falla por otra cosa, copia', async () => {
