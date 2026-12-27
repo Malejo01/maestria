@@ -165,5 +165,6 @@ export async function aulasDelAlumno(viewer: Viewer) {
   })
 
 
-  return { classrooms, viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName } }
+  // `leidoEl`: el servidor y el navegador miden lo reciente con la misma hora y dibujan el mismo orden.
+  return { classrooms, viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName }, leidoEl: now.toISOString() }
 }

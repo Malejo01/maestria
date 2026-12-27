@@ -11,7 +11,7 @@ const PREFIJO = 'maestria:rechazado:'
 export const DIAS_DE_UN_AVISO_DE_ENTREGA = 30
 export const MAXIMO_DE_AVISOS_DE_ENTREGA = 5
 
-export type MotivoDelRechazo = 'vencida' | 'sin_intentos' | 'cerrada' | 'programada' | 'cambiada' | 'no_esta' | 'otro'
+export type MotivoDelRechazo = 'vencida' | 'sin_intentos' | 'cerrada' | 'programada' | 'cambiada' | 'no_esta' | 'plazo' | 'otro'
 
 export interface EntregaRechazada {
   /** El `clientAttemptId` del intento. */

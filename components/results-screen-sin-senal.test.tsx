@@ -184,6 +184,12 @@ describe('EQD3.1 (revisión) · la sesión venció', () => {
     expect(document.body.textContent).not.toMatch(/internet|volvé a entrar/i)
   })
 
+  it('si la tarea tiene fecha, la promesa de mandarla dice hasta cuándo', async () => {
+    mostrar({ ...tarea, dueAt: '2027-01-10T12:00:00.000Z' } as QuizConfig, bien)
+    await waitFor(() => expect(screen.getByText(PR.sinMandar.tarea.detalleSinSesionConCierre)).toBeTruthy())
+    expect(screen.getByText(GUARDADO_DEL_RESULTADO.sesionVencidaConCierre)).toBeTruthy()
+  })
+
   it('un diagnóstico también lo dice, y el reintento no anuncia «entregada»', async () => {
     mostrar({ ...tarea, devolucion: 'al_final' } as QuizConfig, bien)
     await waitFor(() => expect(titulo()).toBe(PR.sinMandar.tarea.titulo))

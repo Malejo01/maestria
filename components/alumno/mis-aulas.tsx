@@ -82,6 +82,8 @@ export interface AulasIniciales {
   traspasoPendiente?: boolean
   /** EQC13.2 · Sin ningún grupo, si ya hizo tareas de uno. */
   salio?: boolean
+  /** La hora del servidor al armar la lista: con ella se decide qué es reciente. */
+  leidoEl?: string
 }
 
 export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
@@ -92,6 +94,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   // AM8: con la lista que leyó el servidor la pantalla llega con las tareas dibujadas.
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
   const [viewer, setViewer] = useState<QuienMira | null>(inicial?.viewer ?? null)
+  const [leidoEl, setLeidoEl] = useState(inicial?.leidoEl)
   // EQC13.2: sin grupos, pero con tareas hechas en uno.
   const [salio, setSalio] = useState(Boolean(inicial?.salio))
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
@@ -183,6 +186,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       classrooms?: StudentClassroom[]
       viewer?: QuienMira | null
       salio?: boolean
+      leidoEl?: string
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
@@ -195,6 +199,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       setClassrooms(list)
       yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
+      setLeidoEl(res.data.leidoEl)
       setSalio(Boolean(res.data.salio))
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
@@ -468,10 +473,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   // Todas las tareas de todos los grupos en una sola lista: lo que hay para
   // hacer primero, y dentro de eso lo que vence antes.
+  const ahora = leidoEl ? new Date(leidoEl) : undefined
   const tareas = classrooms
     .flatMap((classroom) => classroom.assignments.map((assignment) => ({ assignment, classroom })))
     .sort((a, b) => {
-      const orden = (t: StudentAssignment) => (t.state === 'disponible' ? 0 : t.state === 'programada' ? 1 : seCerroHacePoco(t) ? 2 : 3)
+      const orden = (t: StudentAssignment) => (t.state === 'disponible' ? 0 : t.state === 'programada' ? 1 : seCerroHacePoco(t, ahora) ? 2 : 3)
       return (
         orden(a.assignment) - orden(b.assignment) ||
         String(a.assignment.dueAt ?? '9').localeCompare(String(b.assignment.dueAt ?? '9'))
@@ -525,7 +531,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   // Las que ya no se pueden hacer van al final de la lista; si son muchas, plegadas.
   // EQD4.3: lo recién hecho o vencido queda a la vista (va antes en la lista, ver `tareas`).
-  const yaCerradas = tareas.filter(({ assignment }) => assignment.state !== 'disponible' && assignment.state !== 'programada' && !seCerroHacePoco(assignment))
+  const yaCerradas = tareas.filter(({ assignment }) => assignment.state !== 'disponible' && assignment.state !== 'programada' && !seCerroHacePoco(assignment, ahora))
   const cerradas = yaCerradas.length > CERRADAS_A_LA_VISTA ? yaCerradas : []
   // LS481 · Una tarea que llega mientras la pantalla está abierta se anuncia una vez (polite); releer con lo mismo no dice nada.
   // LS481b · Se cuentan las tareas por id dentro de cada grupo: una que llega a un grupo que ya estaba es nueva; las de un grupo

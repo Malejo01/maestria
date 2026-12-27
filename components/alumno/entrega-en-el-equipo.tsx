@@ -44,7 +44,12 @@ export function EntregaEnElEquipo({ viewerId, sinLista, alMandarse }: { viewerId
   // Solo se mira el equipo con la lista caída, que nunca pasa en el servidor.
   const pendientes = sinLista ? pendientesDeTareas(viewerId) : []
   // Las que esperan una sesión nueva no salen solas al volver la red.
-  const texto = pendientes.length === 0 ? null : (pendientes.some((p) => p.sinSesion) ? T.entregaSinSesion : T.entregaGuardada)(pendientes.length)
+  const texto =
+    pendientes.length === 0
+      ? null
+      : pendientes.some((p) => p.sinSesion)
+        ? T.entregaSinSesion(pendientes.length, pendientes.some((p) => p.cierra))
+        : T.entregaGuardada(pendientes.length)
   return (
     <>
       <Anuncio texto={texto} />

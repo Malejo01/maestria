@@ -213,7 +213,7 @@ export function ResultsScreen() {
         explanation: a.explanation || '',
         topicName: a.topicName || ''
       }))
-    }, { titulo: config.quizTitle })
+    }, { titulo: config.quizTitle, cierra: Boolean(config.dueAt) })
 
     // El borrador ya no hace falta: el trabajo quedó en el pendiente, que se
     // reintenta solo. Borrarlo evita que al volver a abrir la tarea se ofrezca
@@ -629,11 +629,12 @@ export function ResultsScreen() {
   const textoSinMandar = () => {
     const tarea = Boolean(config?.assignmentId)
     const sinSesion = estadoDeGuardado?.tipo === 'sesion-vencida'
+    const conCierre = tarea && Boolean(config?.dueAt)
     const enElEquipo = Boolean(viewerId && almacenDelNavegador()?.getItem(claveDePendiente(viewerId, clientAttemptId)))
-    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: enElEquipo ? PR.sinMandar.invitado.detalle(tarea) : PR.sinMandar.soloAbiertaSinSesion }
+    if (sinSesion && esDeInvitado) return { title: PR.sinMandar.invitado.titulo(tarea), subtitle: enElEquipo ? PR.sinMandar.invitado.detalle(tarea, conCierre) : PR.sinMandar.soloAbiertaSinSesion }
     const t = tarea ? PR.sinMandar.tarea : PR.sinMandar.practica
     if (!enElEquipo) return { title: t.titulo, subtitle: sinSesion ? PR.sinMandar.soloAbiertaSinSesion : PR.sinMandar.soloAbierta }
-    if (sinSesion) return { title: t.titulo, subtitle: t.detalleSinSesion }
+    if (sinSesion) return { title: t.titulo, subtitle: conCierre ? PR.sinMandar.tarea.detalleSinSesionConCierre : t.detalleSinSesion }
     // Lo de desarrollo lo corrige la docente: mandarla no trae la nota.
     const traeLaNota = tarea && sinCorregir && !esDiagnostico && !answers.some((a) => a.type === 'essay')
     return { title: t.titulo, subtitle: traeLaNota ? PR.sinMandar.tarea.detalleConNota : t.detalle }
@@ -789,7 +790,7 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} />
+        <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
         {avisoDeCorte && (
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>

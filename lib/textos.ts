@@ -2894,8 +2894,10 @@ export const MIS_TAREAS_ALUMNO = {
   /** EQD3.1 · La tarea lleva más de 6 segundos abriéndose. */
   abriendoLento: 'Abriendo tu tarea… con poca señal puede tardar.',
   /** EQD3.1 · Lo mismo, cuando lo que falta es volver a entrar. */
-  entregaSinSesion: (n: number) =>
-    n === 1 ? 'Tu entrega está guardada en este equipo. Volvé a entrar y la mandamos.' : `Tus ${n} entregas están guardadas en este equipo. Volvé a entrar y las mandamos.`,
+  entregaSinSesion: (n: number, conCierre: boolean = false) =>
+    n === 1
+      ? `Tu entrega está guardada en este equipo. Volvé a entrar${conCierre ? ' antes de que cierre' : ''} y la mandamos.`
+      : `Tus ${n} entregas están guardadas en este equipo. Volvé a entrar${conCierre ? ' antes de que cierren' : ''} y las mandamos.`,
   /** EQD3.1 · No se pudo cargar la lista y hay tareas terminadas sin mandar. */
   entregaGuardada: (n: number) =>
     n === 1 ? 'Tu entrega está guardada en este equipo. La mandamos en cuanto se pueda.' : `Tus ${n} entregas están guardadas en este equipo. Las mandamos en cuanto se pueda.`,
@@ -3448,6 +3450,7 @@ export const GUARDADO_DEL_RESULTADO = {
   noSeGuardoElAvance: 'No pudimos guardar tu avance en la materia.',
   /** LS479 · La sesión venció al mandar el resultado: queda guardado en el dispositivo y sale al volver a entrar. */
   sesionVencida: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo y se manda solo cuando vuelvas a entrar.',
+  sesionVencidaConCierre: 'Tu sesión venció. Tu resultado quedó guardado en este dispositivo: volvé a entrar antes de que cierre la tarea y se manda solo.',
   /** LS479c · El resultado es de otra cuenta (mismo texto que la API, pero de la pantalla: no depende de lo que mande el servidor). */
   deOtraCuenta: 'Este resultado es de otra cuenta. No lo guardamos con la tuya: queda para cuando esa persona vuelva a entrar.',
   /** LS479b · Un invitado puede no tener cómo volver: no se le promete que se mande solo. */
@@ -8636,6 +8639,8 @@ export const PANTALLA_DE_RESULTADOS = {
       detalle: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos.',
       detalleConNota: 'Quedó guardada en este equipo. En cuanto se pueda la mandamos y vas a ver tu nota.',
       detalleSinSesion: 'Quedó guardada en este equipo. Volvé a entrar y la mandamos.',
+      /** La tarea tiene fecha: pasado el cierre el servidor no la acepta. */
+      detalleSinSesionConCierre: 'Quedó guardada en este equipo. Volvé a entrar antes de que cierre y la mandamos.',
     },
     practica: {
       titulo: 'Falta mandar tu resultado',
@@ -8645,8 +8650,8 @@ export const PANTALLA_DE_RESULTADOS = {
     /** EQD4.3 · Un invitado vuelve a ser la misma persona con su link personal: solo entonces se manda. */
     invitado: {
       titulo: (tarea: boolean) => (tarea ? 'Tu tarea no se mandó' : 'Tu resultado no se mandó'),
-      detalle: (tarea: boolean) =>
-        `Tu sesión venció. Quedó ${tarea ? 'guardada' : 'guardado'} en este equipo: si tenés tu link personal, entrá con él y ${tarea ? 'la' : 'lo'} mandamos. Si no, avisale a tu docente.`,
+      detalle: (tarea: boolean, conCierre: boolean = false) =>
+        `Tu sesión venció. Quedó ${tarea ? 'guardada' : 'guardado'} en este equipo: si tenés tu link personal, entrá con él${conCierre ? ' antes de que cierre' : ''} y ${tarea ? 'la' : 'lo'} mandamos. Si no, avisale a tu docente.`,
     },
     /** No se pudo escribir en el equipo: solo vive mientras la pantalla siga abierta. */
     soloAbierta: 'No cierres esta pantalla: se manda en cuanto se pueda.',
@@ -9515,6 +9520,7 @@ export const ENTREGA_SIN_GUARDAR = {
     programada: 'la tarea todavía no está abierta',
     cambiada: 'tu docente la cambió y las preguntas que respondiste ya no están',
     no_esta: 'la tarea ya no está entre las tuyas',
+    plazo: 'pasaron más de 14 días sin que volvieras a entrar',
     otro: 'no la pudimos registrar',
   },
   frase: (titulo: string | null, materia: string | null, motivo: string, cuando: string | null): string => {
