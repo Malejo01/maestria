@@ -34,6 +34,8 @@
 | L13.3 | El banco, más confiable: dos reglas de clave sin IA (corta con dos números aceptados distintos; la explicación llega a otro número), descartar antes de pagar el verificador (solo en el banco) y contar lo que se tira, y la lectura de F8 con reglas fijadas antes de medir |
 | L13.4 | Lo que encontró ux-ui: Armar abre en la fuente marcada (no se corre en pantallas bajas), «Reintentar» si falla la lectura del banco, el seguimiento explica de dónde salen los temas sin prácticas, «Guardá tu materia» en la portada, «Cambiar la fecha» sin duplicar «¿Cuándo rendís?», el foco del retiro de varias |
 | L13.5 | Deuda de A: la pista no regala la clave escrita con separador de miles, invisible o como fracción; `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_ROOT` solo si está definida (en Vercel no cambia nada) |
+| L14 | El lado docente: el repaso de un alumno se manda sin elegir tema cuando el Banco alcanza; «Subir programa» ofrece el plan oficial o escribirlo; lo que erró se ve con fórmulas; «falta corregir» lleva a corregir; una nota baja de la semana aparece en «Para hoy» (mejor intento, como la planilla) |
+| L15 | Corregir más rápido: `/teacher/correcciones?alumno=` filtra lo de un alumno; «Todo logrado» y «Falta marcar…» en la corrección del TP; la pantalla sin el bloque de largas cuando no hay, y con anclas cuando hay de las dos |
 | Nota 9 de B | El único error de ESLint del proyecto |
 
 ### Verificación local (las ramas de integración no tienen CI)
@@ -45,6 +47,8 @@
 ### Para Mauro
 
 - **Textos en Borrador** para aprobar: `BANCO_EN_ARMAR`, `pozo`, «Borrador (L12)» y «Borrador (L13.3/L13.4)» del admin del banco, `AUTODIDACTA_SIN_FECHA`, `PORTAL_VUELTA`, `SEGUIMIENTO_CURSO.armar`, `soloOtras` y `reforzarConPocos`, y `AVISOS_DE_CLAVE` (L13.3).
+- Textos en Borrador de L14 y L15: `INICIO_DOCENTE.notaBaja`, `SUBIR_PROGRAMA` (¿No tenés archivo?), `NOTA_PARCIAL.corregirlas`, `REVISION_DEL_ALUMNO` (filtro por alumno), `ANCLAS_DE_CORRECCIONES`, `ENSAYO.correcciones` (`todoLogrado`, `faltaMarcar`, `faltaLaNota`) y las frases del repaso de un alumno.
+- **C375:** «Sin tema» para temas fuera del temario quedó afuera: mezclaba errores distintos. Antes de mostrarlo hace falta una clave de tema estable.
 - **C357:** las guardadas que marcan las reglas nuevas dejan de servirse pero siguen contando como stock del programa.
 - Las decisiones abiertas de L11, L13.1 y L13.2 están en «Para Mauro» del [informe](loop-2026-12-19.md).
 

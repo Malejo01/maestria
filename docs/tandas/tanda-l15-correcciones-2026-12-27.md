@@ -10,3 +10,10 @@ Sale de lo que L14 dejó afuera (C371) y del punto de la revisión que se pasó 
 
 **Decisión del lead:**
 - **C378:** de la traba 7, «Marcar las iguales como Bien/Mal» queda afuera. ux-ui vio respuestas repetidas solo en la semilla y no sabemos cuánto pasa en un curso real. La traba 8 (curso o grupo) sigue esperando una cuenta particular de verdad para confirmarla.
+- **C379:** «Todo logrado» calcula la nota solo si está vacía, y no confirma. Una nota ya cargada (a mano o sugerida) se respeta. Con la nota fuera de rango, la línea no dice «Falta la nota.».
+
+## Revisión (27/12)
+- **L15-b, bloqueante (C381):** después de «Todo logrado», al bajar un criterio la nota se quedaba en 10. Ahora la nota se recalcula mientras la docente no la haya escrito a mano. Además, las consignas pasan a h3 dentro de la sección «Respuestas largas».
+- **L15-a:** un error al leer el nombre ya no se muestra como «no es tu alumno». Con todo corregido, el título lo dice. Las anclas dejan abrir en otra pestaña.
+- **L14-a, bloqueante (C380, sigue a C375):** el tema de relleno `sin-tema` se guardaba en la tarea y en «A reforzar» juntaba errores distintos. Ahora una tarea armada desde el Banco sin tema elegido lleva los temas propios de sus preguntas, y «Agregar otra pregunta» no aparece en ese caso.
+- **Para Mauro:** con una nota sugerida, por ejemplo 5, «Todo logrado» la conservaba; con C381, cambiar un criterio la recalcula. También queda por decidir qué tema lleva una tarea del Banco con preguntas fuera del temario: hoy, el de la pregunta.
