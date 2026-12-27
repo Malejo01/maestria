@@ -7,6 +7,7 @@ import {
   comoLeerPrograma,
   elModeloLoLee,
   esFotoDeIphone,
+  mensajeDePdfGrande,
   mensajeDePesoExcedido,
   normalizarMimeDePrograma,
   quitarMarcasDePagina,
@@ -59,7 +60,8 @@ export const DEPENDENCIAS_REALES_DE_LECTURA = REAL
 
 export type LecturaDeArchivo =
   | { ok: true; respuesta: RespuestaDelPrograma; metodo: 'ai' | 'heuristic' }
-  | { ok: false; status: number; error: string }
+  /** L26-a · `pdfGrande`: el `error` dice por qué el PDF no se lee y cómo seguir; quien responde lo muestra tal cual. */
+  | { ok: false; status: number; error: string; pdfGrande?: true }
 
 interface ArchivoALeer {
   nombre: string
@@ -84,10 +86,13 @@ export async function leerArchivoDePrograma(archivo: ArchivoALeer, deps: Depende
   let paginas = 0
   let fallo = false
   try {
-    const leido = await deps.extraerTexto(archivo.buffer, mime)
+    const leido = await deps.extraerTexto(archivo.buffer, mime, { conTopes: true })
     texto = quitarMarcasDePagina(leido.texto)
     paginas = leido.paginas
-  } catch {
+  } catch (error) {
+    // L26-a (C439): un PDF pasado de los topes no va entero al modelo. Acá el guard todavía no se abrió.
+    const porGrande = mensajeDePdfGrande(error, LECTURA_DE_PROGRAMA.seguirConMenos)
+    if (porGrande) return { ok: false, status: 422, error: porGrande, pdfGrande: true }
     fallo = true
   }
 
