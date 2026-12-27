@@ -509,6 +509,8 @@ export interface ActividadCruda {
   calificadas: number
   /** AK3 · La nota de tareas: promedio del mejor intento de cada una (sin diagnósticos), sobre 10. */
   notaDeTareas?: number | null
+  /** EQB40.1b · Respuestas sin corregir que pueden cambiarla; solo si hay. */
+  porCorregir?: number
 }
 
 export interface FilaAlumno {
@@ -535,6 +537,8 @@ export interface FilaAlumno {
   calificadas: number
   /** AK3 · La «Nota de tareas»: promedio del mejor intento de cada tarea, sin diagnósticos. */
   notaDeTareas?: number | null
+  /** EQB40.1b · Respuestas sin corregir que pueden cambiarla; solo si hay. */
+  porCorregir?: number
   /**
    * J2: la invitación con la que entró (o la pendiente misma). Es por donde se
    * encuentra la ficha armada antes de que el alumno entrara.
@@ -760,6 +764,7 @@ export function armarFilas(
       calificadas: suActividad?.calificadas ?? 0,
       practicas: suActividad?.practicas ?? 0,
       notaDeTareas: suActividad?.notaDeTareas ?? null,
+      ...(suActividad?.porCorregir ? { porCorregir: suActividad.porCorregir } : {}),
       invitacionId: suInvitacion?.id ?? null,
       fechaExamen: null,
       seSumoEl: membresias.map((m) => m.seSumoEl).filter(Boolean).sort()[0] ?? null,

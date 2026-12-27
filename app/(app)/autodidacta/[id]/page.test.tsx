@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 const { pedirJson, startQuiz, repasarHoy } = vi.hoisted(() => ({ pedirJson: vi.fn(), startQuiz: vi.fn(), repasarHoy: vi.fn() }))
 vi.mock('@/components/quiz-borrador', () => ({ BorradorDePractica: () => null }))
@@ -906,6 +907,29 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(enlace.textContent).toBe('diagnóstico')
     expect(aviso.textContent).toBe(T.sinDatosSinDiagnostico(1, 2))
     expect(container.querySelector('[data-segun-lo-practicado]')?.textContent).toBe('Según lo que practicaste hasta ahora.')
+  })
+  it('L10-3 · «diagnóstico» baja a la sección opcional con el foco, sin entrada en el historial', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }], acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const enlace = await waitFor(() => {
+      const el = container.querySelector('[data-sin-evaluar] a')
+      if (!el) throw new Error('sin enlace')
+      return el as HTMLAnchorElement
+    })
+    history.replaceState(null, '', location.pathname)
+    const push = vi.spyOn(history, 'pushState')
+    const destino = document.getElementById('diagnostico-opcional') as HTMLElement
+    destino.scrollIntoView = vi.fn()
+    await userEvent.click(enlace)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(push).not.toHaveBeenCalled()
+    expect(location.hash).toBe('')
+    expect(document.activeElement).toBe(destino)
+    expect(destino.scrollIntoView).toHaveBeenCalled()
+    expect(enlace.getAttribute('href')).toBe('#diagnostico-opcional')
+    push.mockRestore()
   })
   it('CR6b · sin portal, sin diagnóstico: ni enlace ni subtítulo', async () => {
     pedirJson.mockResolvedValueOnce({ data: conPracticas({ unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }] }) })

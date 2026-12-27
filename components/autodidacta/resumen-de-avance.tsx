@@ -1,6 +1,7 @@
 'use client'
 
 import { useId } from 'react'
+import { AnclaASeccion } from '@/components/sistema/ancla-a-seccion'
 import { AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 import { resumenDeLaMateria, type EstadoConConteo, type NivelDeTema } from '@/lib/autodidacta-progreso'
 
@@ -52,12 +53,12 @@ export function ResumenDeAvance({
           {partes.join(' · ')}
         </p>
       )}
-      <a
-        href="#progreso-unidades"
+      <AnclaASeccion
+        destino="progreso-unidades"
         className="nota inline-flex min-h-11 items-center text-accion underline hover:text-accion-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
       >
         {P.avance.verPorUnidad}
-      </a>
+      </AnclaASeccion>
     </section>
   )
 }

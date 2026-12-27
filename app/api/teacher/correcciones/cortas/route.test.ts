@@ -6,12 +6,16 @@ const m = vi.hoisted(() => ({
   revisadas: [] as unknown[][],
   leidas: [] as unknown[][],
   lista: [{ respuestaId: 5 }] as unknown[],
+  quitado: false,
+  modalidad: null as string | null,
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => m.docente }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/modalidad-server', () => ({ leerModalidad: async () => m.modalidad }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({
   cortasParaRevisar: async () => m.lista,
+  esDeAlguienQueYaNoEsta: async () => m.quitado,
   cortaDeLaDocente: async (...args: unknown[]) => {
     m.leidas.push(args)
     return m.corta
@@ -29,6 +33,8 @@ const post = (cuerpo: unknown) => POST(new Request('http://x/api/teacher/correcc
 beforeEach(() => {
   m.docente = { id: 'docente-1' }
   m.corta = { respuestaId: 5, intentoId: 7 }
+  m.quitado = false
+  m.modalidad = null
   m.revisadas = []
   m.leidas = []
 })
@@ -125,5 +131,24 @@ describe('BO3 · POST /api/teacher/correcciones/cortas · LS413', () => {
   })
   it('de 300 justos pasa', async () => {
     expect((await post({ respuestaId: 5, valoracion: 'bien', nota: 'a'.repeat(300) })).status).toBe(200)
+  })
+})
+
+describe('EQB40.2 · la corta de quien ya no está en el grupo', () => {
+  it('404 con código propio y el texto según la modalidad; no escribe', async () => {
+    m.corta = null
+    m.quitado = true
+    for (const [modalidad, texto] of [['curso', 'Este alumno ya no está en el curso.'], ['particular', 'Este alumno ya no está.'], [null, 'Este alumno ya no está en el grupo.']] as const) {
+      m.modalidad = modalidad
+      const res = await post({ respuestaId: 5, valoracion: 'bien' })
+      expect(res.status).toBe(404)
+      expect(await res.json()).toEqual({ error: texto, codigo: 'alumno_quitado' })
+    }
+    expect(m.revisadas).toEqual([])
+  })
+
+  it('cualquier otro 404 queda como estaba, sin código', async () => {
+    m.corta = null
+    expect(await (await post({ respuestaId: 5, valoracion: 'bien' })).json()).not.toHaveProperty('codigo')
   })
 })

@@ -439,3 +439,19 @@ describe('EQB35.2 · sin el plan todavía, no se supone curso ni grupo', () => {
     expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.reabrirParticular })).toBeTruthy()
   })
 })
+
+describe('EQB40.1 · la nota de tareas del encabezado', () => {
+  it('dice lo que falta corregir', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+      if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+      return new Response(JSON.stringify({
+        students: [{ porCorregirPorTarea: { '10': 2 } }, { porCorregirPorTarea: { '10': 1 } }],
+        topics: [], assignments: [{ id: 10, title: 'T' }],
+        summary: { studentCount: 2, groupAverage: 10, tareasEntregadas: 2, ejerciciosPractica: 0, inactiveCount: 0 },
+      }))
+    }))
+    dibujar()
+    expect(await screen.findByText('faltan 3 por corregir')).toBeTruthy()
+  })
+})

@@ -42,6 +42,8 @@ export interface InformeParaLaFamilia {
   notaDeTareas: number | null
   /** EQB37.1b · Tareas de los últimos 30 días entregadas y sin nada calificado todavía: no entran en la nota. */
   porCorregir: number
+  /** EQB40.1b · Respuestas sin corregir que pueden cambiar la nota; solo si hay. */
+  respuestasPorCorregir?: number
   /** AK3 · Ejercicios de práctica (sin tarea) de los últimos 30 días y cuánto mejoró (puntos; sólo si se pudo medir). */
   practica: { ejercicios: number; mejora: number | null }
   dominados: string[]
@@ -97,6 +99,7 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
     ultimaVez: ultima?.completadoEl ?? null,
     notaDeTareas: poblaciones.tareas.nota,
     porCorregir,
+    ...(poblaciones.tareas.porCorregir ? { respuestasPorCorregir: poblaciones.tareas.porCorregir } : {}),
     practica: { ejercicios: poblaciones.practica.ejercicios, mejora: poblaciones.practica.mejora },
     dominados: porEstado('dominado'),
     aReforzar: porEstado('flojo'),

@@ -11,6 +11,7 @@
  * Mi progreso) sale de acá. Puro: los datos los traen los `*-server.ts`.
  */
 
+import { pendientesQueCambian, type IntentoConPendientes } from '@/lib/nota-parcial'
 import { notaConEscala } from '@/lib/nota'
 import { DOS_POBLACIONES as T } from '@/lib/textos'
 
@@ -43,7 +44,8 @@ export interface Medida {
 
 export interface DosPoblaciones {
   /** Lo evaluado: sólo tareas, sin diagnósticos. */
-  tareas: Medida & { nota: number | null }
+  /** EQB40.1: `porCorregir`, solo si hay respuestas sin corregir que pueden cambiar la nota. */
+  tareas: Medida & { nota: number | null; porCorregir?: number }
   /** Lo practicado: sin tarea. `mejora`: puntos de porcentaje entre la primera y la segunda mitad; null si no se puede medir. */
   practica: Medida & { mejora: number | null }
   diagnosticos: { intentos: number }
@@ -120,8 +122,14 @@ export function separar(intentos: readonly IntentoParaSeparar[]): DosPoblaciones
   const deTarea = intentos.filter((i) => poblacionDe(i) === 'tarea')
   const dePractica = intentos.filter((i) => poblacionDe(i) === 'practica')
   const tareas = medir(deTarea)
+  const porTarea = new Map<string, IntentoConPendientes[]>()
+  deTarea.forEach((i, indice) => {
+    const clave = i.asignacionId === null || i.asignacionId === undefined ? `solo-${indice}` : `t-${i.asignacionId}`
+    porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: i.correctas, calificadas: i.calificadas, sinCalificar: i.ejercicios - i.calificadas }])
+  })
+  const porCorregir = [...porTarea.values()].reduce((n, lista) => n + pendientesQueCambian(lista), 0)
   return {
-    tareas: { ...tareas, nota: notaDeMejoresIntentos(deTarea) },
+    tareas: { ...tareas, nota: notaDeMejoresIntentos(deTarea), ...(porCorregir > 0 ? { porCorregir } : {}) },
     practica: { ...medir(dePractica), mejora: mejoraEnPractica(dePractica) },
     diagnosticos: { intentos: intentos.filter((i) => poblacionDe(i) === 'diagnostico').length },
   }

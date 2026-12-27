@@ -16,7 +16,7 @@ import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
-import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe } from '@/lib/textos'
+import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
 import { useOrigen } from '@/hooks/use-origen'
@@ -269,6 +269,8 @@ function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
   const tarea = curso.tarea
   const origen = useOrigen()
   const link = `${origen}/aula/${tarea?.codigo ?? ''}`
+  // EQB40.3 · Si no falta nadie, no se ofrece ver quién falta.
+  const ver = curso.noEntregaron > 0 ? T.cursos.verQuien : ESTA_SEMANA_SIN_FALTANTES.verQuien
   return (
     <li className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3" data-fila-curso>
       <div className="min-w-0">
@@ -280,8 +282,8 @@ function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
       {tarea && (
         <div className="flex flex-wrap items-center gap-2">
           <Boton asChild variante="secundario">
-            <Link href={rutaDePestana(curso.grupoId, 'tareas', new URLSearchParams({ faltan: String(tarea.id) }))} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.cursos.verQuien, curso.nombre)}>
-              {T.cursos.verQuien}
+            <Link href={rutaDePestana(curso.grupoId, 'tareas', new URLSearchParams({ faltan: String(tarea.id) }))} aria-label={ETIQUETAS_ACCESIBLES.conContexto(ver, curso.nombre)}>
+              {ver}
             </Link>
           </Boton>
           {curso.noEntregaron > 0 && (

@@ -315,12 +315,6 @@ export async function bloqueoParaCrearGrupo(teacherId: string, email: string | n
   return NextResponse.json(cuerpoDeBloqueo(await resumenDelPlan(teacherId, email), 'sin_cursos'), { status: 402 })
 }
 
-/** B1 · El informe para imprimir y Moodle: no en el gratis. Para las páginas del servidor. */
-export async function puedeImprimirYMoodle(teacherId: string, email: string | null): Promise<boolean> {
-  const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true })
-  return permiteImprimirYMoodle(estadoDelPlan(datos))
-}
-
 /**
  * B1 · Las prácticas extra (P4) de un alumno en el mes, en el plan Aula: 10.
  * null si no hay tope mensual (o no se puede decidir: la válvula).

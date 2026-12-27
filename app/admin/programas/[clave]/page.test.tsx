@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   preguntas: vi.fn(),
   costos: vi.fn(),
   gasto: vi.fn(),
+  lotes: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -26,7 +27,7 @@ vi.mock('@/lib/programas-compartidos-server', () => ({
     temario: [{ id: 'u-1', name: 'Límites', topics: [{ id: 'u-1-t-1', name: 'Tema A' }] }],
   }),
 }))
-vi.mock('@/lib/ai-usage', () => ({ readDailySpend: m.gasto }))
+vi.mock('@/lib/ai-usage', () => ({ readDailySpend: m.gasto, dailyBudgetUsd: () => 15 }))
 vi.mock('@/lib/programas-compartidos-banco-server', async (importar) => ({
   ...(await importar<typeof import('@/lib/programas-compartidos-banco-server')>()),
   tieneLa080: async () => m.con080,
@@ -35,10 +36,12 @@ vi.mock('@/lib/programas-compartidos-banco-server', async (importar) => ({
   preguntasActivasDelPrograma: m.preguntas,
   preguntasRetiradasDelPrograma: async () => [],
   costosDelBanco: m.costos,
+  ultimosLotesDelPrograma: m.lotes,
 }))
 
 import ProgramaAdminPage from './page'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
+import { formatearUsd } from '@/lib/gasto-ia'
 
 const pagina = async () => render(await ProgramaAdminPage({ params: Promise.resolve({ clave: 'ficticio' }) }))
 
@@ -51,6 +54,7 @@ beforeEach(() => {
   m.preguntas.mockResolvedValue([])
   m.costos.mockResolvedValue({ generacion: { mediana: 0.02, p90: 0.04 }, verificador: { mediana: 0.01, p90: 0.02 }, verificacionesPorGeneracion: 1 })
   m.gasto.mockResolvedValue({ totalUsd: 1.25, guestUsd: 0 })
+  m.lotes.mockResolvedValue([])
 })
 afterEach(() => {
   cleanup()
@@ -95,6 +99,27 @@ describe('/admin/programas/[clave]: la sección «Banco de preguntas» (COM2g)',
     await pagina()
     expect(screen.queryByRole('heading', { name: T.titulo })).toBeNull()
     expect(m.stock).not.toHaveBeenCalled()
+  })
+
+  const lote = (extra: Record<string, unknown>) => ({ unidadClave: 'limites', estado: 'terminado', gastadoUsd: 0.31, preguntasNuevas: 4, empezadoEl: '2026-12-26T17:18:00.000Z', terminadoEl: null, ...extra })
+
+  it('L9-1: cada unidad muestra su último lote, en hora argentina', async () => {
+    m.lotes.mockResolvedValue([lote({})])
+    await pagina()
+    expect(screen.getByText(T.ultimoLote.linea('terminado', 4, formatearUsd(0.31, 4), '26 dic · 14:18'))).toBeTruthy()
+  })
+
+  it('L9-1: con un lote corriendo (aunque sea de todo el programa) no hay «Armar banco»', async () => {
+    m.lotes.mockResolvedValue([lote({ unidadClave: null, estado: 'corriendo' })])
+    await pagina()
+    expect(screen.getByText(T.ultimoLote.corriendo('14:18'))).toBeTruthy()
+    expect(screen.queryByRole('button', { name: T.armarUnidad(1) })).toBeNull()
+  })
+
+  it('L9-1: si la lectura de los lotes falla, la sección se arma igual', async () => {
+    m.lotes.mockRejectedValue(new Error('se cayó la base'))
+    await pagina()
+    expect(screen.getByRole('button', { name: T.armarUnidad(1) })).toBeTruthy()
   })
 
   it('si leer el banco falla, la página se arma igual y sin la sección', async () => {

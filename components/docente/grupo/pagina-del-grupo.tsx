@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { NotaConEscala } from '@/components/nota-con-escala'
+import { pendientesDelInforme } from '@/lib/nota-parcial'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
@@ -19,7 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PESTANAS_DEL_GRUPO, rutaDePestana, type PestanaDelGrupo } from '@/lib/grupo-del-docente'
 import { pedirJson } from '@/lib/pedir-json'
-import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
+import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, NOTA_PARCIAL, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
@@ -42,6 +43,16 @@ import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 // EQB19.1c · El texto de la espera según la modalidad: `loading` de `dynamic` no recibe props, así que llega por contexto.
 const TextoDeEspera = createContext<string>(CARGANDO.grupo)
+
+/** EQB40.1 · La nota de tareas del encabezado; con algo sin corregir, lo dice debajo. */
+function NotaDeTareas({ nota, faltan }: { nota: number; faltan: number }) {
+  return (
+    <>
+      <NotaConEscala nota={nota} />
+      {faltan > 0 && <span className="nota block font-normal text-texto">{NOTA_PARCIAL.porCorregir(faltan)}</span>}
+    </>
+  )
+}
 
 function EsperandoLaPestana() {
   const texto = useContext(TextoDeEspera)
@@ -406,7 +417,7 @@ export function PaginaDelGrupo({
           {([
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
             // EQB24.1 · Sin nota todavía no hay tarjeta.
-            ...(informe.summary.groupAverage === null ? [] : [[<NotaConEscala key="nota" nota={informe.summary.groupAverage} />, particular ? T.resumen.promedioParticular : v(T.resumen.promedio)]]),
+            ...(informe.summary.groupAverage === null ? [] : [[<NotaDeTareas key="nota" nota={informe.summary.groupAverage} faltan={pendientesDelInforme(informe.students, informe.assignments, particular)} />, particular ? T.resumen.promedioParticular : v(T.resumen.promedio)]]),
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],

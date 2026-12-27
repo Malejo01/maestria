@@ -42,7 +42,7 @@ describe('EQC1.5 · el invitado sabe quién es y cómo volver', () => {
 describe('EQC1.5 · «Sumarme» según haya grupos', () => {
   it('sin ninguno, «a un grupo»', async () => {
     dibujar(false, 'Sofi de Prueba', [])
-    expect(await screen.findByLabelText('Sumarme a un grupo con un código')).toBeTruthy()
+    expect(await screen.findByLabelText('Sumarme con un código')).toBeTruthy()
     expect(screen.queryByText('Sumarme a otro grupo con un código')).toBeNull()
   })
   it('con uno, «a otro grupo»', async () => {

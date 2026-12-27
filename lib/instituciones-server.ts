@@ -121,7 +121,7 @@ export async function crearInvitacion(
 
 export type ResultadoDeUnirse =
   | { ok: true; institucion: string }
-  | { ok: false; motivo: 'apagado' | 'invalido' | 'ya_integra' }
+  | { ok: false; motivo: 'apagado' | 'invalido' | 'ya_integra' | 'cuenta_de_alumno' }
 
 /** Lo que se muestra antes de aceptar: a qué institución te invitan. Sin sumarte. */
 export async function institucionDeLaInvitacion(token: string): Promise<{ nombre: string } | null> {
@@ -159,6 +159,8 @@ export async function rolDeLaCuenta(userId: string): Promise<string | null> {
  * usar) y se suma al docente. Si ya integra una institución, el token no se gasta. CW2: una cuenta
  * de alumno tampoco lo gasta, y a una sin rol se le completa `DOCENTE` en la MISMA sentencia
  * (sin pasar por /api/user/profile: no hay mail de bienvenida ni evento de Meta).
+ * L10-2 · Si no se sumó porque la cuenta es de alumno y la invitación sigue vigente, el motivo es
+ * `cuenta_de_alumno` (el rol no se cambia solo: la persona cambia de vista y vuelve al link).
  */
 export async function unirseConInvitacion(userId: string, token: string): Promise<ResultadoDeUnirse> {
   if (!(await institucionesDisponibles())) return { ok: false, motivo: 'apagado' }
@@ -195,7 +197,9 @@ export async function unirseConInvitacion(userId: string, token: string): Promis
     throw error
   }
   if (filas[0]) return { ok: true, institucion: filas[0].nombre }
-  return { ok: false, motivo: (await miInstitucion(userId)) ? 'ya_integra' : 'invalido' }
+  if (await miInstitucion(userId)) return { ok: false, motivo: 'ya_integra' }
+  const esAlumno = (await rolDeLaCuenta(userId)) === 'ALUMNO' && (await institucionDeLaInvitacion(token)) !== null
+  return { ok: false, motivo: esAlumno ? 'cuenta_de_alumno' : 'invalido' }
 }
 
 /**

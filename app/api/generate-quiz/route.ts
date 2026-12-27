@@ -23,7 +23,7 @@ import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { getViewer } from '@/lib/auth-session'
-import { paramsDePracticaExtra } from '@/lib/practica-extra-server'
+import { liberarPracticaExtra, paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
 import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
@@ -533,6 +533,7 @@ function respuestaDelBancoEnVivo(s: ServidoParaResponder) {
  * P4 · Las preguntas de una práctica extra ya reservada (POST
  * /api/student/practica-extra). Sólo para quien la reservó; los parámetros
  * salen de la tarea; el límite de IA es el del docente de la tarea.
+ * L10-1: si no se puede armar, la reserva se libera.
  */
 async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSignal) {
   const viewer = await getViewer()
@@ -540,19 +541,33 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
   const practica = await paramsDePracticaExtra(viewer.id, practicaExtraId)
   if (!practica) return Response.json({ questions: [], error: ERRORES_API.estaPracticaYaNoEstaDisponible }, { status: 404 })
   const params: QuizRequestParams = { ...practica.params, evitar: await preguntasAEvitar(practica.params.teacherProgramId!) }
+  // Si liberar falla, se anota y la respuesta es la misma.
+  const liberar = () =>
+    liberarPracticaExtra(viewer.id, practicaExtraId).catch((error) =>
+      captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'liberarPracticaExtra' }),
+    )
   const guard = await guardAiCall({
     bucket: 'quiz_generation',
     uso: 'generar_cuestionario',
     nivel: params.nivel,
     cobrarA: practica.docente,
     errorBody: () => ({ questions: [] }),
+  }).catch(async (error) => {
+    await liberar()
+    throw error
   })
-  if (!guard.ok) return guard.response
+  if (!guard.ok) {
+    await liberar()
+    return guard.response
+  }
   const usageParts: (AiSdkUsage | undefined)[] = []
   const cuentas = { crudas: 0, descartadas: 0 }
   // BE1: la práctica extra también sale con las claves verificadas. La IA se le cobra al docente, pero la
   // llamada del verificador se anota a quien practica (el alumno), como en el resto de la práctica.
   const anotacionesDelVerificador: Promise<void>[] = []
+  // L10-1 (C324): después del guard, la reserva se libera solo si no se gastó IA y el pedido no se cortó.
+  // Si ya se gastó, cuenta: un fallo que se repite (un tema agotado) no deja reintentar sin tope con la IA del docente.
+  const sinGasto = () => !signal?.aborted && usageParts.every((u) => !u)
   try {
     const result = await generateQuiz(params, (usage) => usageParts.push(usage), {
       tanda: (ps) => {
@@ -564,9 +579,13 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
     }, { alRespaldo: guard.alRespaldo, ...(verificaParaElAlumno(viewer) ? { signal, ...conVerificadorDelAlumno(viewer, anotacionesDelVerificador) } : {}) }).finally(() => Promise.allSettled(anotacionesDelVerificador))
     await guard.anotarGeneracion?.(cuentas)
     await guard.finish(sumUsage(...usageParts))
-    if (!result.ok) return Response.json({ questions: [], error: result.message }, { status: 409 })
+    if (!result.ok) {
+      if (sinGasto()) await liberar()
+      return Response.json({ questions: [], error: result.message }, { status: 409 })
+    }
     return Response.json({ questions: result.questions })
   } catch (error) {
+    if (sinGasto()) await liberar()
     await guard.fail(sumUsage(...usageParts))
     captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practicaExtra', uso: 'generar_cuestionario' })
     if (esIaNoDisponible(error)) return Response.json({ questions: [], error: IA_NO_DISPONIBLE.alumno, codigo: CODIGO_IA_NO_DISPONIBLE }, { status: 503, headers: { 'Retry-After': '120' } })

@@ -323,3 +323,13 @@ describe('EQB39.3 · como pregunta quien recién llega', () => {
     }
   })
 })
+
+describe('EQB40.3 · la forma que se escribió también sirve', () => {
+  const guia = (titulo: string) => [{ slug: 'x', titulo, resumen: '' }]
+  it.each(['Guía paso a paso', 'Cómo paso las notas'])('«%s» se sigue encontrando con sus palabras', (titulo) => {
+    expect(resultadosDeAyuda([], guia(titulo), titulo).map((r) => r.titulo)).toEqual([titulo])
+  })
+  it('y además con el infinitivo', () => {
+    expect(resultadosDeAyuda([], guia('Pasar el link'), 'paso el link')).toHaveLength(1)
+  })
+})

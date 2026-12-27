@@ -1,5 +1,6 @@
 import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
+import { pendientesQueCambian } from '@/lib/nota-parcial'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
@@ -168,7 +169,7 @@ export async function GET(req: Request) {
     // ESE tema; un tema sin respuestas corregidas no figura.
     // AU6a: la nota de cada tema sale de SUS respuestas (dominioPorTema), no del intento entero.
     const intentosDeTemas = (await sql`
-      SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
+      SELECT att.id, att.user_id, att.assignment_id, att.subject, att.mode, att.topics,
              att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at,
              (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
                 FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
@@ -225,7 +226,7 @@ export async function GET(req: Request) {
     // AK3: la nota de tareas sale del mejor intento de cada tarea (sin diagnósticos).
     const mejoresDeTareas = (await sql`
       SELECT DISTINCT ON (att.assignment_id)
-             att.subject, att.mode, att.correct_answers AS correct,
+             att.assignment_id, att.subject, att.mode, att.correct_answers AS correct,
              (att.correct_answers + att.incorrect_answers)::int AS graded
       FROM quiz_attempts att
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
@@ -235,7 +236,31 @@ export async function GET(req: Request) {
         AND att.correct_answers + att.incorrect_answers > 0
       ORDER BY att.assignment_id,
                att.correct_answers::float / (att.correct_answers + att.incorrect_answers) DESC
-    `) as MejorDeTarea[]
+    `) as (MejorDeTarea & { assignment_id: number | string })[]
+
+    // EQB40.1b: lo pendiente que puede cambiar la nota de cada tarea, de los intentos ya leídos para los temas.
+    const porTarea = new Map<number, { correctas: number; calificadas: number; sinCalificar: number }[]>()
+    const datosDeTarea = new Map<number, Pick<MejorDeTarea, 'subject' | 'mode'>>()
+    for (const f of intentosDeTemas) {
+      if (f.assignment_id === null || f.assignment_id === undefined) continue
+      const sinCalificar = Number(f.ungraded_answers ?? 0)
+      const clave = Number(f.assignment_id)
+      datosDeTarea.set(clave, { subject: String(f.subject), mode: f.mode as MejorDeTarea['mode'] })
+      porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: Number(f.correct_answers), calificadas: Number(f.total_questions) - sinCalificar, sinCalificar }])
+    }
+    const mejoresConPendientes = mejoresDeTareas.map((m) => {
+      const faltan = pendientesQueCambian(porTarea.get(Number(m.assignment_id)) ?? [])
+      return faltan > 0 ? { ...m, porCorregir: faltan } : m
+    })
+    // L8-0a: la tarea con todo sin corregir no tiene mejor intento, pero al corregirla entra al promedio. Viaja con
+    // `graded: 0`, que no suma a ninguna nota, solo para contar lo pendiente.
+    const conMejor = new Set(mejoresDeTareas.map((m) => Number(m.assignment_id)))
+    for (const [clave, intentos] of porTarea) {
+      const datos = datosDeTarea.get(clave)
+      if (conMejor.has(clave) || !datos) continue
+      const faltan = pendientesQueCambian(intentos)
+      if (faltan > 0) mejoresConPendientes.push({ assignment_id: clave, ...datos, correct: 0, graded: 0, porCorregir: faltan })
+    }
 
     const reinforce = (await sql`
       SELECT DISTINCT subject, topic_id AS "topicId"
@@ -258,7 +283,7 @@ export async function GET(req: Request) {
       mastery,
       totals,
       practicasPersonales,
-      mejoresDeTareas,
+      mejoresDeTareas: mejoresConPendientes,
       reinforce,
       aReforzar,
       dominados: dominados.map(({ materia, tema, superadoEl }) => ({ materia, tema, superadoEl })),
