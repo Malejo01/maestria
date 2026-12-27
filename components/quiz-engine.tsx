@@ -104,6 +104,7 @@ function loQueFalta(selection: AnswerSelection, pregunta: Question): string {
     case 'multiple_response':
       return ME.elegiAlMenosUna
     case 'matching':
+      return ME.uniTodo
     case 'gapselect':
     case 'ddwtos':
       return ME.completaTodo

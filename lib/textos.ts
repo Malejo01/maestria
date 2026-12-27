@@ -8720,6 +8720,7 @@ export const MOTOR_DEL_CUESTIONARIO = {
   elegiUnaOpcion: 'Elegí una opción para seguir',
   elegiAlMenosUna: 'Elegí al menos una opción para seguir',
   completaTodo: 'Completá todos los huecos para seguir',
+  uniTodo: 'Uní todos los elementos para seguir',
   noEntendimosEseNumero: 'No entendimos ese número',
   revancha: 'Revancha',
   siguiente: 'Siguiente',
