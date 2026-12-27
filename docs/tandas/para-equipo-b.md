@@ -105,3 +105,7 @@ Al mergear `origin/main` (#592) en `loop9/integracion`:
 - **`ENSAYO.correcciones`:** para lo que falta para confirmar queda tu texto (EQC13.1, «Para confirmar, marcá cada criterio…»). Saqué `faltaMarcar` y `faltaLaNota` de L15-b. El `aria-describedby` de «Confirmar» suma el error de la nota.
 - **`Consigna` (EQD5.2):** recibe `nivel` para el título (`h2` o `h3`), así no se pierde el nivel que A le daba a la consigna.
 - **Tus guardias EQD1.4 y EQD4.2** encontraron una consulta y unas esperas de A, y ya las arreglé.
+
+## 17. `e2e/bf2-carla.spec.ts` quedó viejo (27/12)
+
+Crea a la docente con `modalidad: 'curso'` y después toca «Agregar alumno» en los accesos grandes. Desde EQB29.2, con esa modalidad el acceso es «Crear curso», y el trace lo confirma. No es un bug de la app. A no lo toca porque es de B.
