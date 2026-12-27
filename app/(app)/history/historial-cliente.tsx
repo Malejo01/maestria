@@ -583,7 +583,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
           {loading ? (
             <CargandoConNombre etiqueta={CARGANDO.intentos} className="py-24" />
           ) : historyError ? (
-            <CargaFallida que={MI_PROGRESO.queCargamos} detalle={historyError} onReintentar={() => window.location.reload()} />
+            <CargaFallida delAlumno={!soloMaterias} que={MI_PROGRESO.queCargamos} detalle={historyError} onReintentar={() => window.location.reload()} />
           ) : (
             <>
               {/* Arranca abierto sólo mientras el diagnóstico sea lo último que

@@ -590,7 +590,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
       {!isLoading && loadError && (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={T.queCargamos} detalle={loadError} onReintentar={load} />
+          <CargaFallida delAlumno que={T.queCargamos} detalle={loadError} onReintentar={load} />
         </div>
       )}
 

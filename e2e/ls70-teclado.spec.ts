@@ -160,7 +160,7 @@ test.describe('LS70 teclado', () => {
     await tabHasta(page, /^Lo que hice$/, '/history hasta la primera pestaña')
     await expect(page.locator(':focus')).toHaveAttribute('role', 'tab')
     await expect(page.locator(':focus')).toHaveAttribute('aria-selected', 'true')
-    const orden = [/^Por tema$/, /^Errores que se repiten/, /^Mis tips$/, /^Lo que hice$/]
+    const orden = [/^Por tema$/, /^Errores que se repiten/, /^Mis consejos$/, /^Lo que hice$/]
     for (const nombre of orden) {
       await page.keyboard.press('ArrowRight')
       // Las flechas mueven el foco un instante después (la lista de pestañas lo hace en el cuadro siguiente).
@@ -170,7 +170,7 @@ test.describe('LS70 teclado', () => {
       expect(f.seleccionada, `la pestaña «${f.nombre}» queda seleccionada al llegar con la flecha`).toBe('true')
     }
     await page.keyboard.press('ArrowLeft')
-    await expect.poll(async () => (await foco(page)).nombre, { timeout: 3_000, message: 'la flecha ← de la primera da la vuelta a la última' }).toMatch(/^Mis tips$/)
+    await expect.poll(async () => (await foco(page)).nombre, { timeout: 3_000, message: 'la flecha ← de la primera da la vuelta a la última' }).toMatch(/^Mis consejos$/)
     const izquierda = await foco(page)
     expect(izquierda.seleccionada).toBe('true')
     // Tab sale de la lista de pestañas hacia el contenido, sin perder el foco.

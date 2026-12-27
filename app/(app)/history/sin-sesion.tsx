@@ -56,7 +56,7 @@ export function SinSesion() {
       <div className="flex flex-col gap-4">
         <h1 className="titulo-l text-texto">{MI_PROGRESO.titulo}</h1>
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={MI_PROGRESO.queCargamos} detalle={ERRORES.sinConexion} onReintentar={() => void mirar()} />
+          <CargaFallida delAlumno que={MI_PROGRESO.queCargamos} detalle={ERRORES.sinConexion} onReintentar={() => void mirar()} />
         </div>
       </div>
     )

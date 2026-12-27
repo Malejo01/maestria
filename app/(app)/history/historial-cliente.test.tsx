@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
-import { GUARDADO_DEL_RESULTADO, MI_PROGRESO } from '@/lib/textos'
+import { CARGA_FALLIDA, GUARDADO_DEL_RESULTADO, MI_PROGRESO } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { dejarPasar } from '@/tests/lib/turnos'
@@ -294,7 +294,9 @@ describe('/history — el vacío y los errores (AF4)', () => {
     simularRed({ error: 'Falló de prueba' }, 500)
     await dibujar()
     await waitFor(() => expect(screen.queryByText(MI_PROGRESO.sinIntentos)).toBeNull())
-    expect(await screen.findByText(/Falló de prueba/)).toBeTruthy()
+    // EQD3.3: el texto del error va al registro, no a la vista del alumno.
+    expect(await screen.findByText(CARGA_FALLIDA.delAlumno)).toBeTruthy()
+    expect(screen.queryByText(/Falló de prueba/)).toBeNull()
   })
 })
 

@@ -61,7 +61,7 @@ afterEach(() => {
 })
 
 describe('EQD3.1 · una tarea que todavía no se mandó', () => {
-  it('sin nada corregido: «Falta mandar tu tarea», sin «entregada» ni «Espera que tu docente la corrija»', async () => {
+  it('sin nada corregido: «Falta mandar tu tarea», sin «entregada» ni «Falta que la corrija tu docente»', async () => {
     mostrar(tarea, sinVerificar)
     await waitFor(() => expect(titulo()).toBe(PR.sinMandar.tarea.titulo))
     expect(screen.getByText(PR.sinMandar.tarea.detalleConNota)).toBeTruthy()

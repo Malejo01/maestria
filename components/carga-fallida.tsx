@@ -1,9 +1,10 @@
 'use client'
 
+import { useEffect } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { CARGA_FALLIDA as T } from '@/lib/textos'
+import { CARGA_FALLIDA as T, ERRORES } from '@/lib/textos'
 
 /**
  * Estado de error de una carga de datos.
@@ -23,6 +24,7 @@ export function CargaFallida({
   detalle,
   onReintentar,
   compacta = false,
+  delAlumno = false,
 }: {
   que: string
   /** Detalle técnico. Sin él, el bloque dice solo que los datos están a salvo (un único mensaje). */
@@ -30,12 +32,19 @@ export function CargaFallida({
   onReintentar: () => void
   /** EQB12.3 · Dentro de un diálogo o una tarjeta, sin el aire de una pantalla entera. */
   compacta?: boolean
+  /** EQD3.3 · La lee un alumno: sin el texto del error; solo se dice si fue la conexión. */
+  delAlumno?: boolean
 }) {
+  useEffect(() => {
+    if (delAlumno && detalle && detalle !== ERRORES.sinConexion) console.error('[carga-fallida]', detalle)
+  }, [delAlumno, detalle])
   return (
     <div className={`space-y-3 text-center ${compacta ? 'py-4' : 'py-12'}`}>
       <AlertTriangle className="mx-auto size-6 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       <p className="cuerpo-s font-semibold text-texto">{T.titulo(que)}</p>
-      {detalle ? (
+      {delAlumno ? (
+        <p className="nota mx-auto max-w-sm text-texto-suave">{detalle === ERRORES.sinConexion ? detalle : T.delAlumno}</p>
+      ) : detalle ? (
         <>
           <p className="nota mx-auto max-w-sm text-texto-suave">{T.detalle}</p>
           <p className="nota break-words px-4 text-texto-suave">{detalle}</p>
