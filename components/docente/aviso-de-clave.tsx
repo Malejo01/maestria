@@ -50,7 +50,9 @@ export function AvisoDeClave({ pregunta, numero, onEditar }: { pregunta: unknown
             size="sm"
             variant="outline"
             className="min-h-11 h-auto"
-            aria-label={ETIQUETAS_ACCESIBLES.conContexto(sinOpciones ? AVISOS_DE_CLAVE.editarEnAvisoSinOpciones : AVISOS_DE_CLAVE.editarEnAviso, ETIQUETAS_ACCESIBLES.deLaPregunta(numero))}
+            aria-label={sinOpciones
+              ? ETIQUETAS_ACCESIBLES.conContexto(AVISOS_DE_CLAVE.editarEnAvisoSinOpciones, ETIQUETAS_ACCESIBLES.deLaPregunta(numero))
+              : ETIQUETAS_ACCESIBLES.conContexto(AVISOS_DE_CLAVE.editarEnAviso, ETIQUETAS_ACCESIBLES.deLaPregunta(numero))}
             onClick={onEditar}
           >
             <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
