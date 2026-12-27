@@ -35,9 +35,9 @@
 
 ### Verificación local (las ramas de integración no tienen CI)
 
-- **Suite completa sobre `loop9/pre`:** _(completar)_
-- **`tsc` y build:** _(completar)_
-- **e2e sin IA en staging:** L11 (`l11-banco-en-armar`), L12.2 (`l12-2-revision-banco`), L13.1-c (`l13-vuelta-de-la-alumna`) y L13.2-c (`l13-2-piloto`): _(completar)_
+- **Suite completa sobre `loop9/pre`** (`7dcaa6c1`, con L11, L12, L13.1 y L13.2): 17496 en verde y ninguno en rojo (1491 archivos).
+- **Build** en verde sobre el mismo commit (incluye el chequeo de tipos).
+- **e2e sin IA en staging** (un solo dev server en :3100 con `MAESTRIA_BANCO_EN_ARMAR=1` y las llaves de instituciones): L11 7/7, L12.2 2/2, L13.1-c 9/9 y L13.2-c 8/8, todos con 0 pedidos a la IA y limpieza de sus datos `eqa-`.
 
 ### Para Mauro
 
