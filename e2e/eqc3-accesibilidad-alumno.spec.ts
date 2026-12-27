@@ -127,7 +127,7 @@ test('la explicación y la revancha en una tarea: axe, y con Esc el foco vuelve 
   )
   await page.goto('/aulas')
   await saltearPrimeraVez(page)
-  await contenido(page).getByRole('listitem').filter({ hasText: grupo.materia }).first().getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)$/ }).click()
+  await contenido(page).getByRole('listitem').filter({ hasText: grupo.materia }).first().getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)(:|$)/ }).click()
   const capa = page.getByRole('dialog', { name: /cuestionario/i }).first()
   await expect(capa.getByRole('radio').first()).toBeVisible({ timeout: 60_000 })
   // En los datos de `az-ayudas` la correcta es la primera: la segunda está mal.

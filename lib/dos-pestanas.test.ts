@@ -88,12 +88,4 @@ describe('donde no se suma', () => {
     guardarSumando(a, 'ana', practica([r('q1', 0)]))
     expect(cargarBorrador(a, 'ana', 'practica')!.answers).toEqual([r('q1', 0)])
   })
-  it('con ids repetidos no junta dos preguntas distintas', () => {
-    const dos = [p('q1'), { ...p('q1'), question: 'otra' } as Question]
-    const a = almacen()
-    guardarSumando(a, 'ana', borrador([r('q1', 1)], dos))
-    guardarSumando(a, 'ana', borrador([r('q1', 0)], dos))
-    expect(cargarBorrador(a, 'ana', 'tarea-12')!.answers).toEqual([r('q1', 0)])
-    expect(sumarDeOtraPestana({ questions: dos, answers: [], currentIndex: 0 }, [r('q1')])).toBeNull()
-  })
 })

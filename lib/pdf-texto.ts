@@ -109,6 +109,7 @@ export async function extraerTextoDePdf(
         await lector.cancel(new pdfjs.AbortException('tope de lectura')).catch(() => {})
         throw error
       }
+      controlarElTiempo()
       paginas.push(textoDeItems(items).trim())
       pagina.cleanup()
     }

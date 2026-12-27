@@ -793,6 +793,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                 )}
 
                 <ValorarPregunta
+                  numero={index + 1}
                   valoracion={valoraciones.get(index) ?? null}
                   deshabilitado={sucio}
                   titleDeshabilitado={VALORACIONES.guardaPrimero}

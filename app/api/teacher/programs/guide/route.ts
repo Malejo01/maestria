@@ -31,7 +31,7 @@ import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 import { isLikelyUnitLine, normalizeLine } from '@/lib/texto-de-programa'
-import { ERRORES_API } from '@/lib/textos'
+import { LECTURA_DE_PROGRAMA, ERRORES_API } from '@/lib/textos'
 
 export const runtime = 'nodejs'
 // Como /extract: una imagen o un escaneo van enteros al modelo, con 60 s (I1).
@@ -416,7 +416,7 @@ export async function POST(req: Request) {
 
     let porGrande: string | null = null
     const { texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, mimeType, { conTopes: true }).catch((parsingError) => {
-      porGrande = mensajeDePdfGrande(parsingError)
+      porGrande = mensajeDePdfGrande(parsingError, LECTURA_DE_PROGRAMA.seguirAMano)
       captureFileParsingFailure(parsingError, {
         parser: parserPara(mimeType),
         mimeType,

@@ -125,7 +125,9 @@ describe('LS47 · una tarea vencida', () => {
       </ul>,
     )
     expect(screen.getByText(/Te queda 1 de 1 intento/)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
+    // EQC14.3: el nombre dice de cuál, empezando por el texto visible.
+    const boton = screen.getByRole('button', { name: `Empezar tarea: ${tarea(5).title}` })
+    expect(boton.textContent).toBe('Empezar tarea')
   })
 })
 
@@ -206,5 +208,18 @@ describe('EQC7.3 · un diagnóstico ya rendido se dice una vez', () => {
       </ul>,
     )
     expect(document.body.textContent).toContain('Sin intentos disponibles · Usaste tu único intento')
+  })
+})
+
+describe('EQC14.3 · cada botón de la tarjeta dice de qué tarea es', () => {
+  it('«Hacer otro intento» también, empezando por el texto visible', () => {
+    const t = { ...tarea(5), maxAttempts: 3, attemptsUsed: 1 }
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={t} materia="Lengua" docente="Irina" principal abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+    const boton = screen.getByRole('button', { name: `Hacer otro intento: ${t.title}` })
+    expect(boton.textContent).toBe('Hacer otro intento')
   })
 })

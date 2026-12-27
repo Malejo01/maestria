@@ -88,6 +88,7 @@ export function GapsInput({
                 value={elegidas[h] ?? ''}
                 disabled={bloqueado}
                 data-hueco={parte.hueco}
+                data-estado-hueco={estado ?? undefined}
                 onChange={(e) => poner(h, e.target.value === '' ? null : Number(e.target.value))}
               >
                 <option value="">{T.huecos.elegir}</option>
@@ -108,6 +109,7 @@ export function GapsInput({
               aria-label={`${T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : question.choices[puesta])}${sufijo}`}
               disabled={bloqueado}
               data-hueco={parte.hueco}
+              data-estado-hueco={estado ?? undefined}
               onClick={() => {
                 if (enMano !== null) {
                   poner(h, enMano)

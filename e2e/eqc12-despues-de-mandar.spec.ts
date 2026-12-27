@@ -446,7 +446,7 @@ test('h · cambió una pregunta por otra: al seguir se dice que va desde la prim
 
   await page.reload()
   await esperarHidratacion(page)
-  const seguir = page.getByRole('button', { name: /^(Seguir donde estaba|Seguir la tarea|Empezar tarea)$/ })
+  const seguir = page.getByRole('button', { name: /^(Seguir donde estaba|Seguir la tarea|Empezar tarea)(:|$)/ })
   await expect(aviso.or(seguir).first()).toBeVisible({ timeout: 60_000 })
   if (await seguir.count()) {
     console.log(`[eqc12 h] al recargar pide «${await seguir.first().innerText()}»`)

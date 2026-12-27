@@ -150,7 +150,17 @@ describe('CL3 · PreguntasDeLaTarea', () => {
   })
 })
 
+/** EQC14.3: el nombre suma de qué pregunta es, después del texto visible. */
+const VER_QUIENES = new RegExp(`^${T.verQuienes} \\(pregunta \\d+\\)$`)
+
 describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
+  it('cada botón dice de qué pregunta es', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ preguntas: [{ indice: 1, consigna: 'Capital', tema: null, erraron: 2, de: 4, correcta: 'A) Lima' }] }))))
+    olvidarLecturas()
+    render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    expect(await screen.findByRole('button', { name: `${T.verQuienes} (pregunta 2)` })).toBeTruthy()
+  })
+
   const lista = { preguntas: [{ indice: 1, consigna: 'Capital', tema: null, erraron: 2, de: 4, correcta: 'A) Lima' }, { indice: 3, consigna: 'Otra', tema: null, erraron: 1, de: 4, correcta: 'B) x' }] }
   const rutaDe = (i: number) => `/api/teacher/classrooms/1/assignments/5/preguntas/${i}`
   /** fetch que responde la lista a `/preguntas` y los nombres a `/preguntas/<i>`; anota las rutas pedidas. */
@@ -169,7 +179,7 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
     const f = simular()
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
     expect(await screen.findByText(T.cuantos(2, 4))).toBeTruthy()
-    expect(screen.getAllByRole('button', { name: T.verQuienes })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: VER_QUIENES })).toHaveLength(2)
     expect(pedidosDeNombres(f)).toEqual([])
     expect(screen.queryByText('Ana')).toBeNull()
   })
@@ -177,7 +187,7 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
   it('el botón mide 44 px, dice aria-expanded y controla la región; al tocar pide una sola vez y muestra los nombres', async () => {
     const f = simular()
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
-    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    const boton = (await screen.findAllByRole('button', { name: VER_QUIENES }))[0]
     expect(boton.className).toContain('min-h-11')
     expect(boton.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(boton)
@@ -197,14 +207,14 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
     olvidarLecturas()
     vi.stubGlobal('fetch', vi.fn((url: string) => (/\/preguntas\/\d+$/.test(String(url)) ? new Promise(() => {}) : Promise.resolve(new Response(JSON.stringify(lista), { status: 200 })))))
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
-    fireEvent.click((await screen.findAllByRole('button', { name: T.verQuienes }))[0])
+    fireEvent.click((await screen.findAllByRole('button', { name: VER_QUIENES }))[0])
     expect(await screen.findByText(T.buscandoQuienes)).toBeTruthy()
   })
 
   it('cerrar oculta y volver a abrir no pide de nuevo', async () => {
     const f = simular()
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
-    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    const boton = (await screen.findAllByRole('button', { name: VER_QUIENES }))[0]
     fireEvent.click(boton)
     await screen.findByText('Bruno')
     fireEvent.click(boton)
@@ -218,7 +228,7 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
   it('cada pregunta pide la suya', async () => {
     const f = simular()
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
-    const botones = await screen.findAllByRole('button', { name: T.verQuienes })
+    const botones = await screen.findAllByRole('button', { name: VER_QUIENES })
     fireEvent.click(botones[1])
     expect(await screen.findByText('Zoe')).toBeTruthy()
     expect(screen.queryByText('Bruno')).toBeNull()
@@ -233,7 +243,7 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
       return falla ? new Response(JSON.stringify({ error: 'Se cayó' }), { status: 500 }) : new Response(JSON.stringify({ nombres: ['Ana'] }), { status: 200 })
     }))
     const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
-    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    const boton = (await screen.findAllByRole('button', { name: VER_QUIENES }))[0]
     const region = document.getElementById(boton.getAttribute('aria-controls') as string)!
     expect(region.getAttribute('role')).toBe('status')
     fireEvent.click(boton)
@@ -256,7 +266,7 @@ describe('CQ5 · «Ver quiénes la erraron» (D7)', () => {
   it('CQ7b · (P2-4, P3-2) la región viva lleva solo la frase; la lista va afuera, en columnas, sin scroll', async () => {
     simular()
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
-    const boton = (await screen.findAllByRole('button', { name: T.verQuienes }))[0]
+    const boton = (await screen.findAllByRole('button', { name: VER_QUIENES }))[0]
     fireEvent.click(boton)
     await screen.findByText('Bruno')
     const [idRegion, idLista] = (boton.getAttribute('aria-controls') as string).split(' ')
@@ -337,7 +347,7 @@ describe('CR3 · cómo respondieron', () => {
     const { porOpcion: _ignorada, ...sin } = pregunta
     responder({ preguntas: [sin] })
     render(<PreguntasDeLaTarea grupoId={1} tareaId={79} />)
-    expect(await screen.findByRole('button', { name: T.verQuienes })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: VER_QUIENES })).toBeTruthy()
     await vaciarPromesas()
     expect(screen.queryByRole('button', { name: T.comoRespondieronDe(1) })).toBeNull()
   })
@@ -346,7 +356,7 @@ describe('CR3 · cómo respondieron', () => {
     responder({ preguntas: [pregunta] })
     render(<PreguntasDeLaTarea grupoId={1} tareaId={80} />)
     const como = await screen.findByRole('button', { name: T.comoRespondieronDe(1) })
-    const quienes = screen.getByRole('button', { name: T.verQuienes })
+    const quienes = screen.getByRole('button', { name: VER_QUIENES })
     expect(como.compareDocumentPosition(quienes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -354,7 +364,7 @@ describe('CR3 · cómo respondieron', () => {
     responder({ preguntas: [pregunta] })
     const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={81} />)
     const como = await screen.findByRole('button', { name: T.comoRespondieronDe(1) })
-    const quienes = screen.getByRole('button', { name: T.verQuienes })
+    const quienes = screen.getByRole('button', { name: VER_QUIENES })
     expect(como.parentElement).toBe(quienes.parentElement)
     expect(como.parentElement!.className).toContain('flex-wrap')
     fireEvent.click(como)

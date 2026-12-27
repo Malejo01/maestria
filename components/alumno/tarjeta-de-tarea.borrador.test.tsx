@@ -67,7 +67,7 @@ async function dibujar(a: Tarea = tarea()) {
 }
 
 const sinSeguir = () => {
-  expect(screen.queryByRole('button', { name: 'Seguir la tarea' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Seguir la tarea: / })).toBeNull()
   expect(document.body.textContent).not.toMatch(/respondida/)
 }
 
@@ -75,7 +75,7 @@ describe('EQC1.5 · una tarea empezada en este dispositivo', () => {
   it('dice «Seguir la tarea» y cuántas respondió', async () => {
     guardar(borrador())
     await dibujar()
-    expect(screen.getByRole('button', { name: 'Seguir la tarea' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Seguir la tarea: / })).toBeTruthy()
     expect(screen.getByText(/1 de 3 respondidas/)).toBeTruthy()
   })
 
@@ -129,7 +129,7 @@ describe('EQC1.5 · una tarea empezada en este dispositivo', () => {
     guardar(borrador())
     act(() => useAppStore.getState().setActiveView('quiz'))
     act(() => useAppStore.getState().setActiveView('dashboard'))
-    expect(screen.getByRole('button', { name: 'Seguir la tarea' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Seguir la tarea: / })).toBeTruthy()
   })
 
   it('en el servidor no lee el borrador (sin diferencias de hidratación)', () => {
@@ -178,7 +178,7 @@ describe('EQC12.2 · la docente cambió la tarea que estaba empezada', () => {
     guardar(conOtraCantidad())
     await dibujar()
     expect(screen.getByText(AVISO)).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Empezar tarea: / })).toBeTruthy()
     sinSeguir()
   })
 

@@ -226,3 +226,17 @@ describe('POST /api/curriculum/parse-program — EQC14.5: un PDF que pasa los to
     expect(generar).not.toHaveBeenCalled()
   })
 })
+
+describe('POST /api/curriculum/parse-program — EQC14.5: un PDF que pasa los topes', () => {
+  it.each([
+    [false, 'o pegá el texto.'],
+    [true, 'Subí solo las páginas del programa.'],
+  ])('sin dónde pegar (%s): termina en «%s»', async (sinPegar, final) => {
+    const req = pedido(pdfDePrueba({ paginas: 601 }), 'largo.pdf', 'application/pdf')
+    const fd = await req.formData()
+    if (sinPegar) fd.append('sinPegar', '1')
+    const res = await POST(new Request(req.url, { method: 'POST', body: fd }))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error.endsWith(final)).toBe(true)
+  })
+})

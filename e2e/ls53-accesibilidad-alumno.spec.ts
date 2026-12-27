@@ -133,7 +133,7 @@ test('LS53 · las pantallas del alumno que cambiaron, a 390 y a 1280 px', async 
 
     // ── «¿Salís del cuestionario?» (con la tarea todavía disponible) ───────
     await enAmbosAnchos(page, '/aulas', 'Cuestionario · diálogo «¿Salís del cuestionario?» abierto', async (p) => {
-      await p.getByRole('listitem').filter({ hasText: grupo.materia }).first().getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)$/ }).click()
+      await p.getByRole('listitem').filter({ hasText: grupo.materia }).first().getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)(:|$)/ }).click()
       await expect(p.getByText(/^1\/20$/), 'no empezó el cuestionario').toBeVisible({ timeout: 30_000 })
       await p.getByRole('button', { name: 'Salir del cuestionario' }).first().click()
       await expect(p.getByRole('dialog', { name: '¿Salís del cuestionario?' }), 'no abrió el diálogo de salir').toBeVisible()
