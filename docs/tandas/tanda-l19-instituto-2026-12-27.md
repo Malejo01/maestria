@@ -215,3 +215,31 @@ Hay dos problemas más:
 
 - L19-b atiende la nota 10 en los ocho botones de A.
 - `AvisoDeAvanceEnElNavegador` cambia por dentro, no sus props. Un test de B que haga clic ahí tiene que sumar `getProviders` a su mock de `next-auth/react`.
+
+## Revisión de a, c y d (27/12)
+
+No hay bloqueantes. Los ajustes van como C404.
+
+### Ajustes (C404)
+
+- **L19-a**
+  - Mientras se abre una materia, «Volver», los pasos y el buscador quedan deshabilitados.
+  - `popstate` suelta «Abriendo…».
+  - El diálogo de entrada no se rehabilita después de un 200.
+  - El nombre accesible sale de `textos`.
+  - Sin opacidad en los botones deshabilitados (LS171).
+  - Una región viva anuncia «Abriendo…».
+- **L19-c**
+  - Una variante para cuando el portal global está apagado.
+  - El conteo se dice en condicional («Se vería(n)…») cuando el portal está apagado.
+  - Dos avisos temporales separados.
+  - «Abrir el portal» avisa que abre en otra pestaña.
+- **L19-d**
+  - Se cortan los nombres largos de instituto.
+  - Cada `catch` registra su falla con `captureRouteFailure`.
+  - La línea del portal entra en la descripción del diálogo.
+
+### Para Mauro
+
+- **L19-d:** si un borrador está en un portal apagado, la línea dice solo que el portal está apagado; no avisa que además falta publicarlo. ¿Alcanza así?
+- **L19-c:** con el portal apagado, el conteo pasa a condicional («Se verían N materias»). Queda para revisar.
