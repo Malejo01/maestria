@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 /** EQB37.2 · La pantalla filtrada pide las cortas y los ensayos ya filtrados; sin filtro, todo como antes. */
-const m = vi.hoisted(() => ({ capturar: vi.fn(), nombre: vi.fn(async (): Promise<string | null> => 'Ana'), erradas: vi.fn(async () => []), ensayos: vi.fn(async () => ({ disponible: true, ensayos: [] })), cortas: vi.fn(async () => []) }))
+const m = vi.hoisted(() => ({ capturar: vi.fn(), nombre: vi.fn(async (): Promise<string | null> => 'Ana'), erradas: vi.fn(async () => []), intentos: vi.fn(async (): Promise<{ intentos: Set<number>; alumno: string | null; tarea: string | null }> => ({ intentos: new Set([1]), alumno: null, tarea: null })), ensayos: vi.fn(async () => ({ disponible: true, ensayos: [] })), cortas: vi.fn(async () => []) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc' }) }))
 vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
@@ -12,7 +12,7 @@ vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeAlumno: ({ a
 vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
 vi.mock('@/components/docente/pestanas-de-tareas', () => ({ PestanasDeTareas: () => null }))
 vi.mock('@/lib/revision-del-alumno-server', () => ({
-  intentosDelAlumnoEnLaTarea: async () => ({ intentos: new Set([1]), alumno: null, tarea: null }),
+  intentosDelAlumnoEnLaTarea: m.intentos,
   preguntasErradasDelAlumno: m.erradas,
   nombreDelAlumno: m.nombre,
   repasoDeLaTarea: async () => null,
@@ -164,5 +164,33 @@ describe('L17-a · la ficha a la que volver', () => {
   it('sin filtro, ninguna', async () => {
     m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga] as never })
     expect(JSON.stringify(await CorreccionesPage({ searchParams: Promise.resolve({}) }))).not.toContain('/teacher/alumnos/')
+  })
+})
+
+describe('L27 · C444 · el título no engaña', () => {
+  const h1 = (html: string) => html.match(/<h1[^>]*>(.*?)<\/h1>/)![1]
+  const deAna = () => m.intentos.mockResolvedValueOnce({ intentos: new Set([9]), alumno: 'Ana', tarea: 'TP' })
+
+  it('con ?alumno=&tarea= y nada pendiente, «Respuestas de {alumno}»', async () => {
+    deAna()
+    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(ENSAYO.correcciones.tituloDe('Ana'))
+    deAna()
+    m.cortas.mockResolvedValueOnce([{ ...corta, marca: { valoracion: 'bien' }, correcta: true, estado: 'revisada' }] as never)
+    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(ENSAYO.correcciones.tituloDe('Ana'))
+  })
+  it('con pendientes queda igual', async () => {
+    deAna()
+    m.cortas.mockResolvedValueOnce([corta] as never)
+    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(ENSAYO.correcciones.titulo)
+    deAna()
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [larga] as never })
+    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(ENSAYO.correcciones.titulo)
+  })
+  it('si no se pudieron leer las cortas, o sin filtro de tarea, queda igual', async () => {
+    deAna()
+    m.cortas.mockRejectedValueOnce(new Error('caída'))
+    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(ENSAYO.correcciones.titulo)
+    expect(h1(await pagina({ alumno: 'nadia' }))).toBe(ENSAYO.correcciones.titulo)
+    expect(h1(await pagina({}))).toBe(ENSAYO.correcciones.titulo)
   })
 })

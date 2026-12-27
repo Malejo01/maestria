@@ -928,6 +928,8 @@ export const FICHA_ALUMNO = {
     verTodo: (n: number) => `Ver todo (${contar(n, 'intento', 'intentos')})`,
     /** CE5 · La fila de una tarea es un enlace a las respuestas de ese alumno en esa tarea. */
     verRespuestas: (tarea: string) => `Ver las respuestas en ${tarea}`,
+    /** Borrador (L27) · Junto al resultado de una tarea con erradas; la etiqueta dice cuál. */
+    verLoQueErro: { boton: 'Ver lo que erró', etiqueta: (tarea: string) => `Ver lo que erró en «${tarea}»` },
     verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
@@ -5772,6 +5774,8 @@ export const EXAMEN_VIEJO = {
   marca: { paraRevisar: 'Para revisar', sinVerificar: 'Sin verificar' },
   errores: {
     archivo: 'Elegí un PDF, un Word (.docx o .doc) o una foto (JPG o PNG).',
+    /** Borrador (L27) */
+    vacio: 'Ese archivo está vacío. Elegí otro.',
     pesa: 'El archivo pesa más de 4 MB. Si es un escaneo, sacale una foto solo a las hojas del examen.',
     noEsDeVos: 'Esa materia no existe o no es tuya.',
     materia: 'Elegí la materia.',
@@ -5841,6 +5845,8 @@ export const ENSAYO = {
   },
   correcciones: {
     titulo: 'Respuestas para corregir',
+    /** Borrador (L27) · Con un alumno y una tarea, sin nada para corregir. */
+    tituloDe: (alumno: string) => `Respuestas de ${alumno}`,
     detalle: 'Las respuestas largas de tus alumnos. MaestrIA te sugiere una nota y una devolución por criterio; vos la confirmás o la cambiás. El alumno la ve recién cuando confirmás.',
     /** CE3 · Sin respuestas largas, la sección es una línea. */
     vacio: 'Sin respuestas largas por corregir.',
