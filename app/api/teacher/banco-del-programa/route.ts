@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     const docente = await getTeacherViewer()
     if (!docente) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
     const leido = PEDIDO.safeParse(await req.json().catch(() => null))
-    if (!leido.success) return NextResponse.json({ error: ERRORES_API.pedidoInvalido }, { status: 400 })
+    if (!leido.success) return NextResponse.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
     const pedido = leido.data
     if (!(await tieneLa080())) return responder({ disponible: false })
     const materia = await programaDeLaMateriaDeLaDocente(docente.id, pedido.materiaId)
