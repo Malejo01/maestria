@@ -67,7 +67,7 @@ export function olvidarCambiosDelCurso() {
   cambiadasEnEstaPestana.clear()
 }
 
-export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true, enSuLugar = false, sinSugerencia = false, alSalir }: { materiaId: number; /** CL2 · La página dibuja la sugerencia bajo el título (con la lectura del servidor): acá no se repite. */ sinSugerencia?: boolean; /** CL2 · Avisa a la página que la alumna salió del curso, para que saque la sugerencia que ella dibuja. */ alSalir?: () => void; /** CJ5 · La página ya lo montó en el lugar de la tarjeta (`LUGAR_DE_LA_TARJETA_DEL_CURSO`): dibuja ahí mismo, sin portal. */ enSuLugar?: boolean; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
+export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true, enSuLugar = false, sinSugerencia = false, secundario = false, alSalir }: { materiaId: number; /** CL2 · La página dibuja la sugerencia bajo el título (con la lectura del servidor): acá no se repite. */ sinSugerencia?: boolean; /** L22-b (C421) · Para la sugerencia: la pantalla ya tiene el primario del día. */ secundario?: boolean; /** CL2 · Avisa a la página que la alumna salió del curso, para que saque la sugerencia que ella dibuja. */ alSalir?: () => void; /** CJ5 · La página ya lo montó en el lugar de la tarjeta (`LUGAR_DE_LA_TARJETA_DEL_CURSO`): dibuja ahí mismo, sin portal. */ enSuLugar?: boolean; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
   const url = `/api/autodidacta/${materiaId}/curso`
   /**
    * CI8 · Si el servidor ya leyó el curso (layout de la materia), la tarjeta nace dibujada y no pide al montar: sin esto llegaba por fetch
@@ -286,7 +286,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
           <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>
         </Aviso>
       )}
-      {!sinSugerencia && curso?.activo && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} hizoDiagnostico={hizoDiagnostico} tienePase={tienePase} />}
+      {!sinSugerencia && curso?.activo && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} hizoDiagnostico={hizoDiagnostico} tienePase={tienePase} secundario={secundario} />}
       {destino ? createPortal(tarjeta, destino) : lugarResuelto || reciente ? tarjeta : null}
       <ConfirmarAccion
         abierto={confirmandoSalida}

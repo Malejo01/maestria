@@ -75,6 +75,15 @@ describe('CompartirConElDocente · la sugerencia de la docente (CI3)', () => {
     expect(screen.getByText(/sugiere practicar/)).toBeTruthy()
   })
 
+  it('L22-b (C421) · pasa `secundario` a la sugerencia', async () => {
+    const { rerender } = render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    const boton = () => screen.getByRole('button', { name: 'Practicar estos temas' })
+    await screen.findByText(/sugiere practicar/)
+    expect(boton().className).toContain('bg-accion ')
+    rerender(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} secundario />)
+    expect(boton().className).not.toContain('bg-accion ')
+    expect(boton().className).toContain('border-borde-control')
+  })
   it('al salir del curso la sugerencia desaparece', async () => {
     render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
     await screen.findByText(/sugiere practicar/)

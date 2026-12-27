@@ -432,12 +432,15 @@ export default function MateriaAutodidactaPage() {
           )
   )
 
+  // L22-b (C421): «Practicar estos temas» es principal solo con diagnóstico y sin primario del día. Mientras genera sigue siéndolo (deshabilitado).
+  const sugerenciaPrincipal = !portal && materia.hizoDiagnostico && !hayPrimarioDelDia && puedeGenerar(acceso, 'practica') && !topeDe('medida')
   const practicar = (
     <PracticarAMedida
       conTema={Boolean(portal)}
       todoTildado
       conDatos={conResultados}
-      secundario={hayPrimarioDelDia}
+      // C421: si la sugerencia bajo el título es la principal, «Generar» le deja el lugar.
+      secundario={hayPrimarioDelDia || (Boolean(sugerenciaDelServidor) && sugerenciaPrincipal)}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
       error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
@@ -475,7 +478,7 @@ export default function MateriaAutodidactaPage() {
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   const tarjetaDelCurso = (
-    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} />
+    <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} />
   )
   const pedidos = (
     <>
@@ -534,7 +537,7 @@ export default function MateriaAutodidactaPage() {
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
         {/* BZ5: «Te sumaste a «{curso}»» y la tarjeta del curso, justo bajo el título, solo para quien todavía no decidió. */}
         {!portal && !enSuLugar && tarjetaDelCurso}
-        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} /></div>}
+        {!portal && sugerenciaDelServidor && <div className="pt-2"><SugerenciaDelDocente docente={sugerenciaDelServidor.docente} temas={sugerenciaDelServidor.temas} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} /></div>}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
