@@ -218,6 +218,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         calificadas: Number(s?.calificadas ?? 0),
         notaDeTareas: fila.userId ? notaDeTareas.get(fila.userId) ?? null : null,
         temaMasFlojo: fila.temaMasFlojo,
+        temaMasFlojoMateria: fila.temaMasFlojoMateria,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
         // EQB27.3: en curso, a quien sumó con su nombre está en un curso, no es «particular».

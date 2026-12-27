@@ -7,10 +7,14 @@ import {
   resumir,
   temaMasFlojoDe,
   temasDeIntentos,
+  temasDeLaMateria,
+  temasFlojosDe,
   temasDeMateria,
   type IntentoParaTemas,
   type MiembroCrudo,
 } from './alumnos-docente'
+import { renglonDelAlumno, resumenDeLaSemana } from './esta-semana'
+import { ultimaTareaParaContar } from './mensajes-whatsapp'
 
 /** EQD1.3 · El nivel de un tema es por materia: «Funciones» de Matemática y de Física son dos. */
 const intento = (materiaId: number, materia: string | undefined, bien: number, de: number, tema = 'Funciones', userId = 'ana'): IntentoParaTemas => ({
@@ -108,5 +112,22 @@ describe('EQD1.3 · con una sola materia nada cambia', () => {
   it('mismos niveles, textos y orden que sin mirar la materia', () => {
     expect(visible(armado(true))).toEqual(visible(armado(false)))
     expect(armado(true).temas.map((t) => t.tema)).toEqual(['Áreas', 'Funciones', 'Potencias'])
+  })
+})
+
+describe('EQD1.3 · donde se cuenta afuera', () => {
+  const tareas = { tarea: 'Parcial', temas: ['Funciones'], correctas: 5, calificadas: 10, completadoEl: '2026-12-01', deTarea: true, diagnostico: false, asignacionId: 1, materiaDelGrupo: 'Matemática' }
+  const flojoEnFisica = [{ tema: 'Funciones', materia: 'Física', estado: 'flojo' as const, correctas: 1, calificadas: 10 }]
+
+  it('«Contarle cómo le fue» no trae lo flojo de otra materia', () => {
+    const r = ultimaTareaParaContar([tareas], (materia) => temasFlojosDe(temasDeLaMateria(flojoEnFisica, materia)))
+    expect(r).toMatchObject({ reforzar: [], flojos: [] })
+    expect(ultimaTareaParaContar([{ ...tareas, materiaDelGrupo: 'fisica' }], (materia) => temasFlojosDe(temasDeLaMateria(flojoEnFisica, materia)))).toMatchObject({ reforzar: ['Funciones'], flojos: ['Funciones'] })
+  })
+
+  it('«Esta semana» y el resumen dicen la materia del tema flojo', () => {
+    const semana = resumenDeLaSemana([{ nombre: 'Ana', intentos: 1, ejercicios: 10, correctas: 1, calificadas: 10, temaMasFlojo: 'Funciones', temaMasFlojoMateria: 'Física' }])
+    expect(semana.frase).toContain('«Funciones (Física)»')
+    expect(renglonDelAlumno(semana.filas[0])).toContain('funciones (Física)')
   })
 })

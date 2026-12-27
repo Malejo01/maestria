@@ -379,6 +379,11 @@ export function temaMasFlojoDe(temas: TemaDeAlumno[]): TemaDeAlumno | null {
   return temas.filter((tema) => tema.estado === 'flojo').sort((a, b) => proporcion(a) - proporcion(b))[0] ?? null
 }
 
+/** EQD1.3 · Los de una materia (por nombre) y los que no nombran ninguna. */
+export function temasDeLaMateria<T extends { materia?: string }>(temas: readonly T[], nombre: string | undefined): T[] {
+  return temas.filter((t) => !t.materia || !nombre || claveDeMateria(t.materia) === claveDeMateria(nombre))
+}
+
 /** EQC8.5 · Los temas contando sólo lo respondido en una materia, con la misma regla de nivel. */
 export function temasDeMateria(temas: readonly TemaDeAlumno[], materiaId: number, nombre?: string): TemaDeAlumno[] {
   return temas.flatMap((tema) => {

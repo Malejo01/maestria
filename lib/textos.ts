@@ -8235,6 +8235,9 @@ export const AUTODIDACTA_PROGRESO = {
   },
 } as const
 
+/** EQD1.3 · Un tema de un alumno con más de una materia dice cuál es la suya; con una sola no llega `materia`. */
+export const TEMA_CON_MATERIA = (tema: string, materia?: string | null) => (materia ? `${tema} (${materia})` : tema)
+
 /** BK1 · Leer el programa que sube un alumno (PDF, Word, escaneo o foto). */
 export const LECTURA_DE_PROGRAMA = {
   noSePudoLeer: 'No pudimos leer este archivo. Probá con un PDF con texto o pegá los temas.',
