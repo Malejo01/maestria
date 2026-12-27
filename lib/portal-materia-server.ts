@@ -4,6 +4,7 @@ import type { GrupoDelInvitado } from '@/lib/practica-invitado'
 import { getViewer, type Viewer } from '@/lib/auth-session'
 import { portalDeLaMateria, portalDisponible } from '@/lib/portal-institucion-server'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * BV5 · Un solo lugar que decide si QUIEN MIRA puede usar una materia personal. Decisión: docs/decisiones/bv0-portal-institucion.md
@@ -74,6 +75,26 @@ export async function destinoDelInvitado(userId: string): Promise<string> {
 export const INGRESO_DE_AUTODIDACTA = '/sign-in?callbackUrl=%2Fautodidacta'
 
 /**
+ * F1 · El año del programa compartido del que salió la materia, como lo pasa el banco (`grado`). Se lee del programa en cada pedido,
+ * no de la copia del alumno ni del navegador. Sin programa, sin año o si la lectura falla: null (se practica sin grado, como antes).
+ */
+async function anioDelPrograma(userId: string, programId: number): Promise<string | null> {
+  try {
+    const [f] = (await sql`
+      SELECT pc.anio
+      FROM teacher_programs t
+      JOIN programas_compartidos pc ON pc.id = t.programa_compartido_id
+      WHERE t.id = ${programId} AND t.user_id = ${userId} AND t.personal = TRUE
+      LIMIT 1
+    `) as { anio: number | null }[]
+    return f?.anio ? String(f.anio) : null
+  } catch (error) {
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/portal-materia-server', operation: 'anio-del-programa' })
+    return null
+  }
+}
+
+/**
  * La materia del portal de un invitado, con la forma de «grupo» que ya entiende la práctica del invitado (AG8): así `generate-quiz` le
  * aplica los mismos recortes (materia, unidades y temas salen de la base, no del navegador; sin ensayos; hasta 10 preguntas).
  * null si la materia no se puede leer.
@@ -88,7 +109,7 @@ export async function grupoDeLaMateriaDelPortal(userId: string, programId: numbe
     temasAbiertos: null,
     subjectName: materia.nombre,
     nivel: materia.nivel,
-    grado: null,
+    grado: await anioDelPrograma(userId, programId),
     units: materia.unidades,
   }
 }
