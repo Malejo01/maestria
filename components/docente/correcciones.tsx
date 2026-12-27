@@ -8,6 +8,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
+import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
@@ -306,7 +307,16 @@ interface Grupo {
 type NivelDeConsigna = 2 | 3
 
 /** Ronda W · W5 — La cola de ensayos para corregir; EQB3.3 la junta por consigna. */
-export function Correcciones({ inicial, nivelDeConsigna = 2 }: { inicial: EnsayoParaCorregir[]; nivelDeConsigna?: NivelDeConsigna }) {
+export function Correcciones({
+  inicial,
+  nivelDeConsigna = 2,
+  ficha,
+}: {
+  inicial: EnsayoParaCorregir[]
+  nivelDeConsigna?: NivelDeConsigna
+  /** L17-a · Con el filtro por alumno: a dónde volver cuando no queda nada. */
+  ficha?: { href: string; nombre: string }
+}) {
   const TituloDeConsigna = `h${nivelDeConsigna}` as 'h2' | 'h3'
   const TituloDeApartado = `h${nivelDeConsigna + 1}` as 'h3' | 'h4'
   const [ensayos, setEnsayos] = useState(inicial)
@@ -333,6 +343,8 @@ export function Correcciones({ inicial, nivelDeConsigna = 2 }: { inicial: Ensayo
   // A dónde va el foco tras confirmar: el primer control de la próxima, el encabezado del grupo siguiente o la región del aviso.
   const aEnfocar = useRef<{ ensayo: number } | { grupo: number } | 'aviso' | null>(null)
   const regionDelAviso = useRef<HTMLDivElement>(null)
+  // L17-a · Las ya confirmadas: con dos confirmaciones en vuelo, la lista que ve la segunda todavía trae la primera.
+  const confirmadas = useRef(new Set<number>())
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
     if (aviso) regionDelAviso.current?.scrollIntoView?.({ block: 'nearest' })
@@ -364,6 +376,7 @@ export function Correcciones({ inicial, nivelDeConsigna = 2 }: { inicial: Ensayo
     return (
       <div className="space-y-2">
         {estadoDelAviso}
+        {aviso && ficha && <VolverALaFicha href={ficha.href} alumno={ficha.nombre} />}
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       </div>
     )
@@ -389,6 +402,10 @@ export function Correcciones({ inicial, nivelDeConsigna = 2 }: { inicial: Ensayo
       const primeroDeLaProxima = proxima === undefined ? undefined : ensayos.find((x) => claveDeGrupo(x) === proxima)
       aEnfocar.current = primeroDeLaProxima ? { grupo: primeroDeLaProxima.respuestaId } : 'aviso'
     }
+    // L17-a · Del mismo alumno en la misma tarea quedan más: la nota todavía no es la final.
+    confirmadas.current.add(e.respuestaId)
+    const faltan = ensayos.filter((x) => !confirmadas.current.has(x.respuestaId) && x.tareaId === e.tareaId && x.alumno === e.alumno).length
+    if (faltan > 0) return setAviso(T.faltanDelAlumno(faltan, e.alumno))
     // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
     setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
   }

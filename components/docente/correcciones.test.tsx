@@ -25,6 +25,8 @@ const ensayo = (id: number, sugerencia: EnsayoParaCorregir['sugerencia'] = null)
     sugerencia,
   }) as unknown as EnsayoParaCorregir
 
+// L17-a · Con otra pendiente del mismo alumno en la tarea el aviso es el parcial: la segunda es de otra persona.
+const deOtro = (id: number): EnsayoParaCorregir => ({ ...ensayo(id), alumno: 'Otra' })
 const sug = { criterios: [{ criterio: 'Claridad', nivel: 'logrado', devolucion: 'bien' }, { criterio: 'Ejemplos', nivel: 'parcial', devolucion: '' }], nota: 8, devolucion: 'Buen trabajo' }
 const res = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } })
 const AVISO = /Sugerencia de MaestrIA/
@@ -65,7 +67,7 @@ describe('BM2a · «Corregir respuestas»', () => {
 
   it('al confirmar, queda un mensaje de listo en una región role=status que ya estaba montada', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true })))
-    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), deOtro(2)]} />)
     const region = container.querySelector('[role="status"]')
     expect(region).toBeTruthy()
     expect(region?.textContent).toBe('')
@@ -83,7 +85,7 @@ describe('BM2a · «Corregir respuestas»', () => {
 
   it('EQB2.3 · con la nota del intento, el aviso la dice con coma y nombra al alumno', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => res({ ok: true, nota: 8.6 })))
-    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), ensayo(2)]} />)
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never), deOtro(2)]} />)
     fireEvent.click(screen.getAllByRole('button', { name: 'Confirmar y pasar al siguiente' })[0])
     await waitFor(() => expect(container.querySelector('[data-aviso-de-correccion]')?.textContent).toBe('Listo: la tarea de Alumna quedó en 8,6 sobre 10. Ya la ve.'))
   })

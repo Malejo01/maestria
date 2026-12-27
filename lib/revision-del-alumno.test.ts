@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { destinoDeVerQuien, filtroDeRevision, filtrarPorIntentos, urlDeRevisionDelAlumno, urlDeVerQuien, nombresQueFaltan } from '@/lib/revision-del-alumno'
+import { destinoDeVerQuien, filtroDeRevision, filtrarPorIntentos, urlDeRevisionDelAlumno, urlDeVerQuien, nombresQueFaltan, urlDeLaFicha } from '@/lib/revision-del-alumno'
 
 describe('CE5 · urlDeRevisionDelAlumno', () => {
   it('lleva a la revisión con el alumno y la tarea', () => {
@@ -65,5 +65,11 @@ describe('CE5 · destinoDeVerQuien', () => {
   it('en varios grupos o sin nada: sin destino único', () => {
     expect(destinoDeVerQuien([e(7, 99), e(8, 100)])).toBeNull()
     expect(destinoDeVerQuien([])).toBeNull()
+  })
+})
+
+describe('L17-a · urlDeLaFicha', () => {
+  it('lleva a la ficha, con el id escapado', () => {
+    expect(urlDeLaFicha('a b/c')).toBe('/teacher/alumnos/a%20b%2Fc')
   })
 })
