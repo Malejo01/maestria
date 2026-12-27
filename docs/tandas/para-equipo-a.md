@@ -83,3 +83,9 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Dónde:** `app/(app)/terminos/page.tsx:121` y `app/(app)/privacidad/page.tsx:142`.
 - **Qué pasa:** a 390 px y con la letra del navegador al 200 %, el enlace del correo no se parte y la página se desliza de costado (603 px).
 - **Cómo se arregla:** la clase `break-all` en ese enlace. No cambia ningún texto.
+
+## 15. `lib/areas.ts` llega al navegador del alumno (EQD2.3, 27/12)
+
+- **Dónde:** `lib/teacher-programs.ts` importa `esCaracter` de `lib/areas.ts`.
+- **Qué pasa:** Mis tareas y Mi progreso bajan unos 7 KB de perfiles y textos para la IA que no usan.
+- **Cómo se arregla:** pasar `esCaracter` a un archivo chico y reexportarlo desde `lib/areas.ts`. No urge.
