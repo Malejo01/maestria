@@ -110,3 +110,9 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 - **Cuál:** `app/api/teacher/classrooms/[id]/assignments/route.sumar.test.ts` pide una fecha fija, `2027-01-05`. Ese día pasa a ser pasada y el CI de **todas** las ramas queda en rojo, también `main` y `loop9`.
 - **Arreglo:** ya hecho en `loopB2/segunda-parte` (commit `ceacc405`: reloj fijo en ese test y en `app/api/teacher/alumnos/[userId]/route.test.ts`, que vencía el 12/12/2027). Si la tercera vuelta de B no está en `main` antes del 5/1, A puede llevarse ese commit con `git cherry-pick ceacc405`.
 - **Guardia nueva:** `tests/esperas-fijas.test.ts` no deja sumar esperas con `setTimeout` de reloj real en los tests. Dos archivos de A ya están en su lista (`components/autodidacta/compartir-con-el-docente-inicial.test.tsx` y `components/subject-content.test.tsx`). Si A saca o suma una, hay que actualizarla.
+
+## 19. La #590 ya está en `main` y la #591 quedó con conflictos (27/12, 09:40)
+
+- **Cómo destrabarla:** en `loop8/integracion`, `git merge origin/loopB2/ensayo-590-591`. Comprobado con `git merge-tree`: contiene `loop8/integracion` al día (`b4d317ba`) y el resultado no tiene conflictos con `main`. Suite completa y build en verde; no se miró en el navegador.
+- **No conviene resolverla de nuevo a mano:** hay arreglos fuera de los conflictos (están en el punto 16).
+- **La tercera vuelta de B** está en `loopB3/integracion`. Con la #591 en `main`, B resuelve los conflictos de su lado.
