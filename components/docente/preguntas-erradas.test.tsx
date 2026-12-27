@@ -135,3 +135,11 @@ describe('L14-c · lo que erró se lee con las fórmulas dibujadas', () => {
     expect(tarjeta.querySelector('[data-correcta]')?.textContent).toContain('(2,5)')
   })
 })
+
+describe('C391 · el número de veces viene de la consulta', () => {
+  it('1 fila con veces 60 dice «La erró 60 veces»', () => {
+    render(<PreguntasErradas preguntas={[{ id: 1, consigna: 'q', marco: 'x', correcta: 'y', tema: null, veces: 60 }]} />)
+    expect(screen.getByText('La erró 60 veces')).toBeTruthy()
+    expect(screen.getByText('1 pregunta errada')).toBeTruthy()
+  })
+})
