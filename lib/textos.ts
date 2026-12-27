@@ -8926,6 +8926,8 @@ export const BANCO_DEL_PROGRAMA = {
     apagado: 'El armado del banco está apagado en este entorno.',
     proveedor: 'El banco no se arma con el modelo configurado. Revisá los modelos de IA.',
     retirar: 'No se pudo retirar la pregunta.',
+    // Borrador (L12): para que Mauro lo apruebe.
+    retirarVarias: 'No se pudieron retirar las preguntas. Probá de nuevo.',
     /** COM9d. */
     reactivar: 'No se pudo reactivar la pregunta.',
     pedidoInvalido: 'El pedido no es válido.',
@@ -8961,6 +8963,44 @@ export const BANCO_DEL_PROGRAMA = {
     reactivando: 'Reactivando…',
     reactivada: 'Pregunta reactivada: se sirve otra vez a las alumnas.',
     primeras: (n: number) => `Se ven las primeras ${n}.`,
+  },
+  // Borrador (L12): para que Mauro lo apruebe. Desde acá hasta el final del bloque.
+  lista: 'Preguntas del banco',
+  filtros: {
+    tipo: 'Tipo de pregunta',
+    tema: 'Tema',
+    todosLosTipos: 'Todos los tipos',
+    todosLosTemas: 'Todos los temas',
+    resultado: (activas: number, retiradas: number) => `Con este filtro: ${contar(activas, 'activa', 'activas')} y ${contar(retiradas, 'retirada', 'retiradas')}.`,
+    soloListadas: 'El filtro busca en las preguntas listadas: hay temas con más.',
+    nada: 'No hay preguntas con este filtro.',
+    quitar: 'Quitar filtros',
+  },
+  completaVista: {
+    ver: 'Ver completa',
+    ocultar: 'Ocultar',
+    verDe: (clave: string) => `Ver completa la pregunta ${clave}`,
+    ocultarDe: (clave: string) => `Ocultar la pregunta ${clave}`,
+    noSePuede: 'Esta pregunta no se puede mostrar completa.',
+  },
+  varias: {
+    elegir: 'Elegir',
+    elegirDe: (clave: string) => `Elegir la pregunta ${clave}`,
+    elegidas: (n: number) => contar(n, 'pregunta elegida', 'preguntas elegidas'),
+    retirar: (n: number) => `Retirar ${n}`,
+    quitar: 'Quitar selección',
+    titulo: (n: number) => `¿Retirar ${contar(n, 'pregunta', 'preguntas')}?`,
+    detalle: 'Dejan de servirse a las alumnas. No se borran: quedan guardadas como retiradas.',
+    motivo: 'Motivo',
+    motivos: { clave: 'La respuesta correcta está mal', confusa: 'El enunciado es confuso', repetida: 'Está repetida', tema: 'No corresponde al tema', otro: 'Otro' },
+    detalleOtro: 'Escribí el motivo',
+    faltaMotivo: 'Elegí un motivo.',
+    faltaDetalle: 'Escribí el motivo.',
+    demasiadas: (maximo: number) => `Se pueden retirar hasta ${maximo} por vez.`,
+    confirmar: 'Sí, retirar',
+    cancelar: 'Cancelar',
+    retirando: 'Retirando…',
+    retiradas: (n: number) => (n === 0 ? 'No se retiró ninguna: ya estaban retiradas.' : n === 1 ? 'Se retiró 1 pregunta.' : `Se retiraron ${n} preguntas.`),
   },
 } as const
 

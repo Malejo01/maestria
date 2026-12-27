@@ -3,7 +3,7 @@ import { huellaDePregunta } from '@/lib/banco-huella'
 import { captureRouteFailure } from '@/lib/observability'
 import { numericSignature } from '@/lib/question-dedup'
 import { normalizeUnits } from '@/lib/teacher-programs'
-import type { ProgramUnit } from '@/lib/types'
+import type { ProgramUnit, Question } from '@/lib/types'
 import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 export { bancoDelProgramaPrendido } from '@/lib/programas-compartidos-banco'
 import { estimateCostUsd } from '@/lib/ai-usage'
@@ -299,6 +299,22 @@ export function retirar(id: number, motivo: string, programaId?: number): Promis
 }
 
 /**
+ * L12.2 · Retira varias de una vez (una sola sentencia): solo las activas de ESE programa. Devuelve cuántas cambió (repetirlo da 0),
+ * o `null` si no se pudo (sin la 080 o la consulta falló): quien llama no puede confundir eso con «no había nada que retirar».
+ */
+export function retirarVarias(ids: number[], motivo: string, programaId: number): Promise<number | null> {
+  return conValvula<number | null>('retirarVarias', null, async () => {
+    const filas = (await sql`
+      UPDATE banco_programa_preguntas
+      SET estado = 'retirada', retirada_motivo = ${String(motivo).slice(0, 500)}
+      WHERE id = ANY(${ids}::int[]) AND estado = 'activa' AND programa_id = ${programaId}
+      RETURNING id
+    `) as unknown[]
+    return filas.length
+  })
+}
+
+/**
  * COM9d · Vuelve a servir una pregunta retirada. Solo si es de ese programa y estaba retirada. Devuelve si la reactivó.
  * Sin la 080 (válvula) no hace nada.
  */
@@ -335,7 +351,7 @@ export function stockCompletoDelPrograma(programaId: number): Promise<StockCompl
 /** Cuántas preguntas por tema lista «Retirar» (las primeras por id): un tema lleno no vuelve pesada la página. */
 export const LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN = 50
 
-/** Las preguntas activas del programa para la lista de «Retirar» (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema): enunciado y clave, nunca la respuesta ni la explicación. */
+/** Las preguntas activas del programa para la lista de «Retirar» (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema). L12.2: trae la pregunta entera (con clave y explicación): solo la lee el admin. */
 export function preguntasActivasDelPrograma(programaId: number): Promise<PreguntaParaAdmin[]> {
   return conValvula('preguntasActivasDelPrograma', [], async () => {
     const filas = (await sql`
@@ -354,7 +370,7 @@ export function preguntasActivasDelPrograma(programaId: number): Promise<Pregunt
 }
 
 function paraAdmin(f: { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }): PreguntaParaAdmin {
-  return { id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella, respuesta: respuestaCorrectaLegible(f.pregunta) }
+  return { id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella, respuesta: respuestaCorrectaLegible(f.pregunta), completa: f.pregunta as unknown as Question }
 }
 
 /** COM9d · Las retiradas del programa (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema), para poder reactivarlas. */

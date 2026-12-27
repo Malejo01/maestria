@@ -11,6 +11,7 @@ import {
   LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN,
   preguntasActivasDelPrograma,
   preguntasRetiradasDelPrograma,
+  retirarVarias,
   reactivar,
   rescatarLotesColgados,
   preguntasDelTema,
@@ -183,7 +184,7 @@ describe('«Retirar» y el stock (COM2g)', () => {
     ])
   })
 
-  it('la lista para retirar trae solo las activas, con el id y la huella a la vista (y, COM9d, la respuesta escrita; la clave cruda no viaja)', async () => {
+  it('la lista para retirar trae solo las activas, con el id y la huella a la vista (y, COM9d, la respuesta escrita; L12.2, la pregunta entera para «Ver completa»)', async () => {
     baseConPreguntas()
     sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
       const q = partes.join('?')
@@ -191,8 +192,7 @@ describe('«Retirar» y el stock (COM2g)', () => {
       return [{ id: 4, tema_clave: 'tema a', tipo: 'multiple_choice', pregunta: { question: '¿Cuánto es 2 más 2?', correctAnswer: 1 }, huella: 'abcdef123456' }]
     })
     const lista = await preguntasActivasDelPrograma(7)
-    expect(lista).toEqual([{ id: 4, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef123456', respuesta: '1' }])
-    expect(JSON.stringify(lista)).not.toContain('correctAnswer')
+    expect(lista).toEqual([{ id: 4, temaClave: 'tema a', tipo: 'multiple_choice', texto: '¿Cuánto es 2 más 2?', huella: 'abcdef123456', respuesta: '1', completa: { question: '¿Cuánto es 2 más 2?', correctAnswer: 1 } }])
   })
 
   it('la lista para retirar trae como mucho 50 por tema (el límite está en la consulta)', async () => {
@@ -225,7 +225,7 @@ describe('«Retirar» y el stock (COM2g)', () => {
       expect(valores).toContain(7)
       return [{ id: 8, tema_clave: 'tema a', tipo: 'true_false', pregunta: { question: 'q', correctAnswer: false }, huella: 'h' }]
     })
-    expect(await preguntasRetiradasDelPrograma(7)).toEqual([{ id: 8, temaClave: 'tema a', tipo: 'true_false', texto: 'q', huella: 'h', respuesta: 'Falso' }])
+    expect(await preguntasRetiradasDelPrograma(7)).toEqual([{ id: 8, temaClave: 'tema a', tipo: 'true_false', texto: 'q', huella: 'h', respuesta: 'Falso', completa: { question: 'q', correctAnswer: false } }])
   })
 
   it('COM9d: reactivar solo toca una retirada de ESE programa', async () => {
@@ -241,6 +241,29 @@ describe('«Retirar» y el stock (COM2g)', () => {
     expect(await reactivar(2, 7)).toBe(true)
     sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : []))
     expect(await reactivar(2, 99)).toBe(false)
+  })
+
+  it('L12.2: retirarVarias es una sola sentencia, solo activas de ESE programa, y devuelve cuántas cambió', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      expect(q).toMatch(/SET estado = 'retirada'/)
+      expect(q).toMatch(/estado = 'activa'/)
+      expect(q).toMatch(/programa_id = /)
+      expect(q).toMatch(/id = ANY/)
+      expect(valores).toEqual(['motivo', [2, 3, 4], 7])
+      return [{ id: 2 }, { id: 3 }]
+    })
+    expect(await retirarVarias([2, 3, 4], 'motivo', 7)).toBe(2)
+    expect(sqlMock.mock.calls.filter((c) => (c[0] as TemplateStringsArray).join('?').includes('UPDATE'))).toHaveLength(1)
+  })
+
+  it('L12.2: retirarVarias devuelve null si no pudo (sin la 080 o si la consulta falla)', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      if (partes.join('?').includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      throw new Error('se cayó')
+    })
+    expect(await retirarVarias([1], 'm', 7)).toBeNull()
   })
 
   it('rescatarLotesColgados pasa a fallido los corriendo de ese programa de más de 15 minutos y dice cuántos', async () => {

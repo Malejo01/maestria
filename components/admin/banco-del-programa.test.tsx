@@ -185,7 +185,7 @@ describe('BancoDelPrograma: retirar', () => {
 
   it('cada fila dice el tipo de pregunta debajo del enunciado', () => {
     render(<BancoDelPrograma {...base} />)
-    expect(screen.getAllByText(T.preguntas.tipos.multiple_choice).length).toBe(2)
+    expect(screen.getAllByText(T.preguntas.tipos.multiple_choice, { selector: 'p' }).length).toBe(2)
   })
 
   it('lista las preguntas por tema con la clave a la vista, y «Retirar» pide confirmar y manda el id', async () => {
@@ -399,6 +399,163 @@ describe('BancoDelPrograma: el margen del día (L9-2)', () => {
     fireEvent.click(screen.getByRole('button', { name: T.dialogo.confirmar }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(texto))
     expect(refrescar).toHaveBeenCalledTimes(1)
+  })
+})
+
+// ─── L12.2 · La revisión del banco ──────────────────────────────────────────────────────────────────────────────
+
+const completaMC = { id: 'q5', type: 'multiple_choice', difficulty: 'facil', question: '¿Cuánto es 2 más 2?', options: ['tres', 'cuatro'], correctAnswer: 1, explanation: 'Se suman las dos unidades.' }
+const conTipos: PropsDelBanco = {
+  ...base,
+  unidades: [
+    {
+      ...base.unidades[0],
+      temas: [
+        {
+          ...base.unidades[0].temas[0],
+          activas: 2,
+          preguntas: [{ ...preguntas[0], completa: completaMC as never }, { ...preguntas[1], tipo: 'numeric', texto: '¿Cuánto es 3 más 3?' }],
+        },
+      ],
+    },
+    { ...base.unidades[1], temas: [{ clave: 'tema c', nombre: 'Tema C', activas: 1, retiradas: 0, preguntas: [{ id: 20, temaClave: 'tema c', tipo: 'multiple_choice', texto: '¿Derivada de x?', huella: 'cccc000011112222', respuesta: '1' }], listaRetiradas: [] }] },
+  ],
+}
+const c5 = T.preguntas.clave(5, 'abcdef1234567890')
+const c6 = T.preguntas.clave(6, '1234567890abcdef')
+const c20 = T.preguntas.clave(20, 'cccc000011112222')
+const elegirTipo = (valor: string) => fireEvent.change(screen.getByLabelText(T.filtros.tipo), { target: { value: valor } })
+const elegirTema = (valor: string) => fireEvent.change(screen.getByLabelText(T.filtros.tema), { target: { value: valor } })
+const cuenta = (c: HTMLElement) => c.querySelector('[data-cuenta-del-filtro]') as HTMLElement
+
+describe('BancoDelPrograma: filtros (L12.2)', () => {
+  it('la región de la cuenta está montada, viva y vacía sin filtro', () => {
+    const { container } = render(<BancoDelPrograma {...conTipos} />)
+    expect(cuenta(container).getAttribute('aria-live')).toBe('polite')
+    expect(cuenta(container).textContent).toBe('')
+  })
+
+  it('por tipo: deja solo ese tipo, esconde lo vacío y dice cuántas quedan', () => {
+    const { container } = render(<BancoDelPrograma {...conTipos} />)
+    elegirTipo('numeric')
+    expect(screen.getByText('¿Cuánto es 3 más 3?')).toBeTruthy()
+    expect(screen.queryByText('¿Cuánto es 2 más 2?')).toBeNull()
+    expect(container.querySelector('[data-unidad="2"]')).toBeNull()
+    expect(container.querySelector('[data-sin-tema]')).toBeNull()
+    expect(cuenta(container).textContent).toContain(T.filtros.resultado(1, 0))
+  })
+
+  it('por tema, combinado con el tipo, y sin resultados lo dice', () => {
+    const { container } = render(<BancoDelPrograma {...conTipos} />)
+    elegirTema('tema c')
+    expect(screen.getByText('¿Derivada de x?')).toBeTruthy()
+    expect(container.querySelector('[data-unidad="1"]')).toBeNull()
+    expect(cuenta(container).textContent).toContain(T.filtros.resultado(1, 0))
+    elegirTipo('numeric')
+    expect(screen.queryByText('¿Derivada de x?')).toBeNull()
+    expect(cuenta(container).textContent).toContain(T.filtros.resultado(0, 0))
+    fireEvent.click(screen.getByRole('button', { name: T.filtros.quitar }))
+    expect(screen.getByText('¿Cuánto es 2 más 2?')).toBeTruthy()
+    expect(cuenta(container).textContent).toBe('')
+  })
+
+  it('también filtra las retiradas', () => {
+    const { container } = render(<BancoDelPrograma {...conTipos} />)
+    elegirTipo('true_false')
+    expect(screen.getByText('¿El cero es par?')).toBeTruthy()
+    expect(cuenta(container).textContent).toContain(T.filtros.resultado(0, 1))
+  })
+})
+
+describe('BancoDelPrograma: ver completa (L12.2)', () => {
+  it('muestra opciones, la clave marcada y la explicación, y se pliega', () => {
+    render(<BancoDelPrograma {...conTipos} />)
+    expect(screen.queryByText('Se suman las dos unidades.')).toBeNull()
+    const ver = screen.getByRole('button', { name: T.completaVista.verDe(c5) })
+    expect(ver.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(ver)
+    const vista = document.querySelector('[data-pregunta="5"] [data-pregunta-completa]') as HTMLElement
+    expect(vista.textContent).toContain('tres')
+    expect(vista.textContent).toContain('cuatro')
+    expect(vista.textContent).toContain('Se suman las dos unidades.')
+    expect(vista.querySelector('.sr-only')?.closest('li')?.textContent).toContain('cuatro')
+    fireEvent.click(screen.getByRole('button', { name: T.completaVista.ocultarDe(c5) }))
+    expect(document.querySelector('[data-pregunta-completa]')).toBeNull()
+  })
+
+  it('una pregunta que no llegó entera lo dice en vez de romperse', () => {
+    render(<BancoDelPrograma {...conTipos} />)
+    fireEvent.click(screen.getByRole('button', { name: T.completaVista.verDe(c6) }))
+    expect(screen.getByText(T.completaVista.noSePuede)).toBeTruthy()
+  })
+})
+
+describe('BancoDelPrograma: retirar varias (L12.2)', () => {
+  const elegir = (clave: string) => fireEvent.click(screen.getByRole('checkbox', { name: T.varias.elegirDe(clave) }))
+  const abrir = (n: number) => fireEvent.click(screen.getByRole('button', { name: T.varias.retirar(n) }))
+  const confirmar = () => fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: T.varias.confirmar }))
+
+  it('sin selección no hay botón; con selección dice cuántas y «Quitar selección» la borra', () => {
+    render(<BancoDelPrograma {...conTipos} />)
+    expect(screen.queryByRole('button', { name: /^Retirar \d/ })).toBeNull()
+    elegir(c5)
+    elegir(c20)
+    expect(screen.getByRole('button', { name: T.varias.retirar(2) })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.varias.quitar }))
+    expect(screen.queryByRole('button', { name: /^Retirar \d/ })).toBeNull()
+  })
+
+  it('lo que el filtro esconde no se retira', () => {
+    render(<BancoDelPrograma {...conTipos} />)
+    elegir(c5)
+    elegir(c20)
+    elegirTema('tema c')
+    expect(screen.getByRole('button', { name: T.varias.retirar(1) })).toBeTruthy()
+  })
+
+  it('pide el motivo; sin motivo o sin el texto de «otro» no llama', async () => {
+    render(<BancoDelPrograma {...conTipos} />)
+    elegir(c5)
+    abrir(1)
+    confirmar()
+    expect(screen.getByRole('alert').textContent).toBe(T.varias.faltaMotivo)
+    fireEvent.click(screen.getByRole('radio', { name: T.varias.motivos.otro }))
+    confirmar()
+    expect(screen.getByRole('alert').textContent).toBe(T.varias.faltaDetalle)
+    expect(fetchEspiado).not.toHaveBeenCalled()
+  })
+
+  it('manda ids y motivo, anuncia cuántas, limpia la selección y el foco va a la lista', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, cambiadas: 2 }), { status: 200 }))
+    const { container } = render(<BancoDelPrograma {...conTipos} />)
+    elegir(c5)
+    elegir(c20)
+    abrir(2)
+    fireEvent.click(screen.getByRole('radio', { name: T.varias.motivos.otro }))
+    fireEvent.change(screen.getByLabelText(T.varias.detalleOtro), { target: { value: 'notación vieja' } })
+    confirmar()
+    await waitFor(() => expect(fetchEspiado).toHaveBeenCalledTimes(1))
+    const [url, init] = fetchEspiado.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('/api/admin/programas/ficticio/banco')
+    expect(init.method).toBe('PATCH')
+    expect(JSON.parse(String(init.body))).toEqual({ preguntaIds: [5, 20], motivo: 'otro', detalle: 'notación vieja' })
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.varias.retiradas(2)))
+    expect(refrescar).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /^Retirar \d/ })).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-lista-del-banco]')))
+  })
+
+  it('si falla, lo dice en el diálogo y conserva la selección', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response('{}', { status: 500 }))
+    render(<BancoDelPrograma {...conTipos} />)
+    elegir(c5)
+    abrir(1)
+    fireEvent.click(screen.getByRole('radio', { name: T.varias.motivos.clave }))
+    confirmar()
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(T.errores.retirarVarias))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: T.varias.cancelar }))
+    expect(screen.getByRole('button', { name: T.varias.retirar(1) })).toBeTruthy()
+    expect(refrescar).not.toHaveBeenCalled()
   })
 })
 

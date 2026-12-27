@@ -4,7 +4,13 @@ import { dailyBudgetUsd, readDailySpend } from '@/lib/ai-usage'
 import { getViewer } from '@/lib/auth-session'
 import { idModeloPara, modeloPara } from '@/lib/modelos-ia'
 import { captureRouteFailure } from '@/lib/observability'
-import { estimarCostoDelBanco, PREGUNTAS_POR_TEMA_DEL_BANCO } from '@/lib/programas-compartidos-banco'
+import {
+  estimarCostoDelBanco,
+  MAXIMO_DE_IDS_POR_RETIRO,
+  MAXIMO_DEL_DETALLE_DE_RETIRO,
+  MOTIVOS_DE_RETIRO,
+  PREGUNTAS_POR_TEMA_DEL_BANCO,
+} from '@/lib/programas-compartidos-banco'
 import {
   armarLote,
   bancoDelProgramaPrendido,
@@ -16,6 +22,7 @@ import {
   reactivar,
   rescatarLotesColgados,
   retirar,
+  retirarVarias,
   seleccionarTemas,
   stockDelPrograma,
   tieneLa080,
@@ -32,6 +39,7 @@ import { formatearUsd } from '@/lib/gasto-ia'
  *   POST  { unidad, estimadoVisto }  arma un lote de UNA unidad con la IA. Gasta: el tope sale de MAESTRIA_BANCO_TOPE_USD_POR_LOTE.
  *   PATCH { preguntaId }             retira una pregunta del banco (deja de servirse, no se borra).
  *   PATCH { preguntaId, accion: 'reactivar' }  COM9d · vuelve a servir una pregunta retirada de este programa.
+ *   PATCH { preguntaIds, motivo, detalle? }  L12.2 · retira varias de este programa de una vez y devuelve cuántas cambió.
  *
  * Solo el admin, DOS veces: el proxy no deja pasar a quien no tiene sesión (`/api/admin/*` no es público) y acá `isAdminEmail`
  * (los invitados no entran). Todo apagado sin MAESTRIA_BANCO_DEL_PROGRAMA=1, sin la 080 y —para armar— sin el tope.
@@ -149,12 +157,46 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
   }
 }
 
+/** L12.2 · Lo que se guarda en `retirada_motivo`, o `null` si el motivo no vale («otro» exige el texto). */
+function motivoDelRetiro(motivo: unknown, detalle: unknown): string | null {
+  const elegido = MOTIVOS_DE_RETIRO.find((m) => m === motivo)
+  if (!elegido) return null
+  if (elegido !== 'otro') return `Retirada por el admin: ${T.varias.motivos[elegido]}`
+  const texto = typeof detalle === 'string' ? detalle.trim() : ''
+  return texto && texto.length <= MAXIMO_DEL_DETALLE_DE_RETIRO ? `Retirada por el admin: ${texto}` : null
+}
+
+/** L12.2 · Entre 1 y `MAXIMO_DE_IDS_POR_RETIRO` enteros válidos, sin repetidos; si no, `null`. */
+function idsDelRetiro(v: unknown): number[] | null {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAXIMO_DE_IDS_POR_RETIRO) return null
+  return v.every((id) => entero(id) !== null) ? [...new Set(v as number[])] : null
+}
+
+async function retirarEnTanda(cuerpo: Record<string, unknown>, clave: string): Promise<NextResponse> {
+  const ids = idsDelRetiro(cuerpo.preguntaIds)
+  const motivo = motivoDelRetiro(cuerpo.motivo, cuerpo.detalle)
+  if (!ids || !motivo || cuerpo.preguntaId !== undefined || cuerpo.accion !== undefined) {
+    return NextResponse.json({ error: T.errores.pedidoInvalido }, { status: 400 })
+  }
+  try {
+    const programa = await obtenerPrograma(clave)
+    if (!programa || programa === 'sin_migracion') return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
+    const cambiadas = await retirarVarias(ids, motivo, programa.id)
+    if (cambiadas === null) return NextResponse.json({ error: T.errores.retirarVarias }, { status: 500 })
+    return NextResponse.json({ ok: true, cambiadas })
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/admin/programas/[clave]/banco', operation: 'PATCH' })
+    return NextResponse.json({ error: T.errores.retirarVarias }, { status: 500 })
+  }
+}
+
 export async function PATCH(req: Request, { params }: { params: Promise<{ clave: string }> }) {
   const admin = await esAdmin()
   if (!admin) return NO_ES_ADMIN()
   if (!bancoDelProgramaPrendido()) return APAGADO()
 
   const cuerpo = await leerCuerpo(req)
+  if (cuerpo?.preguntaIds !== undefined) return retirarEnTanda(cuerpo, (await params).clave)
   const preguntaId = entero(cuerpo?.preguntaId)
   const accion = cuerpo?.accion
   if (accion !== undefined && accion !== 'reactivar') return NextResponse.json({ error: T.errores.pedidoInvalido }, { status: 400 })
