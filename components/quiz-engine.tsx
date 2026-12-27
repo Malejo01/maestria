@@ -4,8 +4,9 @@ import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cues
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
+import { cargarBorrador, almacenDelNavegador, type Borrador } from '@/lib/borrador-cuestionario'
 import { PantallaDeAntes } from '@/components/pantalla-de-antes'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, OTRA_PESTANA, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -41,7 +42,7 @@ import { enviarLatido } from '@/lib/latido-en-vivo'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
-import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta } from './quiz-borrador'
+import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useOtraPestana, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta } from './quiz-borrador'
 import { useAtras } from '@/hooks/use-atras-de-la-capa'
 import {
   AlertDialog,
@@ -121,6 +122,12 @@ function useCobrarAlResponder() {
   }, [hayRespuesta, emitidoEn, firma, programId, currentQuiz.answers.length])
 }
 
+/** EQC15.1 · El guardado más nuevo de este mismo borrador (o el que se ofreció, si ya no está). */
+const ultimoBorrador = (ofrecido: Borrador) => {
+  const duenio = ofrecido.config.duenio
+  return (duenio ? cargarBorrador(almacenDelNavegador(), duenio, ofrecido.id) : null) ?? ofrecido
+}
+
 export function QuizEngine() {
   const { currentQuiz } = useAppStore()
   const { questions, currentIndex } = currentQuiz
@@ -133,6 +140,7 @@ export function QuizEngine() {
   useCobrarAlResponder()
   const { borrador, cambiada } = useBorradorParaRetomar()
   const retomar = useRetomar()
+  const otraPestana = useOtraPestana()
   const descartar = useDescartarBorrador()
   const [borradorDescartado, setBorradorDescartado] = useState<string | null>(null)
   // EQC7.3 · De qué corrida se supo que en el aparato ahora está otra persona.
@@ -152,6 +160,8 @@ export function QuizEngine() {
 
   const corrida = currentQuiz.startedAt ?? ''
   if (corridaDeAntes === corrida) return <PantallaDeAntes />
+  if (otraPestana.entregada) return <PantallaDeLaOtraPestana titulo={OTRA_PESTANA.entregada.titulo} texto={OTRA_PESTANA.entregada.texto} boton={CUESTIONARIO_EMPEZADO.volverAMisTareas} alTocar={salirDeLaCapa} />
+  if (otraPestana.todas) return <PantallaDeLaOtraPestana titulo={OTRA_PESTANA.todas.titulo} texto={OTRA_PESTANA.todas.texto} boton={OTRA_PESTANA.todas.ver} alTocar={otraPestana.verResultados} />
 
   if (porRetomar) {
     return (
@@ -160,7 +170,8 @@ export function QuizEngine() {
         conReporte
         textoSalir={textoSalir}
         onSalir={salirDeLaCapa}
-        onSeguir={() => retomar(porRetomar, questions)}
+        // EQC15.1: lo guardado puede haber crecido en otra pestaña desde que se ofreció.
+        onSeguir={() => retomar(ultimoBorrador(porRetomar), questions)}
         onEmpezarDeNuevo={() => {
           descartar(porRetomar)
           setBorradorDescartado(porRetomar.actualizadoEl)
@@ -205,16 +216,34 @@ export function QuizEngine() {
    * teacher preview's `previousQuestion` went through it; the remount covers
    * the two by construction. See components/quiz-engine.test.tsx.
    */
-  return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} tareaCambiada={cambiada && currentIndex === 0} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
+  return <QuizQuestionRunner key={currentQuestion.id} question={currentQuestion} tareaCambiada={cambiada && currentIndex === 0} sumadas={otraPestana.sumadasEn === currentQuestion.id} alSerOtraPersona={() => setCorridaDeAntes(corrida)} />
 }
 
 /** EQC12.3 · La región se monta vacía y el texto entra después: así el lector de pantalla lo anuncia, sin mover el foco. */
-function AvisoDeTareaCambiada() {
+/** EQC15.1 · En la otra pestaña ya se entregó (o ya se respondió todo): acá queda una sola cosa para hacer. */
+function PantallaDeLaOtraPestana({ titulo, texto, boton, alTocar }: { titulo: string; texto: string; boton: string; alTocar: () => void }) {
+  useAtras(alTocar)
+  const encabezado = useRef<HTMLHeadingElement>(null)
+  useEffect(() => encabezado.current?.focus({ preventScroll: true }), [])
+  return (
+    <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-4 px-4">
+      <h1 ref={encabezado} tabIndex={-1} className="titulo-l text-texto outline-none">
+        {titulo}
+      </h1>
+      <p className="cuerpo text-texto-suave">{texto}</p>
+      <Boton onClick={alTocar} className="min-h-14 h-auto whitespace-normal text-base">
+        {boton}
+      </Boton>
+    </div>
+  )
+}
+
+function AvisoQueLlega({ aviso }: { aviso: string }) {
   const [texto, setTexto] = useState('')
   useEffect(() => {
-    const espera = setTimeout(() => setTexto(CUESTIONARIO_EMPEZADO.tareaCambiada), 100)
+    const espera = setTimeout(() => setTexto(aviso), 100)
     return () => clearTimeout(espera)
-  }, [])
+  }, [aviso])
   return (
     <p role="status" className={texto ? 'cuerpo rounded-lg border border-borde bg-superficie-tarjeta p-4 font-semibold text-texto' : 'sr-only'}>
       {texto}
@@ -222,7 +251,7 @@ function AvisoDeTareaCambiada() {
   )
 }
 
-function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, alSerOtraPersona }: { question: Question; tareaCambiada: boolean; alSerOtraPersona: () => void }) {
+function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumadas, alSerOtraPersona }: { question: Question; tareaCambiada: boolean; sumadas: boolean; alSerOtraPersona: () => void }) {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   // Este componente se monta de nuevo con cada pregunta: el ref sigue a la barra.
   const refDeLaBarra = useBarraDeAccion()
@@ -1128,7 +1157,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, alSerO
           {/* LS388: el veredicto, en una región viva siempre montada. Cambia una sola vez por verificación (el motor se monta de nuevo en
               cada pregunta, así que al pasar de pregunta arranca vacío). Con la devolución al final no se dice nada: no hay veredicto. */}
           <Anuncio data-veredicto="" texto={veredictoAnunciado} />
-          {tareaCambiada && <AvisoDeTareaCambiada />}
+          {tareaCambiada && <AvisoQueLlega aviso={CUESTIONARIO_EMPEZADO.tareaCambiada} />}
+          {sumadas && <AvisoQueLlega aviso={OTRA_PESTANA.sumadas} />}
           {/* Question */}
           <Card data-enunciado="" className="p-6 border-2 border-borde bg-superficie-tarjeta">
             <div className="space-y-4">

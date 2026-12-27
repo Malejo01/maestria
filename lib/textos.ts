@@ -191,6 +191,20 @@ export const PANTALLA_DE_ANTES = {
   irAMisTareas: 'Ir a mis tareas',
 } as const
 
+/** EQC15.1 · La misma tarea abierta en dos pestañas. */
+export const OTRA_PESTANA = {
+  sumadas: 'Sumamos lo que respondiste en la otra pestaña. De cada pregunta vale tu primera respuesta.',
+  todas: {
+    titulo: 'Ya respondiste todo en la otra pestaña',
+    texto: 'No se perdió nada. Podés ver los resultados desde acá.',
+    ver: 'Ver los resultados',
+  },
+  entregada: {
+    titulo: 'Ya la entregaste en otra pestaña',
+    texto: 'Desde acá no se vuelve a entregar. En Mis tareas ves cómo quedó.',
+  },
+} as const
+
 /** L0: en el seguimiento de un grupo, lo armado para un solo alumno. */
 export const ASIGNACIONES_INDIVIDUALES = {
   titulo: 'Solo para un alumno',

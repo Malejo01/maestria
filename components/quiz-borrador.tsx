@@ -16,10 +16,10 @@ import {
   almacenDelNavegador,
   armarBorrador,
   cargarBorrador,
+  claveDeBorrador,
   descartarBorrador,
   esPractica,
   evaluarBorrador,
-  guardarBorrador,
   idDeBorrador,
   moverBorradorViejoDeMateria,
   reconciliarBorrador,
@@ -27,6 +27,7 @@ import {
   type Borrador,
 } from '@/lib/borrador-cuestionario'
 import { isGraded } from '@/lib/answer-grading'
+import { claveDeEntrega, esDeEstasPreguntas, guardarSumando, leerEntrega, sumarDeOtraPestana } from '@/lib/dos-pestanas'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
 /**
@@ -55,8 +56,64 @@ export function useGuardarBorrador() {
     const { config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas } = currentQuiz
     if (!config) return
     const borrador = armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() })
-    if (borrador) guardarBorrador(almacenDelNavegador(), duenio, borrador)
+    // EQC15.1: sumando, para no borrar lo que respondió otra pestaña.
+    if (borrador) guardarSumando(almacenDelNavegador(), duenio, borrador)
   }, [viewerId, activeView, currentQuiz])
+}
+
+/**
+ * EQC15.1 · La pestaña que quedó vieja se entera (por el aviso del almacén y al volver a mirarla): suma lo respondido en la
+ * otra, y si allá ya se entregó, no se sigue acá. Sólo en lo que es del docente: la práctica tiene una sola ranura.
+ */
+export function useOtraPestana() {
+  const viewerId = useViewerId()
+  const config = useAppStore((s) => s.currentQuiz.config)
+  const id = idDeBorrador(config)
+  const duenio = duenioDelBorrador(config, viewerId)
+  const [entregada, setEntregada] = useState(false)
+  // La pregunta en pantalla cuando se sumó algo, para decirlo ahí.
+  const [sumadasEn, setSumadasEn] = useState<string | null>(null)
+  const [todas, setTodas] = useState<Answer[] | null>(null)
+
+  useEffect(() => {
+    if (!duenio || !id || esPractica(id)) return
+    // La marca que ya estaba al abrir es de un intento anterior.
+    const alAbrir = leerEntrega(almacenDelNavegador(), duenio, id)
+    const mirar = () => {
+      const marca = leerEntrega(almacenDelNavegador(), duenio, id)
+      if (marca !== null && marca !== alAbrir) return setEntregada(true)
+      const guardado = cargarBorrador(almacenDelNavegador(), duenio, id)
+      const { currentQuiz, activeView } = useAppStore.getState()
+      if (!guardado || activeView !== 'quiz' || !esDeEstasPreguntas(guardado, currentQuiz.questions)) return
+      const suma = sumarDeOtraPestana(currentQuiz, guardado.answers)
+      if (!suma) return
+      const { questions, answers, currentIndex } = suma
+      // Con todo respondido allá no se entrega sola: se ofrece ver los resultados.
+      if (suma.todas && !currentQuiz.answers.some((a) => a.questionId === currentQuiz.questions[currentQuiz.currentIndex]?.id)) return setTodas(answers)
+      useAppStore.setState({ currentQuiz: { ...currentQuiz, questions, answers, currentIndex } })
+      setSumadasEn(questions[currentIndex].id)
+    }
+    const alCambiar = (e: StorageEvent) => {
+      if (e.key === null || e.key === claveDeBorrador(duenio, id) || e.key === claveDeEntrega(duenio, id)) mirar()
+    }
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') mirar()
+    }
+    window.addEventListener('storage', alCambiar)
+    document.addEventListener('visibilitychange', alVolver)
+    return () => {
+      window.removeEventListener('storage', alCambiar)
+      document.removeEventListener('visibilitychange', alVolver)
+    }
+  }, [duenio, id])
+
+  const verResultados = () => {
+    const { finishQuiz, setActiveView } = useAppStore.getState()
+    useAppStore.setState((s) => ({ currentQuiz: { ...s.currentQuiz, answers: todas ?? s.currentQuiz.answers } }))
+    finishQuiz()
+    setActiveView('results')
+  }
+  return { entregada, sumadasEn, todas: todas !== null, verResultados }
 }
 
 /**
@@ -73,7 +130,7 @@ export function useQuedaGuardado(activo: boolean): boolean {
     const duenio = duenioDelBorrador(config, viewerId)
     if (!activo || !duenio || !config || (!conCuenta && idDeBorrador(config) === 'practica')) return false
     const borrador = armarBorrador({ ...currentQuiz, config }, { ahora: new Date() })
-    return borrador ? guardarBorrador(almacenDelNavegador(), duenio, borrador) : false
+    return borrador ? guardarSumando(almacenDelNavegador(), duenio, borrador) : false
   }, [activo, viewerId, currentQuiz, conCuenta])
 }
 
