@@ -733,7 +733,8 @@ export function ResultsScreen() {
     <div className="min-h-screen relative bg-superficie-base">
       <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       {/* Header */}
-      <header className="px-4 py-8 text-center relative z-10 space-y-2">
+      {/* EQD3.4: con la letra al 200 % el título llega al borde; el control de reporte de la capa queda arriba. */}
+      <header className="px-4 py-8 text-center relative z-10 space-y-2 max-[20em]:pt-16">
         {/* EQC1.6: en una tarea no hay insignia: decía lo mismo que el título («Buen trabajo» · «Buen trabajo»). */}
         {emotionalInfo.badgeText && (
           <div className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota', emotionalInfo.badgeClass)}>
