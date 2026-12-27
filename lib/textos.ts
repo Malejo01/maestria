@@ -9319,3 +9319,18 @@ export const AUTODIDACTA_SIN_FECHA = {
   listo: (fecha: string) => `Listo: tu plan va hasta el ${fecha}.`,
   enLaLista: 'Poné la fecha y te armamos el plan',
 } as const
+
+/**
+ * L13.1 · La portada de vuelta y el link del portal que se comparte (C337 a C339).
+ * Borrador (L13.1): para que Mauro lo apruebe (todo el bloque).
+ */
+export const PORTAL_VUELTA = {
+  titulo: 'Que no se te pierda lo que practicaste',
+  detalle: 'Tu avance está guardado solo en este navegador. Si borrás los datos o entrás desde otro celular, empezás de cero. Con Google lo tenés en cualquier lado.',
+  boton: 'Guardar con Google',
+  cerrar: 'Ahora no',
+  compartir: 'Pasale el link a alguien de tu curso',
+  copiado: 'Link copiado',
+  metaTitulo: (instituto: string) => `Practicá con ${instituto}`,
+  metaDescripcion: (instituto: string) => `Practicá con los programas de las materias de ${instituto}. No hace falta cuenta.`,
+} as const
