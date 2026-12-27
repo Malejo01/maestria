@@ -21,6 +21,8 @@ import {
   armarTemas,
   temaMasFlojoDe,
   temasDeMateria,
+  conMateriaSiHaceFalta,
+  hayVariasMaterias,
   intentoDesdeFila,
   temasDeIntentos,
   contarLugares,
@@ -40,6 +42,7 @@ import {
   type Sugerencia,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
+import { TEMA_CON_MATERIA } from '@/lib/textos'
 
 export { leerInvitaciones, leerMiembros }
 
@@ -137,6 +140,7 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
     SELECT att.id, att.user_id, att.assignment_id, att.topics,
            (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
            c.teacher_program_id AS materia_id,
+           p.subject_name AS materia_nombre,
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
            (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
@@ -145,6 +149,7 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
                      GROUP BY q.topic_name, q.is_correct) g) AS respuestas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
+    LEFT JOIN teacher_programs p ON p.id = c.teacher_program_id
     LEFT JOIN classroom_assignments a ON a.id = att.assignment_id
     LEFT JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
     WHERE c.teacher_id = ${teacherId}
@@ -324,6 +329,8 @@ export async function leerExamenesCercanos(
   // El tema más flojo, sólo de los que entraron y, de ellos, de los 10 con el examen más cercano.
   const proximo = (a: { fechas: Set<string> }) => [...a.fechas].sort()[0] ?? ''
   const temas = new Map<string, string | null>()
+  // EQD1.3: el nombre de cada curso, una sola vez, para que quien repite no pierda lo del curso anterior.
+  const nombres = new Map(alumnos.some((a) => a.userId) ? (await leerMateriasDelDocente(teacherId)).map((m) => [m.id, m.nombre]) : [])
   await Promise.all(
     alumnos
       .filter((a) => a.userId)
@@ -333,7 +340,7 @@ export async function leerExamenesCercanos(
         const deAlumno = (await leerTemas(teacherId, a.userId)).get(a.userId as string) ?? []
         // EQC8.5: el tema, de la materia del examen más cercano; sin saber cuál es, ninguno.
         const materias = [...(a.materias.get(proximo(a)) ?? [])]
-        temas.set(a.userId as string, temaMasFlojoDe(materias.flatMap((id) => temasDeMateria(deAlumno, id)))?.tema ?? null)
+        temas.set(a.userId as string, temaMasFlojoDe(materias.flatMap((id) => temasDeMateria(deAlumno, id, nombres.get(id))))?.tema ?? null)
       }),
   )
 
@@ -652,6 +659,8 @@ export interface IntentoDeAlumno {
   diagnostico: boolean
   /** AK3 · La tarea (`assignment_id`): de cada una cuenta el mejor intento para la nota. */
   asignacionId: number | null
+  /** EQD1.3: la materia del grupo donde se hizo (`materia` puede ser un nombre viejo). */
+  materiaDelGrupo?: string
   /** AS3b · En cuántas preguntas de la tarea pidió pista (sin la 063 o sin pistas, null). */
   pistas?: { pidio: number; de: number } | null
 }
@@ -745,9 +754,11 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
              COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
              q.title AS tarea, a.teacher_quiz_id AS tarea_id, att.assignment_id,
              (att.assignment_id IS NOT NULL) AS de_tarea,
-             (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+             (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+             p.subject_name AS materia_del_grupo
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
+      LEFT JOIN teacher_programs p ON p.id = c.teacher_program_id
       LEFT JOIN classroom_assignments a ON a.id = att.assignment_id
       LEFT JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id = ${userId}
@@ -767,10 +778,11 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     ` as unknown as Promise<Fila[]>,
     // AK3: las respuestas de la práctica (sin tarea), para decir en qué tema mejoró.
     sql`
-      SELECT ans.topic_name, ans.is_correct, att.completed_at
+      SELECT ans.topic_name, ans.is_correct, att.completed_at, p.subject_name AS materia_del_grupo
       FROM quiz_answers ans
       JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
       JOIN classrooms c ON c.id = att.classroom_id
+      LEFT JOIN teacher_programs p ON p.id = c.teacher_program_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id = ${userId}
         AND att.assignment_id IS NULL AND ans.is_correct IS NOT NULL AND ans.topic_name <> ''
       ORDER BY att.completed_at DESC
@@ -811,6 +823,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       deTarea: fila.de_tarea === true,
       diagnostico: fila.es_diagnostico === true,
       asignacionId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
+      ...(typeof fila.materia_del_grupo === 'string' ? { materiaDelGrupo: fila.materia_del_grupo } : {}),
       pistas:
         fila.assignment_id !== null && fila.assignment_id !== undefined && pistasPorTarea.get(Number(fila.assignment_id))
           ? { pidio: Math.min(pistasPorTarea.get(Number(fila.assignment_id))!, Number(fila.total_questions)), de: Number(fila.total_questions) }
@@ -832,6 +845,18 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
   const fila = armarFilas(membresias, invitaciones, [], new Map())[0]
   const contextoEscrito = membresias.find((m) => m.contexto?.trim())?.contexto?.trim() ?? ''
 
+  const temasDelAlumno = conMateriaSiHaceFalta(temas.get(userId) ?? [], nombresDeMaterias)
+  // EQD1.3: con más de una materia, «en qué mejoró» también es de una.
+  const variasMaterias = temasDelAlumno.some((t) => t.materia)
+  const escritas = [...nombresDeMaterias]
+  /** La misma materia escrita distinto es una: se usa la primera grafía. */
+  const comoSeEscribe = (nombre: string | null): string | null => {
+    if (!nombre) return null
+    const ya = escritas.find((otra) => !hayVariasMaterias([otra, nombre]))
+    if (!ya) escritas.push(nombre)
+    return ya ?? nombre
+  }
+
   return {
     userId,
     nombre: membresias[0].nombre,
@@ -841,12 +866,12 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     sinCuenta: membresias[0].esInvitadoSinCuenta,
     materias,
     ultimaVez: intentos[0]?.completadoEl ?? null,
-    temas: temas.get(userId) ?? [],
+    temas: temasDelAlumno,
     intentos,
     poblaciones,
     temaQueMejoro:
       temaQueMasMejoro(
-        respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
+        respuestasDePractica.map((f) => ({ tema: TEMA_CON_MATERIA(String(f.topic_name), variasMaterias ? comoSeEscribe(f.materia_del_grupo as string | null) : null), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
     grupoParaMarcar: membresias[0]?.grupoId ?? null,
     grupos: membresias.map((m) => m.grupoId),

@@ -6,12 +6,18 @@ import { tieneLa052 } from '@/lib/destinatarios-server'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
 import { claveDeInvitacion, claveDeMiembro, clavesDeDestinatarios, conContextoDeActividad, type AlumnoElegible } from '@/lib/elegir-alumnos'
 import { leerTemas } from '@/lib/alumnos-docente-server'
+import { temasDeMateria, type TemaDeAlumno } from '@/lib/alumnos-docente'
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
+
+/** EQD1.3 · La tarea que se manda es de la materia de este grupo: lo flojo en otra no cuenta. */
+function soloDeLaMateria(temas: ReadonlyMap<string, TemaDeAlumno[]>, grupo: { teacher_program_id: number; subject_name: string }) {
+  return new Map([...temas].map(([userId, suyos]) => [userId, temasDeMateria(suyos, Number(grupo.teacher_program_id), grupo.subject_name)]))
+}
 
 /**
  * GET /api/teacher/classrooms/[id]/destinatarios
@@ -88,7 +94,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         nombre: i.nombre,
         pendiente: true,
       })),
-    ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), temas, ultimaVezPorAlumno)
+    ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')), soloDeLaMateria(temas, grupo), ultimaVezPorAlumno)
 
     // CE7b · Con `?tarea=ID`: a quiénes se les mandó esa tarea en este grupo (una sola asignación por tarea y grupo; solo si fue «para varios»).
     // Una lectura barata, de este grupo (que es de la docente). Si falla, el selector abre como siempre.

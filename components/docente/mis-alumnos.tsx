@@ -37,7 +37,7 @@ import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Modalidad } from '@/lib/modalidad'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
-import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS as T, CHIP_TEMA, vocabularioDe, type Vocabulario, TEMA_CON_MATERIA } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -349,13 +349,13 @@ export function MisAlumnos({
               <h2 className="cuerpo-s font-bold text-texto">
                 {sugerencia.dias !== null
                   ? T.sugerencia.inactivo(sugerencia.nombre.split(' ')[0], sugerencia.dias)
-                  : T.sugerencia.leCuesta(sugerencia.nombre.split(' ')[0], temaCorto(sugerencia.tema ?? ''))}
+                  : T.sugerencia.leCuesta(sugerencia.nombre.split(' ')[0], TEMA_CON_MATERIA(temaCorto(sugerencia.tema ?? ''), sugerencia.materia))}
               </h2>
               <p className="nota mt-0.5 text-texto-suave">
                 {sugerencia.dias === null
                   ? T.sugerencia.reforzar
                   : sugerencia.tema
-                    ? T.sugerencia.conTema(temaCorto(sugerencia.tema))
+                    ? T.sugerencia.conTema(TEMA_CON_MATERIA(temaCorto(sugerencia.tema), sugerencia.materia))
                     : T.sugerencia.sinTema}
               </p>
             </div>
@@ -379,8 +379,8 @@ export function MisAlumnos({
             <p className="etiqueta uppercase text-texto-suave">{T.resumen.temaMasFlojo}</p>
             {resumen.temaMasFlojo ? (
               <>
-                <p className="titulo-m mt-2 text-flojo" title={resumen.temaMasFlojo.tema}>
-                  {temaCorto(resumen.temaMasFlojo.tema)}
+                <p className="titulo-m mt-2 text-flojo" title={TEMA_CON_MATERIA(resumen.temaMasFlojo.tema, resumen.temaMasFlojo.materia)}>
+                  {TEMA_CON_MATERIA(temaCorto(resumen.temaMasFlojo.tema), resumen.temaMasFlojo.materia)}
                 </p>
                 <p className="nota text-texto-suave">
                   {T.resumen.deAlumnos(resumen.temaMasFlojo.alumnos, resumen.temaMasFlojo.deCuantos)}
@@ -560,7 +560,7 @@ function Fila({
       {alumno.chips.length > 0 && (
         <span className="flex w-full min-w-0 flex-wrap gap-2 pl-[58px] sm:w-auto sm:pl-0">
           {alumno.chips.map((chip) => (
-            <ChipTema key={chip.tema} tema={CHIP_TEMA.conNivel(CHIP_TEMA[chip.estado], temaCorto(chip.tema))} titulo={chip.tema} estado={chip.estado} anuncio={null} />
+            <ChipTema key={`${chip.materia ?? ''}|${chip.tema}`} tema={CHIP_TEMA.conNivel(CHIP_TEMA[chip.estado], TEMA_CON_MATERIA(temaCorto(chip.tema), chip.materia))} titulo={TEMA_CON_MATERIA(chip.tema, chip.materia)} estado={chip.estado} anuncio={null} />
           ))}
         </span>
       )}
@@ -694,7 +694,7 @@ function Planilla({
       valor: (alumno) =>
         alumno.temaMasFlojo ? (
           // EQC10.6: en el celular parte en renglones; entero en uno lo tapaba la franja de «hay más a la derecha».
-          <ChipTema tema={temaCorto(alumno.temaMasFlojo)} titulo={alumno.temaMasFlojo} estado="flojo" className="max-sm:max-w-32 max-sm:[&>span]:whitespace-normal" />
+          <ChipTema tema={TEMA_CON_MATERIA(temaCorto(alumno.temaMasFlojo), alumno.temaMasFlojoMateria)} titulo={TEMA_CON_MATERIA(alumno.temaMasFlojo, alumno.temaMasFlojoMateria)} estado="flojo" className="max-sm:max-w-32 max-sm:[&>span]:whitespace-normal" />
         ) : <span className="text-texto-suave">{P.sinDato}</span>,
     },
     {
