@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PreguntasErradas } from './preguntas-erradas'
 import { FiltroDeRevision } from './filtro-de-revision'
 
@@ -106,5 +106,15 @@ describe('CO3 · Armarle un repaso con estas', () => {
     const ayuda = document.getElementById(enlace.getAttribute('aria-describedby')!)!
     expect(ayuda.textContent).toBe('Se abre Armar con estas preguntas y con Carla elegido. Podés sumar o sacar antes de mandar.')
     expect(enlace.className).toMatch(/min-h-11|h-11|min-h-\[44px\]/)
+  })
+})
+
+describe('L14-c · lo que erró se lee con las fórmulas dibujadas', () => {
+  it('la consigna, lo que marcó y la correcta no muestran ningún `$`', async () => {
+    render(<PreguntasErradas preguntas={[{ id: 1, consigna: '¿Cuánto es $\\frac{10}{4}$?', marco: '$\\frac{2}{5}$', correcta: '$\\frac{5}{2}$ (2,5)', tema: null }]} />)
+    const tarjeta = document.querySelector('[data-pregunta-errada="1"]')!
+    await waitFor(() => expect(tarjeta.querySelectorAll('.katex').length).toBe(3), { timeout: 4000 })
+    expect(tarjeta.textContent).not.toContain('$')
+    expect(tarjeta.querySelector('[data-correcta]')?.textContent).toContain('(2,5)')
   })
 })

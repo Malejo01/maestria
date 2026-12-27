@@ -795,7 +795,14 @@ function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblacion
           <>
             <p className="cuerpo mt-2 text-texto">
               {REPORTE_DOS.tareas.nota}: <span className="font-bold tabular-nums">{formatearNotaDeTareas(tareas.nota)}</span>
-              {tareas.porCorregir ? <span className="nota block">{NOTA_PARCIAL.porCorregir(tareas.porCorregir)}</span> : null}
+              {tareas.porCorregir ? (
+                <span className="nota flex flex-wrap items-center gap-x-2">
+                  {NOTA_PARCIAL.porCorregir(tareas.porCorregir)}
+                  <Link href="/teacher/correcciones" className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion underline hover:text-accion-hover">
+                    {NOTA_PARCIAL.corregirlas(tareas.porCorregir)}
+                  </Link>
+                </span>
+              ) : null}
             </p>
             <p className="nota mt-1 text-texto">{REPORTE_DOS.tareas.detalle}</p>
           </>
