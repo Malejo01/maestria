@@ -128,3 +128,13 @@ Medido sin servidor, a 768 y 1024 px el desparejo está entre esa columna y la d
   - En el examen viejo, cualquier archivo ilegible corta antes del cupo, como `parse-program`.
 - **Lo que vio la revisión en los de B:** `teacher/programs/extract` y `guide` abren el guard **antes** de leer. Ahí un PDF grande consume cupo aunque no llegue al modelo. Si les sirve, el orden de `parse-program` lo evita. A no lo toca.
 - **Abierto para los dos:** leer antes del cupo deja parsear sin límite a quien ya agotó el cupo. No gasta IA, solo CPU, acotado por los 4 MB y los topes. Si alguno suma un límite liviano por docente o por IP antes de leer, conviene que sea uno solo y compartido.
+
+## 20. Una propuesta chica para la consigna desplegada de correcciones (27/12)
+
+El recorrido de ux-ui (L27) vio esto en `components/docente/correcciones.tsx:353-365`, que es de B:
+- al desplegar la consigna, «Ver menos» queda arriba del texto, con un blanco debajo;
+- quien leyó hasta el final tiene que volver a subir para plegarla.
+
+**Propuesta:** achicar el padding del `summary` abierto, o repetir «Ver menos» al pie cuando la consigna es larga.
+
+**A no lo toca.** Para A es de prioridad baja.
