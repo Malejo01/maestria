@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from './progreso-por-unidad'
+import { ofrecidosPorElCambio } from '@/lib/que-cambio'
+import { AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 
 afterEach(cleanup)
 
@@ -40,13 +42,13 @@ describe('BI2 · ProgresoPorUnidad', () => {
   })
   it('muestra qué cambió, o que sigue igual', () => {
     render(<QueCambio cambios={[{ tema: 'Fracciones', de: 'flojo', a: 'regular', mejoro: true }]} />)
-    expect(screen.getByText('Fracciones pasó de «A reforzar» a Regular')).toBeTruthy()
+    expect(screen.getByText('Fracciones pasó de «A reforzar» a «Regular»')).toBeTruthy()
     cleanup()
     render(<QueCambio cambios={[]} />)
     expect(screen.getByText(/siguen igual/)).toBeTruthy()
     cleanup()
     render(<QueCambio cambios={[{ tema: 'Decimales', de: 'bien', a: 'regular', mejoro: false }, { tema: 'Geometría', de: 'sin_datos', a: 'flojo', mejoro: false }]} />)
-    expect(screen.getByText('Decimales bajó de Bien a Regular. Con otra práctica lo recuperás.')).toBeTruthy()
+    expect(screen.getByText('Decimales bajó de «Bien» a «Regular». Con otra práctica lo recuperás.')).toBeTruthy()
     expect(screen.getByText('Ya sabemos cómo vas en Geometría: A reforzar')).toBeTruthy()
   })
   it('la región de aviso está siempre montada, vacía sin cambios', () => {
@@ -96,13 +98,33 @@ describe('BI2 · «Practicar este tema»', () => {
   })
   it('sin temas Flojo no dice «Sin datos»', () => {
     render(<TemasAReforzar temas={[]} puedePracticar ocupado={false} onPracticar={() => {}} />)
-    expect(screen.getByText('Ningún tema para reforzar por ahora. Seguí practicando desde tu unidad.')).toBeTruthy()
+    expect(screen.getByText('Por ahora no tenés temas para reforzar.')).toBeTruthy()
     expect(screen.queryByText(/Todavía sin datos/)).toBeNull()
   })
-  it('sin práctica gratis o armando, se deshabilita', () => {
-    render(<TemasAReforzar temas={['Fracciones']} puedePracticar={false} ocupado={false} onPracticar={() => {}} />)
-    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
-    cleanup()
+  it('C407: sin cupo no hay botones ni se repite el motivo; los temas se siguen nombrando', () => {
+    const { container } = render(<TemasAReforzar temas={['A', 'B', 'C', 'D']} puedePracticar={false} ocupado={false} onPracticar={() => {}} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(container.textContent).not.toContain('práctica')
+    expect(Array.from(container.querySelectorAll('li'), (li) => li.textContent)).toEqual(['A', 'B', 'C', 'D'])
+  })
+  it('C407: un tema ya ofrecido arriba se nombra sin botón, también entre los plegados', () => {
+    const { container } = render(<TemasAReforzar temas={['A', 'B', 'C', 'D', 'E']} yaOfrecidos={['A', 'D']} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['B', 'C', 'E'].map((t) => P.practicarTemaDe(t)))
+    expect(Array.from(container.querySelectorAll('li p'), (e) => e.textContent)).toEqual(['A', 'B', 'C', 'D', 'E'])
+  })
+  it('C407: con «Qué cambió» ofreciendo X, abajo X no tiene un segundo botón', () => {
+    const cambios = [{ tema: 'Fracciones', de: 'sin_datos' as const, a: 'flojo' as const, mejoro: false }]
+    render(
+      <>
+        <QueCambio cambios={cambios} onPracticar={() => {}} />
+        <TemasAReforzar temas={['Fracciones', 'Decimales']} yaOfrecidos={ofrecidosPorElCambio(cambios)} puedePracticar ocupado={false} onPracticar={() => {}} />
+      </>,
+    )
+    expect(screen.queryByRole('button', { name: P.practicarTemaDe('Fracciones') })).toBeNull()
+    expect(screen.getByRole('button', { name: P.practicarTemaDe('Decimales') })).toBeTruthy()
+    expect(screen.getAllByRole('button')).toHaveLength(2)
+  })
+  it('armando, se deshabilita', () => {
     render(<TemasAReforzar temas={['Fracciones']} puedePracticar ocupado onPracticar={() => {}} />)
     expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
   })
@@ -116,7 +138,6 @@ describe('TemasAReforzar · contraste sobre el fondo de «flojo» (LS6)', () => 
     expect(vacio.className).not.toContain('text-texto-suave')
     unmount()
     const sinCupo = render(<TemasAReforzar temas={['Fracciones']} puedePracticar={false} ocupado={false} onPracticar={() => {}} />)
-    const nota = Array.from(sinCupo.container.querySelectorAll('p')).find((p) => p.className.includes('nota'))!
-    expect(nota.className).not.toContain('text-texto-suave')
+    expect(sinCupo.container.querySelector('ul')!.className).not.toContain('text-texto-suave')
   })
 })

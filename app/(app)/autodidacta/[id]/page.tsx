@@ -42,6 +42,7 @@ import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { TopeDelBasico } from '@/components/autodidacta/tope-del-basico'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
+import { ofrecidosPorElCambio } from '@/lib/que-cambio'
 import { borrarFotoDeCookie, cambiosDeLaPractica, escribirFotoEnCookie, fotoDeNiveles, guardarFoto, leerFoto, type FotoGuardada, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { mensajeDeFalla } from '@/lib/falla-de-red'
 import { textoDeManana } from '@/lib/autodidacta-lista'
@@ -777,6 +778,7 @@ export default function MateriaAutodidactaPage() {
               <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
               <TemasAReforzar
                 temas={flojos}
+                yaOfrecidos={ofrecidosPorElCambio(cambios, todos.map((t) => t.name))}
                 temaEnEspera={espera?.startsWith('tema:') ? espera.slice(5) : null}
                 puedePracticar={puedeGenerar(acceso, 'practica')}
                 ocupado={generando}

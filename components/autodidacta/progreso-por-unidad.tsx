@@ -7,7 +7,7 @@ import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 import { progresoPorUnidad, type CambioDeTema, type EstadoConConteo, type NivelDeTema } from '@/lib/autodidacta-progreso'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
-import { paraReforzarDeLaPractica } from '@/lib/que-cambio'
+import { ofrecidosPorElCambio, paraReforzarDeLaPractica } from '@/lib/que-cambio'
 import { cn } from '@/lib/utils'
 
 const ROTULO: Record<NivelDeTema, string> = {
@@ -48,7 +48,7 @@ export function QueCambio({
   cuentaComoGratis?: boolean
 }) {
   const aReforzar = cambios && paraReforzarDeLaPractica(cambios)
-  const vigentes = aReforzar ? aReforzar.filter((t) => !temasActuales || temasActuales.includes(t)) : []
+  const vigentes = ofrecidosPorElCambio(cambios, temasActuales)
   // La envoltura está siempre: así la región de aviso es el mismo nodo antes y después de saber qué cambió.
   return (
     <div className={cn(aReforzar && 'mt-2 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-3')}>
@@ -144,15 +144,21 @@ export function ProgresoPorUnidad({
   )
 }
 
-/** BI2 · «Lo que tenés que reforzar», con «Practicar este tema» en cada uno. */
+/**
+ * BI2 · «Lo que tenés que reforzar», con «Practicar este tema» en cada uno. L20-b (C407): un solo botón por tema,
+ * así que los que ya ofrece «Qué cambió» van como texto; sin cupo no hay botones ni se repite el motivo.
+ */
 export function TemasAReforzar({
   temas,
   puedePracticar,
   ocupado,
   onPracticar,
   temaEnEspera = null,
+  yaOfrecidos = [],
 }: {
   temas: readonly string[]
+  /** Temas con botón en otra parte de la pantalla: acá solo se nombran. */
+  yaOfrecidos?: readonly string[]
   puedePracticar: boolean
   ocupado: boolean
   onPracticar: (tema: string) => void
@@ -171,9 +177,11 @@ export function TemasAReforzar({
   const fila = (tema: string) => (
     <li key={tema} className="flex flex-col items-start gap-1">
       <p className="min-w-0 flex-1 break-words">{tema}</p>
-      <Boton variante="secundario" className="shrink-0 px-3 py-1.5" disabled={ocupado || !puedePracticar} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
-        {P.practicarTema}
-      </Boton>
+      {puedePracticar && !yaOfrecidos.includes(tema) && (
+        <Boton variante="secundario" className="shrink-0 px-3 py-1.5" disabled={ocupado} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
+          {P.practicarTema}
+        </Boton>
+      )}
       {temaEnEspera === tema && (
         <div className="w-full">
           <EsperaDePreguntas />
@@ -195,7 +203,6 @@ export function TemasAReforzar({
           <ul role="list" className="cuerpo-s mt-1 space-y-2 text-texto">{resto.map(fila)}</ul>
         </details>
       )}
-      {!puedePracticar && <p className="nota text-texto">{P.sinPracticaGratis}</p>}
     </>
   )
 }
