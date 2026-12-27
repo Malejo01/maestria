@@ -39,6 +39,8 @@
 | L16 | F3 del lado de A: el alumno de «Me preparo solo» y del portal lee «A reforzar» (textos en Borrador); el correo de las páginas legales corta de línea en el celular |
 | L17 | Segunda vuelta docente: aviso de nota parcial si al alumno le quedan respuestas en la tarea, con «Volver a la ficha»; el plan oficial avisa cuando la materia no está; «Lo que erró» agrupa por pregunta («La erró N veces»); el repaso desde el Banco no pide tema; nombre por defecto al importar con materia y fecha |
 | L18 | La alumna de «Me preparo solo» y del portal: la semana del final sin temas a reforzar manda a practicar todo; «Para hoy» siempre con una acción o su motivo; los ajustes de la materia en «Ajustes y calendario»; los temas escritos se leen al salir del campo; sin conexión se dice; «Qué cambió» en una línea con su práctica |
+| L19 | El portal y el admin del instituto: la portada dice «Abriendo…» en la materia tocada y su error junto a ella; «Pedí tu materia» no confunde el tope de la conexión con el suyo; entrar con Google sin red no saca de la app (ocho botones); el editor del instituto dice qué ve quien abre el link; el programa dice en qué portal está |
+| B, #590 | Lo de la segunda vuelta del equipo B (ya en `main` con la #590), unido con la resolución de B; el reloj fijo en dos tests que vencían el 5/1/2027 |
 | Nota 9 de B | El único error de ESLint del proyecto |
 
 ### Verificación local (las ramas de integración no tienen CI)
@@ -53,6 +55,7 @@
 ### Para Mauro
 
 - **Textos en Borrador** para aprobar: `BANCO_EN_ARMAR`, `pozo`, «Borrador (L12)» y «Borrador (L13.3/L13.4)» del admin del banco, `AUTODIDACTA_SIN_FECHA`, `PORTAL_VUELTA`, `SEGUIMIENTO_CURSO.armar`, `soloOtras` y `reforzarConPocos`, y `AVISOS_DE_CLAVE` (L13.3).
+- Textos en Borrador de L18 y L19: los de `AUTODIDACTA` marcados «Borrador L18» (`semanaDelFinal`, `repasoDeHoy`, `sinCupoHoy`, `ajustesYCalendario`, `escribirTemas.tocaUsar`, `sinRed`), `AUTODIDACTA_PROGRESO.cambioParaReforzar` y `practicarEstos`, `PORTAL.portada.abriendo` y `abriendoMateria`, `CURSOS_INSTITUTO.sumarse.verTusCursos`, `ADMIN_INSTITUCIONES.resumen` y las variantes de portal de `PROGRAMAS_ADMIN`.
 - Textos en Borrador de L14 y L15: `INICIO_DOCENTE.notaBaja`, `SUBIR_PROGRAMA` (¿No tenés archivo?), `NOTA_PARCIAL.corregirlas`, `REVISION_DEL_ALUMNO` (filtro por alumno), `ANCLAS_DE_CORRECCIONES`, `ENSAYO.correcciones` (`todoLogrado`, `faltaMarcar`, `faltaLaNota`, `faltanDelAlumno`), `WIZARD_TEMARIO.plan` (`noEsta`, `sinEjes`), `SUBIR_PROGRAMA.primeroNivelYAnio`, `ARMAR_TAREA.conLasDelBanco`, `IMPORTAR_MOODLE` (`tituloPorDefecto`, `formatoDeCriterios`) y las frases del repaso de un alumno.
 - **C375:** «Sin tema» para temas fuera del temario quedó afuera: mezclaba errores distintos. Antes de mostrarlo hace falta una clave de tema estable.
 - **C357:** las guardadas que marcan las reglas nuevas dejan de servirse pero siguen contando como stock del programa.
