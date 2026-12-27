@@ -196,8 +196,12 @@ describe('EQC15.3 · se practica en el grupo del intento', () => {
     expect(grupoParaPracticar('Fracciones', grupos, null, 'Matemática', 2)?.grupo.id).toBe(2)
   })
 
-  it('si ese grupo ya no está, cerró, no tiene el tema o está apagado: sin grupo, no otro parecido', () => {
-    expect(grupoParaPracticar('Fracciones', grupos, null, 'Matemática', 9)).toBeNull()
+  it('si ya no está en ese grupo (cambió de curso o repite), se busca por materia como siempre', () => {
+    const conLengua = [{ id: 3, subjectName: 'Lengua', units }, ...grupos]
+    expect(grupoParaPracticar('Fracciones', conLengua, null, 'Matemática', 9)?.grupo.id).toBe(1)
+  })
+
+  it('si ese grupo cerró, no tiene el tema o está apagado: sin grupo, no otro parecido', () => {
     expect(grupoParaPracticar('Fracciones', [grupos[0], { ...grupos[1], status: 'closed' }], null, 'Matemática', 2)).toBeNull()
     expect(grupoParaPracticar('Fracciones', [grupos[0], { ...grupos[1], units: [] }], null, 'Matemática', 2)).toBeNull()
     expect(grupoParaPracticar('Fracciones', grupos, { quedan: 2, apagados: [2] }, 'Matemática', 2)).toBeNull()

@@ -127,7 +127,7 @@ export interface TopeDelInvitado {
  * AZ2 · ¿Con qué grupo se practica este tema? El de SU materia (EQC9.1: dos materias pueden tener el mismo tema) que lo tiene en su temario (por nombre, sin mirar
  * mayúsculas ni tildes): así la práctica usa su nivel, grado y temario. Un grupo cerrado, a la
  * espera del programa o (para el invitado) con la práctica apagada no sirve; sin cupo, el invitado
- * tampoco practica. EQC15.3: si el intento fue en un grupo, solo ese. Sin grupo, null: quien tiene cuenta practica «suelto» y el invitado no practica.
+ * tampoco practica. EQC15.3: si el intento fue en un grupo donde sigue, solo ese. Sin grupo, null: quien tiene cuenta practica «suelto» y el invitado no practica.
  */
 export function grupoParaPracticar<G extends GrupoParaPracticar>(
   tema: string,
@@ -139,8 +139,8 @@ export function grupoParaPracticar<G extends GrupoParaPracticar>(
   if (invitado && invitado.quedan <= 0) return null
   const buscado = normalizarTema(tema)
   if (!buscado) return null
-  // EQC15.3: con grupo en el intento es ese o ninguno (no otro que tenga un tema con el mismo nombre), y ya no hace falta adivinar por materia.
-  const delIntento = grupoDelIntento !== undefined
+  // EQC15.3: si sigue en el grupo del intento es ese o ninguno (no otro que tenga un tema con el mismo nombre). Si ya no está (cambió de curso o repite), se busca por materia.
+  const delIntento = grupoDelIntento !== undefined && grupos.some((g) => g.id === grupoDelIntento)
   // EQC9.4: la materia del intento puede ser un nombre viejo o «Repaso del día». Solo filtra si algún grupo suyo (también cerrado) se llama así.
   const deLaMateria = materia ? normalizarTema(materia) : ''
   const filtraPorMateria = !delIntento && deLaMateria !== '' && grupos.some((g) => g.subjectName !== undefined && normalizarTema(g.subjectName) === deLaMateria)
