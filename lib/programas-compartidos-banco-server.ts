@@ -467,14 +467,26 @@ export function ultimosLotesDelPrograma(programaId: number): Promise<UltimoLote[
 /** Cuántos lotes se miran para calibrar el estimado. */
 const LOTES_PARA_CALIBRAR = 20
 
-/** L12.1 · La calibración con los últimos lotes cerrados: primero los de este programa. `null` sin lotes o sin la 080. */
-export function calibracionDelBanco(programaId: number): Promise<CalibracionDelBanco | null> {
+/**
+ * L12.1 · La calibración con los últimos lotes cerrados: primero los de este programa. `null` sin lotes o sin la 080.
+ * Solo los del modelo de generación actual: el lote no guarda el modelo, pero sí cada pregunta que entró mientras corría
+ * (uno solo por programa a la vez, así que la ventana no se cruza con otro lote).
+ */
+export function calibracionDelBanco(programaId: number, modeloDeGeneracion: string): Promise<CalibracionDelBanco | null> {
   return conValvula<CalibracionDelBanco | null>('calibracionDelBanco', null, async () => {
     const filas = (await sql`
-      SELECT programa_id, gastado_usd::float8 AS gastado, preguntas_nuevas
-      FROM banco_programa_lotes
-      WHERE estado IN ('terminado', 'cortado') AND gastado_usd > 0 AND preguntas_nuevas >= ${MINIMO_DE_PREGUNTAS_PARA_CALIBRAR}
-      ORDER BY (programa_id = ${programaId}) DESC, empezado_el DESC
+      SELECT l.programa_id, l.gastado_usd::float8 AS gastado, l.preguntas_nuevas
+      FROM banco_programa_lotes l
+      WHERE l.estado IN ('terminado', 'cortado') AND l.gastado_usd > 0 AND l.preguntas_nuevas >= ${MINIMO_DE_PREGUNTAS_PARA_CALIBRAR}
+        AND EXISTS (
+          SELECT 1 FROM banco_programa_preguntas p
+          WHERE p.programa_id = l.programa_id AND p.origen = 'lote' AND p.creada_el BETWEEN l.empezado_el AND l.terminado_el AND p.modelo = ${modeloDeGeneracion}
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM banco_programa_preguntas p
+          WHERE p.programa_id = l.programa_id AND p.origen = 'lote' AND p.creada_el BETWEEN l.empezado_el AND l.terminado_el AND p.modelo <> ${modeloDeGeneracion}
+        )
+      ORDER BY (l.programa_id = ${programaId}) DESC, l.empezado_el DESC
       LIMIT ${LOTES_PARA_CALIBRAR}
     `) as { programa_id: number; gastado: number; preguntas_nuevas: number }[]
     return calibracionDeLotes(filas.map((f) => ({ programaId: Number(f.programa_id), gastadoUsd: Number(f.gastado), preguntasNuevas: Number(f.preguntas_nuevas) })), programaId)
@@ -487,9 +499,11 @@ export function calibracionDelBanco(programaId: number): Promise<CalibracionDelB
  * L12.1: con `programaId`, suman la calibración de los lotes ya corridos.
  */
 export async function costosDelBanco(modelos: { generacion: string; verificador: string }, programaId?: number): Promise<CostosDelBanco> {
-  const calibracion = programaId === undefined ? null : await calibracionDelBanco(programaId)
   const base = await costosPorLlamada(modelos)
-  return calibracion ? { ...base, calibracion } : base
+  if (programaId === undefined) return base
+  // Sin lotes de este modelo el estimado del lote es el modelo sin calibrar: se dice «sin medir».
+  const calibracion = await calibracionDelBanco(programaId, modelos.generacion)
+  return calibracion ? { ...base, calibracion } : { ...base, sinMedir: true }
 }
 
 async function costosPorLlamada(modelos: { generacion: string; verificador: string }): Promise<CostosDelBanco> {

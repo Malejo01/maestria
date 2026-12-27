@@ -8886,8 +8886,11 @@ export const BANCO_DEL_PROGRAMA = {
     detalle: (pedidas: number) => `${pedidas === 1 ? 'Se pide 1 pregunta nueva' : `Se piden ${pedidas} preguntas nuevas`} para completar la unidad. Esto llama a la IA y gasta. No se gasta nada hasta que confirmes.`,
     estimadoMediana: (monto: string) => `Estimado, caso típico: ${monto}`,
     estimadoP90: (monto: string) => `Estimado, caso caro: ${monto}`,
-    sinMedir: 'Todavía no hay uso medido: el estimado sale de la tarifa con tokens supuestos.',
+    // Borrador (L12): para que Mauro lo apruebe.
+    sinMedir: 'Todavía no hay lotes medidos con el modelo actual: el estimado es aproximado y puede quedar corto.',
     tope: (monto: string) => `Tope de este lote: ${monto}. Cuando se llegue a ese monto, se frena: las preguntas que ya se generaron quedan guardadas.`,
+    // Borrador (L9): para que Mauro lo apruebe. Solo si no se pudo leer lo gastado.
+    topeDiario: (monto: string) => `Tope de IA de todo el proyecto en 24 horas: ${monto}.`,
     // Borrador (L12): para que Mauro lo apruebe.
     pozo: (gastado: string, diario: string, queda: string) => `IA de todo el proyecto en las últimas 24 horas: ya se gastaron ${gastado} de ${diario}. Quedan ${queda}.`,
     // Borrador (L9): para que Mauro lo apruebe.

@@ -368,6 +368,15 @@ describe('BancoDelPrograma: el margen del día (L9-2)', () => {
     expect(within(dialogo).getByRole('button', { name: T.dialogo.confirmar })).toBeTruthy()
   })
 
+  it('sin lectura de lo gastado sigue mostrando el tope diario', () => {
+    render(<BancoDelPrograma {...base} gastadoHoyUsd={null} topeDiarioUsd={15} />)
+    abrir()
+    const dialogo = screen.getByRole('alertdialog')
+    expect(within(dialogo).getByText(T.dialogo.topeDiario(formatearUsd(15, 4)))).toBeTruthy()
+    expect(dialogo.textContent).not.toContain('ya se gastaron')
+    expect(within(dialogo).getByRole('button', { name: T.dialogo.confirmar })).toBeTruthy()
+  })
+
   it('sin margen: lo explica y no ofrece confirmar', () => {
     render(<BancoDelPrograma {...base} topeDiarioUsd={1.5} />)
     abrir()

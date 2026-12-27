@@ -150,6 +150,24 @@ describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
     expect(iaLlamada()).toBe(false)
   })
 
+  it('L12.1 · estima sobre lo que falta y calibra con los lotes de este programa', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      escrituras.push({ sql: q, valores })
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      if (q.includes('FROM programas_compartidos')) return [{ institucion_id: 3 }]
+      if (q.includes('FROM banco_programa_lotes l')) return [{ programa_id: 7, gastado: 1, preguntas_nuevas: 100 }]
+      if (q.includes('GROUP BY tema_clave')) return [{ tema_clave: 'tema a', tema_nombre: 'Tema A', unidad_clave: 'limites', activas: 12 }]
+      return []
+    })
+    const res = await post({ unidad: 1, estimadoVisto: 0.000001 })
+    expect(res.status).toBe(409)
+    // Faltan 3 de 15, a USD 0,01 por pregunta y 1,2 veces en el caso caro.
+    expect((await res.json()).p90Usd).toBeCloseTo(3 * 0.01 * 1.2, 8)
+    const calibrar = escrituras.find((e) => e.sql.includes('FROM banco_programa_lotes l'))
+    expect(calibrar?.valores).toEqual([10, 'claude-haiku-5-5', 'claude-haiku-5-5', 7, 20])
+  })
+
   it('con la IA simulada corta en el tope de la variable y anota banco_programa en ai_usage_log', async () => {
     vi.stubEnv('MAESTRIA_BANCO_TOPE_USD_POR_LOTE', '0.05')
     let llamadas = 0
