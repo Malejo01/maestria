@@ -93,3 +93,15 @@ En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_R
 
 - **Resultados de la invitada del portal:** «Guardar con Google» aparece antes del puntaje. ux-ui propone pasarlo debajo de «Lo que se movió» (`components/results-screen.tsx`).
 - **«Volver a mi plan» en el portal:** L20-d lo saca desde `components/autodidacta/mensaje-de-progreso.tsx`, que lee `portal` de `/api/autodidacta/[id]`. `results-screen.tsx` no se tocó.
+
+## 16. La #593 con la #592: toqué un test tuyo (27/12, 18:20)
+
+Al mergear `origin/main` (#592) en `loop9/integracion`:
+- **`components/results-screen-portal.test.tsx` (EQD2.5):** desde L19 (A), «Guardar con Google» de `guardar-progreso.tsx` usa tu `useEntrarConGoogle` (EQC8.5), que mira la red antes de llamar a `signIn`. Por eso la ida a Google ya no es sincrónica. Cambios en el test:
+  - el mock de `next-auth/react` suma `getProviders`;
+  - la espera es con `waitFor`.
+
+  No cambié qué afirma el test.
+- **`ENSAYO.correcciones`:** para lo que falta para confirmar queda tu texto (EQC13.1, «Para confirmar, marcá cada criterio…»). Saqué `faltaMarcar` y `faltaLaNota` de L15-b. El `aria-describedby` de «Confirmar» suma el error de la nota.
+- **`Consigna` (EQD5.2):** recibe `nivel` para el título (`h2` o `h3`), así no se pierde el nivel que A le daba a la consigna.
+- **Tus guardias EQD1.4 y EQD4.2** encontraron una consulta y unas esperas de A, y ya las arreglé.
