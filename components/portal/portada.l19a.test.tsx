@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { Portada } from './portada'
 import type { PortalDeInstituto } from '@/lib/portal-institucion'
 import { PEDIDO_LISTO, PORTAL } from '@/lib/textos'
+import { MATERIAS_PARA_EL_BUSCADOR } from '@/lib/portal-institucion'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }) }))
@@ -78,7 +79,7 @@ describe('Portada · L19-a · mientras arma la materia', () => {
     conFetch(() => new Promise<Response>(() => {}))
     montar({ pedidas: ['materia-1'] })
     await userEvent.click(screen.getByRole('button', { name: PEDIDO_LISTO.practicarMateria('Materia 1') }))
-    const pedida = screen.getByRole('button', { name: `${PORTAL.portada.abriendo} Materia 1` })
+    const pedida = screen.getByRole('button', { name: PORTAL.portada.abriendoMateria('Materia 1') })
     expect(pedida.textContent).toBe(PORTAL.portada.abriendo)
     expect(pedida.getAttribute('aria-busy')).toBe('true')
   })
@@ -129,5 +130,90 @@ describe('Portada · L19-a · el error sale junto a la materia', () => {
     expect(alerta.textContent).toBe(PORTAL.errores.noPudimosSalir)
     expect(alerta.closest('li')).toBeNull()
     expect(within(screen.getByRole('list')).queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('Portada · L19-a · mientras abre no se puede cambiar la vista', () => {
+  const muchas = Array.from({ length: MATERIAS_PARA_EL_BUSCADOR + 1 }, (_, i) => materia(i + 1))
+  const conPasos: PortalDeInstituto = {
+    ...portal,
+    materias: muchas.length + 1,
+    carreras: [
+      { nombre: 'Carrera A', anios: [{ anio: 1, materias: muchas }, { anio: 2, materias: [materia(99)] }] },
+      { nombre: 'Carrera B', anios: [{ anio: 1, materias: [materia(98)] }] },
+    ],
+  }
+  const nombrado = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement
+  const pendiente = () => conFetch(() => new Promise<Response>(() => {}))
+
+  it('«Volver» y el buscador quedan deshabilitados', async () => {
+    pendiente()
+    montar({ portal: conPasos, paso: { carrera: 'Carrera A', anio: '1' } })
+    await userEvent.click(nombrado(/^Materia 1\s?5 unidades/))
+    expect(nombrado(PORTAL.pasos.volverA('anio')).disabled).toBe(true)
+    expect((screen.getByLabelText(PORTAL.buscador.etiqueta) as HTMLInputElement).disabled).toBe(true)
+  })
+
+  it.each([
+    ['los años y «Volver»', { carrera: 'Carrera A', anio: null }, ['1.er año', '2.º año', PORTAL.pasos.volverA('carrera')]],
+    ['las carreras', { carrera: null, anio: null }, [/Carrera A/, /Carrera B/]],
+  ])('%s quedan deshabilitados', async (_, paso, nombres) => {
+    pendiente()
+    montar({ portal: conPasos, paso, pedidas: ['materia-1'] })
+    await userEvent.click(nombrado(PEDIDO_LISTO.practicarMateria('Materia 1')))
+    for (const n of nombres) expect(nombrado(n).disabled).toBe(true)
+  })
+
+  const atras = () =>
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+
+  it('«atrás» del navegador suelta «Abriendo…» y se puede tocar otra vez', async () => {
+    const fetch = conFetch(async () => respuesta(200, { id: 77 }))
+    montar()
+    await tocar(1)
+    atras()
+    expect(boton(1).textContent).not.toContain(PORTAL.portada.abriendo)
+    expect(boton(2).disabled).toBe(false)
+    await tocar(2)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['un 200', respuesta(200, { id: 77 })],
+    ['un error', respuesta(500)],
+  ])('%s que llega después de «atrás» no navega ni muestra nada', async (_, r) => {
+    let responder!: (r: Response) => void
+    conFetch(() => new Promise<Response>((ok) => (responder = ok)))
+    montar()
+    await tocar(1)
+    atras()
+    await act(async () => responder(r))
+    expect(push).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('con el diálogo de entrada abriendo, «atrás» lo cierra', async () => {
+    conFetch(async () => respuesta(200, { id: 77 }))
+    montar({ quien: null })
+    await tocar(1)
+    await userEvent.type(screen.getByLabelText(PORTAL.entrar.campo), 'Ana')
+    await userEvent.click(screen.getByRole('button', { name: PORTAL.entrar.boton('Materia 1') }))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    atras()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(boton(2).disabled).toBe(false)
+  })
+
+  it('una región de estado, montada desde antes, dice qué se está abriendo', async () => {
+    pendiente()
+    montar()
+    const region = () => screen.getAllByRole('status').find((r) => r.hasAttribute('data-abriendo'))!
+    const antes = region()
+    expect(antes.textContent).toBe('')
+    await tocar(1)
+    expect(region()).toBe(antes)
+    expect(antes.textContent).toBe(PORTAL.portada.abriendoMateria('Materia 1'))
   })
 })

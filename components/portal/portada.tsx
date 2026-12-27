@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { CompartirElPortal } from '@/components/portal/compartir-el-portal'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { GuardarAlVolver, olvidarElCierre } from '@/components/portal/guardar-al-volver'
@@ -57,27 +58,38 @@ export function Portada({
   const [paso, setPaso] = useState<PasoDelPortal>(pasoInicial)
   const armando = useRef(false)
   const saliendo = useRef(false)
+  // L19-a · Cada vez que la persona vuelve atrás cambia el turno: lo que estaba en camino ya no navega ni avisa, y el diálogo nace de nuevo.
+  const turno = useRef(0)
+  const [vuelta, setVuelta] = useState(0)
+
+  const abandonar = useCallback(() => {
+    turno.current += 1
+    armando.current = false
+    setAbriendo(null)
+    setElegida(null)
+    setVuelta(turno.current)
+  }, [])
 
   // BW1 · El paso vive en la URL: cada paso es una entrada del historial, así «atrás» vuelve al paso anterior y no saca del portal.
   useEffect(() => {
     const alVolver = () => {
+      // Con un `push` pendiente, Next lo descarta al moverse por el historial: sin soltar, la portada quedaría trabada.
+      abandonar()
       const q = new URLSearchParams(window.location.search)
       setPaso({ carrera: q.get('carrera'), anio: q.get('anio') })
     }
     window.addEventListener('popstate', alVolver)
     return () => window.removeEventListener('popstate', alVolver)
-  }, [])
+  }, [abandonar])
 
   // L19-a · Volver «atrás» desde la materia puede restaurar esta página tal como quedó (bfcache): se suelta el «Abriendo…».
   useEffect(() => {
     const alMostrar = (e: PageTransitionEvent) => {
-      if (!e.persisted) return
-      armando.current = false
-      setAbriendo(null)
+      if (e.persisted) abandonar()
     }
     window.addEventListener('pageshow', alMostrar)
     return () => window.removeEventListener('pageshow', alMostrar)
-  }, [])
+  }, [abandonar])
 
   function cambiarPaso(nuevo: PasoDelPortal) {
     setFallo(null)
@@ -94,7 +106,9 @@ export function Portada({
     if (armando.current) return null
     armando.current = true
     setAbriendo(materia.slug)
+    const mio = turno.current
     const soltar = (texto: string) => {
+      if (mio !== turno.current) return null
       armando.current = false
       setAbriendo(null)
       return texto
@@ -106,6 +120,7 @@ export function Portada({
         body: JSON.stringify({ programa: materia.slug }),
       })
       const datos = (await r.json().catch(() => null)) as { id?: number; error?: string } | null
+      if (mio !== turno.current) return null
       if (!r.ok || typeof datos?.id !== 'number') return soltar(datos?.error ?? PORTAL.errores.noSePudo)
       router.push(`/autodidacta/${datos.id}`)
       return null
@@ -151,6 +166,8 @@ export function Portada({
   const todas = portal.carreras.flatMap((c) => c.anios.flatMap((a) => a.materias))
   const listas = pedidas.slice(0, 3).flatMap((slug) => todas.find((m) => m.slug === slug) ?? [])
 
+  const nombreAbriendo = todas.find((m) => m.slug === abriendo)?.nombre
+
   const primerNombre = quien?.nombre.trim().split(/\s+/)[0] ?? ''
 
   return (
@@ -185,6 +202,8 @@ export function Portada({
 
       {recuperado}
 
+      <Anuncio data-abriendo="" texto={nombreAbriendo && PORTAL.portada.abriendoMateria(nombreAbriendo)} />
+
       {errorDirecto && (
         <p role="alert" className="cuerpo-s text-flojo">
           {errorDirecto}
@@ -209,7 +228,7 @@ export function Portada({
                     </span>
                     <button
                       type="button"
-                      aria-label={abre ? `${PORTAL.portada.abriendo} ${m.nombre}` : PEDIDO_LISTO.practicarMateria(m.nombre)}
+                      aria-label={abre ? PORTAL.portada.abriendoMateria(m.nombre) : PEDIDO_LISTO.practicarMateria(m.nombre)}
                       aria-busy={abre || undefined}
                       aria-describedby={error ? idFalloPedida : undefined}
                       disabled={abriendo !== null && !abre}
@@ -263,6 +282,7 @@ export function Portada({
       <CompartirElPortal slug={portal.slug} instituto={portal.nombre} />
 
       <EntrarAlPortal
+        key={vuelta}
         abierto={elegida !== null}
         slug={portal.slug}
         materia={elegida?.nombre ?? ''}

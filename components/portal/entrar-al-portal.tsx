@@ -60,6 +60,7 @@ export function EntrarAlPortal({
   const [nombre, setNombre] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [abriendo, setAbriendo] = useState(false)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
@@ -71,6 +72,7 @@ export function EntrarAlPortal({
     }
     setError(null)
     setOcupado(true)
+    let salioBien = false
     try {
       const respuesta = await fetch(`/api/i/${encodeURIComponent(slug)}/entrar`, {
         method: 'POST',
@@ -83,10 +85,13 @@ export function EntrarAlPortal({
       }
       const fallo = await alEntrar(limpio)
       if (fallo) setError(fallo)
+      else salioBien = true
     } catch (causa) {
       setError(mensajeDeFalla(causa, PORTAL.errores.red, PORTAL.errores.sinRed))
     } finally {
-      setOcupado(false)
+      // L19-a · Si salió bien, el diálogo queda ocupado hasta que cambia la pantalla: un segundo toque no vuelve a entrar.
+      if (salioBien) setAbriendo(true)
+      else setOcupado(false)
     }
   }
 
@@ -115,7 +120,7 @@ export function EntrarAlPortal({
             error={error ?? undefined}
           />
           <Boton type="submit" ancho disabled={ocupado} aria-busy={ocupado || undefined}>
-            {ocupado ? PORTAL.entrar.entrando : PORTAL.entrar.boton(materia)}
+            {abriendo ? PORTAL.portada.abriendo : ocupado ? PORTAL.entrar.entrando : PORTAL.entrar.boton(materia)}
           </Boton>
           <YaTengoCuenta slug={slug} ocupado={ocupado} />
         </form>
