@@ -1,4 +1,21 @@
 import { LaTeXRenderer } from '@/components/latex-renderer'
+import { partirFormulas } from '@/lib/partir-formulas'
 
-/** EQD7.1 · Con fórmulas se dibuja; el texto común queda como estaba, sin envoltorios. */
+export const llevaFormula = (texto: string) => partirFormulas(texto).some((p) => p.formula)
+
+/** EQD7.1 · Con fórmulas se dibuja; el texto común queda tal cual, igual que en su nombre («Python 3.12»). */
 export const conFormulas = (texto: string) => (texto.includes('$') ? <LaTeXRenderer content={texto} /> : texto)
+
+/**
+ * Dentro de un control: con una fórmula, el dibujo se ve y no se lee, y lo que se lee es `dicho`, en texto (Chrome no
+ * toma el MathML como nombre, y el botón quedaba sin ninguno).
+ */
+export const conNombre = (texto: string, dicho: string) =>
+  llevaFormula(texto) ? (
+    <>
+      <span aria-hidden="true">{conFormulas(texto)}</span>
+      <span className="sr-only">{dicho}</span>
+    </>
+  ) : (
+    conFormulas(texto)
+  )

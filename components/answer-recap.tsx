@@ -1,8 +1,14 @@
-import { LaTeXRenderer } from '@/components/latex-renderer'
-import { respuestaEnTexto } from '@/lib/tipos-moodle'
+import { RespuestaDibujada } from '@/components/respuesta-dibujada'
+import { respuestaEnPartes, respuestaEnTexto } from '@/lib/tipos-moodle'
 import type { Answer } from '@/lib/types'
 import { TEXTOS_SUELTOS } from '@/lib/textos'
 import { respuestaCorrectaNumerica, respuestaEscrita } from '@/lib/numeros'
+
+/** La respuesta por piezas: juntas son `answerRecapLine`; para dibujarla, `RespuestaDibujada`. */
+export function answerRecapParts(answer: Answer, which: 'selected' | 'correct'): string[] {
+  if (answer.type === 'short_answer' && which === 'correct') return answer.acceptedAnswers.flatMap((a, i) => (i ? [' / ', a] : [a]))
+  return respuestaEnPartes(answer, which) ?? [formatValue(answer, which)]
+}
 
 function formatValue(answer: Answer, which: 'selected' | 'correct'): string {
   switch (answer.type) {
@@ -33,13 +39,13 @@ export function AnswerRecap({ answer }: { answer: Answer }) {
       <div className="p-3.5 rounded-lg bg-flojo/10 border border-flojo/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
         <span className="nota font-bold text-texto uppercase tracking-wider block">{TEXTOS_SUELTOS.tuRespuesta}</span>
         <div className="cuerpo-s font-medium text-texto break-words min-w-0 overflow-hidden">
-          <LaTeXRenderer content={formatValue(answer, 'selected')} />
+          <RespuestaDibujada partes={answerRecapParts(answer, 'selected')} />
         </div>
       </div>
       <div className="p-3.5 rounded-lg bg-logrado/10 border border-logrado/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
         <span className="nota font-bold text-texto uppercase tracking-wider block">{TEXTOS_SUELTOS.respuestaCorrecta}</span>
         <div className="cuerpo-s font-medium text-texto break-words min-w-0 overflow-hidden">
-          <LaTeXRenderer content={formatValue(answer, 'correct')} />
+          <RespuestaDibujada partes={answerRecapParts(answer, 'correct')} />
         </div>
       </div>
     </div>

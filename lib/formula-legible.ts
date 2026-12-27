@@ -411,10 +411,12 @@ export function textoLegible(texto: string): string {
     else {
       const sigue = pedazos[i + 1]
       // Otra fórmula pegada cuenta como algo pegado.
-      salida += formulaLegible(p.texto, salida.slice(-1), sigue ? (sigue.formula ? 'x' : sigue.texto) : '')
+      const leida = formulaLegible(p.texto, salida.slice(-1), sigue ? (sigue.formula ? 'x' : sigue.texto) : '')
+      // La coma decimal va solo en lo que era fórmula; el texto de afuera queda como se ve.
+      salida += leida === p.texto ? leida : comaDecimal(leida)
     }
   })
-  return comaDecimal(salida)
+  return salida
 }
 
 /** Los textos de una lista de opciones: dos distintas nunca se leen igual. */

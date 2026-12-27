@@ -57,7 +57,7 @@ function evaluar(texto: string): number {
     return factor()
   }
   function factor(): number {
-    const c = mira()
+    mira()
     const funcion = /^(sin|log)/.exec(texto.slice(i))
     if (funcion) {
       i += 3

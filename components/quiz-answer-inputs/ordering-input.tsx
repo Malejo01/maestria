@@ -106,7 +106,7 @@ export function OrderingInput({
                     <button
                       type="button"
                       className="flex size-11 items-center justify-center rounded-md border border-borde text-texto hover:border-accion disabled:opacity-40"
-                      aria-label={T.ordenamiento.subir(texto)}
+                      aria-label={T.ordenamiento.subir(textosLegibles(question.items)[indice])}
                       data-mover="subir"
                       disabled={lugar === 0}
                       onClick={() => mover(lugar, 'subir')}
@@ -116,7 +116,7 @@ export function OrderingInput({
                     <button
                       type="button"
                       className="flex size-11 items-center justify-center rounded-md border border-borde text-texto hover:border-accion disabled:opacity-40"
-                      aria-label={T.ordenamiento.bajar(texto)}
+                      aria-label={T.ordenamiento.bajar(textosLegibles(question.items)[indice])}
                       data-mover="bajar"
                       disabled={lugar === orden.length - 1}
                       onClick={() => mover(lugar, 'bajar')}

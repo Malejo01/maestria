@@ -11,7 +11,8 @@ import { estadoDeLaCorta, leerMarcaDelDocente, valeComoAcierto } from '@/lib/cor
 import { ENSAYO, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { formatAttemptAnswerText } from './texto-de-respuesta'
+import { formatAttemptAnswerText, partesDeRespuestaGuardada } from './texto-de-respuesta'
+import { RespuestaDibujada } from '@/components/respuesta-dibujada'
 
 /**
  * AF4: las respuestas de UN intento, una por una. Lo correcto va en verde de
@@ -98,11 +99,11 @@ export function DetalleDelIntento({
                       <>
                         <div className="nota flex flex-col gap-1 text-texto">
                           <p>
-                            {MI_PROGRESO.tuRespuesta} <LaTeXRenderer content={formatAttemptAnswerText(respuesta, 'selected')} />
+                            {MI_PROGRESO.tuRespuesta} <RespuestaDibujada partes={partesDeRespuestaGuardada(respuesta, 'selected')} />
                           </p>
                           {correcta && (
                             <p>
-                              {MI_PROGRESO.correcta} <LaTeXRenderer content={correcta} />
+                              {MI_PROGRESO.correcta} <RespuestaDibujada partes={partesDeRespuestaGuardada(respuesta, 'correct')} />
                             </p>
                           )}
                         </div>

@@ -3,7 +3,9 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { ATRIBUTO_DE_OPCION } from '@/components/quiz-atajos'
-import { formulaATexto, tieneFormula } from '@/lib/formula-a-texto'
+import { formulaATexto } from '@/lib/formula-a-texto'
+import { textoLegible } from '@/lib/formula-legible'
+import { llevaFormula } from './con-formulas'
 import { moverEnOpciones } from '@/lib/atajos-cuestionario'
 import { ETIQUETAS_ACCESIBLES, ATAJOS, TEXTOS_SUELTOS } from '@/lib/textos'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -12,9 +14,11 @@ import type { MultipleChoiceQuestion } from '@/lib/types'
 
 /** El `aria-label` de una opción, o `undefined` si el contenido ya alcanza como nombre. */
 function etiquetaDeOpcion(letra: string, opcion: string, estado: string): string | undefined {
-  const conFormula = tieneFormula(opcion)
+  const conFormula = llevaFormula(opcion)
   if (!conFormula && !estado) return undefined
-  return `${letra}. ${conFormula ? formulaATexto(opcion) : opcion}${estado}`.replace('. (', ' (')
+  // Lo que la lectura aproximada deja con «$» («$100$», «$ x+1 $») se dice con el texto legible.
+  const dicho = conFormula ? formulaATexto(opcion) : opcion
+  return `${letra}. ${conFormula && dicho.includes('$') ? textoLegible(opcion) : dicho}${estado}`.replace('. (', ' (')
 }
 
 interface MultipleChoiceInputProps {
@@ -158,7 +162,9 @@ export function MultipleChoiceInput({
               {/* No overflow-x-auto here: option text wraps, and LaTeXRenderer
                   already owns the horizontal overflow of its own fragments. */}
               <span className="flex-1 min-w-0 pt-2.5 font-semibold cuerpo-l break-words max-w-full">
-                <LaTeXRenderer content={optionValue} className="text-texto" />
+                <span aria-hidden={llevaFormula(optionValue) || undefined}>
+                  <LaTeXRenderer content={optionValue} className="text-texto" />
+                </span>
               </span>
             </div>
           </button>

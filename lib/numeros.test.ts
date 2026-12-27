@@ -90,3 +90,17 @@ describe('LS366 · máximo de decimales y pesos', () => {
     expect(formatearPesosConCentavos(1234.5)).toBe('$ 1.234,5')
   })
 })
+
+describe('EQD7.3 · comaDecimal no toca código ni versiones', () => {
+  it.each([
+    'float x = 2.5;', 'range(0.5)', 'margin: 1.5em', 'La v1.5 salió ayer', 'HTTP/1.1', 'print(2.5)', 'x = Math.round(2.5)', 'if (nota > 6.5)',
+    'total += 2.5;', 'return 0.5;', 'width=2.5', 'max_value=0.5', '<input step="0.5">', 'const p = { a: 1.5, b: 2; }', 'while (x < 0.5) {', 'for i in range(1, 2.5):',
+  ])('código: %s', (texto) => expect(comaDecimal(texto)).toBe(texto))
+
+  it.each([
+    ['mide 2.5 m', 'mide 2,5 m'], ['mide 2.5m', 'mide 2,5m'], ['x = 2.5', 'x = 2,5'], ['x=2.5', 'x=2,5'], ['AB=3.5 cm', 'AB=3,5 cm'], ['sale $2.5', 'sale $2,5'], ['f(2.5)', 'f(2,5)'],
+    ['sen(0.5) y log(2.5)', 'sen(0,5) y log(2,5)'], ['el doble (2.5)', 'el doble (2,5)'], ['El 2.5x de antes', 'El 2,5x de antes'], ['La altura es 2.5 m;', 'La altura es 2,5 m;'],
+    ['A = {1.5; 2.5}', 'A = {1,5; 2,5}'], ['S/2.5', 'S/2,5'], ['Son 1.5 km/h', 'Son 1,5 km/h'], ['(a) 0.5 y (b) 1.5', '(a) 0,5 y (b) 1,5'],
+    ['float x = 1.5;\nEl área es 2.5', 'float x = 1.5;\nEl área es 2,5'], ['$x = 2.5;$', '$x = 2{,}5;$'],
+  ])('matemática: %s', (texto, sale) => expect(comaDecimal(texto)).toBe(sale))
+})
