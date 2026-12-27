@@ -12,7 +12,7 @@ import { esperaRevision } from '@/lib/cortas-revisadas'
 import { esDeUnaTarea, filtroDeRevision, filtrarPorIntentos, urlDeLaFicha } from '@/lib/revision-del-alumno'
 import { intentosDelAlumnoEnLaTarea, nombreDelAlumno, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
 import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
-import type { PreguntaErrada } from '@/lib/preguntas-erradas'
+import { agruparErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
 import { ANCLAS_DE_CORRECCIONES, ENSAYO, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.correcciones }
@@ -92,7 +92,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
         <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
         {!sinLargas && <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>}
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={erradas.length} fichaHref={ficha?.href} />}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={agruparErradas(erradas).length} fichaHref={ficha?.href} />}
       {soloAlumno && <FiltroDeAlumno alumno={soloAlumno.nombre} hayPendiente={hayPendiente} falloDeLectura={soloAlumno.fallo} sinSaber={!disponible || !cortasDisponibles} fichaHref={ficha?.href} />}
       {conAnclas && <AnclasDeCorrecciones largas={ensayos.length} cortas={cortasEnEspera} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
