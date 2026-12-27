@@ -14,7 +14,7 @@ import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion, sinViolacionesGraves } from './az-ayudas'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
-import { ENSAYO, ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, REVISA_Y_APROBA, REVISION_DEL_CUESTIONARIO } from '../lib/textos'
+import { ENSAYO, ETIQUETAS_ACCESIBLES, REVISA_Y_APROBA, REVISION_DEL_CUESTIONARIO } from '../lib/textos'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 

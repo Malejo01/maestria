@@ -2864,7 +2864,7 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
   bien: 'Lo que ya tenés bien',
   aReforzar: 'Lo que conviene reforzar',
   marcaBien: 'Bien',
-  marcaReforzar: 'Flojo',
+  marcaReforzar: 'A reforzar',
   sinBien: 'Todavía no hay temas que figuren como bien.',
   sinReforzar: 'No te quedó nada para reforzar. Muy bien.',
   practicar: 'Practicar lo que me falta',
@@ -3039,7 +3039,7 @@ export const MI_PROGRESO = {
   detalle: 'Lo que hiciste, los temas que te conviene reforzar y tus tips.',
   pestanas: {
     historial: 'Lo que hice',
-    /** LS15 · No se llama como el estado «Flojo» de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
+    /** LS15 · No se llama como el estado «A reforzar» de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
     reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
     tips: 'Mis tips',
     temas: 'Por tema',
@@ -3051,7 +3051,7 @@ export const MI_PROGRESO = {
     titulo: 'Cómo vas en cada materia',
     detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota y es solo para vos.',
     temasBien: (b: number, t: number) => `${b} de ${t} ${t === 1 ? 'tema' : 'temas'} en Bien`,
-    aReforzar: (n: number) => (n === 1 ? '1 tema en Flojo' : `${n} temas en Flojo`),
+    aReforzar: (n: number) => (n === 1 ? '1 tema a reforzar' : `${n} temas a reforzar`),
     sinDatos: (n: number) => (n === 1 ? '1 sin datos todavía' : `${n} sin datos todavía`),
     abrir: 'Abrir la materia',
     /** L6 · Tarjeta sin datos: el resumen no trae si el diagnóstico sigue disponible, así que el salto es a practicar (un link, no genera nada). */
@@ -3290,6 +3290,9 @@ export const PLAN = {
     vencido: (cupoGratis: number) =>
       `Tu plan venció, así que por ahora no se puede generar ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
     sinNivel: 'Llegaste al tope de 150 alumnos.',
+    /** EQD1.2 · En el plan Aula, lo individual no está incluido: no es un tope de alumnos. */
+    tituloSoloParticular: 'No viene con el plan Aula',
+    comoSeguirEnElAula: 'Los de tu curso entran con el link o el código del grupo, y las tareas van para todo el grupo.',
     volver: 'Volver',
   },
   vencimiento: {
@@ -7962,13 +7965,13 @@ export const GASTO_IA = {
   },
 } as const
 
-/** AZ2 · «Por tema» en Mi progreso: Bien, Regular, Flojo o Sin datos (E9), sin nota ni porcentaje. */
+/** AZ2 · «Por tema» en Mi progreso: Bien, Regular, A reforzar o Sin datos (E9; EQD1.1: el alumno no lee «Flojo»), sin nota ni porcentaje. */
 export const PROGRESO_POR_TEMA = {
   titulo: 'Cómo te va en cada tema',
   detalle: 'Mirá qué temas ya tenés firmes y cuáles conviene practicar. No lleva nota.',
   cargando: 'Buscando tus temas…',
   queCargamos: 'tus temas',
-  estados: { bien: 'Bien', regular: 'Regular', a_reforzar: 'Flojo', poco: 'Sin datos' },
+  estados: { bien: 'Bien', regular: 'Regular', a_reforzar: 'A reforzar', poco: 'Sin datos' },
   explicacion: {
     bien: 'Venís respondiendo bien.',
     regular: 'Venís bien, pero falta un poco más de práctica.',

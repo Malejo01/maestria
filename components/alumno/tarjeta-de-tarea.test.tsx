@@ -60,15 +60,15 @@ describe('AU6c · «Ver cómo me fue»', () => {
     )
   it('con un intento, el link abre ese intento en Mi progreso', () => {
     con({ ultimoIntentoId: '41' })
-    expect(screen.getByRole('link', { name: 'Ver cómo me fue' }).getAttribute('href')).toBe('/history?intento=41')
+    expect(screen.getByRole('link', { name: /^Ver cómo me fue/ }).getAttribute('href')).toBe('/history?intento=41')
   })
   it('sin intento, no hay link', () => {
     con({ ultimoIntentoId: null })
-    expect(screen.queryByRole('link', { name: 'Ver cómo me fue' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Ver cómo me fue/ })).toBeNull()
   })
   it('en un diagnóstico nunca (el alumno no ve el resultado)', () => {
     con({ ultimoIntentoId: '41', tipo: 'diagnostico' })
-    expect(screen.queryByRole('link', { name: 'Ver cómo me fue' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Ver cómo me fue/ })).toBeNull()
   })
 })
 
@@ -114,7 +114,7 @@ describe('LS47 · una tarea vencida', () => {
 
   it('LS47b · vencida con intentos hechos: «Ver cómo me fue» sigue y lleva a ese intento', () => {
     dibujarVencida(vencida({ attemptsUsed: 2, maxAttempts: 3, ultimoIntentoId: '2070' }))
-    const link = screen.getByRole('link', { name: 'Ver cómo me fue' })
+    const link = screen.getByRole('link', { name: /^Ver cómo me fue/ })
     expect(link.getAttribute('href')).toBe('/history?intento=2070')
   })
 
