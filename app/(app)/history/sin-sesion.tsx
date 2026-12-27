@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import Link from 'next/link'
-import { useSession } from 'next-auth/react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { Boton } from '@/components/sistema/boton'
 import { CargandoConNombre } from '@/components/sistema/cargando'
+import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { CARGANDO, ERRORES, MI_PROGRESO } from '@/lib/textos'
 
 /**
@@ -13,10 +13,10 @@ import { CARGANDO, ERRORES, MI_PROGRESO } from '@/lib/textos'
  * camino: si no contesta es la red; si contesta que hay sesión, se relee; si no, es «Iniciá sesión».
  */
 export function SinSesion() {
-  const { update } = useSession()
+  const refrescar = useRefrescarSesion()
   const [respuesta, setRespuesta] = useState<'mirando' | 'sin-red' | 'sin-sesion'>('mirando')
 
-  // `releer`: solo al pedirlo o al volver la red. `update()` pone la sesión en «cargando», que desmonta esta pantalla; si
+  // `releer`: solo al pedirlo o al volver la red. Refrescar pone la sesión en «cargando», que desmonta esta pantalla; si
   // al llegar la llamara sola y la sesión no volviera, se repetiría sin fin.
   const mirar = useCallback(async (releer = true) => {
     try {
@@ -26,13 +26,13 @@ export function SinSesion() {
       if (!datos?.user) return setRespuesta('sin-sesion')
       // La sesión está en el servidor.
       setRespuesta('sin-red')
-      if (releer) await update?.()
+      if (releer) await refrescar()
     } catch {
       setRespuesta('sin-red')
     }
-  }, [update])
+  }, [refrescar])
 
-  // Una vez al llegar: `update` cambia de identidad con la sesión y no es motivo para volver a preguntar.
+  // Una vez al llegar.
   const alLlegar = useEffectEvent(() => void mirar(false))
   useEffect(() => {
     let vigente = true
