@@ -36,3 +36,19 @@ Sale de la segunda vuelta de ux-ui por el lado docente, después de L14 a L16: `
   - Al importar, el nombre por defecto pasa a «Importadas de Moodle · {materia} · {d/m}».
   - Si un ensayo no trae criterios, el aviso explica el formato: «Escribilos así: Criterios: uno; dos; tres.».
   - **Criterio de aceptación:** tests de los tres.
+
+## Revisión (27/12)
+La revisión no encontró bloqueantes.
+- **C391 (L17-c):** la consulta de lo que erró trae una fila por pregunta, con cuántas veces se erró. El tope pasa a contar preguntas.
+- **C392:**
+  - **L17-a:**
+    - el aviso parcial compara por `alumnoId`, para que no lo confundan dos homónimos;
+    - cuenta también las cortas en espera de esa tarea;
+    - el título en vivo usa un contexto que le informan las dos listas, en vez del `MutationObserver`.
+  - **L17-c:**
+    - el texto pasa a «La última vez que la erró marcó»;
+    - las respuestas se agrupan por consigna y correcta, sin el índice, que es el lugar entre las respondidas.
+- **C393 (L17-b):**
+  - «No está en el plan» aparece solo si la materia no tiene unidades;
+  - con cero ejes sale «No encontramos temas del plan…».
+- **Para Mauro:** que «Por tema» de Mi progreso y «Por unidad» se publiquen juntos. La primera es de B y todavía dice «Flojo».
