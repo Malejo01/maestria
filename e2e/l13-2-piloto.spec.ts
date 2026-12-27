@@ -86,7 +86,8 @@ async function contexto(browser: import('@playwright/test').Browser, userId: str
 async function medir(page: Page, pantalla: string) {
   for (const ancho of [390, 1280]) {
     await page.setViewportSize({ width: ancho, height: ancho > 1000 ? 800 : 844 })
-    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))))
+    // Con tope: una animación finita en pausa (fuera de pantalla) no termina nunca y colgaba la medición.
+    await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))), new Promise((r) => setTimeout(r, 3000))]))
     const medida = await page.evaluate(() => ({ ancho: document.documentElement.scrollWidth, visible: document.documentElement.clientWidth }))
     expect(medida.ancho, `${pantalla} a ${ancho}: desborde horizontal`).toBeLessThanOrEqual(medida.visible)
     await page.screenshot({ path: `${DIR}/${pantalla}-${ancho}.png`, fullPage: true })
