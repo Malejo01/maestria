@@ -5,6 +5,7 @@ import { PrimeraVez } from './primera-vez'
 import { useAppStore } from '@/lib/store'
 import { debeMostrarPrimeraVez } from '@/lib/primera-vez'
 import { PRIMERA_VEZ as T } from '@/lib/textos'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 beforeEach(() => window.localStorage.clear())
 afterEach(async () => {
@@ -92,7 +93,7 @@ describe('BK7 · primera vez del alumno sin grupo', () => {
 
 describe('EQC2.2 · con un cuestionario abierto la guía no se muestra', () => {
   const vista = (activeView: 'dashboard' | 'loading' | 'quiz' | 'results') => act(() => useAppStore.setState({ activeView }))
-  const turno = () => act(async () => void (await new Promise((r) => setTimeout(r, 10))))
+  const turno = () => act(async () => void (await dejarPasar(10)))
   afterEach(() => vista('dashboard'))
 
   it.each(['loading', 'quiz', 'results'] as const)('no se abre (%s), no queda vista y aparece al volver', async (abierta) => {

@@ -9,6 +9,7 @@ import { pasosDeLaDemo } from '@/lib/demo-pasos'
 import { almacenDeSesion, avanzarRecorrido, cerrarRecorrido, iniciarRecorrido, leerRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const empujar = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: empujar }) }))
@@ -113,7 +114,7 @@ describe('DemoGuiada · EQB12.1 · el LCP de Hoy no depende de la carrera entre 
     const { rerender } = render(<DemoGuiada esperandoPasos />)
     await waitFor(() => expect(llamadas).toContain('GET /api/teacher/ejemplo'))
     await act(async () => {
-      await new Promise<void>((resolver) => setTimeout(resolver, 20))
+      await dejarPasar(20)
     })
     expect(screen.queryByText(T.oferta.detalle)).toBeNull()
     // Con pasos conocidos y menos de 3: aparece, igual que antes.

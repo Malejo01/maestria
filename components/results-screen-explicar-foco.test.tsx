@@ -12,6 +12,7 @@ import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
 import { RESULTADOS, PANTALLA_DE_RESULTADOS as PR } from '@/lib/textos'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const pregunta = { id: 'q1', type: 'multiple_choice', topic: 't1', topicName: 'Fracciones', question: '¿Cuánto es 1/2 + 1/2?', explanation: 'x', options: ['0', '1'], correctAnswer: 1 } as Question
 const mal = { type: 'multiple_choice', questionId: 'q1', questionText: pregunta.question, isCorrect: false, topic: 't1', topicName: 'Fracciones', selectedAnswer: 0, correctAnswer: 1, options: ['0', '1'], explanation: '' } as unknown as Answer
@@ -53,7 +54,7 @@ async function pedir(respuesta: () => Response) {
 async function cerrar() {
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  await act(async () => { await new Promise((r) => setTimeout(r, 10)) })
+  await act(async () => { await dejarPasar(10) })
 }
 
 describe('ResultsScreen · EQC1.6 · el foco al cerrar «Explicame el error»', () => {

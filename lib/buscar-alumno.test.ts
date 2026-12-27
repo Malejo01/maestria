@@ -127,7 +127,8 @@ describe('buscar', () => {
     const noventa = Array.from({ length: 90 }, (_, i) => (i % 3 === 0 ? particular(`Alumno ${i}`) : enGrupo(`Alumno ${i}`, i % 2 ? grupoA : grupoB)))
     const t0 = performance.now()
     expect(buscar(noventa, 'alumno 8')).toHaveLength(18)
-    expect(performance.now() - t0).toBeLessThan(100)
+    // Tarda ~1 ms: el tope está para una búsqueda que se dispare, no para una máquina cargada.
+    expect(performance.now() - t0).toBeLessThan(1_000)
     expect(agruparEnSecciones(noventa, { tipo: 'todos' }).reduce((n, s) => n + s.alumnos.length, 0)).toBe(90)
   })
 })

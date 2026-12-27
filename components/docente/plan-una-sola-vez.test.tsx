@@ -40,6 +40,7 @@ import { MenuUsuario } from '@/components/caparazon/menu-usuario'
 import type { PlanDelPanel } from './use-plan-docente'
 import { useAppStore } from '@/lib/store'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 real.MisTareas = MisTareas as unknown as typeof real.MisTareas
 
@@ -48,7 +49,7 @@ const pedidos: string[] = []
 const delPlan = () => pedidos.filter((u) => u.startsWith('/api/teacher/plan'))
 const pausa = () =>
   act(async () => {
-    await new Promise((r) => setTimeout(r, 30))
+    await dejarPasar(30)
   })
 
 beforeEach(() => {

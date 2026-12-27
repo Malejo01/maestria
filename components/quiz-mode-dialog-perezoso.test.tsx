@@ -11,6 +11,7 @@ vi.mock('./quiz-mode-dialog', () => ({
 }))
 
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const base = { onOpenChange: () => {}, onSelectMode: () => {}, rol: 'alumno' as const }
 
@@ -22,7 +23,7 @@ describe('QuizModeDialog perezoso (LS470)', () => {
 
   it('no baja ni monta el diálogo mientras nadie lo abre', async () => {
     render(<QuizModeDialog {...base} open={false} />)
-    await new Promise((r) => setTimeout(r, 30))
+    await dejarPasar(30)
     expect(montado).not.toHaveBeenCalled()
   })
 

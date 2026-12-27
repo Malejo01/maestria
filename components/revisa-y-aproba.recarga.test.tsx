@@ -10,6 +10,7 @@ import { RevisarCuestionario, type RevisarCuestionarioProps } from './docente/re
 import { claveLocal } from '@/lib/borrador-local'
 import { CONFIRMAR } from '@/lib/textos'
 import type { Question, TeacherQuiz } from '@/lib/types'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 vi.mock('next-auth/react', async () => {
   const { createContext } = await import('react')
@@ -98,7 +99,7 @@ describe.each([
     fireEvent.click(boton('Aprobar la pregunta 1'))
     primera.unmount()
     render(pantalla([pregunta(1, { question: 'Otra consigna' })]))
-    await new Promise((r) => setTimeout(r, 20))
+    await dejarPasar(20)
     expect(contador()).toBe('0 de 1 revisada')
   })
 
@@ -126,7 +127,7 @@ describe('EQB17.2 · en Mis tareas lo editado cuenta al tocar «Listo», sin gua
     primera.unmount()
 
     render(desdeMisTareas(tarea(preguntas)))
-    await new Promise((r) => setTimeout(r, 20))
+    await dejarPasar(20)
     expect(contador()).toBe('0 de 2 revisadas')
   })
 
