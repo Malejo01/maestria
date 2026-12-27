@@ -3521,6 +3521,9 @@ function T_SIN_DIAGNOSTICO_PARTES(practicados: number, total: number) {
 
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 
+/** Borrador (L18) · Falló la red (no el servidor): al armar la práctica y al entrar al portal. */
+const SIN_CONEXION_L18 = 'No hay conexión. Revisá tu internet y probá de nuevo.'
+
 export const AUTODIDACTA = {
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
   topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
@@ -3612,6 +3615,8 @@ export const AUTODIDACTA = {
     ayuda: 'Un tema por renglón. Si querés separar por unidades, escribí "Unidad 1", "Unidad 2"… en su propio renglón.',
     ejemplo: 'Por ejemplo:\nUnidad 1\nLímites\nDerivadas',
     usar: 'Usar estos temas',
+    /** Borrador (L18) · Hay texto escrito que todavía no se usó. */
+    tocaUsar: 'Tocá «Usar estos temas» para seguir.',
     anotamos: (unidades: number, temas: number) => `Anotamos ${contar(unidades, 'unidad', 'unidades')} y ${contar(temas, 'tema', 'temas')}.`,
     /** Dice solo el tope que se pasó (unidades, temas o caracteres por tema). */
     recortado: (por: { unidades?: number; temas?: number; caracteres?: number }) => {
@@ -3723,6 +3728,8 @@ export const AUTODIDACTA = {
   armandoTuEspacio: 'Armando tu espacio…',
   separadorDelPlan: 'Más cerca del examen',
   noSePudo: 'No se pudo armar el cuestionario. Probá de nuevo.',
+  /** Borrador (L18) */
+  sinRed: SIN_CONEXION_L18,
   volverAMiPlan: 'Volver a mi plan',
   verMiPlan: 'Ver mi plan',
   guardado: 'Tu plan se actualizó con este resultado.',
@@ -4017,6 +4024,8 @@ export const PORTAL = {
   errores: {
     nombreVacio: 'Escribí tu nombre para seguir.',
     red: 'No pudimos entrarte. Probá de nuevo.',
+    /** Borrador (L18) */
+    sinRed: SIN_CONEXION_L18,
     tope: 'Hay muchas entradas desde esta conexión. Probá en unos minutos.',
     noPudimosSalir: 'No pudimos cerrar tu sesión. Probá de nuevo.',
     noEncontrado: 'No encontramos esa materia.',

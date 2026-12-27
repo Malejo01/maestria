@@ -5,6 +5,7 @@ import { signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { mensajeDeFalla } from '@/lib/falla-de-red'
 import { PORTAL } from '@/lib/textos'
 
 /** El enlace discreto de «Ya tengo cuenta» (el aspecto del de las pantallas de entrada; no se importa de ahí porque ese archivo trae su h1). */
@@ -57,8 +58,8 @@ export function EntrarAlPortal({
       }
       const fallo = await alEntrar(limpio)
       if (fallo) setError(fallo)
-    } catch {
-      setError(PORTAL.errores.red)
+    } catch (causa) {
+      setError(mensajeDeFalla(causa, PORTAL.errores.red, PORTAL.errores.sinRed))
     } finally {
       setOcupado(false)
     }
