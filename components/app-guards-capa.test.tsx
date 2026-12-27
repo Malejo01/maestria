@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
@@ -42,6 +42,9 @@ import { AppGuards } from './app-guards'
 import { useAppStore } from '@/lib/store'
 import { CAPA_QUE_NO_ABRIO as T } from '@/lib/textos'
 import { dejarPasar } from '@/tests/lib/turnos'
+
+// La capa de verdad se importa una sola vez y antes: con la máquina cargada tarda más que lo que espera `findByRole`.
+beforeAll(async () => void (await import('./quiz-overlay')), 60_000)
 
 afterEach(() => {
   cleanup()

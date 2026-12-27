@@ -12,6 +12,6 @@ describe('límite «solo_particular»', () => {
   it('dice que el plan Aula no lo incluye y cómo seguir, sin contar alumnos', () => {
     const { titulo, detalle } = textosDelLimite(bloqueo)
     expect(titulo).toBe('No viene con el plan Aula')
-    expect(detalle).toBe('Las fichas, el diagnóstico y las tareas de cada alumno vienen con el plan Particular. Los de tu curso entran con el link o el código del grupo.')
+    expect(detalle).toBe('Las fichas, el diagnóstico y las tareas de cada alumno vienen con el plan Particular. Los de tu curso entran con el link o el código del grupo, y las tareas van para todo el grupo.')
   })
 })

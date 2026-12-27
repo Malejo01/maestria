@@ -30,7 +30,7 @@ import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
-import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP } from '@/lib/textos'
+import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, TEMA_CON_MATERIA } from '@/lib/textos'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -42,6 +42,7 @@ import {
   haceCuanto,
   resumirTemas,
   temasFlojosDe,
+  temasDeLaMateria,
   type EstadoTema,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
@@ -197,7 +198,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   if (!ficha || !ahora) return null
 
   // EQC9.1 · De dos materias, la que peor lleva y con sus temas (lib/tarea-para-alumno).
-  const paraArmar = materiaParaArmarle(ficha.materias.map((m) => m.id), ficha.temas)
+  const paraArmar = materiaParaArmarle(ficha.materias.map((m) => m.id), ficha.temas, (id) => ficha.materias.find((m) => m.id === id)?.nombre)
   const materiaId = paraArmar.materiaId
   // AE3: una materia sin unidades todavía no tiene programa (sólo se sabe con la ficha pedagógica leída).
   const sinPrograma = avisoDeProgramaPendiente(
@@ -210,8 +211,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
 
   // AO5: «Contarle cómo le fue» con la última tarea que hizo.
   // EQB4.3b · «Flojo» y «Empieza flojo»: a quien anda mal en un tema no se le dice «seguí así».
-  const temasFlojos = temasFlojosDe(ficha.temas)
-  const paraContar = ultimaTareaParaContar(ficha.intentos, temasFlojos)
+  const paraContar = ultimaTareaParaContar(ficha.intentos, (materia) => temasFlojosDe(temasDeLaMateria(ficha.temas, materia)))
 
   // LS158: «Prepara: Mesa · 12/12». Con la 051, una frase por grupo con dato; sin ella, el texto libre de siempre.
   const frasesDePreparacion = preparacion?.hayLa051
@@ -302,7 +302,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
             {paraContar && (
               <ContarComoLeFue
                 etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
-                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar, flojos: temasFlojos })}
+                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
               />
             )}
             {/* V4: el informe para el alumno y la familia. */}
@@ -675,7 +675,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
         {verSinDatos && (
           <ul role="list" id={sinDatosId} aria-label={T.temas.grafico} className="mt-3 flex flex-col gap-4" data-temas-sin-datos>
             {sinDatos.map((tema) => (
-              <FilaDeTema key={tema.tema} tema={tema} />
+              <FilaDeTema key={`${tema.materia ?? ''}|${tema.tema}`} tema={tema} />
             ))}
           </ul>
         )}
@@ -684,7 +684,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
     {conDatos.length > 0 && (
       <ul role="list" id={listaId} aria-label={T.temas.grafico} className={cn('mt-4 flex flex-col gap-4', plegada && 'max-sm:hidden')} data-temas-de-la-ficha>
         {conDatos.map((tema) => (
-          <FilaDeTema key={tema.tema} tema={tema} />
+          <FilaDeTema key={`${tema.materia ?? ''}|${tema.tema}`} tema={tema} />
         ))}
       </ul>
     )}
@@ -708,8 +708,8 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
           dos renglones como mucho, con el nombre entero en `title`. */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
         <span className="flex min-w-0 flex-wrap items-start gap-2">
-          <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
-            {tema.tema}
+          <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={TEMA_CON_MATERIA(tema.tema, tema.materia)}>
+            {TEMA_CON_MATERIA(tema.tema, tema.materia)}
           </span>
           {/* El nombre del botón empieza por lo que dice el chip (WCAG 2.5.3): con «Empieza flojo», ese texto. */}
           <OrigenDelTema origen={tema.origen} estado={empiezaFlojo ? T.temas.empiezaFlojo(tema.correctas, tema.calificadas) : CHIP_TEMA[tema.estado]} className="shrink-0">

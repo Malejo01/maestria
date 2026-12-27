@@ -430,22 +430,20 @@ export function BorradorDePractica({
 
   if (!borrador || !viewerId || cerrado) return null
 
+  const salir = () => {
+    setCerrado(true)
+    alCerrar?.()
+  }
+
   // CM6b · En `document.body`: ningún ancestro de la página la ata a su bloque (sólo se dibuja con `viewerId`, o sea, en el cliente).
   return createPortal(
-    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} className="fixed inset-0 z-40 overflow-y-auto bg-superficie-base outline-none">
+    <div ref={capa} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_EMPEZADO.titulo} aria-describedby={idDelDetalle} tabIndex={-1} onKeyDown={(e) => conSalir && e.key === 'Escape' && !e.defaultPrevented && salir()} className="fixed inset-0 z-40 overflow-y-auto bg-superficie-base outline-none">
       <RetomarCuestionario
         borrador={borrador}
         idDelDetalle={idDelDetalle}
         ademasTP={ademasTP}
         titulo={titulo ?? tituloDelBorrador(borrador)}
-        onSalir={
-          conSalir
-            ? () => {
-                setCerrado(true)
-                alCerrar?.()
-              }
-            : undefined
-        }
+        onSalir={conSalir ? salir : undefined}
         onSeguir={() => {
           setCerrado(true)
           alCerrar?.()

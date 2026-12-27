@@ -3292,7 +3292,7 @@ export const PLAN = {
     sinNivel: 'Llegaste al tope de 150 alumnos.',
     /** EQD1.2 · En el plan Aula, lo individual no está incluido: no es un tope de alumnos. */
     tituloSoloParticular: 'No viene con el plan Aula',
-    comoSeguirEnElAula: 'Los de tu curso entran con el link o el código del grupo.',
+    comoSeguirEnElAula: 'Los de tu curso entran con el link o el código del grupo, y las tareas van para todo el grupo.',
     volver: 'Volver',
   },
   vencimiento: {
@@ -5196,6 +5196,8 @@ ${link}`,
     dominados: 'Lo que ya domina',
     aReforzar: 'Lo que tiene que reforzar',
     enCamino: 'Lo que está trabajando',
+    /** EQD1.3 · Con varias materias, lo que no se sabe de cuál es. */
+    otrosTemas: 'Otros temas',
     nada: 'Todavía sin datos.',
     proximosPasos: 'Próximos pasos',
     pie: (fecha: string) => `Informe de solo lectura armado con MaestrIA. Este link vale hasta el ${fecha}.`,
@@ -8237,6 +8239,9 @@ export const AUTODIDACTA_PROGRESO = {
     verPorUnidad: 'Ver cómo vas en cada unidad',
   },
 } as const
+
+/** EQD1.3 · Un tema de un alumno con más de una materia dice cuál es la suya; con una sola no llega `materia`. */
+export const TEMA_CON_MATERIA = (tema: string, materia?: string | null) => (materia ? `${tema} (${materia})` : tema)
 
 /** BK1 · Leer el programa que sube un alumno (PDF, Word, escaneo o foto). */
 export const LECTURA_DE_PROGRAMA = {

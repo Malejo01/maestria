@@ -9,7 +9,7 @@
  *
  * Esto es puro: arma el informe con lo que ya calculó la ficha.
  */
-import type { TemaDeAlumno } from '@/lib/alumnos-docente'
+import { hayVariasMaterias, temasDeLaMateria, type TemaDeAlumno } from '@/lib/alumnos-docente'
 import { separar } from '@/lib/dos-poblaciones'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import { tokenConForma } from '@/lib/token-con-forma'
@@ -48,7 +48,36 @@ export interface InformeParaLaFamilia {
   aReforzar: string[]
   /** Practicados, pero con pocas respuestas para decir que los domina. */
   enCamino: string[]
+  /** EQD1.3 · Solo con más de una materia: las mismas tres listas, por materia. `materia` null: no se sabe de cuál. */
+  porMateria?: ListasDeMateria[]
   proximosPasos: string
+}
+
+export interface ListasDeMateria {
+  materia: string | null
+  dominados: string[]
+  aReforzar: string[]
+  enCamino: string[]
+}
+
+function listasDe(temas: readonly TemaDeAlumno[]): Omit<ListasDeMateria, 'materia'> {
+  const porEstado = (e: TemaDeAlumno['estado']) => temas.filter((t) => t.estado === e).map((t) => t.tema)
+  return {
+    dominados: porEstado('dominado'),
+    aReforzar: porEstado('flojo'),
+    enCamino: temas.filter((t) => t.estado === 'sin_datos' && t.calificadas > 0).map((t) => t.tema),
+  }
+}
+
+/** En el orden de las materias del alumno; al final, lo que no se sabe de cuál es. Las que no tienen nada no salen. */
+function porMateria(materias: readonly string[], temas: readonly TemaDeAlumno[]): ListasDeMateria[] {
+  const nombres: string[] = []
+  for (const m of [...materias, ...temas.flatMap((t) => (t.materia ? [t.materia] : []))]) if (!nombres.some((n) => !hayVariasMaterias([n, m]))) nombres.push(m)
+  const conNombre = temas.filter((t) => t.materia)
+  return [
+    ...nombres.map((materia) => ({ materia: materia as string | null, ...listasDe(temasDeLaMateria(conNombre, materia)) })),
+    { materia: null, ...listasDe(temas.filter((t) => !t.materia)) },
+  ].filter((m) => m.dominados.length + m.aReforzar.length + m.enCamino.length > 0)
 }
 
 /** "Camila Ríos" → "Camila R."; un solo nombre queda igual. */
@@ -86,7 +115,6 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
   const clave = (i: (typeof tareas)[number]) => i.asignacionId ?? i
   const conNota = new Set(tareas.filter((i) => i.calificadas > 0).map(clave))
   const porCorregir = new Set(tareas.map(clave).filter((c) => !conNota.has(c))).size
-  const porEstado = (e: TemaDeAlumno['estado']) => datos.temas.filter((t) => t.estado === e).map((t) => t.tema)
   const ultima = [...datos.intentos].sort((a, b) => (a.completadoEl < b.completadoEl ? 1 : -1))[0]
   return {
     nombre: nombreCorto(datos.nombre),
@@ -98,9 +126,8 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
     notaDeTareas: poblaciones.tareas.nota,
     porCorregir,
     practica: { ejercicios: poblaciones.practica.ejercicios, mejora: poblaciones.practica.mejora },
-    dominados: porEstado('dominado'),
-    aReforzar: porEstado('flojo'),
-    enCamino: datos.temas.filter((t) => t.estado === 'sin_datos' && t.calificadas > 0).map((t) => t.tema),
+    ...listasDe(datos.temas),
+    ...(hayVariasMaterias([...datos.materias, ...datos.temas.map((t) => t.materia)]) ? { porMateria: porMateria(datos.materias, datos.temas) } : {}),
     proximosPasos: limpiarProximosPasos(proximosPasos),
   }
 }

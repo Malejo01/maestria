@@ -23,6 +23,12 @@ describe('BX5 · MisMaterias', () => {
     expect(enlaces[0].getAttribute('href')).toBe('/autodidacta/7')
     expect(container.textContent).not.toMatch(/Desaprobado|\/10|%/)
   })
+  it('EQD1.1 · en los temas por unidad también dice «A reforzar», no «Flojo»', () => {
+    const m = resumirMateria({ id: 7, nombre: 'Análisis', fechaExamen: null, unidades }, [{ por_tema: [{ tema: 'Derivadas', correctas: 0, total: 3 }] }])
+    const { container } = render(<MisMaterias datos={{ materias: [m], hayMas: false }} />)
+    expect(container.querySelector('[data-tema="Derivadas"]')?.textContent).toContain('A reforzar')
+    expect(container.textContent).not.toMatch(/Flojo/)
+  })
   it('E13 · con dos o más temas flojos, en plural', () => {
     const m = resumirMateria({ id: 7, nombre: 'Análisis', fechaExamen: null, unidades }, [
       { por_tema: [{ tema: 'Límites', correctas: 0, total: 3 }, { tema: 'Derivadas', correctas: 0, total: 3 }] },

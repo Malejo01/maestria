@@ -5,7 +5,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }), signIn: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }), usePathname: () => '/aulas', useSearchParams: () => new URLSearchParams('') }))
 vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'guest_ana' }))
-vi.mock('@/lib/viewer-cliente', () => ({ viewerIdConocido: () => 'guest_ana', obtenerViewerId: async () => 'guest_ana' }))
+const quien = vi.hoisted(() => ({ conocido: 'guest_ana' as string | null, pedir: async (): Promise<string | null> => 'guest_ana' }))
+vi.mock('@/lib/viewer-cliente', () => ({ viewerIdConocido: () => quien.conocido, obtenerViewerId: () => quien.pedir() }))
 
 import { useAntesDePracticar } from './antes-de-practicar'
 import { RepasarHoy } from './alumno/repasar-hoy'
@@ -30,6 +31,7 @@ const enCurso = () => useAppStore.getState().currentQuiz.questions.map((q) => q.
 let pedidos: string[]
 
 beforeEach(() => {
+  quien.conocido = 'guest_ana'
   window.localStorage.clear()
   pedidos = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -61,6 +63,39 @@ describe('EQC15.4 · empezar otra práctica no pisa la que quedó a medias', () 
     expect(useAppStore.getState().activeView).not.toBe('quiz')
     await click(E.seguir)
     expect(enCurso()).toEqual(['La vieja', 'La otra'])
+  })
+
+  it('Esc es «Salir»: cierra el aviso, no empieza nada y conserva la guardada', async () => {
+    aMedias()
+    repaso()
+    await click(REPASO.empezar)
+    act(() => void fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }))
+    expect(screen.queryByTestId('retomar-cuestionario')).toBeNull()
+    expect(guardado()).toBeTruthy()
+    expect(enCurso()).toEqual([])
+  })
+
+  it('Esc en la confirmación de «Empezar de nuevo» cierra solo la confirmación', async () => {
+    aMedias()
+    repaso()
+    await click(REPASO.empezar)
+    await click(E.empezarDeNuevo)
+    await act(async () => void fireEvent.keyDown(boton(E.confirmar.si), { key: 'Escape' }))
+    expect(screen.queryByRole('button', { name: E.confirmar.si })).toBeNull()
+    expect(screen.getByTestId('retomar-cuestionario')).toBeTruthy()
+  })
+
+  it('si se fue de la pantalla mientras se averiguaba quién mira, no empieza sola', async () => {
+    aMedias()
+    quien.conocido = null
+    let llega!: (id: string | null) => void
+    quien.pedir = () => new Promise((r) => (llega = r))
+    const { unmount } = repaso()
+    await click(REPASO.empezar)
+    unmount()
+    await act(async () => llega(null))
+    expect(enCurso()).toEqual([])
+    quien.pedir = async () => 'guest_ana'
   })
 
   it('«Empezar de nuevo» confirma, la descarta y empieza la elegida', async () => {
@@ -116,5 +151,47 @@ describe('EQC15.4 · empezar otra práctica no pisa la que quedó a medias', () 
     render(<Prueba />)
     await click('ir')
     expect(empezar).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EQC15.4 · mientras se averigua quién mira', () => {
+  const empezar = vi.fn()
+  function Prueba() {
+    const { antes, aviso } = useAntesDePracticar()
+    return <><button onClick={() => antes(empezar)}>ir</button>{aviso}</>
+  }
+  const preparar = (pedir: () => Promise<string | null>) => {
+    empezar.mockClear()
+    window.localStorage.setItem('maestria:borrador:guest_otra:practica', '{}')
+    quien.conocido = null
+    quien.pedir = pedir
+    render(<Prueba />)
+  }
+
+  it('dos toques seguidos empiezan una sola vez, y después se puede volver a tocar', async () => {
+    let contestar: (id: string) => void = () => {}
+    const promesa = new Promise<string>((r) => (contestar = r))
+    preparar(() => promesa)
+    await click('ir')
+    await click('ir')
+    await act(async () => contestar('guest_ana'))
+    expect(empezar).toHaveBeenCalledTimes(1)
+    await click('ir')
+    expect(empezar).toHaveBeenCalledTimes(2)
+  })
+
+  it('si el pedido se cuelga, a los pocos segundos sigue; y la respuesta tardía no empieza otra', async () => {
+    vi.useFakeTimers()
+    try {
+      let contestar: (id: string) => void = () => {}
+      preparar(() => new Promise<string>((r) => (contestar = r)))
+      fireEvent.click(boton('ir'))
+      await act(async () => void (await vi.advanceTimersByTimeAsync(5000)))
+      expect(empezar).toHaveBeenCalledTimes(1)
+      await act(async () => contestar('guest_ana'))
+      expect(empezar).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

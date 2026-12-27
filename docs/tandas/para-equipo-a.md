@@ -8,6 +8,7 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 - **Qué pasa:** en el plan Aula, dar de alta un alumno en una materia sin grupo crea el grupo automático aunque la docente ya esté en el tope de cursos.
 - **Por qué B no lo arregla:** es la regla de cupo de los planes. Decidir si el alta se frena (y con qué mensaje) es de A o de Mauro. Si se decide frenarlo, el cambio en la ruta es una línea y B lo puede hacer.
 - **Desde cuándo:** viene de antes del 22/12 (lo vio el revisor de B en EQB2.1).
+- **Resuelto (27/12, EQD1.2):** el alta de un alumno suelto en el plan Aula ya se frena antes de crear nada, y un test lo fija. B solo corrigió el mensaje. No hace falta hacer nada.
 
 ## 2. Autodidacta: el trabajo práctico no avisa al salir (para que lo sepan)
 
@@ -74,4 +75,17 @@ Lo que B encontró que toca archivos o reglas de A. B no lo cambia, solo lo anot
 ## 13. Dos avisos por las decisiones del 26/12 (27/12)
 
 - **Un número de migración para B (F4).** Guardar en el intento que fue un diagnóstico pide una migración chica. ¿Qué número libre usamos? Si L11 ocupa la 084, B propone la 085. Hasta tener respuesta, B la deja escrita sin número en su tanda.
-- **«A reforzar» en vez de «Flojo» (F3).** B cambia lo que lee el alumno en Mi progreso y en el resultado del diagnóstico. En «Me preparo solo» los textos («repasá lo flojo», «Repasar lo flojo») son de A: quedan como están hasta que A los mire.
+- **«A reforzar» en vez de «Flojo» (F3).** B cambia lo que lee el alumno en Mi progreso y en el resultado del diagnóstico. En «Me preparo solo» los textos («repasá lo flojo», «Repasar lo flojo») son de A: quedan como están hasta que A los mire. También dice «flojo» el consentimiento de los cursos del instituto (`CURSOS_INSTITUTO` en `lib/textos.ts`): cambiarlo obliga a subir su versión, así que B no lo toca.
+- **`ProgresoPorUnidad` tiene un parámetro nuevo, `niveles` (EQD1.1).** Es opcional: Mi progreso lo usa para decir «A reforzar», y «Me preparo solo» sigue igual si no lo pasa.
+
+## 14. El correo de contacto ensancha las páginas legales con la letra grande (EQC14.3, 27/12)
+
+- **Dónde:** `app/(app)/terminos/page.tsx:121` y `app/(app)/privacidad/page.tsx:142`.
+- **Qué pasa:** a 390 px y con la letra del navegador al 200 %, el enlace del correo no se parte y la página se desliza de costado (603 px).
+- **Cómo se arregla:** la clase `break-all` en ese enlace. No cambia ningún texto.
+
+## 15. `lib/areas.ts` llega al navegador del alumno (EQD2.3, 27/12)
+
+- **Dónde:** `lib/teacher-programs.ts` importa `esCaracter` de `lib/areas.ts`.
+- **Qué pasa:** Mis tareas y Mi progreso bajan unos 7 KB de perfiles y textos para la IA que no usan.
+- **Cómo se arregla:** pasar `esCaracter` a un archivo chico y reexportarlo desde `lib/areas.ts`. No urge.

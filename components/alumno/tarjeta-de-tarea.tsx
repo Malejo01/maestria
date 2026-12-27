@@ -166,6 +166,7 @@ export function TarjetaDeTarea({
         {!esDiagnostico && assignment.ultimoIntentoId && (
           <Link
             href={`/history?intento=${encodeURIComponent(assignment.ultimoIntentoId)}`}
+            aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.verComoMeFue, assignment.title)}
             className="nota mt-1 inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2"
           >
             {T.verComoMeFue}
