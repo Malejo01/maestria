@@ -407,12 +407,12 @@ export function textoLegible(texto: string): string {
   const pedazos = partirFormulas(texto)
   let salida = ''
   pedazos.forEach((p, i) => {
-    if (!p.formula) salida += p.texto.replace(/\\\$/g, '$')
+    if (!p.formula) salida += comaDecimal(p.texto.replace(/\\\$/g, '$'))
     else {
       const sigue = pedazos[i + 1]
       // Otra fórmula pegada cuenta como algo pegado.
       const leida = formulaLegible(p.texto, salida.slice(-1), sigue ? (sigue.formula ? 'x' : sigue.texto) : '')
-      // La coma decimal va solo en lo que era fórmula; el texto de afuera queda como se ve.
+      // Lo que no se entendió queda como estaba escrito.
       salida += leida === p.texto ? leida : comaDecimal(leida)
     }
   })

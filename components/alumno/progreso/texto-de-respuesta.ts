@@ -45,8 +45,10 @@ export function partesDeRespuestaGuardada(answer: AttemptAnswer, which: 'selecte
   const texto = formatAttemptAnswerText(answer, which)
   const payload = answer.answer_payload ?? {}
   const tipo = esTipoMoodle(answer.question_type) ? answer.question_type : payload.tipo
-  let partes: string[] | null = null
+  // EQD8.3 · Con intentos por delante no vienen los pares ni las palabras: el servidor manda las piezas de lo elegido.
+  let partes: string[] | null = which === 'selected' && Array.isArray(payload.partesElegidas) ? payload.partesElegidas.map(String) : null
   try {
+    if (partes) return partes.join('') === texto ? partes : [texto]
     if (esTipoMoodle(tipo)) partes = respuestaEnPartes({ ...payload, type: tipo } as unknown as Answer, which)
     else if (answer.question_type === 'short_answer' && which === 'correct' && Array.isArray(payload.acceptedAnswers))
       partes = payload.acceptedAnswers.flatMap((a, i) => (i ? [' / ', String(a)] : [String(a)]))

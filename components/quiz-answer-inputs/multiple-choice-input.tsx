@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { ATRIBUTO_DE_OPCION } from '@/components/quiz-atajos'
+import { comaDecimal } from '@/lib/numeros'
 import { formulaATexto } from '@/lib/formula-a-texto'
 import { textoLegible } from '@/lib/formula-legible'
 import { llevaFormula } from './con-formulas'
@@ -17,7 +18,7 @@ function etiquetaDeOpcion(letra: string, opcion: string, estado: string): string
   const conFormula = llevaFormula(opcion)
   if (!conFormula && !estado) return undefined
   // Lo que la lectura aproximada deja con «$» («$100$», «$ x+1 $») se dice con el texto legible.
-  const dicho = conFormula ? formulaATexto(opcion) : opcion
+  const dicho = conFormula ? formulaATexto(opcion) : comaDecimal(opcion)
   return `${letra}. ${conFormula && dicho.includes('$') ? textoLegible(opcion) : dicho}${estado}`.replace('. (', ' (')
 }
 

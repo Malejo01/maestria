@@ -2,7 +2,7 @@
 
 import { Fragment, useMemo, useState } from 'react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
-import { conFormulas, conNombre } from './con-formulas'
+import { conFormulas, conNombre, llevaFormula } from './con-formulas'
 import { textosLegibles } from '@/lib/formula-legible'
 import { barajarFijo, partesDelTexto } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
@@ -105,12 +105,14 @@ export function GapsInput({
             )
           }
           const puesta = elegidas[h]
+          const conFormulaPuesta = puesta !== null && puesta !== undefined && llevaFormula(question.choices[puesta])
           return (
             <button
               key={i}
               type="button"
               className={clases}
-              aria-label={`${T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : enTexto[puesta])}${sufijo}`}
+              // Con una fórmula puesta, el nombre sale del contenido: axe toma el texto del KaTeX como visible y lo compara con el `aria-label`.
+              aria-label={conFormulaPuesta ? undefined : `${T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : enTexto[puesta])}${sufijo}`}
               disabled={bloqueado}
               data-hueco={parte.hueco}
               data-estado-hueco={estado ?? undefined}
@@ -125,7 +127,7 @@ export function GapsInput({
                 }
               }}
             >
-              {puesta === null || puesta === undefined ? ' ' : conNombre(question.choices[puesta], enTexto[puesta])}
+              {puesta === null || puesta === undefined ? ' ' : conFormulaPuesta ? conNombre(question.choices[puesta], `${T.huecos.huecoCon(parte.hueco, enTexto[puesta])}${sufijo}`) : conFormulas(question.choices[puesta])}
             </button>
           )
         })}
