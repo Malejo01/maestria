@@ -10,6 +10,7 @@ import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-d
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
 import { PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
 import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
+import { mensajeDeFalla } from '@/lib/falla-de-red'
 
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
@@ -86,8 +87,8 @@ export function Portada({
       if (!r.ok || typeof datos?.id !== 'number') return datos?.error ?? PORTAL.errores.red
       router.push(`/autodidacta/${datos.id}`)
       return null
-    } catch {
-      return PORTAL.errores.red
+    } catch (causa) {
+      return mensajeDeFalla(causa, PORTAL.errores.red, PORTAL.errores.sinRed)
     } finally {
       armando.current = false
     }
