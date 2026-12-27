@@ -128,3 +128,9 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 - **Qué pasa:** al llegar a Armar desde «Armar un repaso» (`origen=repaso`) con todas las preguntas ya cargadas, el botón dice «Generar la tarea». `bancoEnteroSinIA` solo vale para el Banco, así que el repaso pasa por el diálogo de modo y cantidad, y parece que va a gastar IA.
 - **Pedido:** si la cantidad es la de las preguntas ya cargadas, que el botón diga «Armar la tarea».
 - **Ya hecho por B (EQD6.1):** la dirección del repaso lleva `&grupo=<curso>`, que Armar ya lee.
+
+## 22. El instituto cuenta a la docente como alumna de su propio curso (27/12)
+
+- **Dónde:** `lib/instituciones-server.ts:221-223`. B no lo toca.
+- **Qué pasa:** desde «Ver como alumno», una docente se podía sumar a su propio curso con el código. EQD8.2 lo impide y la saca de los conteos del lado docente, pero la vista del instituto todavía la cuenta en `alumnos`, `entregas` y `alumnos_con_entrega`.
+- **Pedido:** `m.user_id <> c.teacher_id` en esas cuentas, y sumar el archivo a `tests/duenia-no-es-alumna.test.ts`. Solo afecta a quien ya se había sumado.
