@@ -74,6 +74,8 @@ export interface AulasIniciales {
   tieneMaterias?: boolean
   /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
   traspasoPendiente?: boolean
+  /** EQC13.2 · Sin ningún grupo, si ya hizo tareas de uno. */
+  salio?: boolean
 }
 
 export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
@@ -84,6 +86,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   // AM8: con la lista que leyó el servidor la pantalla llega con las tareas dibujadas.
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
   const [viewer, setViewer] = useState<QuienMira | null>(inicial?.viewer ?? null)
+  // EQC13.2: sin grupos, pero con tareas hechas en uno.
+  const [salio, setSalio] = useState(Boolean(inicial?.salio))
   // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
   const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
@@ -170,6 +174,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     const res = await pedirJson<{
       classrooms?: StudentClassroom[]
       viewer?: QuienMira | null
+      salio?: boolean
     }>('/api/student/classrooms')
     if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
@@ -182,6 +187,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       setClassrooms(list)
       yaTieneDatos.current = true
       setViewer(res.data.viewer ?? null)
+      setSalio(Boolean(res.data.salio))
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
         const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
@@ -477,7 +483,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const conPlanPropio = Boolean(viewer) && !esInvitado
   const vacio =
     classrooms.length === 0
-      ? { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
+      ? salio
+        ? { ...T.sinGrupo, ...T.salio }
+        : { ...T.sinGrupo, detalle: conPlanPropio ? T.sinGrupo.detalle : T.sinGrupo.detalleInvitado }
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
           // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
@@ -538,7 +546,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )}
 
       {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
-      {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (
+      {!isLoading && !loadError && ((esInvitado && classrooms.length > 0) || (salio && classrooms.length === 0)) && (
         <div>
           <Boton asChild variante="secundario">
             <Link href="/history">{PROGRESO_POR_TEMA.pantalla.ver}</Link>

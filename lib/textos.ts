@@ -2181,6 +2181,9 @@ export const AVISOS_ALUMNO = {
   diagnosticoNuevo: 'Diagnóstico nuevo',
   detalleDiagnostico: (grupo: string, n: number) => `${grupo} · ${n === 1 ? '1 cuestionario' : `${n} cuestionarios`}`,
   reporteResuelto: 'Tu reporte se resolvió',
+  /** EQC13.2 */
+  reporteRevisado: 'Tu docente revisó tu reporte',
+  detalleRevisado: 'Gracias por avisar.',
   detalleReporte: (quien: string | null, conMensaje: boolean) =>
     conMensaje ? `${quien ?? 'Tu docente'} te dejó un mensaje` : 'Ya está corregido. Gracias por avisar.',
   temaSuperado: 'Tema superado',
@@ -2207,6 +2210,9 @@ export const REPORTE_PROPIO = {
   pendiente: 'Todavía lo estamos revisando.',
   mensajeDe: (quien: string | null) => `Mensaje de ${quien ?? 'tu docente'}`,
   sinMensaje: 'Ya está corregido. Gracias por avisar: así la tarea queda mejor para todos.',
+  /** EQC13.2 */
+  revisadoEl: (fecha: string) => `Tu docente lo revisó el ${fecha}`,
+  graciasPorAvisar: 'Gracias por avisar.',
   volver: 'Volver a mis tareas',
 } as const
 
@@ -2281,6 +2287,13 @@ export const AVISO_DE_REPORTE = {
       ? `Gracias por avisarnos. Lo que reportaste el ${fecha} sobre una pregunta de «${cuestionario}» ya está corregido.`
       : `Gracias por avisarnos. Lo que reportaste el ${fecha} ya está corregido.`,
   varios: (n: number) => `Gracias por avisarnos. Ya corregimos los ${n} problemas que reportaste:`,
+  /** EQC13.2 · Cuando lo cerró la docente con «Ya la revisé»: no promete que esté corregido. */
+  unoRevisado: (fecha: string, cuestionario: string | null) =>
+    cuestionario
+      ? `Gracias por avisarnos. Tu docente ya revisó lo que reportaste el ${fecha} sobre una pregunta de «${cuestionario}».`
+      : `Gracias por avisarnos. Tu docente ya revisó lo que reportaste el ${fecha}.`,
+  variosRevisados: (n: number) =>
+    n === 1 ? 'Gracias por avisarnos. Ya se revisó el problema que reportaste:' : `Gracias por avisarnos. Ya se revisaron los ${n} problemas que reportaste:`,
   renglon: (fecha: string, cuestionario: string | null) =>
     cuestionario ? `El del ${fecha}, sobre una pregunta de «${cuestionario}».` : `El del ${fecha}.`,
   mensaje: (quien: string | null, texto: string) =>
@@ -2297,6 +2310,13 @@ export const REPORTES_DEL_GRUPO = {
     n === 1 ? 'Tus alumnos reportaron 1 problema en las tareas de esta materia' : `Tus alumnos reportaron ${n} problemas en las tareas de esta materia`,
   pregunta: (n: number, cuestionario: string) => `Pregunta ${n} de «${cuestionario}»`,
   revisar: 'Revisar y editar',
+  /** EQC13.2 */
+  yaLaRevise: 'Ya la revisé',
+  reintentar: 'Reintentar',
+  noSePudo: 'No pudimos marcarlo. Probá de nuevo.',
+  yaNoEsta: 'Ese reporte ya no está.',
+  revisado: 'Listo, lo marcaste como revisado.',
+  sinPendientes: 'No quedan reportes para revisar.',
 } as const
 
 /** M3: la página de un grupo (`/teacher/grupos/[id]`). */
@@ -2859,6 +2879,8 @@ export const MIS_TAREAS_ALUMNO = {
     accion: 'Escribir el código',
     prepararme: 'Prepararme para un examen',
   },
+  /** EQC13.2 · Sin grupo, pero hizo tareas de uno: no «todavía». El código queda igual de a mano. */
+  salio: { titulo: 'Ya no estás en el grupo de tu profe', detalle: 'Lo que hiciste sigue en Mi progreso.' },
   /** LS25 · Sin grupo pero con materias para un examen: el aviso va arriba del vacío. */
   conMaterias: {
     titulo: 'Tus materias para el examen están en Mis materias',

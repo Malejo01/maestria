@@ -28,7 +28,7 @@ export type FilaDeAvisoAlumno =
   | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; ingresoEl?: string | null }
   | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string; ingresoEl?: string | null }
   | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; ingresoEl?: string | null }
-  | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string }
+  | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string; soloRevisado?: boolean }
   | { tipo: 'temaSuperado'; misconceptionId: number; tema: string; porDocente: boolean; superadoEl: string }
   | { tipo: 'repaso'; cuantas: number; practicoEnLaSemana: boolean }
   | { tipo: 'novedad'; slug: string; titulo: string; resumen: string; fecha: string }
@@ -163,8 +163,8 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
         'reporteResuelto',
         {
           clave: `reporteResuelto|${f.reporteId}`,
-          titulo: T.reporteResuelto,
-          detalle: T.detalleReporte(f.respondidoPor, f.conMensaje),
+          titulo: f.soloRevisado ? T.reporteRevisado : T.reporteResuelto,
+          detalle: f.soloRevisado ? T.detalleRevisado : T.detalleReporte(f.respondidoPor, f.conMensaje),
           href: `/reportes/${f.reporteId}`,
           fecha: f.resueltoEl,
         },

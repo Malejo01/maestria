@@ -44,9 +44,45 @@ export interface NuevoReporte {
   contexto: ContextoDeReporte
 }
 
+/**
+ * EQC13.3 · Del contexto que llega del navegador queda solo lo de quien reporta: un grupo suyo (como docente o como
+ * alumno, activo o no), una asignación de un grupo así, y un cuestionario propio o mandado a un grupo suyo.
+ */
+async function contextoPropio(userId: string, c: ContextoDeReporte): Promise<ContextoDeReporte> {
+  if (c.teacherQuizId === null && c.assignmentId === null && c.classroomId === null) return c
+  const filas = (await sql`
+    WITH mios AS (
+      SELECT c.id, c.teacher_id FROM classrooms c
+      WHERE c.teacher_id = ${userId}
+         OR EXISTS (SELECT 1 FROM classroom_members cm WHERE cm.classroom_id = c.id AND cm.user_id = ${userId})
+    )
+    SELECT
+      EXISTS (SELECT 1 FROM mios WHERE mios.id = ${c.classroomId}::int) AS grupo,
+      EXISTS (SELECT 1 FROM classroom_assignments a JOIN mios ON mios.id = a.classroom_id WHERE a.id = ${c.assignmentId}::int) AS asignacion,
+      EXISTS (
+        SELECT 1 FROM teacher_quizzes q
+        WHERE q.id = ${c.teacherQuizId}::int
+          AND (
+            q.user_id = ${userId}
+            OR EXISTS (SELECT 1 FROM classroom_assignments a JOIN mios ON mios.id = a.classroom_id WHERE a.teacher_quiz_id = q.id)
+            -- La tarea puede haber pasado a una copia mientras la hacía: vale el original de la docente de esa asignación.
+            OR EXISTS (SELECT 1 FROM classroom_assignments a JOIN mios ON mios.id = a.classroom_id
+                       WHERE a.id = ${c.assignmentId}::int AND mios.teacher_id = q.user_id)
+          )
+      ) AS cuestionario
+  `) as { grupo?: boolean; asignacion?: boolean; cuestionario?: boolean }[]
+  const propio = filas[0] ?? {}
+  return {
+    ...c,
+    teacherQuizId: propio.cuestionario ? c.teacherQuizId : null,
+    assignmentId: propio.asignacion ? c.assignmentId : null,
+    classroomId: propio.grupo ? c.classroomId : null,
+  }
+}
+
 /** Guarda el reporte; con la 029, también de qué cuestionario y grupo es. */
 export async function guardarReporte(r: NuevoReporte): Promise<number | null> {
-  const { contexto: c } = r
+  const c = await contextoPropio(r.userId, r.contexto)
   const conContexto = c.teacherQuizId !== null || c.assignmentId !== null || c.classroomId !== null || c.questionIndex !== null
   if (conContexto) {
     try {
@@ -243,9 +279,12 @@ export async function cambiarEstadoDeReporte(
             WHERE id = ${id}
             RETURNING id
           `
-        : await sql`
+        : // EQC13.2: se limpia solo lo de un resuelto; lo que la docente marcó como revisado queda.
+          await sql`
             UPDATE feedback_reports
-            SET status = ${estado}, resuelto_el = NULL, aviso_visto_el = NULL
+            SET status = ${estado},
+                resuelto_el = CASE WHEN status IN ('resuelto', 'descartado') THEN NULL ELSE resuelto_el END,
+                aviso_visto_el = CASE WHEN status IN ('resuelto', 'descartado') THEN NULL ELSE aviso_visto_el END
             WHERE id = ${id}
             RETURNING id
           `
@@ -267,6 +306,34 @@ export async function cambiarEstadoDeReporte(
   }
 }
 
+/**
+ * EQC13.2 · «Ya la revisé». No cambia `status`, que es la cola de la administración: un problema de la app reportado desde
+ * una tarea le sigue apareciendo igual. Solo pone `resuelto_el`, que saca el reporte de la lista del grupo y le deja el
+ * aviso a quien lo mandó (sin decir que se corrigió: ver `soloRevisado`). Repetirlo no cambia nada.
+ */
+export async function marcarRevisadoPorDocente(docenteId: string, grupoId: number, reporteId: number): Promise<'ok' | 'no_existe' | 'sin_migracion'> {
+  if (!(await getOwnedClassroom(grupoId, docenteId))) return 'no_existe'
+  try {
+    const filas = (await sql`
+      UPDATE feedback_reports f
+      SET resuelto_el = COALESCE(f.resuelto_el, NOW())
+      FROM classrooms c, teacher_quizzes q
+      WHERE f.id = ${reporteId} AND f.classroom_id = ${grupoId}
+        AND c.id = f.classroom_id AND c.teacher_id = ${docenteId}
+        AND q.id = f.teacher_quiz_id AND q.user_id = ${docenteId}
+        AND f.status NOT IN ('resuelto', 'descartado')
+      RETURNING f.id
+    `) as { id: number }[]
+    return filas.length > 0 ? 'ok' : 'no_existe'
+  } catch (error) {
+    if (faltaLaMigracion(error)) return 'sin_migracion'
+    throw error
+  }
+}
+
+/** EQC13.2 · Con `resuelto_el` y sin estar resuelto: lo revisó su docente. */
+const soloLoReviso = (estado: unknown) => estadoDeReporte(estado) !== 'resuelto'
+
 /** EQC12.4 · Se toma por la asignación (que pasa a la copia corregida); sin ella, al original se le saca el agregado. */
 const tituloParaElAlumno = (titulo: string | null | undefined) => (titulo ? sinMarcaDeVersion(titulo) : null)
 
@@ -278,24 +345,28 @@ const tituloParaElAlumno = (titulo: string | null | undefined) => (titulo ? sinM
 export async function avisosPendientes(userId: string): Promise<AvisoPendiente[]> {
   try {
     const filas = (await sql`
-      SELECT f.id, f.created_at, f.respuesta, f.respondido_por, COALESCE(aq.title, q.title) AS cuestionario
+      SELECT f.id, f.created_at, f.status, f.respuesta, f.respondido_por, COALESCE(aq.title, q.title) AS cuestionario
       FROM feedback_reports f
       LEFT JOIN teacher_quizzes q ON q.id = (to_jsonb(f) ->> 'teacher_quiz_id')::int
+        AND (q.user_id = f.user_id OR EXISTS (SELECT 1 FROM classrooms c JOIN classroom_members cm ON cm.classroom_id = c.id
+                                             WHERE c.teacher_id = q.user_id AND cm.user_id = f.user_id))
       LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int
+        AND EXISTS (SELECT 1 FROM classroom_members cm WHERE cm.classroom_id = a.classroom_id AND cm.user_id = f.user_id)
       LEFT JOIN teacher_quizzes aq ON aq.id = a.teacher_quiz_id
       WHERE f.user_id = ${userId}
-        AND f.status = 'resuelto'
         AND f.resuelto_el IS NOT NULL
         AND f.aviso_visto_el IS NULL
       ORDER BY f.created_at
       LIMIT 20
-    `) as { id: number; created_at: string | Date; respuesta: string | null; respondido_por: string | null; cuestionario: string | null }[]
+    `) as { id: number; created_at: string | Date; status: string; respuesta: string | null; respondido_por: string | null; cuestionario: string | null }[]
     return filas.map((f) => ({
       id: Number(f.id),
       reportadoEl: f.created_at instanceof Date ? f.created_at.toISOString() : String(f.created_at),
       cuestionario: tituloParaElAlumno(f.cuestionario),
-      respuesta: f.respuesta ?? null,
-      respondidoPor: f.respondido_por ?? null,
+      // Un mensaje de una resolución anterior no acompaña a lo que solo se revisó.
+      ...(soloLoReviso(f.status)
+        ? { respuesta: null, respondidoPor: null, soloRevisado: true }
+        : { respuesta: f.respuesta ?? null, respondidoPor: f.respondido_por ?? null }),
     }))
   } catch (error) {
     if (faltaLaMigracion(error)) return []
@@ -315,7 +386,7 @@ export async function marcarAvisosVistos(userId: string, ids: number[]): Promise
       SET aviso_visto_el = NOW()
       WHERE id = ANY(${ids}::int[])
         AND user_id = ${userId}
-        AND status = 'resuelto'
+        AND resuelto_el IS NOT NULL
         AND aviso_visto_el IS NULL
       RETURNING id
     `) as { id: number }[]
@@ -346,6 +417,8 @@ export async function reportesDelGrupo(docenteId: string, grupoId: number): Prom
       JOIN teacher_quizzes q ON q.id = f.teacher_quiz_id AND q.user_id = ${docenteId}
       WHERE f.classroom_id = ${grupoId}
         AND f.status NOT IN ('resuelto', 'descartado')
+        -- EQC13.2: lo que la docente ya revisó. to_jsonb: sin la 030 la columna no está.
+        AND (to_jsonb(f) ->> 'resuelto_el') IS NULL
       ORDER BY f.created_at DESC
       LIMIT 50
     `) as FilaDeReporte[]
@@ -365,6 +438,8 @@ export interface ReportePropio {
   resueltoEl: string | null
   respuesta: string | null
   respondidoPor: string | null
+  /** EQC13.2 · Lo revisó su docente; nadie dijo que esté corregido. */
+  soloRevisado?: boolean
 }
 
 /**
@@ -377,20 +452,25 @@ export async function reportePropio(userId: string, id: number): Promise<Reporte
     SELECT f.id, f.description, f.created_at, to_jsonb(f) AS crudo, COALESCE(aq.title, q.title) AS cuestionario
     FROM feedback_reports f
     LEFT JOIN teacher_quizzes q ON q.id = (to_jsonb(f) ->> 'teacher_quiz_id')::int
+      AND (q.user_id = f.user_id OR EXISTS (SELECT 1 FROM classrooms c JOIN classroom_members cm ON cm.classroom_id = c.id
+                                           WHERE c.teacher_id = q.user_id AND cm.user_id = f.user_id))
     LEFT JOIN classroom_assignments a ON a.id = (to_jsonb(f) ->> 'assignment_id')::int
+      AND EXISTS (SELECT 1 FROM classroom_members cm WHERE cm.classroom_id = a.classroom_id AND cm.user_id = f.user_id)
     LEFT JOIN teacher_quizzes aq ON aq.id = a.teacher_quiz_id
     WHERE f.id = ${id} AND f.user_id = ${userId}
   `) as { id: number; description: string; created_at: string | Date; crudo: Record<string, unknown>; cuestionario: string | null }[]
   const f = filas[0]
   if (!f) return null
   const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v : null)
+  const soloRevisado = Boolean(texto(f.crudo.resuelto_el)) && soloLoReviso(f.crudo.status)
   return {
     id: Number(f.id),
     descripcion: f.description,
     reportadoEl: new Date(f.created_at).toISOString(),
     cuestionario: tituloParaElAlumno(f.cuestionario),
     resueltoEl: texto(f.crudo.resuelto_el) ? new Date(String(f.crudo.resuelto_el)).toISOString() : null,
-    respuesta: texto(f.crudo.respuesta),
-    respondidoPor: texto(f.crudo.respondido_por),
+    respuesta: soloRevisado ? null : texto(f.crudo.respuesta),
+    respondidoPor: soloRevisado ? null : texto(f.crudo.respondido_por),
+    ...(soloRevisado ? { soloRevisado } : {}),
   }
 }

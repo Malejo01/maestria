@@ -7,6 +7,22 @@ import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
 
 /**
+ * EQC13.2 · ¿Hizo alguna tarea de un grupo? Solo se pregunta cuando no está en ninguno. Si no se puede leer, no.
+ * `attempt_number` lo llevan solo los intentos de una tarea y queda si la tarea se quita (como `tarea_quitada`).
+ */
+async function hizoTareasDeUnGrupo(userId: string): Promise<boolean> {
+  try {
+    const filas = (await sql`
+      SELECT EXISTS (SELECT 1 FROM quiz_attempts
+                     WHERE user_id = ${userId} AND (assignment_id IS NOT NULL OR attempt_number IS NOT NULL)) AS hay
+    `) as { hay: boolean }[]
+    return filas[0]?.hay === true
+  } catch {
+    return false
+  }
+}
+
+/**
  * Las aulas de un alumno, con el temario y las tareas en el estado que le
  * corresponde a él. Las usan la ruta GET /api/student/classrooms y la página
  * «Mis tareas» (AM8: se lee en el servidor y la pantalla llega con la lista).
@@ -41,7 +57,8 @@ export async function aulasDelAlumno(viewer: Viewer) {
 
   if (classroomRows.length === 0) {
     // CD1: sin grupos también se dice quién mira: el vacío de «Mis tareas» ofrece el plan propio solo a una cuenta.
-    return { classrooms: [], viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName } }
+    const salio = await hizoTareasDeUnGrupo(viewer.id)
+    return { classrooms: [], viewer: { id: viewer.id, isGuest: viewer.isGuest, displayName: viewer.displayName }, ...(salio ? { salio } : {}) }
   }
 
   const classroomIds = classroomRows.map((row) => Number(row.id))

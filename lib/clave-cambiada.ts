@@ -2,7 +2,10 @@ import { respuestaCorrectaLegible } from '@/lib/programas-compartidos-banco'
 import { cantidadDeHuecos, correctaEnTexto } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
 
-/** La respuesta correcta de una pregunta por su contenido, no por su posición; vacía si el tipo no tiene (ensayo). */
+/**
+ * Lo que decide si una respuesta vale: la correcta por su contenido (sin orden donde el orden no importa) y sus márgenes o
+ * exigencias. Vacío si el tipo no tiene (ensayo).
+ */
 function clave(q: Question): string {
   switch (q.type) {
     case 'essay':
@@ -10,10 +13,18 @@ function clave(q: Question): string {
     case 'gapselect':
     case 'ddwtos':
       return JSON.stringify(q.choices.slice(0, cantidadDeHuecos(q.text)))
+    case 'multiple_response':
+      return JSON.stringify(q.correctAnswers.map((i) => q.options[i]).sort())
     case 'matching':
+      return JSON.stringify(q.pairs.map((p) => JSON.stringify([p.left, p.right])).sort())
+    case 'short_answer':
+      return JSON.stringify([...q.acceptedAnswers].sort())
     case 'ordering':
-    case 'calculated':
       return correctaEnTexto(q) ?? ''
+    case 'calculated':
+      return JSON.stringify([q.correctAnswer, q.tolerance || 0])
+    case 'numeric':
+      return JSON.stringify([q.correctAnswer, q.tolerance || 0, Boolean(q.fraccion), Boolean(q.exigeIrreducible), Boolean(q.admiteMixto), q.forma ?? ''])
     default:
       return respuestaCorrectaLegible(q)
   }

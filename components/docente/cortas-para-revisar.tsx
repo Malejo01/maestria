@@ -299,6 +299,8 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
     yaLlevada.current = true
     if (window.location.hash !== '#cortas' || window.scrollY > 0) return
     seccion.current?.scrollIntoView?.({ block: 'start', behavior: reducido ? 'auto' : 'smooth' })
+    // EQC13.3 · El teclado y el lector de pantalla siguen desde acá.
+    seccion.current?.querySelector<HTMLElement>('#cortas-titulo')?.focus({ preventScroll: true })
   }, [reducido])
   // A dónde va el foco tras guardar una pendiente (su tarjeta se va a «Ya revisadas»): el botón de la siguiente pendiente, o el aviso «Listo».
   const foco = useRef<{ id: number | null } | null>(null)
@@ -369,7 +371,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   return (
     <section ref={seccion} id="cortas" aria-labelledby="cortas-titulo" aria-busy={enLote} className={cn('flex scroll-mt-20 flex-col gap-4', MARGEN_LATERAL_DEL_REPORTE_CELULAR)}>
       <header className="flex flex-col gap-1">
-        <h2 id="cortas-titulo" className="titulo-l text-texto">
+        <h2 id="cortas-titulo" tabIndex={-1} className="titulo-l text-texto">
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
