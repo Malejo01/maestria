@@ -8384,6 +8384,8 @@ export const ETIQUETAS_ACCESIBLES = {
    * visible (WCAG 2.5.3) y suma de qué es: «Reabrir: Matemática 3.º A». Lo visible no cambia.
    */
   conContexto: (accion: string, de: string) => `${accion}: ${de}`,
+  /** EQC14.3 · Botones que se repiten en cada pregunta: el texto visible va primero. */
+  dePregunta: (accion: string, numero: number) => `${accion} (pregunta ${numero})`,
   /** LS373 · El «de qué» de un botón por pregunta cuando la pregunta no tiene nombre propio. */
   deLaPregunta: (n: number) => `pregunta ${n}`,
   /** El logo es un enlace con el nombre de la marca y su destino. */

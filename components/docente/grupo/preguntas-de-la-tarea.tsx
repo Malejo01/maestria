@@ -8,7 +8,7 @@ import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
-import { PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
 const T = PAGINA_DEL_GRUPO.tareas.masErradas
 
@@ -201,7 +201,7 @@ function useQuienesLaErraron(grupoId: number, tareaId: number, indice: number) {
 
   return {
     boton: (
-      <Boton ref={boton} variante="secundario" className="min-h-11" data-boton-quienes aria-expanded={mostrando} aria-controls={verLista ? `${id}-quienes ${id}-lista` : `${id}-quienes`} onClick={alternar}>
+      <Boton ref={boton} variante="secundario" className="min-h-11" data-boton-quienes aria-expanded={mostrando} aria-controls={verLista ? `${id}-quienes ${id}-lista` : `${id}-quienes`} aria-label={ETIQUETAS_ACCESIBLES.dePregunta(mostrando ? T.ocultarQuienes : T.verQuienes, indice + 1)} onClick={alternar}>
         {mostrando ? T.ocultarQuienes : T.verQuienes}
       </Boton>
     ),

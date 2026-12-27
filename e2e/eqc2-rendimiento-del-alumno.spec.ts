@@ -144,7 +144,7 @@ async function corrida(browser: Browser) {
     }
     const barra = page.getByRole('dialog').locator('[data-quiz-action-bar]')
     const opcion = page.getByRole('radio').first()
-    const empezar = page.getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)$/ }).first()
+    const empezar = page.getByRole('button', { name: /^(Empezar tarea|Hacer otro intento)(:|$)/ }).first()
     // Sin la pausa: lo que sigue es saber cuándo responde el botón.
     sinEspera = true
     await medir('mis-tareas', () => page.goto('/aulas', { waitUntil: 'commit' }), () => expect(empezar).toBeEnabled({ timeout: 60_000 }))

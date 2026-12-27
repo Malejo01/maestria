@@ -10,7 +10,7 @@ import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { notaConEscala } from '@/lib/nota'
 import { useAppStore } from '@/lib/store'
-import { MI_PROGRESO, NOTA_PARCIAL, MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, MI_PROGRESO, NOTA_PARCIAL, MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 import type { StudentAssignment } from '@/lib/types'
 import { obtenerViewerId } from '@/lib/viewer-cliente'
 
@@ -187,6 +187,8 @@ export function TarjetaDeTarea({
           // CP6 · LS400: si la lista se dibuja de nuevo al salir del cuestionario, el foco reencuentra este botón por su tarea.
           {...(ancla ? { 'data-foco-id': `empezar-${ancla}` } : {})}
           disabled={abriendo || otraAbriendo}
+          // EQC14.3: «Empezar tarea», «Seguir la tarea» y «Hacer otro intento» se repiten en cada tarjeta; el nombre dice cuál.
+          aria-label={esDiagnostico ? undefined : ETIQUETAS_ACCESIBLES.conContexto(empezada ? T.seguir : assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar, assignment.title)}
           onClick={alEmpezar}
         >
           {abriendo && <Cargando />}

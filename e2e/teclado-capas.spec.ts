@@ -177,7 +177,7 @@ test.describe('LS435 · teclado en marcos y capas', () => {
     await expect(page.getByText(MATERIA).first()).toBeVisible({ timeout: 30_000 })
     await esperarHidratacion(page)
     const empezar = page.getByRole('button', { name: 'Empezar tarea' }).first()
-    await tabHasta(page, /^Empezar tarea$/, '/aulas hasta la tarea')
+    await tabHasta(page, /^Empezar tarea(:|$)/, '/aulas hasta la tarea')
     await expect(empezar).toBeFocused()
     await page.keyboard.press('Enter')
 

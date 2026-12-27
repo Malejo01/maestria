@@ -679,6 +679,56 @@ export function ResultsScreen() {
     return <DiagnosticoTerminado alVolver={handleGoHome} />
   }
 
+  // EQC14.3 · Fijas abajo quedan solo las salidas: practicar y rehacer van en el contenido, después de la nota (el pie fijo ocupaba casi
+  // media pantalla a 320 px). En «Me preparo solo» siguen en el pie, junto a «Volver a mi plan».
+  const practicaExtra = !config?.previewOnly && (config?.assignmentId || config?.practicaDeTarea) && (
+    <PracticaExtra asignacionId={Number(config.assignmentId ?? config.practicaDeTarea)} />
+  )
+  const revancha = !results.passed && conRevancha && (
+    <Button
+      onClick={() => handleRetry('practico')}
+      disabled={isRetrying}
+      // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
+      variant={config?.autodidacta ? 'link' : undefined}
+      className={cn(
+        'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold text-sm gap-2 active:scale-95 transition-all',
+        config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
+      )}
+    >
+      {isRetrying ? (
+        <>
+          <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
+          <span>{ESPERANDO.generandoRevancha}</span>
+        </>
+      ) : (
+        <>
+          <RotateCcw className={cn('w-5 h-5', !config?.autodidacta && 'text-texto-sobre-accion')} />
+          <span>{config?.autodidacta?.portal ? PORTAL_MATERIA.rehacerCuestionario : PR.revanchaDeTodo}</span>
+        </>
+      )}
+    </Button>
+  )
+  const volverAIntentar = results.passed && conRevancha && (
+    <Button
+      variant={config?.autodidacta ? 'link' : 'outline'}
+      onClick={() => setShowRetryModal(true)}
+      disabled={isRetrying}
+      className={cn('gap-2 text-xs sm:text-sm', !config?.autodidacta ? 'w-full' : !config.autodidacta.portal && 'min-w-36 flex-1', config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : 'h-13 rounded-lg border-2 font-bold')}
+    >
+      {isRetrying ? (
+        <>
+          <Cargando className="w-4 h-4" />
+          <span>{ESPERANDO.generando}</span>
+        </>
+      ) : (
+        <>
+          <RotateCcw className="w-4 h-4" />
+          <span>{PR.volverAIntentar}</span>
+        </>
+      )}
+    </Button>
+  )
+
   return (
     <div className="min-h-screen relative bg-superficie-base">
       <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
@@ -844,6 +894,15 @@ export function ResultsScreen() {
 
         {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
         {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} invitadoDelPortal={esInvitadoAutodidacta} />}
+
+        {/* EQC14.3: después de la nota y antes de abrir las respuestas; al final quedaba lejos y bajo el botón de reportar. */}
+        {!config?.autodidacta && (practicaExtra || revancha || volverAIntentar) && (
+          <div className="mx-auto flex w-full max-w-md flex-col gap-2.5" data-mas-practica>
+            {practicaExtra}
+            {revancha}
+            {volverAIntentar}
+          </div>
+        )}
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         {/* EQB37.1: sin nada corregido no hay «0 correctas · 0 incorrectas». */}
@@ -1050,57 +1109,13 @@ export function ResultsScreen() {
             </div>
           )}
           {/* P4: otra práctica igual a la tarea, con preguntas nuevas (no cuenta como intento). */}
-          {!config?.previewOnly && (config?.assignmentId || config?.practicaDeTarea) && (
-            <PracticaExtra asignacionId={Number(config.assignmentId ?? config.practicaDeTarea)} />
-          )}
-          {!results.passed && conRevancha && (
-            <Button
-              onClick={() => handleRetry('practico')}
-              disabled={isRetrying}
-              // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
-              variant={config?.autodidacta ? 'link' : undefined}
-              className={cn(
-                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold text-sm gap-2 active:scale-95 transition-all',
-                config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
-              )}
-            >
-              {isRetrying ? (
-                <>
-                  <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
-                  <span>{ESPERANDO.generandoRevancha}</span>
-                </>
-              ) : (
-                <>
-                  <RotateCcw className={cn('w-5 h-5', !config?.autodidacta && 'text-texto-sobre-accion')} />
-                  <span>{config?.autodidacta?.portal ? PORTAL_MATERIA.rehacerCuestionario : PR.revanchaDeTodo}</span>
-                </>
-              )}
-            </Button>
-          )}
+          {config?.autodidacta && practicaExtra}
+          {config?.autodidacta && revancha}
 
           {!sinRevanchaAutodidacta && (
           <div className={cn('relative z-10 flex flex-wrap', config?.autodidacta ? (config.autodidacta.portal ? 'items-center justify-center gap-x-6 gap-y-1' : 'justify-center gap-x-6 gap-y-2.5') : 'gap-2.5')} data-pie-resultados>
             {config?.autodidacta?.portal && results.passed && conRevancha && enlaceElegirOtra}
-            {results.passed && conRevancha && (
-              <Button
-                variant={config?.autodidacta ? 'link' : 'outline'}
-                onClick={() => setShowRetryModal(true)}
-                disabled={isRetrying}
-                className={cn('gap-2 text-xs sm:text-sm', !config?.autodidacta?.portal && 'min-w-36 flex-1', config?.autodidacta ? 'min-h-11 font-semibold text-texto underline underline-offset-2' : 'h-13 rounded-lg border-2 font-bold')}
-              >
-                {isRetrying ? (
-                  <>
-                    <Cargando className="w-4 h-4" />
-                    <span>{ESPERANDO.generando}</span>
-                  </>
-                ) : (
-                  <>
-                    <RotateCcw className="w-4 h-4" />
-                    <span>{PR.volverAIntentar}</span>
-                  </>
-                )}
-              </Button>
-            )}
+            {config?.autodidacta && volverAIntentar}
 
             {/* BK7: en «Me preparo solo» las salidas son «Volver a mi plan» y «Volver a intentar»: «Historial» y «Continuar» duplican. */}
             {isAlumno && !config?.autodidacta && (

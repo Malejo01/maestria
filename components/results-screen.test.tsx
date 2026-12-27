@@ -128,3 +128,20 @@ describe('ResultsScreen — BE6 · la lista de errores de una práctica sin nota
     expect(lista.innerHTML).toMatch(/border-destructive/)
   })
 })
+
+describe('EQC14.3 · el pie fijo solo tiene las salidas', () => {
+  const pie = () => document.querySelector('[data-quiz-action-bar]') as HTMLElement
+  const antes = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  it.each([
+    ['tarea', { ...base, assignmentId: 12, classroomId: 4 }, 'Practicar otra vez con preguntas nuevas'],
+    ['práctica desaprobada', base, /Tomar revancha/],
+  ])('%s: lo demás va en el contenido, después de la nota y antes del detalle de respuestas', (_caso, config, texto) => {
+    mostrar(config as QuizConfig)
+    const nodo = screen.getByText(texto)
+    expect(pie().contains(nodo)).toBe(false)
+    expect(document.querySelector('main')!.contains(nodo)).toBe(true)
+    const detalle = screen.getByRole('button', { name: /incorrectas/i })
+    expect(antes(document.querySelector('[data-resultado-actualizado]')!, nodo)).toBe(true)
+    expect(antes(nodo, detalle)).toBe(true)
+  })
+})
