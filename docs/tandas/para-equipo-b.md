@@ -120,3 +120,11 @@ Lo de A en `/practicar` ya comparte el contenedor (`mx-auto max-w-2xl px-4`), y 
 Medido sin servidor, a 768 y 1024 px el desparejo está entre esa columna y la de arriba, que va en `max-w-3xl`: «Temas de tu profe», el título «Practicar por tu cuenta» y «¿Cómo funciona esto?».
 - **Propuesta de A:** que `TemasDeTuProfe`, que es de B, pase a `max-w-2xl`.
 - **Si B prefiere la columna ancha:** avisen y A ensancha la suya.
+
+## 19. L26 (los topes del PDF en los caminos de A) y dos cosas que vio la revisión en los de B (27/12)
+
+- **Hecho en A (L26, C438 y C439):** `conTopes` y `mensajeDePdfGrande` en los programas compartidos, el pedido del portal y el examen viejo.
+  - En los tres, el PDF grande responde 422 **antes** de `guardAiCall` y queda registrado con `captureFileParsingFailure`.
+  - En el examen viejo, cualquier archivo ilegible corta antes del cupo, como `parse-program`.
+- **Lo que vio la revisión en los de B:** `teacher/programs/extract` y `guide` abren el guard **antes** de leer. Ahí un PDF grande consume cupo aunque no llegue al modelo. Si les sirve, el orden de `parse-program` lo evita. A no lo toca.
+- **Abierto para los dos:** leer antes del cupo deja parsear sin límite a quien ya agotó el cupo. No gasta IA, solo CPU, acotado por los 4 MB y los topes. Si alguno suma un límite liviano por docente o por IP antes de leer, conviene que sea uno solo y compartido.
