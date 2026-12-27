@@ -500,8 +500,8 @@ function TeacherSubjectWizardConEstado({
       ) ?? ''
     )
   }, [browseMateriaChoice, curriculumSubjects, subjectName])
-  // L17-b: sin coincidencia ni otra elegida, se dice que el nombre no está en el plan (con la lista ya cargada).
-  const noEstaEnElPlan = !browseMateria && curriculumSubjects.length > 0 ? subjectName.trim() || null : null
+  // L17-b: sin coincidencia ni otra elegida, y sin temario armado, se dice que el nombre no está en el plan (con la lista ya cargada).
+  const noEstaEnElPlan = units.length === 0 && !browseMateria && curriculumSubjects.length > 0 ? subjectName.trim() || null : null
 
   const { data: axes, isLoading: isLoadingAxes } = useCurriculumLookup<CurriculumAxis>(
     open && nivel && grado && browseMateria
