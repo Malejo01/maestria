@@ -5810,6 +5810,9 @@ export const ENSAYO = {
 
 /** BO3 · Revisar las respuestas cortas que corrigió la IA: ver su corrección, cambiarla, y que el intento se recalcule. */
 export const CORTAS_REVISADAS = {
+  /** EQD6.1 · Con `?tarea=` en Correcciones. */
+  soloTarea: (tarea: string) => `Estás viendo solo «${tarea}».`,
+  verTodas: 'Ver las de todas las tareas',
   titulo: 'Respuestas cortas para revisar',
   detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y se actualiza la nota.',
   cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),

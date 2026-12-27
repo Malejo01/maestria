@@ -71,7 +71,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
       {disponible && (sinNada || (filtro && ensayos.length === 0)) ? null : disponible ? <Correcciones key={`ensayos-${claveDelFiltro}-${tareaInicial ?? ''}`} inicial={ensayos} tareaInicial={tareaInicial} /> : <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>}
       {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
-      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
+      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}-${tareaInicial ?? ''}`} tareaInicial={tareaInicial} inicial={cortas} disponible={cortasDisponibles} />}
       {filtro && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
     </div>
   )

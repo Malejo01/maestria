@@ -227,3 +227,19 @@ describe('EQD6.1 · en la tableta, tarjetas como en el celular', () => {
     expect(replace).toHaveBeenLastCalledWith(expect.stringContaining('orden=promedio'), expect.anything())
   })
 })
+
+describe('EQD6.1 · la planilla del curso en papel', () => {
+  it('sin tope de alto ni recorte, sin la columna de acciones y con las celdas partiendo renglón', () => {
+    dibujar()
+    const marco = document.querySelector('[data-desplazable]')!
+    expect(marco.className).toContain('print:max-h-none')
+    expect(marco.className).toContain('print:overflow-visible')
+    const seccion = document.querySelector('section')!
+    expect(seccion.className).toContain('print:overflow-visible')
+    expect(seccion.className).toContain('print:[&_[data-hay-mas]]:hidden')
+    const tabla = document.querySelector('table')!
+    for (const clase of ['print:min-w-0', 'print:[&_*]:whitespace-normal', 'print:[&_th]:static']) expect(tabla.className).toContain(clase)
+    expect(tabla.querySelector('thead th:last-child')!.className).toContain('print:hidden')
+    expect(tabla.querySelector('tbody tr:not([data-fila-pendiente]) td:last-child')!.className).toContain('print:hidden')
+  })
+})

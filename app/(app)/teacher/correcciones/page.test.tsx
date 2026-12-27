@@ -6,7 +6,7 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc
 vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({ cortasParaRevisar: m.cortas }))
 vi.mock('@/components/docente/correcciones', () => ({ Correcciones: ({ tareaInicial }: { tareaInicial?: string }) => <div>lista-de-largas{tareaInicial ? ` tarea-${tareaInicial}` : ''}</div> }))
-vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible }: { disponible?: boolean }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}</div> }))
+vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible, tareaInicial }: { disponible?: boolean; tareaInicial?: string }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}{tareaInicial ? ` cortas-de-${tareaInicial}` : ''}</div> }))
 vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
 vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
 vi.mock('@/components/docente/pestanas-de-tareas', () => ({ PestanasDeTareas: () => null }))
@@ -85,6 +85,10 @@ describe('EQD6.1 · con ?tarea= sola', () => {
     m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [{ intentoId: 1 }] as never })
     expect(await pintar({ tarea: '77' })).toContain('lista-de-largas tarea-77')
     expect(m.ensayos).toHaveBeenLastCalledWith('doc', null)
+  })
+
+  it('las cortas también arrancan en esa tarea', async () => {
+    expect(await pintar({ tarea: '77' })).toContain('cortas-de-77')
   })
 
   it('algo que no es un id se ignora', async () => {

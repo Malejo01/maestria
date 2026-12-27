@@ -151,6 +151,9 @@ const FILA_DE_TARJETA = 'not-print:max-xl:grid not-print:max-xl:grid-cols-[auto_
 const NOMBRE_DE_TARJETA = 'not-print:max-xl:static not-print:max-xl:z-auto not-print:max-xl:col-span-2 not-print:max-xl:border-b-0 not-print:max-xl:bg-transparent not-print:max-xl:p-0'
 const BLOQUE_DE_TARJETA = 'not-print:max-xl:col-span-2 not-print:max-xl:block not-print:max-xl:border-b-0 not-print:max-xl:px-0'
 
+/** En A4 vertical: sin ancho mínimo ni columnas fijas, y todo parte renglón para que no se pierda lo de la derecha. */
+const TABLA_EN_PAPEL = 'print:min-w-0 print:[&_*]:whitespace-normal print:[&_*]:[overflow-wrap:anywhere] print:[&_th]:static print:[&_th]:px-1 print:[&_td]:px-1'
+
 /** Una fila de la planilla: lo que ordena y filtra lib/planilla-grupo.ts, más el alumno. */
 type FilaDelGrupo = FilaDePlanilla & { alumno: AlumnoDelInforme; invitacionId?: number }
 
@@ -286,7 +289,7 @@ export function PlanillaDelGrupo({
   }
 
   return (
-    <section className="flex w-full min-w-0 max-w-full flex-col gap-3 overflow-x-clip rounded-lg border border-borde bg-superficie-tarjeta p-4">
+    <section className="flex w-full min-w-0 max-w-full flex-col gap-3 overflow-x-clip rounded-lg border border-borde bg-superficie-tarjeta p-4 print:overflow-visible print:[&_[data-hay-mas]]:hidden">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -385,8 +388,8 @@ export function PlanillaDelGrupo({
               { columna: 'actividad', etiqueta: T.ultimaActividad },
             ]}
           />
-          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain not-print:max-xl:max-h-none')}>
-            <table className={cn(C.tabla, 'not-print:max-xl:block not-print:max-xl:min-w-0')} role="table">
+          <TablaConScroll etiqueta={T.titulo} className={cn(C.contenedor, 'overscroll-x-contain not-print:max-xl:max-h-none print:max-h-none print:overflow-visible')}>
+            <table className={cn(C.tabla, 'not-print:max-xl:block not-print:max-xl:min-w-0', TABLA_EN_PAPEL)} role="table">
               <caption className="sr-only">{T.titulo}</caption>
               <thead className="not-print:max-xl:hidden" role="rowgroup">
                 <tr role="row">
@@ -397,7 +400,7 @@ export function PlanillaDelGrupo({
                   <EncabezadoOrdenable columna="practica" etiqueta={T.practica} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="temas" etiqueta={T.temasFlojos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultimaActividad} estado={estado} onCambiar={cambiar} className={C.encabezado} />
-                  <th scope="col" role="columnheader" className={C.encabezado}>
+                  <th scope="col" role="columnheader" className={cn(C.encabezado, 'print:hidden')}>
                     <span className="sr-only">{T.acciones}</span>
                   </th>
                 </tr>
@@ -504,7 +507,7 @@ export function PlanillaDelGrupo({
                       <Rotulo>{T.ultimaActividad}</Rotulo>
                       <div>{formatDateTime(alumno.lastAttemptAt)}</div>
                     </td>
-                    <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-right not-print:max-xl:text-left', BLOQUE_DE_TARJETA)}>
+                    <td role="cell" className={cn(C.celda, 'whitespace-nowrap text-right not-print:max-xl:text-left print:hidden', BLOQUE_DE_TARJETA)}>
                       {/* AG2: de la lista del grupo a la ficha; la miga de la ficha vuelve acá. */}
                       {alumno.userId && (
                         <Link
