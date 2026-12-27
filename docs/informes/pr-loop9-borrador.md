@@ -38,6 +38,7 @@
 | L15 | Corregir más rápido: `/teacher/correcciones?alumno=` filtra lo de un alumno; «Todo logrado» y «Falta marcar…» en la corrección del TP; la pantalla sin el bloque de largas cuando no hay, y con anclas cuando hay de las dos |
 | L16 | F3 del lado de A: el alumno de «Me preparo solo» y del portal lee «A reforzar» (textos en Borrador); el correo de las páginas legales corta de línea en el celular |
 | L17 | Segunda vuelta docente: aviso de nota parcial si al alumno le quedan respuestas en la tarea, con «Volver a la ficha»; el plan oficial avisa cuando la materia no está; «Lo que erró» agrupa por pregunta («La erró N veces»); el repaso desde el Banco no pide tema; nombre por defecto al importar con materia y fecha |
+| L18 | La alumna de «Me preparo solo» y del portal: la semana del final sin temas a reforzar manda a practicar todo; «Para hoy» siempre con una acción o su motivo; los ajustes de la materia en «Ajustes y calendario»; los temas escritos se leen al salir del campo; sin conexión se dice; «Qué cambió» en una línea con su práctica |
 | Nota 9 de B | El único error de ESLint del proyecto |
 
 ### Verificación local (las ramas de integración no tienen CI)
