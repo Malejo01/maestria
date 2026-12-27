@@ -121,9 +121,15 @@ describe('EQC9.1 · el tema se practica en su materia', () => {
 })
 
 describe('EQC15.3 · «Practicar» usa el grupo del intento', () => {
-  it('si ese grupo ya no está, con cuenta practica por su cuenta y no en otro grupo con el mismo tema', async () => {
-    useAppStore.setState({ userProfile: { nivel: 'Secundario', grado: '1er Año' } } as never)
+  it('si ya no está en ese grupo, practica en el que tiene ahora', async () => {
     simular({ classrooms: [grupo], temas: [{ ...temas[0], grupoId: 9 }] })
+    render(<ProgresoPorTema />)
+    expect(await screen.findByRole('button', { name: /Practicar Fracciones/ })).toBeTruthy()
+  })
+
+  it('si ese grupo cerró, con cuenta practica por su cuenta y no en otro grupo con el mismo tema', async () => {
+    useAppStore.setState({ userProfile: { nivel: 'Secundario', grado: '1er Año' } } as never)
+    simular({ classrooms: [grupo, { ...grupo, id: 9, status: 'closed' }], temas: [{ ...temas[0], grupoId: 9 }] })
     render(<ProgresoPorTema />)
     expect(await screen.findByRole('button', { name: 'Practicar esto' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Practicar Fracciones/ })).toBeNull()
