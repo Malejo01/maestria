@@ -23,6 +23,7 @@ vi.mock('@/components/autodidacta/guardar-progreso', () => ({ GuardarProgreso: (
 
 import MateriaAutodidactaPage from './page'
 import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial'
+import { olvidarCambiosDelCurso } from '@/components/autodidacta/compartir-con-el-docente'
 import { CURSOS_INSTITUTO, AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 
 function enDias(n: number): string {
@@ -49,9 +50,9 @@ const base = {
 const curso = (respondio: boolean, temas = ['A']) => ({ curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir: false, respondio, sugerencia: { temas, hasta: '2026-12-27T15:00:00.000Z' } })
 const sinSugerencia = { curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir: false, respondio: true }
 
-async function montar(leido: unknown, cambios?: unknown) {
+async function montar(leido: unknown, cambios?: unknown, extra: Record<string, unknown> = {}) {
   const r = render(
-    <MateriaInicialProvider materia={base as never} curso={leido as never} cambios={cambios as never}>
+    <MateriaInicialProvider materia={{ ...base, ...extra } as never} curso={leido as never} cambios={cambios as never}>
       <MateriaAutodidactaPage />
     </MateriaInicialProvider>,
   )
@@ -64,6 +65,7 @@ beforeEach(() => {
   pedirJson.mockReset()
   pedirJson.mockResolvedValue({ error: 'sin red' })
   window.sessionStorage.clear()
+  olvidarCambiosDelCurso()
 })
 afterEach(cleanup)
 
@@ -94,6 +96,42 @@ describe('C431 · un tema, un lugar', () => {
     expect(boton('A')).toBeNull()
     expect(boton('B')).toBeNull()
     expect(boton('C')).not.toBeNull()
+  })
+
+  it('sin lectura del servidor (la tarjeta pide por fetch): los temas que dibuja tampoco repiten botón', async () => {
+    pedirJson.mockImplementation(async (url: string) => (url.endsWith('/curso') ? { data: curso(false) } : { error: 'sin red' }))
+    await montar(undefined)
+    await screen.findByRole('button', { name: CURSOS_INSTITUTO.sugerencia.practicar })
+    await waitFor(() => expect(boton('A')).toBeNull())
+    expect(boton('B')).not.toBeNull()
+  })
+
+  it('si el curso cambió en la pestaña, vale lo que dibuja la tarjeta y no la lectura vieja', async () => {
+    pedirJson.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') return { data: { compartir: true } }
+      return url.endsWith('/curso') ? { data: curso(false, ['B']) } : { error: 'sin red' }
+    })
+    await montar(curso(false, ['A']))
+    await userEvent.click(screen.getByRole('checkbox', { name: CURSOS_INSTITUTO.consentimiento.casilla }))
+    await screen.findByText(CURSOS_INSTITUTO.consentimiento.estaCompartiendo)
+    cleanup()
+    await montar(curso(false, ['A']))
+    await waitFor(() => expect(boton('B')).toBeNull())
+    expect(boton('A')).not.toBeNull()
+  })
+
+  it('con el tope de IA la sugerencia queda apagada y sus temas recuperan el botón; mientras genera, no', async () => {
+    let responder: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { responder = r })))
+    // Sin diagnóstico ni prácticas guardadas (nada para repasar abajo) el 429 deja el botón en tope.
+    await montar(curso(true), undefined, { hizoDiagnostico: false, practicas: 0 })
+    expect(boton('A')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: CURSOS_INSTITUTO.sugerencia.practicar }))
+    expect(boton('A')).toBeNull()
+    responder(new Response(JSON.stringify({ error: 'tope', rateLimited: true, retryAfterSeconds: 600 }), { status: 429, headers: { 'Content-Type': 'application/json' } }))
+    await waitFor(() => expect(boton('A')).not.toBeNull())
+    expect((screen.getByRole('button', { name: CURSOS_INSTITUTO.sugerencia.practicar }) as HTMLButtonElement).disabled).toBe(true)
+    vi.unstubAllGlobals()
   })
 
   it('al salir del curso desde la tarjeta, los botones vuelven', async () => {

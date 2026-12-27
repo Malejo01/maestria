@@ -165,7 +165,7 @@ export function PracticarAMedida({
 
   return (
     <form
-      className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4"
+      className="scroll-mt-24 space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4"
       aria-labelledby={`${base}-t`}
       data-practicar-a-medida
       noValidate

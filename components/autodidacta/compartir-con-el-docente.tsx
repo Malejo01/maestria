@@ -67,7 +67,7 @@ export function olvidarCambiosDelCurso() {
   cambiadasEnEstaPestana.clear()
 }
 
-export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true, enSuLugar = false, sinSugerencia = false, secundario = false, alSalir, alMostrarSugerencia }: { materiaId: number; /** CL2 · La página dibuja la sugerencia bajo el título (con la lectura del servidor): acá no se repite. */ sinSugerencia?: boolean; /** L22-b (C421) · Para la sugerencia: la pantalla ya tiene el primario del día. */ secundario?: boolean; /** CL2 · Avisa a la página que la alumna salió del curso, para que saque la sugerencia que ella dibuja. */ alSalir?: () => void; /** L22-b (C421) · Avisa a la página si la tarjeta está dibujando la sugerencia (para que quede un solo primario). */ alMostrarSugerencia?: (mostrando: boolean) => void; /** CJ5 · La página ya lo montó en el lugar de la tarjeta (`LUGAR_DE_LA_TARJETA_DEL_CURSO`): dibuja ahí mismo, sin portal. */ enSuLugar?: boolean; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
+export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico = true, tienePase = true, enSuLugar = false, sinSugerencia = false, secundario = false, alSalir, alMostrarSugerencia }: { materiaId: number; /** CL2 · La página dibuja la sugerencia bajo el título (con la lectura del servidor): acá no se repite. */ sinSugerencia?: boolean; /** L22-b (C421) · Para la sugerencia: la pantalla ya tiene el primario del día. */ secundario?: boolean; /** CL2 · Avisa a la página que la alumna salió del curso, para que saque la sugerencia que ella dibuja. */ alSalir?: () => void; /** L22-b (C421) · Avisa a la página los temas de la sugerencia que la tarjeta está dibujando, o `null` si no la dibuja (un solo primario y, C431, un tema en un solo lugar). */ alMostrarSugerencia?: (temas: readonly string[] | null) => void; /** CJ5 · La página ya lo montó en el lugar de la tarjeta (`LUGAR_DE_LA_TARJETA_DEL_CURSO`): dibuja ahí mismo, sin portal. */ enSuLugar?: boolean; /** CI6b · Para la sugerencia: sin diagnóstico «Practicar estos temas» es secundario; sin pase dice que cuenta como gratis. */ hizoDiagnostico?: boolean; tienePase?: boolean; /** CI3 · Pide la práctica de esos temas (nombres de SU materia). Sin ella, el botón de la sugerencia queda apagado. */ alPracticar?: (temas: string[]) => void }) {
   const url = `/api/autodidacta/${materiaId}/curso`
   /**
    * CI8 · Si el servidor ya leyó el curso (layout de la materia), la tarjeta nace dibujada y no pide al montar: sin esto llegaba por fetch
@@ -144,9 +144,10 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
   }, [salio])
 
   const dibujaSugerencia = !sinSugerencia && Boolean(curso?.activo && sugerencia)
+  const temasDibujados = dibujaSugerencia && sugerencia ? sugerencia.temas : null
   useEffect(() => {
-    alMostrarSugerencia?.(dibujaSugerencia)
-  }, [dibujaSugerencia, alMostrarSugerencia])
+    alMostrarSugerencia?.(temasDibujados)
+  }, [temasDibujados, alMostrarSugerencia])
 
   async function cambiar(compartir: boolean) {
     if (!curso || guardando || curso.compartir === compartir) return

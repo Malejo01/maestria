@@ -67,6 +67,21 @@ afterEach(() => {
   window.history.replaceState(null, '', '/autodidacta/57')
 })
 
+describe('C432 · el destino queda a la vista bajo la barra pegada', () => {
+  it.each([
+    ['«Para hoy»', {}],
+    ['la caja', { fechaExamen: enDias(5), plan: [] }],
+    ['la caja del día del examen', { fechaExamen: enDias(0), plan: [] }],
+    ['la caja del examen sin temas para reforzar', { fechaExamen: enDias(0), plan: [], estados: [] }],
+    ['«Para empezar»', { hizoDiagnostico: false, resultados: 0, practicas: 0, estados: [], plan: [] }],
+    ['«¿Cómo te fue?»', { fechaExamen: enDias(-3), plan: [] }],
+    ['la práctica a medida', { fechaExamen: null, plan: [] }],
+  ])('%s lleva scroll-mt-24', async (_nombre, extra) => {
+    await montar(extra)
+    expect(destinos[0].classList.contains('scroll-mt-24')).toBe(true)
+  })
+})
+
 describe('C432 · el destino de #para-hoy', () => {
   it('con «Para hoy», a su título, como antes', async () => {
     const c = await montar()
@@ -84,9 +99,14 @@ describe('C432 · el destino de #para-hoy', () => {
     expect(destinos[0]).toBe(c.querySelector('[data-semana-del-final]'))
   })
 
-  it('sin «Para hoy» ni caja (examen pasado): a la práctica a medida', async () => {
+  it('con el examen pasado: a «¿Cómo te fue?», antes que la práctica a medida', async () => {
     const c = await montar({ fechaExamen: enDias(-3), plan: [] })
     expect(c.querySelector('[data-semana-del-final]')).toBeNull()
+    expect(destinos[0]).toBe(c.querySelector('[data-post-examen]'))
+  })
+
+  it('sin «Para hoy», caja ni «¿Cómo te fue?» (sin fecha): a la práctica a medida', async () => {
+    const c = await montar({ fechaExamen: null, plan: [] })
     expect(destinos[0]).toBe(c.querySelector('[data-practicar-a-medida]'))
   })
 
