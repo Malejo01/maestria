@@ -188,8 +188,11 @@ describe('L19-d · publicar y archivar dicen el portal', () => {
 
   it.each([VISIBLE, APAGADO])('el diálogo de archivar con portal suma la línea (visible: $visible)', async (portal) => {
     const dialogo = await abrirArchivar(portal)
-    expect(within(dialogo).getByText(T.estado.archivarDetalle)).toBeTruthy()
-    expect(within(dialogo).getByText(T.estado.archivarEnPortal('Instituto Demo'))).toBeTruthy()
+    // Todo adentro de lo que el lector de pantalla lee al abrir (aria-describedby).
+    const descripcion = document.getElementById(dialogo.getAttribute('aria-describedby') ?? '')
+    expect(descripcion?.textContent).toBe(`${T.estado.archivarDetalle} ${T.estado.archivarEnPortal('Instituto Demo')}`)
+    // Un nombre largo sin espacios no ensancha el diálogo.
+    expect(descripcion?.className).toContain('[overflow-wrap:anywhere]')
   })
 
   it('sin portal el diálogo no la suma', async () => {

@@ -6,14 +6,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 
-const { admin, listarProgramas, obtenerPrograma, listarCodigos, institutoDeLosProgramas } = vi.hoisted(() => ({
+const { admin, listarProgramas, obtenerPrograma, listarCodigos, institutoDeLosProgramas, capturar } = vi.hoisted(() => ({
   institutoDeLosProgramas: vi.fn(),
+  capturar: vi.fn(),
   admin: { actual: { email: 'a@x' } as { email: string } | null },
   listarProgramas: vi.fn(),
   obtenerPrograma: vi.fn(),
   listarCodigos: vi.fn(),
 }))
 vi.mock('@/lib/portal-institucion-server', () => ({ institutoDeLosProgramas, portalDelPrograma: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
 vi.mock('@/components/admin/subir-programas', () => ({ SubirProgramas: () => null }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => admin.actual }))
 vi.mock('@/lib/programas-compartidos-server', () => ({ listarProgramas, obtenerPrograma }))
@@ -73,5 +75,15 @@ describe('/admin/programas · el portal en la lista (L19-d)', () => {
     render(await Lista())
     expect(document.querySelectorAll('[data-programa]')).toHaveLength(3)
     expect(document.querySelector('[data-portal-del-programa]')).toBeNull()
+  })
+  it('una falla real se registra; la falta de la migración no', async () => {
+    institutoDeLosProgramas.mockRejectedValue(Object.assign(new Error('no existe la columna'), { code: '42703' }))
+    render(await Lista())
+    expect(capturar).not.toHaveBeenCalled()
+    cleanup()
+    const falla = new Error('se cayó la base')
+    institutoDeLosProgramas.mockRejectedValue(falla)
+    render(await Lista())
+    expect(capturar).toHaveBeenCalledWith(falla, { endpoint: '/admin/programas', operation: 'portal-en-la-lista' })
   })
 })

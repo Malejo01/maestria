@@ -13,7 +13,9 @@ const m = vi.hoisted(() => ({
   estado: 'publicado' as 'borrador' | 'publicado' | 'archivado',
   portal: vi.fn(),
   editor: vi.fn(),
+  capturar: vi.fn(),
 }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
   notFound: () => {
@@ -187,6 +189,17 @@ describe('/admin/programas/[clave]: en qué portal está (L19-d)', () => {
     await pagina()
     expect(linea()?.textContent).toContain(P.apagado('Instituto Demo'))
     expect(portalDelEditor()).toEqual({ nombre: 'Instituto Demo', visible: false })
+  })
+
+  it('una falla real de la lectura se registra; la falta de la migración no', async () => {
+    m.portal.mockResolvedValue(null)
+    await pagina()
+    expect(m.capturar).not.toHaveBeenCalled()
+    cleanup()
+    const falla = new Error('se cayó la base')
+    m.portal.mockRejectedValue(falla)
+    await pagina()
+    expect(m.capturar).toHaveBeenCalledWith(falla, { endpoint: '/admin/programas/[clave]', operation: 'portal-del-programa' })
   })
 
   it.each([

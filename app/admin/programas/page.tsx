@@ -9,6 +9,8 @@ import { fechaCorta } from '@/lib/pedido-de-materia'
 import type { EstadoDePrograma } from '@/lib/programas-compartidos'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { institutoDeLosProgramas } from '@/lib/portal-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
@@ -39,7 +41,11 @@ export default async function ProgramasAdminPage() {
   }
   // L19-d · Una sola lectura para toda la lista; si falla (o falta la 074), las filas van sin la línea del portal.
   const institutos: Awaited<ReturnType<typeof institutoDeLosProgramas>> = Array.isArray(programas)
-    ? await institutoDeLosProgramas().catch(() => ({}))
+    ? await institutoDeLosProgramas().catch((error: unknown) => {
+        // Sin la 074 es lo esperado; cualquier otra cosa se registra.
+        if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: '/admin/programas', operation: 'portal-en-la-lista' })
+        return {}
+      })
     : {}
 
   return (
@@ -84,7 +90,7 @@ export default async function ProgramasAdminPage() {
                             .join(' · ')}
                         </span>
                         {institutos[p.id] && (
-                          <span className="nota block text-texto-suave" data-portal-del-programa>
+                          <span className="nota block break-words text-texto-suave" data-portal-del-programa>
                             {T.lista.portal(institutos[p.id].nombre)}
                           </span>
                         )}
