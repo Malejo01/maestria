@@ -412,7 +412,7 @@ for (const ancho of [390, 1280]) {
 
   test(`EQD1.4 · a ${ancho}: sin la 084 el diagnóstico se rinde, no muestra nota y la copia sigue siendo diagnóstico`, async ({ browser }) => {
     const columna = await sql`SELECT 1 FROM information_schema.columns WHERE table_name = 'quiz_attempts' AND column_name = 'fue_diagnostico'`
-    expect(columna, 'staging sigue sin la columna de la 084').toHaveLength(0)
+    test.skip(columna.length > 0, 'staging ya tiene quiz_attempts.fue_diagnostico (migración 084 corrida): el camino sin la columna no se puede probar ahí')
 
     const e = await escenario(browser, ancho)
     const t = await tarea(e, `eqd2 Diagnóstico ${suf}`, [opcion(1), opcion(2)])

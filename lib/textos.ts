@@ -161,7 +161,7 @@ export const GRUPO = {
   sosVosDetalle: 'Tu docente ya te anotó con tu nombre.',
   /** EQC1.7 · Quien ya entró y vuelve a abrir el link. */
   /** EQD8.1 · Debajo de «está cerrado», solo para quien era parte. */
-  cerradoEraParte: 'Lo que ya hiciste sigue en Mis tareas.',
+  cerradoEraParte: 'Tus tareas de este grupo siguen en Mis tareas.',
   yaEstas: {
     aviso: (nombre: string | null) => (nombre ? `Ya estás en el grupo, como ${nombre}.` : 'Ya estás en el grupo.'),
     boton: 'Ir a mis tareas',

@@ -29,6 +29,7 @@ import {
 } from '@/lib/codigo-del-link'
 import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
 import { almacenDelNavegador } from '@/lib/almacen-local'
+import { avisarTraspasoHecho } from '@/lib/aviso-de-traspaso'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { inicioDe } from '@/lib/navegacion'
 import { marcarPrimeraVezVista } from '@/lib/primera-vez'
@@ -292,7 +293,10 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     // EQD8.1 · Quien fue invitado en este navegador: primero sus cosas pasan a la cuenta, y recién entonces se miran los grupos.
     // Nunca con `confirmado`: si el servidor pregunta de quién es (409) o falla, se sigue, y «Mis tareas» lo reintenta.
     traspaso.current ??= traspasarLoDeInvitado().then((paso) => {
-      if (paso && montada.current) setTraspasado(true)
+      if (!paso) return
+      // EQD8.4: «Mis tareas», debajo, tiene la lista de antes.
+      avisarTraspasoHecho()
+      if (montada.current) setTraspasado(true)
     })
     traspaso.current
       .then(() => fetch('/api/student/classrooms'))
