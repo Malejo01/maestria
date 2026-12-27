@@ -8,14 +8,13 @@ import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion, sinViolacionesGraves } from './az-ayudas'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
-import { CUENTA, CUESTIONARIO_A_PANTALLA, DIAGNOSTICO, MIS_TAREAS_ALUMNO, PANTALLA_DE_RESULTADOS as PR } from '../lib/textos'
+import { CUENTA, CUESTIONARIO_A_PANTALLA, DIAGNOSTICO, PANTALLA_DE_RESULTADOS as PR } from '../lib/textos'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 
 const SAVE = '**/api/quiz/save-result'
-const SIN_NOTA = /\/\s?10\b|\b\d de \d+ correctas|aprobad|% de aciertos/i
 
 let sql: Sql
 let suf = ''
@@ -87,7 +86,6 @@ async function axe(page: Page, donde: string) {
   }
   await page.evaluate(() => { document.documentElement.dataset.theme = 'claro' })
 }
-const desborde = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 const temas = [{ id: 't1', name: 'Sumas' }]
 const opcion = (n: number, extra: object = {}) => ({ id: `eqd5-q${n}-${suf}`, topic: 't1', topicName: 'Sumas', type: 'multiple_choice', question: `eqd5 ¿Cuánto es ${n} + ${n}?`, options: [`${n * 2}`, `${n * 2 + 1}`, `${n * 2 + 2}`, `${n * 2 + 3}`], correctAnswer: 0, explanation: 'Se suman.', ...extra })
@@ -122,11 +120,6 @@ async function tarea(e: Escenario, titulo: string, preguntas: { id: string }[], 
   return { quizId: quiz.id, asignacionId: fila.id, titulo }
 }
 type Tarea = Awaited<ReturnType<typeof tarea>>
-
-async function comoDiagnostico(e: Escenario, t: Tarea) {
-  const [d] = (await sql`INSERT INTO diagnosticos (teacher_id, classroom_id, teacher_program_id, modo) VALUES (${e.docenteId}, ${e.grupoId}, ${e.programaId}, 'integral') RETURNING id`) as { id: number }[]
-  await sql`UPDATE teacher_quizzes SET tipo = 'diagnostico', diagnostico_id = ${d.id} WHERE id = ${t.quizId}`
-}
 
 type Quien = 'cuenta' | 'invitado'
 async function alumno(browser: Browser, e: Escenario, quien: Quien, apodo: string, ancho = 390, alto?: number) {

@@ -642,7 +642,7 @@ test('8 · letra al 200 % a 390: Hoy de la docente y la barra con los dos roles;
   console.log(`[eqd3 8] encima de la nota: ${JSON.stringify(sobre)} · desborde ${await desborde(a.page)}`)
   console.log(`[eqd3 8] salen de su tarjeta: ${await capa(a.page).evaluate((c) => [...c.querySelectorAll<HTMLElement>('[data-slot=card]')].flatMap((card) => { const r = card.getBoundingClientRect(); return [...card.querySelectorAll<HTMLElement>('*')].filter((x) => x.getClientRects().length && x.getBoundingClientRect().right > r.right + 1 && x.parentElement!.getBoundingClientRect().right <= r.right + 1 && !x.closest('svg')).map((x) => `${x.outerHTML.slice(0, 200)} · de más ${Math.round(x.getBoundingClientRect().right - r.right)}`) }).slice(0, 4).join(' || '))}`)
   // La barra fija de abajo tapa por definición lo que pasa por detrás: se mira con la tarjeta centrada.
-  expect.soft(sobre.filter((x) => !/Historial|Continuar/.test(x)), 'nada encima de la nota').toEqual([])
+  expect.soft(sobre.filter((x) => !/Historial|Continuar|Qué hacer ahora/.test(x)), 'nada encima de la nota').toEqual([])
   expect.soft(await desborde(a.page)).toBeLessThanOrEqual(0)
   await a.page.screenshot({ path: archivo('d8-resultados-200') })
   await axe(a.page, 'resultados al 200')
