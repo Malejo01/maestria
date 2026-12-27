@@ -6,13 +6,17 @@ import * as textos from '@/lib/textos'
  * «Bien / Regular / Flojo / Sin datos» (opción A, decisión E9 de Mauro del 22/12). La guardia falla si vuelve
  * una etiqueta vieja, si un mapa usa otra palabra o si aparece un mapa nuevo.
  * Tabla y opciones: docs/calidad/vocabulario-cu3-2026-12-21.md.
+ * EQD1.1 (decisión F3, 27/12): el alumno lee «A reforzar» donde la docente lee «Flojo». Solo en `MAPAS_DEL_ALUMNO`.
  *
  * LAS LISTAS DE ABAJO SOLO PUEDEN ACHICARSE. Para agregar una ruta no se edita
  * la lista: se usa uno de los mapas existentes. Corre en milisegundos: recorre
  * el objeto ya importado, sin leer archivos.
  */
 const VOCABULARIO = ['Bien', 'Regular', 'Flojo', 'Sin datos']
-/** Las que E9 sacó: ningún texto puede ser exactamente una de estas. */
+/** EQD1.1 · Los mapas que lee el alumno: el mismo vocabulario, con «A reforzar» en lugar de «Flojo». */
+const MAPAS_DEL_ALUMNO: readonly string[] = ['PROGRESO_POR_TEMA.estados', 'RESULTADO_DEL_DIAGNOSTICO']
+const VOCABULARIO_DEL_ALUMNO = ['Bien', 'Regular', 'A reforzar', 'Sin datos']
+/** Las que E9 sacó: ningún texto puede ser exactamente una de estas («A reforzar», solo en los mapas del alumno). */
 const ETIQUETAS_VIEJAS = ['Dominado', 'A reforzar', 'Poca práctica']
 /** Las viejas siguen acá para que un mapa nuevo armado con ellas también se detecte. */
 const ETIQUETAS = new Set([...VOCABULARIO, ...ETIQUETAS_VIEJAS])
@@ -26,7 +30,7 @@ const MAPAS_DE_NIVELES: readonly string[] = [
   'PROFES.ejemplo.niveles',
   'SEGUIMIENTO_EJEMPLO.ficha.nivel',
   'SEGUIMIENTO_CURSO.nivel',
-  // Pareja de marcas del resultado del diagnóstico (alumno): «Bien» / «Flojo» en un mismo objeto.
+  // Pareja de marcas del resultado del diagnóstico (alumno): «Bien» / «A reforzar» en un mismo objeto.
   'RESULTADO_DEL_DIAGNOSTICO',
 ]
 
@@ -87,19 +91,20 @@ describe('vocabulario de niveles (CU3, C150)', () => {
     expect(sobran, 'Un mapa unificado o borrado: sacalo de MAPAS_DE_NIVELES (la lista solo se achica)').toEqual([])
   })
 
-  it('cada mapa usa solo «Bien», «Regular», «Flojo» y «Sin datos»', () => {
+  it('cada mapa usa solo «Bien», «Regular», «Flojo» (el alumno, «A reforzar») y «Sin datos»', () => {
     const ajenas = MAPAS_DE_NIVELES.flatMap((ruta) => {
       const mapa = ruta.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown>)[k], t) as Record<string, unknown>
       // El resultado del diagnóstico tiene además títulos y botones: solo sus marcas son etiquetas de nivel.
       const claves = ruta === 'RESULTADO_DEL_DIAGNOSTICO' ? ['marcaBien', 'marcaReforzar'] : Object.keys(mapa)
       // Solo los textos son etiquetas: una función del mapa (p. ej. `CHIP_TEMA.conNivel`, EQB, «nivel: tema») arma un texto con la etiqueta que recibe.
-      return claves.filter((k) => typeof mapa[k] === 'string' && !VOCABULARIO.includes(mapa[k] as string)).map((k) => `${ruta}.${k}: «${String(mapa[k])}»`)
+      return claves.filter((k) => typeof mapa[k] === 'string' && !(MAPAS_DEL_ALUMNO.includes(ruta) ? VOCABULARIO_DEL_ALUMNO : VOCABULARIO).includes(mapa[k] as string)).map((k) => `${ruta}.${k}: «${String(mapa[k])}»`)
     })
     expect(ajenas).toEqual([])
   })
 
-  it('ningún texto es «Dominado», «A reforzar» ni «Poca práctica»', () => {
-    expect(ETIQUETAS_VIEJAS.flatMap((vieja) => rutasConValor(t, vieja))).toEqual([])
+  it('ningún texto es «Dominado», «A reforzar» ni «Poca práctica» (salvo «A reforzar» en lo que lee el alumno)', () => {
+    const delAlumno = (ruta: string) => MAPAS_DEL_ALUMNO.some((mapa) => ruta.startsWith(`${mapa}.`))
+    expect(ETIQUETAS_VIEJAS.flatMap((vieja) => rutasConValor(t, vieja).filter((ruta) => !(vieja === 'A reforzar' && delAlumno(ruta))))).toEqual([])
   })
 
   it('«Mis cursos» está solo en las cuatro rutas conocidas', () => {
