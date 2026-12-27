@@ -9294,7 +9294,7 @@ export const BANCO_EN_ARMAR = {
   noAlcanza: (hay: number, pedidas: number) => `El banco del programa tiene ${hay} para estos temas y formatos, y pediste ${pedidas}.`,
   bajarA: (n: number) => `Bajar a ${n}`,
   pasarAMezcla: 'Pasar a Mezcla',
-  noLlegaAlMinimo: (min: number) => `Solo con el banco no se llega a ${min} preguntas, el mínimo de una tarea.`,
+  noLlegaAlMinimo: (min: number) => `Solo con el banco no se llega a ${contar(min, 'pregunta', 'preguntas')}, el mínimo de una tarea.`,
   motivoNoAlcanza: 'Bajá la cantidad o pasá a Mezcla para seguir',
   enfoqueDeLaIA: 'Enfoque de las que arma la IA',
   revisar: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
