@@ -3290,6 +3290,9 @@ export const PLAN = {
     vencido: (cupoGratis: number) =>
       `Tu plan venció, así que por ahora no se puede generar ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
     sinNivel: 'Llegaste al tope de 150 alumnos.',
+    /** EQD1.2 · En el plan Aula, lo individual no está incluido: no es un tope de alumnos. */
+    tituloSoloParticular: 'No viene con el plan Aula',
+    detalleSoloParticular: (motivo: string) => `${motivo} Los de tu curso entran con el link o el código del grupo.`,
     volver: 'Volver',
   },
   vencimiento: {
