@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { esperaRevision, type EstadoDeLaCorta } from '@/lib/cortas-revisadas'
 import { pedirJson } from '@/lib/pedir-json'
 import { EVENTO_PARA_CORREGIR } from '@/lib/para-corregir'
@@ -49,6 +50,30 @@ function useParaCorregir(): number | null {
   return n
 }
 
+/** La flecha de `Desplazable` («hay más») tapa este ancho del borde derecho (`w-8`). */
+const ANCHO_DEL_INDICIO = 32
+
+/**
+ * C441 · En el celular la pestaña activa puede quedar fuera de la tira: se desplaza a la vista, al montar y cuando cambia la
+ * cuenta (que la ensancha). Solo si hace falta, y solo con las pestañas en pantalla: `scrollIntoView` también mueve la
+ * página, y al guardar una corrección no se la puede devolver arriba.
+ */
+function useActivaALaVista(activa: PestanaDeTareas, cuenta: number | null) {
+  const nav = useRef<HTMLElement>(null)
+  const sinMovimiento = useReducedMotion()
+  useEffect(() => {
+    const actual = nav.current?.querySelector('[aria-current="page"]')
+    const tira = actual?.closest('[data-desplazable]')
+    if (!actual || !tira) return
+    const a = actual.getBoundingClientRect()
+    const t = tira.getBoundingClientRect()
+    const fuera = a.left < t.left || a.right > t.right - ANCHO_DEL_INDICIO
+    const enPantalla = a.bottom > 0 && a.top < window.innerHeight
+    if (fuera && enPantalla) actual.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [activa, cuenta, sinMovimiento])
+  return nav
+}
+
 /**
  * AG2 · Las pestañas de Tareas, siempre visibles: Guardadas · Armar · Banco ·
  * Importar · Corregir (con su cuenta). Dentro de Tareas, «Guardadas» y
@@ -64,6 +89,7 @@ export function PestanasDeTareas({
   alElegir?: (cual: 'guardadas' | 'armar') => void
 }) {
   const paraCorregir = useParaCorregir()
+  const nav = useActivaALaVista(activa, paraCorregir)
   const T = PANEL_DOCENTE.tareas
   const etiqueta = (p: PestanaDeTareas) => (p === 'corregir' ? T.pestanas.corregir(paraCorregir ?? 0) : T.pestanas[p])
   // CW5: el contorno de foco va hacia adentro (el `overflow-x-auto` de `Desplazable` recorta el eje vertical); excepción a los +2 px de accesibilidad.md:30.
@@ -75,7 +101,7 @@ export function PestanasDeTareas({
 
   return (
     <Desplazable className="border-b border-borde">
-      <nav aria-label={T.etiqueta} className="flex gap-1" data-pestanas-de-tareas>
+      <nav ref={nav} aria-label={T.etiqueta} className="flex gap-1" data-pestanas-de-tareas>
         {ORDEN.map((p) =>
           alElegir && (p === 'guardadas' || p === 'armar') ? (
             <button key={p} type="button" aria-current={activa === p ? 'page' : undefined} onClick={() => alElegir(p)} className={clases(p)} data-recorrido={`tareas-${p}`}>

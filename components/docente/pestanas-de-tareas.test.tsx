@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PestanasDeTareas } from './pestanas-de-tareas'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { PANEL_DOCENTE } from '@/lib/textos'
+
+const movimiento = vi.hoisted(() => ({ reducido: false }))
+vi.mock('framer-motion', async (original) => ({ ...(await original<typeof import('framer-motion')>()), useReducedMotion: () => movimiento.reducido }))
 
 afterEach(() => {
   cleanup()
@@ -81,5 +84,71 @@ describe('PestanasDeTareas (AG2)', () => {
     await montar(<PestanasDeTareas activa="importar" />)
     expect(screen.getByRole('link', { name: 'Guardadas' }).getAttribute('href')).toBe('/teacher?seccion=tareas')
     expect(screen.getByRole('link', { name: 'Armar' }).getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1')
+  })
+})
+
+// C441 · jsdom no mide: las posiciones se simulan. La tira va de 0 a 390; la pestaña activa queda en `left`..`left + 120`.
+describe('PestanasDeTareas · la pestaña activa se ve (C441)', () => {
+  const llamadas: { el: Element; opciones: unknown }[] = []
+  const caja = (left: number, right: number, top: number) => ({ left, right, top, bottom: top + 44, width: right - left, height: 44, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+  const posiciones = (left: number, top = 100) =>
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.hasAttribute('data-desplazable')) return caja(0, 390, top)
+      return this.getAttribute('aria-current') === 'page' ? caja(left, left + 120, top) : caja(0, 0, top)
+    })
+
+  beforeEach(() => {
+    llamadas.length = 0
+    movimiento.reducido = false
+    Element.prototype.scrollIntoView = function (this: Element, opciones?: unknown) {
+      llamadas.push({ el: this, opciones })
+    }
+    sinPendientes()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
+  it('fuera de la vista, se desplaza a la activa', async () => {
+    posiciones(500)
+    await montar(<PestanasDeTareas activa="corregir" />)
+    expect(llamadas.length).toBeGreaterThan(0)
+    expect(llamadas[0].el).toBe(screen.getByRole('link', { name: 'Corregir respuestas' }))
+    expect(llamadas[0].opciones).toEqual({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  })
+
+  it('con movimiento reducido no hay smooth', async () => {
+    movimiento.reducido = true
+    posiciones(500)
+    await montar(<PestanasDeTareas activa="corregir" />)
+    expect(llamadas.length).toBeGreaterThan(0)
+    for (const l of llamadas) expect(l.opciones).toEqual({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
+  })
+
+  it('a la vista, no se mueve nada', async () => {
+    posiciones(20)
+    await montar(<PestanasDeTareas activa="corregir" />)
+    expect(llamadas).toHaveLength(0)
+  })
+
+  it('vuelve a mirar cuando cambia la cuenta', async () => {
+    let pendientes = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith('/cortas') ? { cortas: [] } : { ensayos: Array(pendientes).fill({}) }), { status: 200 })))
+    posiciones(300)
+    await montar(<PestanasDeTareas activa="corregir" />)
+    const antes = llamadas.length
+    pendientes = 2
+    await act(async () => {
+      avisarQueCambioLoPendiente()
+    })
+    await screen.findByRole('link', { name: 'Corregir respuestas (2)' })
+    expect(llamadas.length).toBe(antes + 1)
+  })
+
+  it('con la página desplazada más abajo de las pestañas, no la devuelve arriba', async () => {
+    posiciones(500, -600)
+    await montar(<PestanasDeTareas activa="corregir" />)
+    expect(llamadas).toHaveLength(0)
   })
 })
