@@ -357,6 +357,8 @@ export default function MateriaAutodidactaPage() {
   const portal = materia.portal
   // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. CR1: el portal también ve la grilla y el progreso (sin «Para hoy», plan ni pase, que siguen con `!portal`).
   const conResultados = materia.hizoDiagnostico || materia.resultados > 0
+  // L18-a: sin resultados no hay caja de la semana del final; lo que falta lo dice «Para empezar» (y el encabezado no lo repite).
+  const faltanEnParaEmpezar = !portal && !conResultados && avisoDeLaSemanaDelFinal(dias) !== null
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
@@ -515,29 +517,20 @@ export default function MateriaAutodidactaPage() {
           <p className="cuerpo-s text-texto-suave">
             {dias < 0
               ? T.examenFue(fechaCompletaDeDiaAR(materia.fechaExamen))
-              : `${T.examenEl(fechaCompletaDeDiaAR(materia.fechaExamen))} · ${T.faltan(dias)}`}
+              : faltanEnParaEmpezar
+                ? T.examenEl(fechaCompletaDeDiaAR(materia.fechaExamen))
+                : `${T.examenEl(fechaCompletaDeDiaAR(materia.fechaExamen))} · ${T.faltan(dias)}`}
           </p>
         )}
-        {!portal && (
-        <div className="flex flex-wrap items-start gap-x-6 gap-y-3 pt-3" data-cambiar-de-la-materia>
-          {!pideLaFecha && (
-            <CambiarFechaDelExamen
-              className="has-[form]:basis-full"
-              materiaId={materia.id}
-              fechaExamen={materia.fechaExamen}
-              // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-              onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setVersion((v) => v + 1) }}
-            />
-          )}
-          {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
-          <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
-          {/* CH1: quitar y volver a poner temas. No se dibuja en materias de un programa compartido o de un curso. */}
-          {materia.temasEditables && <EditarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} quitados={materia.temasQuitados ?? []} alGuardar={() => setVersion((v) => v + 1)} />}
-          {/* CO1: sumar temas escribiéndolos; solo donde se pueden editar. */}
-          {materia.temasEditables && <SumarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} alGuardar={() => setVersion((v) => v + 1)} />}
-          {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
-          <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} fechaNueva={fechaNueva} />
-        </div>
+        {/* L18-a: arriba queda solo la fecha; el nombre, los temas y el calendario van después de «Para hoy». */}
+        {!portal && !pideLaFecha && (
+          <CambiarFechaDelExamen
+            className="pt-3"
+            materiaId={materia.id}
+            fechaExamen={materia.fechaExamen}
+            // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
+            onCambio={() => { setFechaCambiada(true); setFechaNueva(false); setVersion((v) => v + 1) }}
+          />
         )}
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio cambios={cambios} />
@@ -582,6 +575,7 @@ export default function MateriaAutodidactaPage() {
           <h2 id="para-empezar" className="titulo-m scroll-mt-24 text-texto">
             {T.paraEmpezar}
           </h2>
+          {faltanEnParaEmpezar && dias !== null && <p className="cuerpo-s font-semibold text-texto">{T.faltan(dias)}</p>}
           <p className="cuerpo-s text-texto">{T.paraEmpezarDetalle(diag.minutos, materia.fechaExamen && !examenYaPaso(dias) ? fechaCompletaDeDiaAR(materia.fechaExamen) : null)}</p>
           {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
           {diagnosticoUsado && !topeDe('diagnostico') && (
@@ -611,7 +605,7 @@ export default function MateriaAutodidactaPage() {
           <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
         </div>
       )}
-      {!portal && (
+      {!portal && conResultados && (
       <SemanaDelFinal
         dias={dias}
         puedeSimulacro={puedeGenerar(acceso, 'simulacro')}
@@ -623,6 +617,7 @@ export default function MateriaAutodidactaPage() {
         manana={materia.manana}
         onSimulacro={() => empezar('final', 'simulacro', todos, SIMULACRO_CORTO.preguntas, SIMULACRO_CORTO.minutos)}
         onRepasarLoFlojo={() => empezar('final', 'practica', todos.filter((t) => flojos.includes(t.name)), PREGUNTAS_POR_DIA)}
+        onPracticarTodo={() => empezar('final', 'practica', todos, PREGUNTAS_POR_DIA)}
         temasDeHoy={juntoAlAviso ? hoy?.temas : undefined}
       />
       )}
@@ -654,17 +649,30 @@ export default function MateriaAutodidactaPage() {
             ) : (
               <p className="cuerpo-s text-texto">{hoy.corto ? (conTodo ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(hoy.temas.join(' · ')) : hoy.simulacro ? (conTodo ? T.diaDeSimulacro : T.diaDeRepaso) : hoy.temas.join(' · ')}</p>
             )}
-            {!hoy.simulacro && (
+            {/* L18-a: «Para hoy» siempre tiene una acción: la práctica, el repaso del día o, sin cupo, a dónde ir (C396). */}
+            {!puedeGenerar(acceso, 'practica') ? (
+              <p className="cuerpo-s text-texto" data-sin-cupo-hoy="">
+                {T.sinCupoHoy(Boolean(acceso.basico))}
+                <Link href="/history" className="font-semibold text-accion underline hover:text-accion-hover">
+                  {T.sinCupoHoyEnlace}
+                </Link>
+                .
+              </p>
+            ) : hoy.simulacro ? (
+              <Boton disabled={generando || todos.length === 0} onClick={() => empezar('hoy', 'practica', temasDeHoy.length > 0 ? temasDeHoy : todos, PREGUNTAS_POR_DIA)}>
+                {T.repasoDeHoy}
+              </Boton>
+            ) : (
               <Boton
                 variante={materia.practicoHoy ? 'secundario' : undefined}
-                disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')}
+                disabled={generando || temasDeHoy.length === 0}
                 onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}
               >
                 {materia.practicoHoy ? T.paraHoyOtraVez : T.practicaDeHoy}
               </Boton>
             )}
             {/* CJ2: sin pase, esta práctica es una de las gratis (un hecho de hoy; no cambia qué descuenta). */}
-            {!hoy.simulacro && materia.practicoHoy && !conTodo && !(avisoDiceListo && flojos.length > 0) && (
+            {!hoy.simulacro && materia.practicoHoy && puedeGenerar(acceso, 'practica') && !conTodo && !(avisoDiceListo && flojos.length > 0) && (
               <p className="nota text-texto-suave" data-cuenta-como-gratis="">
                 {T.cuentaComoGratis}
               </p>
@@ -673,6 +681,23 @@ export default function MateriaAutodidactaPage() {
             {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
           </div>
         </section>
+      )}
+
+      {/* L18-a: lo que se toca de vez en cuando, plegado. Se abre solo si cambió la fecha, para que se vea el aviso de volver a agendar. */}
+      {!portal && (
+        <details className="group rounded-lg border border-borde bg-superficie-tarjeta" open={fechaCambiada || fechaNueva || undefined} data-ajustes-de-la-materia="">
+          <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.ajustesYCalendario}</ResumenDesplegable>
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-3 px-4 pb-4 pt-3" data-cambiar-de-la-materia>
+            {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
+            <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
+            {/* CH1: quitar y volver a poner temas. No se dibuja en materias de un programa compartido o de un curso. */}
+            {materia.temasEditables && <EditarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} quitados={materia.temasQuitados ?? []} alGuardar={() => setVersion((v) => v + 1)} />}
+            {/* CO1: sumar temas escribiéndolos; solo donde se pueden editar. */}
+            {materia.temasEditables && <SumarTemas className="has-[form]:basis-full" id={materia.id} unidades={materia.unidades} alGuardar={() => setVersion((v) => v + 1)} />}
+            {/* CG1: el examen y un recordatorio diario, al calendario del celular. */}
+            <AgendarExamen className="basis-full" materiaId={materia.id} fechaExamen={materia.fechaExamen} portal={Boolean(portal)} vistaPrevia={session?.user?.role === 'DOCENTE'} conCuenta={Boolean(session?.user)} fechaCambiada={fechaCambiada} fechaNueva={fechaNueva} />
+          </div>
+        </details>
       )}
 
       {!portal && conResultados && pedidos}

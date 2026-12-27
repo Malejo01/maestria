@@ -3678,6 +3678,14 @@ export const AUTODIDACTA = {
   paraHoyMananaRepasar: 'Mañana: repasá lo que tenés que reforzar',
   paraHoyMananaExamen: 'Mañana es el examen',
   paraHoyOtraVez: 'Practicar otra vez',
+  /** L18-a · El día de repaso del plan. Borrador (L18) */
+  repasoDeHoy: 'Hacer el repaso de hoy',
+  /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. Borrador (L18) */
+  sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Mientras, mirá cómo vas en `,
+  /** Borrador (L18) */
+  sinCupoHoyEnlace: 'Mi progreso',
+  /** L18-a · El plegado con el nombre, los temas y el calendario. Borrador (L18) */
+  ajustesYCalendario: 'Ajustes y calendario',
   /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
   cuentaComoGratis: 'Cuenta como una de tus prácticas gratis.',
   diaDeSimulacro: 'Simulacro',
@@ -3796,6 +3804,12 @@ export const AUTODIDACTA = {
     /** CK7a · Sin pase el título no promete un simulacro. */
     /** Borrador (L16) */
     hoyRepasar: 'hoy, repasá lo que tenés que reforzar',
+    /** L18-a · Sin pase y sin temas a reforzar. Borrador (L18) */
+    hoyTodoElPrograma: 'hoy, practicá de todo el programa',
+    /** Borrador (L18) */
+    practicarTodo: 'Practicar de todo el programa',
+    /** Borrador (L18) */
+    sinPaseTodo: 'El simulacro viene con el pase. Mientras, practicá de todo el programa.',
     /** Borrador (L16) */
     hoyEsElExamen: 'Hoy es el examen: repasá lo que tenés que reforzar',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
@@ -3851,6 +3865,7 @@ export const AUTODIDACTA = {
   /** CG1 · «Agendar en mi calendario»: el `.ics` con el examen y un recordatorio diario (sin temas, resultados ni nombre). */
   calendario: {
     boton: 'Agendar en mi calendario',
+    /** L18-a · Ya no se dibuja (el aviso sale solo si cambió la fecha); queda para el e2e `cg1-calendario`. */
     ayuda: 'Si cambiás la fecha, volvé a agendarlo.',
     /** CK2 · Después de cambiar la fecha en esta visita. */
     agendarDeNuevo: 'Cambiaste la fecha: agendalo de nuevo para que tu calendario quede al día.',

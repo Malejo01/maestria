@@ -113,4 +113,32 @@ describe('SemanaDelFinal (BK3)', () => {
       expect(screen.getByRole('button', { name: 'Repasar lo que hay que reforzar' })).toBeTruthy()
     })
   })
+
+  describe('L18-a · sin pase y sin temas a reforzar', () => {
+    const sinNada = { ...base, puedeSimulacro: false, sinPase: true, hayFlojos: false }
+
+    it('dice «hoy, practicá de todo el programa» y suma el botón', async () => {
+      const onPracticarTodo = vi.fn()
+      render(<SemanaDelFinal {...sinNada} dias={5} onPracticarTodo={onPracticarTodo} />)
+      expect(screen.getByText('Te faltan 5 días: hoy, practicá de todo el programa')).toBeTruthy()
+      expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá de todo el programa.')).toBeTruthy()
+      expect(screen.queryByText(/reforzar/)).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Practicar de todo el programa' }))
+      expect(onPracticarTodo).toHaveBeenCalled()
+      expect(screen.getByText('Cuenta como una de tus prácticas gratis.')).toBeTruthy()
+    })
+
+    it('sin cupo, el botón queda apagado', () => {
+      render(<SemanaDelFinal {...sinNada} dias={5} puedePracticar={false} />)
+      expect((screen.getByRole('button', { name: 'Practicar de todo el programa' }) as HTMLButtonElement).disabled).toBe(true)
+    })
+
+    it('con temas a reforzar o con simulacro, no sale', () => {
+      const { unmount } = render(<SemanaDelFinal {...sinNada} hayFlojos dias={5} />)
+      expect(screen.queryByRole('button', { name: 'Practicar de todo el programa' })).toBeNull()
+      unmount()
+      render(<SemanaDelFinal {...base} hayFlojos={false} dias={5} />)
+      expect(screen.queryByRole('button', { name: 'Practicar de todo el programa' })).toBeNull()
+    })
+  })
 })
