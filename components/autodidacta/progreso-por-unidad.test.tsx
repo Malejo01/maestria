@@ -20,7 +20,7 @@ describe('BI2 · ProgresoPorUnidad', () => {
     render(<ProgresoPorUnidad unidades={unidades} estados={estados} />)
     expect(screen.getByText('Unidad 1')).toBeTruthy()
     expect(screen.getByText('1 de 2 temas en Bien')).toBeTruthy()
-    expect(screen.getByText('Flojo')).toBeTruthy()
+    expect(screen.getByText('A reforzar')).toBeTruthy()
     expect(screen.getByText('Bien')).toBeTruthy()
     expect(screen.getByText('Sin datos')).toBeTruthy()
     expect(screen.getByText('Te falta 1 respuesta para saber cómo vas')).toBeTruthy()
@@ -40,14 +40,14 @@ describe('BI2 · ProgresoPorUnidad', () => {
   })
   it('muestra qué cambió, o que sigue igual', () => {
     render(<QueCambio cambios={[{ tema: 'Fracciones', de: 'flojo', a: 'regular', mejoro: true }]} />)
-    expect(screen.getByText('Fracciones pasó de Flojo a Regular')).toBeTruthy()
+    expect(screen.getByText('Fracciones pasó de «A reforzar» a Regular')).toBeTruthy()
     cleanup()
     render(<QueCambio cambios={[]} />)
     expect(screen.getByText(/siguen igual/)).toBeTruthy()
     cleanup()
     render(<QueCambio cambios={[{ tema: 'Decimales', de: 'bien', a: 'regular', mejoro: false }, { tema: 'Geometría', de: 'sin_datos', a: 'flojo', mejoro: false }]} />)
     expect(screen.getByText('Decimales bajó de Bien a Regular. Con otra práctica lo recuperás.')).toBeTruthy()
-    expect(screen.getByText('Ya sabemos cómo vas en Geometría: Flojo')).toBeTruthy()
+    expect(screen.getByText('Ya sabemos cómo vas en Geometría: A reforzar')).toBeTruthy()
   })
   it('la región de aviso está siempre montada, vacía sin cambios', () => {
     render(<QueCambio cambios={null} />)
@@ -96,7 +96,7 @@ describe('BI2 · «Practicar este tema»', () => {
   })
   it('sin temas Flojo no dice «Sin datos»', () => {
     render(<TemasAReforzar temas={[]} puedePracticar ocupado={false} onPracticar={() => {}} />)
-    expect(screen.getByText('Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.')).toBeTruthy()
+    expect(screen.getByText('Ningún tema para reforzar por ahora. Seguí practicando desde tu unidad.')).toBeTruthy()
     expect(screen.queryByText(/Todavía sin datos/)).toBeNull()
   })
   it('sin práctica gratis o armando, se deshabilita', () => {

@@ -3542,7 +3542,8 @@ export const AUTODIDACTA = {
     hoy: (temas: string) => `Hoy: ${temas}`,
     hoySimulacro: 'Hoy: simulacro',
     /** CK7a · Sin pase no se promete un simulacro hoy. */
-    hoyRepasar: 'Hoy: repasá lo flojo',
+    /** Borrador (L16) */
+    hoyRepasar: 'Hoy: repasá lo que tenés que reforzar',
     masTemas: (n: number) => `y ${contar(n, 'más', 'más')}`,
     practicarHoy: 'Practicar hoy',
     /** CI2 · La tarjeta cuando ya practicó hoy: «Hoy: listo · Mañana: X». */
@@ -3663,7 +3664,8 @@ export const AUTODIDACTA = {
   paraHoyManana: (temas: string) => `Mañana: ${temas}`,
   paraHoyMananaSimulacro: 'Mañana: simulacro',
   /** CJ7b · Sin pase el simulacro no se ofrece: no se promete para mañana. */
-  paraHoyMananaRepasar: 'Mañana: repasá lo flojo',
+  /** Borrador (L16) */
+  paraHoyMananaRepasar: 'Mañana: repasá lo que tenés que reforzar',
   paraHoyMananaExamen: 'Mañana es el examen',
   paraHoyOtraVez: 'Practicar otra vez',
   /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
@@ -3780,16 +3782,21 @@ export const AUTODIDACTA = {
     faltan: (dias: number) => (dias === 1 ? 'Falta 1 día' : `Te faltan ${dias} días`),
     hoySimulacro: (minutos: number) => `hoy, simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     /** CK7a · Sin pase el título no promete un simulacro. */
-    hoyRepasar: 'hoy, repasá lo flojo',
-    hoyEsElExamen: 'Hoy es el examen: repasá lo flojo',
+    /** Borrador (L16) */
+    hoyRepasar: 'hoy, repasá lo que tenés que reforzar',
+    /** Borrador (L16) */
+    hoyEsElExamen: 'Hoy es el examen: repasá lo que tenés que reforzar',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
-    hoyEsElExamenSinFlojos: 'Hoy es el examen. Ya repasaste lo que tenías flojo: mucha suerte.',
+    /** Borrador (L16) */
+    hoyEsElExamenSinFlojos: 'Hoy es el examen. Ya repasaste lo que tenías que reforzar: mucha suerte.',
     /** CJ2 · Con una práctica o un simulacro de hoy: «Te faltan 5 días: listo por hoy.» */
     listoPorHoy: 'listo por hoy.',
     hacerOtroSimulacro: (minutos: number) => `Hacer otro simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
     hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${contar(minutos, 'minuto', 'minutos')}`,
-    repasarLoFlojo: 'Repasar lo flojo',
-    sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
+    /** Borrador (L16) */
+    repasarLoFlojo: 'Repasar lo que hay que reforzar',
+    /** Borrador (L16) */
+    sinPase: 'El simulacro viene con el pase. Mientras, practicá lo que tenés que reforzar.',
     simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
     /** CK7a · Sin pase, el mismo día del plan se llama repaso. */
     repasoCorto: (temas: string) => `Repaso corto · ${temas}`,
@@ -8035,7 +8042,8 @@ export const MENSAJE_DE_PROGRESO = {
   /** BK5b: si subieron más de 3, se nombran 3 y se cuenta el resto. */
   yNSubieronMas: (n: number) => (n === 1 ? 'y 1 tema más subió de nivel.' : `y ${n} temas más subieron de nivel.`),
   yNBajaronMas: (n: number) => (n === 1 ? 'y 1 tema más bajó un nivel.' : `y ${n} temas más bajaron un nivel.`),
-  ningunoCuesta: 'Ningún tema aparece como flojo por ahora.',
+  /** Borrador (L16) */
+  ningunoCuesta: 'Ningún tema aparece como «A reforzar» por ahora.',
   queConviene: 'Lo que conviene ahora',
   poco: 'Falta poco para tu examen: un simulacro te muestra cómo venís.',
   practicar: (tema: string) => `Practicar ${tema}`,
@@ -8046,14 +8054,19 @@ export const MENSAJE_DE_PROGRESO = {
   sinPracticas: (tema: string) => `Ya usaste las prácticas gratis, así que no pudimos armar la práctica de ${tema}. Con el pase seguís practicando.`,
 } as const
 
+/** Borrador (L16) · «A reforzar» ya lleva preposición: entre comillas para que no se lea «bajó de Regular a A reforzar». */
+const nivelEnFrase = (nivel: string) => (nivel === 'A reforzar' ? `«${nivel}»` : nivel)
+
 /** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
 export const AUTODIDACTA_PROGRESO = {
   titulo: 'Cómo vas en cada unidad',
   /** LS353 · La materia no tiene unidades cargadas. */
   sinUnidades: 'Tu materia todavía no tiene unidades cargadas. Cuando las tenga, acá ves cómo vas en cada una.',
   detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota.',
-  niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
-  ningunoFlojo: 'Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.',
+  /** Borrador (L16) · F3/C382: el alumno lee «A reforzar»; la docente sigue viendo «Flojo» (E9). */
+  niveles: { bien: 'Bien', regular: 'Regular', flojo: 'A reforzar', sin_datos: 'Sin datos' },
+  /** Borrador (L16) */
+  ningunoFlojo: 'Ningún tema para reforzar por ahora. Seguí practicando desde tu unidad.',
   practicarTema: 'Practicar este tema',
   /** LS23 · el resto de los temas a reforzar, plegado. */
   verOtrosTemas: (n: number) => (n === 1 ? 'Ver el otro tema' : `Ver los otros ${n} temas`),
@@ -8066,8 +8079,8 @@ export const AUTODIDACTA_PROGRESO = {
   resumenSinDatos: (n: number) => (n === 1 ? '1 tema sin datos' : `${n} temas sin datos`),
   /** «Qué cambió» al volver de una práctica. */
   queCambioTitulo: 'Qué cambió con tu práctica',
-  cambioSube: (tema: string, de: string, a: string) => `${tema} pasó de ${de} a ${a}`,
-  cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
+  cambioSube: (tema: string, de: string, a: string) => `${tema} pasó de ${nivelEnFrase(de)} a ${nivelEnFrase(a)}`,
+  cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${nivelEnFrase(de)} a ${nivelEnFrase(a)}. Con otra práctica lo recuperás.`,
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
   /**
@@ -8077,7 +8090,8 @@ export const AUTODIDACTA_PROGRESO = {
    */
   avance: {
     titulo: 'Tu avance',
-    aReforzar: (n: number) => (n === 1 ? '1 tema en Flojo' : `${n} temas en Flojo`),
+    /** Borrador (L16) */
+    aReforzar: (n: number) => (n === 1 ? '1 tema a reforzar' : `${n} temas a reforzar`),
     enRegular: (n: number) => `${n} en Regular`,
     todoEnBien: 'Todos los temas están en Bien. Con repasos cortos se mantienen.',
     verPorUnidad: 'Ver cómo vas en cada unidad',
