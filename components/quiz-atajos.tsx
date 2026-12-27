@@ -31,8 +31,7 @@ export function useEsEscritorio(): boolean {
 function enCampoDeTexto(): boolean {
   const el = document.activeElement as HTMLElement | null
   if (!el) return false
-  // EQD3.2: en una fórmula ancha con foco, las flechas la deslizan; no pasan de pregunta.
-  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable || el.hasAttribute('data-formula-deslizable')
+  return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable
 }
 
 /**
@@ -82,6 +81,8 @@ export function useAtajosDeCuestionario({
       // de ese botón; sobre una opción, el atajo decide.
       const foco = document.activeElement as HTMLElement | null
       if ((evento.key === 'Enter' || evento.key === ' ') && foco?.closest('button, a') && !foco.closest(`[${ATRIBUTO_DE_OPCION}]`)) return
+      // EQD3.2: en una fórmula ancha con foco, ← y → la deslizan; no pasan de pregunta. El resto de los atajos sigue.
+      if ((evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') && foco?.hasAttribute('data-formula-deslizable')) return
       const { estado: actual, acciones: hacer } = ultimo.current
       const accion = accionDeTecla(evento, {
         ...actual,

@@ -76,7 +76,7 @@ afterEach(async () => {
 })
 
 describe('L2 · atajos de teclado', () => {
-  it('EQD3.2: con el foco en una fórmula ancha, las teclas son de la fórmula y no eligen', async () => {
+  it('EQD3.2 (revisión): con el foco en una fórmula ancha, los números siguen eligiendo', async () => {
     const usuario = userEvent.setup()
     empezar([opcionMultiple, numerica])
     render(<QuizEngine />)
@@ -84,9 +84,8 @@ describe('L2 · atajos de teclado', () => {
     formula.setAttribute('data-formula-deslizable', '')
     formula.tabIndex = 0
     formula.focus()
-    await usuario.keyboard('1{ArrowDown}')
-    expect(document.activeElement).toBe(formula)
-    expect(screen.getAllByRole('radio').some((r) => r.getAttribute('aria-checked') === 'true')).toBe(false)
+    await usuario.keyboard('1')
+    expect(screen.getAllByRole('radio').some((r) => r.getAttribute('aria-checked') === 'true')).toBe(true)
     formula.remove()
   })
 
