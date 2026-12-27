@@ -97,8 +97,8 @@ export default function MateriaAutodidactaPage() {
   // CL2: con la tarjeta en su lugar (abajo), la sugerencia de la docente va bajo el título con la lectura del servidor (sin portal ni fetch).
   const [salioDelCurso, setSalioDelCurso] = useState(false)
   const sugerenciaDelServidor = enSuLugar && !salioDelCurso && cursoLeido?.curso?.activo && 'sugerencia' in cursoLeido && cursoLeido.sugerencia && cursoLeido.sugerencia.temas.length > 0 ? { docente: cursoLeido.curso.docente, temas: cursoLeido.sugerencia.temas } : null
-  // L22-b (C421): la sugerencia que dibuja la tarjeta del curso (quien todavía no respondió). Arranca con la lectura del servidor para que «Generar» no cambie de color al hidratar; después lo dice la tarjeta.
-  const [sugerenciaEnLaTarjeta, setSugerenciaEnLaTarjeta] = useState(() => !enSuLugar && Boolean(cursoLeido?.curso && cursoLeido.curso.activo !== false && 'sugerencia' in cursoLeido && cursoLeido.sugerencia && cursoLeido.sugerencia.temas.length > 0) && !cursoCambiadoEnEstaPestana(Number(id)))
+  // L22-b (C421): los temas de la sugerencia que dibuja la tarjeta del curso (quien todavía no respondió); null si no la dibuja. Arranca con la lectura del servidor para que «Generar» no cambie de color al hidratar; después lo dice la tarjeta.
+  const [sugerenciaEnLaTarjeta, setSugerenciaEnLaTarjeta] = useState<readonly string[] | null>(() => (!enSuLugar && cursoLeido?.curso && cursoLeido.curso.activo !== false && 'sugerencia' in cursoLeido && cursoLeido.sugerencia && cursoLeido.sugerencia.temas.length > 0 && !cursoCambiadoEnEstaPestana(Number(id)) ? cursoLeido.sugerencia.temas : null))
   const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
   // CI5: si le toca la encuesta, leído en el servidor; solo vale con las prácticas con que se leyó.
   const encuestaInicial = useEncuestaInicial(id, materia?.practicas ?? -1)
@@ -238,12 +238,12 @@ export default function MateriaAutodidactaPage() {
   }, [materia])
 
   // CD3: «Practicar hoy» de la lista llega con #para-hoy; la sección existe recién cuando la materia cargó (mismo patrón que #simulacro).
-  // L24-b (C432): sin «Para hoy», va a la acción del día: la caja de la semana del final, «Para empezar» o la práctica a medida.
+  // L24-b (C432): sin «Para hoy», va a la acción del día: la caja de la semana del final o «Para empezar»; con el examen pasado, «¿Cómo te fue?»; si no, la práctica a medida.
   const yaFueAParaHoy = useRef(false)
   useEffect(() => {
     if (!materia || yaFueAParaHoy.current || window.location.hash !== '#para-hoy') return
     yaFueAParaHoy.current = true
-    const destino = document.getElementById('para-hoy') ?? document.querySelector('[data-semana-del-final], [data-para-empezar]') ?? document.querySelector('[data-practicar-a-medida]')
+    const destino = document.getElementById('para-hoy') ?? document.querySelector('[data-semana-del-final], [data-para-empezar]') ?? document.querySelector('[data-post-examen]') ?? document.querySelector('[data-practicar-a-medida]')
     destino?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
@@ -456,7 +456,7 @@ export default function MateriaAutodidactaPage() {
       todoTildado
       conDatos={conResultados}
       // C421: si la sugerencia (bajo el título o en la tarjeta) es la principal, «Generar» le deja el lugar.
-      secundario={hayPrimarioDelDia || ((Boolean(sugerenciaDelServidor) || sugerenciaEnLaTarjeta) && sugerenciaPrincipal)}
+      secundario={hayPrimarioDelDia || (Boolean(sugerenciaDelServidor || sugerenciaEnLaTarjeta) && sugerenciaPrincipal)}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
       error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
@@ -495,8 +495,8 @@ export default function MateriaAutodidactaPage() {
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   // L24-a (C431): con la sugerencia a la vista (bajo el título o en la tarjeta), sus temas no repiten el botón en «Lo que tenés que reforzar».
-  // La tarjeta solo avisa si la dibuja: los temas salen de la lectura del servidor (sin ella no se conocen acá y quedan los botones).
-  const temasSugeridos = portal ? [] : sugerenciaDelServidor?.temas ?? (sugerenciaEnLaTarjeta && cursoLeido && 'sugerencia' in cursoLeido ? cursoLeido.sugerencia?.temas ?? [] : [])
+  // Son los temas que se dibujan (los de la tarjeta los avisa ella). Con el tope de IA el botón de la sugerencia queda apagado: los temas lo recuperan.
+  const temasSugeridos = portal || topeDe('medida') ? [] : sugerenciaDelServidor?.temas ?? sugerenciaEnLaTarjeta ?? []
   const tarjetaDelCurso = (
     <CompartirConElDocente enSuLugar={enSuLugar} sinSugerencia={enSuLugar && sugerenciaDelServidor !== null} alSalir={() => setSalioDelCurso(true)} key={`curso-${materia.id}`} materiaId={materia.id} hizoDiagnostico={materia.hizoDiagnostico} tienePase={conTodo} alPracticar={alPracticarLosTemas} secundario={!sugerenciaPrincipal} alMostrarSugerencia={setSugerenciaEnLaTarjeta} />
   )
@@ -627,7 +627,7 @@ export default function MateriaAutodidactaPage() {
 
       {/* CD4: sin resultados, lo primero es el diagnóstico (único botón primario); «Practicá lo que quieras» queda plegado más abajo. */}
       {!portal && !conResultados && (
-        <section className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" aria-labelledby="para-empezar" data-para-empezar="">
+        <section className="scroll-mt-24 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" aria-labelledby="para-empezar" data-para-empezar="">
           <h2 id="para-empezar" className="titulo-m scroll-mt-24 text-texto">
             {T.paraEmpezar}
           </h2>
@@ -655,7 +655,7 @@ export default function MateriaAutodidactaPage() {
           BR8: después del examen, «¿Cómo te fue?» y la encuesta del examen van juntas, en un solo bloque (no tres tarjetas
           apiladas: «Compartir con tu profe» baja al lugar de siempre, debajo de la práctica). */}
       {!portal && examenYaPaso(dias) && (
-        <div className="space-y-3" data-post-examen="">
+        <div className="scroll-mt-24 space-y-3" data-post-examen="">
           <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => { setFechaNueva(true); setFechaPrimera(false); setVersion((v) => v + 1) }} />
           {/* BR4: la encuesta, no bloqueante y una sola vez por momento; junto a «¿Cómo te fue?». */}
           <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
@@ -684,7 +684,7 @@ export default function MateriaAutodidactaPage() {
       {!portal && conResultados && (!hoy || juntoAlAviso || paraHoyVacio) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
       {!portal && conResultados && hoy && !juntoAlAviso && !paraHoyVacio && (
         <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
-          <h2 id="para-hoy" className="titulo-m text-texto">
+          <h2 id="para-hoy" className="titulo-m scroll-mt-24 text-texto">
             {T.paraHoy}
           </h2>
           {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} inicial={repasoInicial} version={materia.practicas} />}

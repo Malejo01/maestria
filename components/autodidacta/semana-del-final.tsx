@@ -72,7 +72,7 @@ export function SemanaDelFinal({
   // CJ2 · El día del examen sin flojos no hay qué repasar: un texto propio y sin botón.
   if (elExamen && !hayFlojos) {
     return (
-      <section className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final="examen">
+      <section className="scroll-mt-24 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final="examen">
         <p className="cuerpo font-semibold text-texto">{T.hoyEsElExamenSinFlojos}</p>
       </section>
     )
@@ -87,7 +87,7 @@ export function SemanaDelFinal({
   // Con lo de hoy hecho, los botones pasan a secundarios (los mismos apagados).
   const variante = primarioDeLaSemana({ dias, puedeSimulacro, puedePracticar, hayFlojos, practicoHoy }) ? undefined : 'secundario'
   return (
-    <section className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final={elExamen ? 'examen' : aviso.dias}>
+    <section className="scroll-mt-24 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final={elExamen ? 'examen' : aviso.dias}>
       <p className="cuerpo font-semibold text-texto">
         {elExamen ? T.hoyEsElExamen : sinCupo && !listo ? T.faltan(aviso.dias) : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : todoElPrograma ? T.hoyTodoElPrograma : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
       </p>
