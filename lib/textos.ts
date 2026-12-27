@@ -1684,9 +1684,13 @@ export const TIPO_INCOHERENTE = {
 /** CL4 · Lo que se nota en una clave sin saber el tema. Una frase por regla de `REGLAS_DE_CLAVE` (lib/validar-claves.ts). Avisa, no bloquea. */
 export const AVISOS_DE_CLAVE = {
   titulo: 'Conviene revisar las opciones',
+  /** Borrador (L13.3) · Título en las preguntas sin opciones (corta, numérica, V/F). */
+  tituloSinOpciones: 'Conviene revisar la respuesta correcta',
   editar: 'Editar',
   /** Nombre accesible del «Editar» del aviso: no se confunde con el «Editar» de la tarjeta. */
   editarEnAviso: 'Editar las opciones',
+  /** Borrador (L13.3) · El mismo nombre accesible, en las preguntas sin opciones. */
+  editarEnAvisoSinOpciones: 'Editar la respuesta correcta',
   /** CM6a · Cierre común de todos los avisos: no bloquean. */
   podesGuardar: 'Podés guardar igual.',
   reglas: {
@@ -1700,6 +1704,10 @@ export const AVISOS_DE_CLAVE = {
     numerica_sin_numero: 'La respuesta correcta no es un número que se pueda leer. Escribila como número.',
     numerica_tolerancia_absurda: 'La tolerancia es tan grande que aceptaría respuestas muy lejanas. Achicala.',
     explicacion_nombra_otra_opcion: 'La explicación nombra como correcta a otra opción distinta de la marcada. Revisá cuál es.',
+    /** Borrador (L13.3) */
+    corta_aceptadas_distintas: 'Entre las respuestas aceptadas hay dos números distintos: solo uno puede ser el correcto. Dejá el que corresponde.',
+    /** Borrador (L13.3) */
+    explicacion_da_otro_numero: 'La explicación llega a un número distinto de la respuesta marcada. Revisá cuál es el correcto.',
     sesgo_de_longitud: 'La correcta es mucho más larga que las otras: un alumno la puede elegir sin saber el tema. Acortala o alargá las otras.',
   },
 } as const
