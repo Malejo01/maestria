@@ -97,14 +97,26 @@ export const BYTES_DE_CABECERA = 12
 export const ZIP_MAXIMO_DESCOMPRIMIDO_BYTES = 100 * 1024 * 1024
 /** Y cuántas partes: un docx real tiene decenas; una bomba suele tener miles. */
 export const ZIP_MAXIMO_DE_ENTRADAS = 5_000
+/**
+ * EQC10.7 · Lo que puede pedir el XML de un .docx (las imágenes no cuentan: no se leen). La medida que importa es la de un PDF
+ * convertido a Word, con una corrida por palabra y tablas:
+ *   - 60 páginas: 9,5 MB, 530.000 etiquetas, peso 2,4 millones, 790 MB de memoria;
+ *   - 100 páginas: 16 MB, 880.000 etiquetas, peso 4 millones, 1,1 GB.
+ * El «peso» suma 3 por etiqueta y 1 por cada palabra que puede ser un atributo. El peor XML que entra en estos topes se lee
+ * con menos de 2 GB.
+ */
+export const ZIP_MAXIMO_DE_XML_BYTES = 24 * 1024 * 1024
+export const ZIP_MAXIMO_DE_ETIQUETAS = 900_000
+export const ZIP_MAXIMO_DE_PESO = 4_500_000
 
-export type EntradaDeZip = { metodo: number; comprimido: number; local: number }
+export type EntradaDeZip = { nombre: Uint8Array; metodo: number; comprimido: number; local: number }
 type Rechazo = { ok: false; motivo: string }
 
 /**
  * LS286 y EQC10.5 · El directorio central de un zip, recorrido como lo recorre JSZip (la que usa mammoth): desde donde dice el
  * final y mientras siga la firma, sin fiarse de la cantidad declarada. Si la cantidad no coincide, hay bytes antepuestos o el
- * zip es zip64 (un .docx de 5 MB no lo necesita), se rechaza. Sin descomprimir nada.
+ * zip es zip64 (un .docx de 5 MB no lo necesita), se rechaza. También los nombres repetidos o que no son los que va a usar
+ * JSZip. Sin descomprimir nada.
  */
 export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZip[] } | Rechazo {
   const no = (motivo: string): Rechazo => ({ ok: false, motivo })
@@ -125,6 +137,7 @@ export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZ
   if (declaradas > ZIP_MAXIMO_DE_ENTRADAS) return no('demasiadas entradas')
   if (posicion + tamanoCentral !== fin) return no('bytes antepuestos o directorio central fuera de rango')
   const entradas: EntradaDeZip[] = []
+  const nombres = new Set<string>()
   let total = 0
   while (posicion + 4 <= bytes.length && vista.getUint32(posicion, true) === 0x02014b50) {
     if (posicion + 46 > bytes.length) return no('entrada ilegible')
@@ -134,8 +147,23 @@ export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZ
     if (comprimido === 0xffffffff || local === 0xffffffff) return no('zip64')
     total += vista.getUint32(posicion + 24, true)
     if (total > ZIP_MAXIMO_DESCOMPRIMIDO_BYTES) return no('descomprimido demasiado grande')
-    entradas.push({ metodo: vista.getUint16(posicion + 10, true), comprimido, local })
-    posicion += 46 + vista.getUint16(posicion + 28, true) + vista.getUint16(posicion + 30, true) + vista.getUint16(posicion + 32, true)
+    const largoDelNombre = vista.getUint16(posicion + 28, true)
+    const largoDelExtra = vista.getUint16(posicion + 30, true)
+    const inicioDelNombre = posicion + 46
+    const nombre = bytes.subarray(inicioDelNombre, inicioDelNombre + largoDelNombre)
+    const texto = String.fromCharCode(...nombre)
+    // Un nombre con «.», «..» o barras de más, JSZip lo cambia: podría terminar siendo el de otra entrada.
+    if (texto && texto.split('/').some((parte, i, partes) => parte === '.' || parte === '..' || (parte === '' && i < partes.length - 1))) return no('nombre de entrada raro')
+    if (texto && nombres.has(texto)) return no('nombre de entrada repetido')
+    nombres.add(texto)
+    // El campo «nombre Unicode» reemplaza al nombre: se admite solo si dice lo mismo.
+    const finDelExtra = Math.min(inicioDelNombre + largoDelNombre + largoDelExtra, bytes.length)
+    for (let o = inicioDelNombre + largoDelNombre; o + 4 <= finDelExtra; o += 4 + vista.getUint16(o + 2, true)) {
+      if (vista.getUint16(o, true) !== 0x7075) continue
+      if (String.fromCharCode(...bytes.subarray(o + 9, o + 4 + vista.getUint16(o + 2, true))) !== texto) return no('dos nombres para una entrada')
+    }
+    entradas.push({ nombre, metodo: vista.getUint16(posicion + 10, true), comprimido, local })
+    posicion += 46 + largoDelNombre + largoDelExtra + vista.getUint16(posicion + 32, true)
   }
   if (entradas.length !== declaradas) return no('la cantidad de entradas no coincide')
   return { ok: true, entradas }
@@ -148,110 +176,6 @@ export function recorrerZip(bytes: Uint8Array): { ok: true; entradas: EntradaDeZ
 export function revisarZip(bytes: Uint8Array): { ok: true } | Rechazo {
   const zip = recorrerZip(bytes)
   return zip.ok ? { ok: true } : zip
-}
-
-const FIRMA_OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
-/** Los flujos que abre word-extractor. */
-const FLUJOS_DE_WORD = ['WordDocument', '0Table', '1Table']
-
-/**
- * EQC10.5 · Antes de abrir un .doc (un contenedor OLE) con word-extractor: sigue las mismas cadenas de sectores que va a
- * seguir él (MSAT, tablas de sectores, directorio y sus tres flujos) y rechaza un ciclo o un índice fuera del archivo. Con un
- * ciclo, la librería pide memoria sin fin y se lleva puesto el proceso. Lineal y sin recursión.
- */
-export function revisarOle(bytes: Uint8Array): { ok: true } | Rechazo {
-  const no = (motivo: string): Rechazo => ({ ok: false, motivo })
-  if (bytes.length < 512 || !FIRMA_OLE.every((b, i) => bytes[i] === b)) return no('no es un documento OLE')
-  // Lo que cae más allá del final se lee como ceros, igual que la librería.
-  const entero = (o: number) => (bytes[o] ?? 0) | ((bytes[o + 1] ?? 0) << 8) | ((bytes[o + 2] ?? 0) << 16) | ((bytes[o + 3] ?? 0) << 24)
-  const corto = (o: number) => (bytes[o] ?? 0) | ((bytes[o + 1] ?? 0) << 8)
-
-  const potencia = corto(30)
-  if ((potencia !== 9 && potencia !== 12) || corto(32) !== 6) return no('tamaño de sector desconocido')
-  const tamano = 1 << potencia
-  const sectores = Math.ceil((bytes.length - tamano) / tamano)
-  const desde = (id: number) => (id + 1) * tamano
-  const existe = (id: number) => id >= 0 && id < sectores
-  const porSector = tamano / 4
-
-  const deSat = entero(44)
-  const deMsat = entero(72)
-  if (deSat < 0 || deSat > sectores || deMsat < 0 || deMsat > sectores) return no('tabla de sectores más grande que el archivo')
-  const msat: number[] = []
-  for (let i = 0; i < Math.min(deSat, 109); i++) msat.push(entero(76 + i * 4))
-  if (deSat > 109 && deMsat > 0) {
-    let sector = entero(68)
-    for (let n = 0; n < deMsat; n++) {
-      if (!existe(sector)) return no('índice fuera del archivo')
-      for (let o = 0; o < tamano - 4 && msat.length < deSat; o += 4) msat.push(entero(desde(sector) + o))
-      sector = entero(desde(sector) + tamano - 4)
-    }
-  }
-  if (msat.length !== deSat || !msat.every(existe)) return no('índice fuera del archivo')
-
-  type Tabla = (id: number) => number | undefined
-  const tablaDe = (deSectores: readonly number[]): Tabla => (id) => {
-    const sector = deSectores[Math.floor(id / porSector)]
-    return sector === undefined ? undefined : entero(desde(sector) + (id % porSector) * 4)
-  }
-  /** La cadena que arma la librería (corta en un negativo, fuera de la tabla o en un sector que se apunta a sí mismo), o null si no sirve. */
-  const cadena = (inicio: number, tabla: Tabla, limite: number): number[] | null => {
-    const vistos = new Uint8Array(limite)
-    const ids: number[] = []
-    let id: number | undefined = inicio
-    while (id !== undefined && id > -1) {
-      if (id >= limite || vistos[id]) return null
-      vistos[id] = 1
-      ids.push(id)
-      const siguiente: number | undefined = tabla(id)
-      if (siguiente === id) break
-      id = siguiente
-    }
-    return ids
-  }
-  const mala = 'cadena de sectores con un ciclo o fuera del archivo'
-
-  const sat = tablaDe(msat)
-  const deSsat = cadena(entero(60), sat, sectores)
-  const directorio = cadena(entero(48), sat, sectores)
-  if (!deSsat || !directorio) return no(mala)
-
-  const porDirectorio = tamano / 128
-  const cuantas = directorio.length * porDirectorio
-  const entrada = (n: number) => desde(directorio[Math.floor(n / porDirectorio)]) + (n % porDirectorio) * 128
-  const tipo = (n: number) => bytes[entrada(n) + 66] ?? 0
-  let raiz = 0
-  while (raiz < cuantas && tipo(raiz) !== 5) raiz++
-  if (raiz === cuantas) return no('sin raíz')
-  const cadenaRaiz = cadena(entero(entrada(raiz) + 116), sat, sectores)
-  if (!cadenaRaiz) return no(mala)
-
-  // El árbol del directorio: cada entrada se visita una sola vez (si no, recorrerlo puede no terminar nunca).
-  const vistas = new Uint8Array(cuantas)
-  vistas[raiz] = 1
-  const pendientes: number[] = []
-  const hijo = entero(entrada(raiz) + 76)
-  if (hijo > -1) pendientes.push(hijo)
-  const flujos: number[] = []
-  while (pendientes.length > 0) {
-    const n = pendientes.pop() as number
-    if (n < 0 || n >= cuantas || vistas[n]) return no('árbol del directorio roto')
-    vistas[n] = 1
-    const o = entrada(n)
-    for (const lado of [entero(o + 68), entero(o + 72)]) if (lado !== -1) pendientes.push(lado)
-    if (tipo(n) === 1 && entero(o + 76) > -1) pendientes.push(entero(o + 76))
-    const letras = Math.max(0, Math.min(32, Math.floor(corto(o + 64) / 2) - 1))
-    const nombre = String.fromCharCode(...Array.from({ length: letras }, (_, i) => corto(o + i * 2)))
-    if (tipo(n) === 2 && FLUJOS_DE_WORD.includes(nombre)) flujos.push(o)
-  }
-
-  const ssat = tablaDe(deSsat)
-  for (const o of flujos) {
-    const chico = entero(o + 120) < entero(56)
-    const ids = chico ? cadena(entero(o + 116), ssat, (cadenaRaiz.length * tamano) / 64) : cadena(entero(o + 116), sat, sectores)
-    if (!ids) return no(mala)
-  }
-  return { ok: true }
 }
 
 /** Una foto de iPhone (HEIC/HEIF): el modelo no la lee. */
