@@ -157,6 +157,17 @@ describe('POST /api/teacher/institucion/cursos/[id]/materia (L11-3)', () => {
     expect(materias).toHaveLength(1)
   })
 
+  it.each([
+    ['las válvulas de los cursos', () => m.cursos.mockRejectedValue(new Error('x'))],
+    ['la lectura de la sesión', () => m.viewer.mockRejectedValue(new Error('x'))],
+  ])('si falla %s: 500 con texto y va a Sentry', async (_caso, preparar) => {
+    preparar()
+    const res = await pedir()
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ error: 'No pudimos preparar la materia. Probá de nuevo.' })
+    expect(m.capturar).toHaveBeenCalledTimes(1)
+  })
+
   it('si la base falla: 500 y va a Sentry', async () => {
     m.transaction.mockRejectedValue(new Error('x'))
     expect((await pedir()).status).toBe(500)

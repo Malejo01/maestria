@@ -325,7 +325,7 @@ describe('CursosDocente · la sugerencia de temas (CR2)', () => {
 })
 
 describe('CursosDocente · L11-3 el puente hacia Armar', () => {
-  const nombre = `Armar una tarea con el programa de ${curso.nombre}`
+  const nombre = `Armar una tarea con este programa: ${curso.nombre}`
 
   it('sin disponibilidad del servidor, o con otro programa, no hay botón', () => {
     const { unmount } = render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
@@ -345,9 +345,24 @@ describe('CursosDocente · L11-3 el puente hacia Armar', () => {
     expect(pedirJson).toHaveBeenCalledTimes(1)
     expect(pedirJson).toHaveBeenCalledWith('/api/teacher/institucion/cursos/4/materia', { method: 'POST' })
     expect(boton.textContent).toBe('Preparando la materia…')
+    expect(boton.getAttribute('aria-label')).toBe('Preparando la materia…')
     expect(screen.getByRole('status').textContent).toBe('Preparando la materia…')
     await act(async () => responder({ data: { materiaId: 31 } }))
     expect(push).toHaveBeenCalledWith('/teacher?seccion=tareas&armar=1&materia=31')
+  })
+
+  it('mientras prepara no pierde el foco: aria-disabled y no disabled, y si falla el foco sigue ahí', async () => {
+    let responder: (x: unknown) => void = () => {}
+    pedirJson.mockReturnValue(new Promise((r) => (responder = r)))
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} programasParaArmar={[5]} />)
+    const boton = screen.getByRole('button', { name: nombre }) as HTMLButtonElement
+    await userEvent.click(boton)
+    expect(boton.getAttribute('aria-disabled')).toBe('true')
+    expect(boton.disabled).toBe(false)
+    expect(document.activeElement).toBe(boton)
+    await act(async () => responder({ error: 'x' }))
+    expect(boton.getAttribute('aria-disabled')).toBe('false')
+    expect(document.activeElement).toBe(boton)
   })
 
   it('si falla lo dice en una alerta y se puede volver a probar', async () => {
@@ -355,7 +370,8 @@ describe('CursosDocente · L11-3 el puente hacia Armar', () => {
     render(<CursosDocente cursosIniciales={[curso]} programas={programas} programasParaArmar={[5]} />)
     await userEvent.click(screen.getByRole('button', { name: nombre }))
     expect((await screen.findByRole('alert')).textContent).toBe('No pudimos preparar la materia. Probá de nuevo.')
-    expect((screen.getByRole('button', { name: nombre }) as HTMLButtonElement).disabled).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: nombre }))
+    expect(pedirJson).toHaveBeenCalledTimes(2)
     expect(push).not.toHaveBeenCalled()
   })
 })

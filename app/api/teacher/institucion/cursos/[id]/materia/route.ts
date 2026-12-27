@@ -21,12 +21,12 @@ const noEncontrado = () => new NextResponse(null, { status: 404 })
  * deduplica por programa y solo lo hace una docente del instituto; lo que gasta en Armar pasa por los controles de `generate-quiz`.
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await cursosDisponibles())) return noEncontrado()
-  const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: INSTITUCION.errores.noAutorizado }, { status: 401 })
-  const id = idPositivoDeRuta((await params).id)
-  if (id === null) return noEncontrado()
   try {
+    if (!(await cursosDisponibles())) return noEncontrado()
+    const teacher = await getTeacherViewer()
+    if (!teacher) return NextResponse.json({ error: INSTITUCION.errores.noAutorizado }, { status: 401 })
+    const id = idPositivoDeRuta((await params).id)
+    if (id === null) return noEncontrado()
     const programaId = await programaDelCursoParaArmar(teacher.id, id)
     if (programaId === null) return noEncontrado()
     const programa = await obtenerPrograma(String(programaId))

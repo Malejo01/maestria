@@ -9302,7 +9302,7 @@ export const BANCO_EN_ARMAR = {
   /** L11-3 · El puente desde «Mis cursos». Borrador (L11): para que Mauro lo apruebe. */
   curso: {
     armar: 'Armar una tarea con este programa',
-    armarDe: (curso: string) => `Armar una tarea con el programa de ${curso}`,
+    armarDe: (curso: string) => `Armar una tarea con este programa: ${curso}`,
     preparando: 'Preparando la materia…',
     error: 'No pudimos preparar la materia. Probá de nuevo.',
   },
