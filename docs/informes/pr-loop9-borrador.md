@@ -15,7 +15,7 @@
 3. **Merge** y esperar el deploy READY.
 4. **Scripts para correr después** (desde la carpeta con los `.env`):
    - **F2, las filas `pending` viejas de `ai_usage_log`:** primero `npx tsx scripts/cerrar-pending-ai-usage.ts --env=production` (en seco, solo cuenta) y después, si el número cierra, con `--aplicar`. Cerrar las `pending` de `quiz_generation` devuelve cupo del plan gratis a quien las tenga (`lib/planes-server.ts` cuenta `status <> 'error'`).
-   - **F8, la muestra de calidad del banco (la corre Claude, hasta USD 2):** `npx tsx scripts/medir-banco-del-programa.ts --env=production --estimar` y después `--correr --tope-usd=2`. Solo lee. El JSON con el detalle va a la carpeta temporal del sistema, nunca al repo.
+   - **F8, la muestra de calidad del banco (la corre Claude, hasta USD 2), después de este merge:** `npx tsx scripts/medir-banco-del-programa.ts --env=production --estimar` y después `--correr --tope-usd=2`. Solo lee. Toma 80 servibles más 10 marcadas por las reglas, que van aparte (C366). En staging, el estimado da USD 1,67 para las 80. El JSON con el detalle va a la carpeta temporal del sistema, nunca al repo. Se corre después del merge para que las reglas nuevas de clave (L13.3-a) sean las mismas que sirve producción.
 5. **Comprobar** (solo lectura): con la variable prendida, una docente de un curso del instituto ve «Mis cursos» → «Armar una tarea con este programa», y en Armar el bloque «De dónde salen las preguntas» con «Mezcla» elegida.
 
 ### Qué entra
@@ -31,17 +31,21 @@
 | L11 | El banco del programa en Armar: «Mezcla» por defecto, «Solo del banco» y «Con IA»; el puente desde «Mis cursos»; la práctica de las alumnas no repite lo que ya respondieron en tareas (solo con la llave) |
 | L13.1 | Que la alumna vuelva: «¿Cuándo rendís?» en la materia con cuenta y sin fecha (con la mesa del instituto como pista), «Que no se te pierda lo que practicaste» en la portada del portal, el link del portal con el nombre del instituto y «Pasale el link» |
 | L13.2 | El instituto, segunda etapa: la fila de la alumna muestra sus temas aunque solo haya hecho el diagnóstico, «Armar una tarea con estos temas» desde el seguimiento, y el Corte 7 de los supuestos con sus guardias |
+| L13.3 | El banco, más confiable: dos reglas de clave sin IA (corta con dos números aceptados distintos; la explicación llega a otro número), descartar antes de pagar el verificador (solo en el banco) y contar lo que se tira, y la lectura de F8 con reglas fijadas antes de medir |
+| L13.4 | Lo que encontró ux-ui: Armar abre en la fuente marcada (no se corre en pantallas bajas), «Reintentar» si falla la lectura del banco, el seguimiento explica de dónde salen los temas sin prácticas, «Guardá tu materia» en la portada, «Cambiar la fecha» sin duplicar «¿Cuándo rendís?», el foco del retiro de varias |
+| L13.5 | Deuda de A: la pista no regala la clave escrita con separador de miles, invisible o como fracción; `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_ROOT` solo si está definida (en Vercel no cambia nada) |
 | Nota 9 de B | El único error de ESLint del proyecto |
 
 ### Verificación local (las ramas de integración no tienen CI)
 
-- **Suite completa sobre `loop9/pre`** (`7dcaa6c1`, con L11, L12, L13.1 y L13.2): 17496 en verde y ninguno en rojo (1491 archivos).
-- **Build** en verde sobre el mismo commit (incluye el chequeo de tipos).
-- **e2e sin IA en staging** (un solo dev server en :3100 con `MAESTRIA_BANCO_EN_ARMAR=1` y las llaves de instituciones): L11 7/7, L12.2 2/2, L13.1-c 9/9 y L13.2-c 8/8, todos con 0 pedidos a la IA y limpieza de sus datos `eqa-`.
+- **Suite completa sobre `loop9/pre`** (`1b579360`, con L11, L12 y L13.1 a L13.5): 17597 tests en verde y ninguno en rojo (1492 archivos).
+- **Build** en verde sobre el mismo commit, con el chequeo de tipos incluido. En un worktree corre con `MAESTRIA_TURBOPACK_ROOT`; en Vercel la variable no está y la config no cambia.
+- **e2e sin IA en staging:** un solo dev server en :3100, levantado con el `dev-staging.mjs` nuevo y sin tocar `next.config.mjs`. Dieron L11 7/7, L12.2 2/2, L13.1-c 9/9 y L13.2-c 8/8: **26/26**, sin ningún pedido a la IA y con la limpieza de sus datos `eqa-`.
 
 ### Para Mauro
 
-- **Textos en Borrador** para aprobar: `BANCO_EN_ARMAR`, `pozo`, «Borrador (L12)» del admin del banco, `AUTODIDACTA_SIN_FECHA`, `PORTAL_VUELTA` y `SEGUIMIENTO_CURSO.armar`.
+- **Textos en Borrador** para aprobar: `BANCO_EN_ARMAR`, `pozo`, «Borrador (L12)» y «Borrador (L13.3/L13.4)» del admin del banco, `AUTODIDACTA_SIN_FECHA`, `PORTAL_VUELTA`, `SEGUIMIENTO_CURSO.armar`, `soloOtras` y `reforzarConPocos`, y `AVISOS_DE_CLAVE` (L13.3).
+- **C357:** las guardadas que marcan las reglas nuevas dejan de servirse pero siguen contando como stock del programa.
 - Las decisiones abiertas de L11, L13.1 y L13.2 están en «Para Mauro» del [informe](loop-2026-12-19.md).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
