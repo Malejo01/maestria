@@ -98,10 +98,12 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
       }
     }
     // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
+    // C422: el acceso solo se dibuja en «Hoy» y cambiar de sección vuelve a pasar por acá: en las otras no se consulta nada.
     const leerInstituto = async (): Promise<{ cursos: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
       let cursos = false
       let vencidas: { cursoId: number; curso: string }[] = []
       let links: LinkPorVencer[] = []
+      if (!hoy) return { cursos, vencidas, links }
       try {
         if (!(await cursosDisponibles())) return { cursos, vencidas, links }
         cursos = puedeDarCursos((await miInstitucion(docente.id))?.rol) // E11: docente o coordinación que da clases

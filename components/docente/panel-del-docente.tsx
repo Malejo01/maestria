@@ -59,7 +59,7 @@ export interface LinkPorVencer {
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, sugerenciasVencidas = [], linksPorVencer = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia. */ linksPorVencer?: readonly LinkPorVencer[] }) {
+export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, sugerenciasVencidas = [], linksPorVencer = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia (C423: con las dos se muestran las dos). */ linksPorVencer?: readonly LinkPorVencer[] }) {
   const panel = usePanelDocente({ tareasIniciales, ahoraDelServidor })
   const enHoy = CURSOS_INSTITUTO.docente.enHoy
   const [link] = linksPorVencer
@@ -70,13 +70,15 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
       : link.estado === 'vencido'
         ? enHoy.linkVencido(link.curso)
         : enHoy.linkPorVencer(link.curso, fechaLargaAR(link.venceEl))
-  const detalle =
-    detalleDelLink ??
-    (sugerenciasVencidas.length === 0
-      ? enHoy.detalle
+  const detalleDeLaSugerencia =
+    sugerenciasVencidas.length === 0
+      ? null
       : sugerenciasVencidas.length === 1
         ? enHoy.vencida(sugerenciasVencidas[0].curso)
-        : enHoy.vencidas(sugerenciasVencidas.length))
+        : enHoy.vencidas(sugerenciasVencidas.length)
+  // C423 · El link no tapa la sugerencia vencida: con las dos van dos líneas (primero el link).
+  const avisos = [detalleDelLink, detalleDeLaSugerencia].filter((aviso) => aviso !== null)
+  const lineas = avisos.length > 0 ? avisos : [enHoy.detalle]
   const hayUrgente = Boolean(link) || sugerenciasVencidas.length > 0
   // CR2 · Con una vencida (o un link por vencer o recién vencido, L21-b) el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
   const accesoACursos = (
@@ -96,7 +98,11 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
       )}
       <span className="min-w-0 flex-1">
         <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
-        <span className={cn('nota block', hayUrgente ? 'text-texto' : 'text-texto-suave')}>{detalle}</span>
+        {lineas.map((linea) => (
+          <span key={linea} className={cn('nota block', hayUrgente ? 'text-texto' : 'text-texto-suave')}>
+            {linea}
+          </span>
+        ))}
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
     </Link>

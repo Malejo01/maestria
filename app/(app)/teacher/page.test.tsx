@@ -45,6 +45,25 @@ describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
   })
 })
 
+describe('/teacher · lo del instituto se lee solo en «Hoy» (L22-c, C422)', () => {
+  const lecturas = () => [m.disponibles, m.mia, m.estados, m.cursos]
+  it('en las otras secciones no hace ninguna de las cuatro lecturas', async () => {
+    for (const q of [{ seccion: 'tareas' }, { seccion: 'alumnos' }, { seccion: 'materias' }, { vista: 'grupos' }, { agregar: '1' }]) {
+      vi.clearAllMocks()
+      const { props } = await Pagina({ searchParams: Promise.resolve(q) })
+      for (const lectura of lecturas()) expect(lectura, JSON.stringify(q)).not.toHaveBeenCalled()
+      expect(props).toMatchObject({ cursosDelInstituto: false, sugerenciasVencidas: [], linksPorVencer: [] })
+    }
+  })
+  it('sin sección y con ?seccion=hoy las hace', async () => {
+    for (const q of [{}, { seccion: 'hoy' }]) {
+      vi.clearAllMocks()
+      expect((await Pagina({ searchParams: Promise.resolve(q) })).props.cursosDelInstituto).toBe(true)
+      for (const lectura of lecturas()) expect(lectura, JSON.stringify(q)).toHaveBeenCalledTimes(1)
+    }
+  })
+})
+
 describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
   const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString()
   it('pasa solo las vencidas en los últimos 7 días, con el nombre del curso', async () => {
@@ -221,7 +240,7 @@ describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
     m.tareas.mockRejectedValue(new Error('x'))
     const el = await Pagina({ searchParams: Promise.resolve(tareas) })
     expect(el.props.tareasIniciales).toBeUndefined()
-    expect(el.props.cursosDelInstituto).toBe(true)
+    expect(el.props.planInicial).toEqual({})
     expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'tareas-iniciales' }))
   })
   it('pasado el tope, sin tareas y sin avisar a Sentry', async () => {

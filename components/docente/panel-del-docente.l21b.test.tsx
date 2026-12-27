@@ -65,11 +65,18 @@ describe('L21-b · el acceso avisa que el link de un curso vence', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto, vencido]} />)
     expect(screen.getByText('Revisá los links de 2 cursos: vencieron o están por vencer.')).toBeTruthy()
   })
-  it('con sugerencia vencida además, habla del link y va a la lista', () => {
+  it('L22-c · con sugerencia vencida además, nombra las dos (primero el link) y va a la lista', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[vencido]} sugerenciasVencidas={[{ cursoId: 4, curso: 'Análisis I' }]} />)
-    expect(screen.getByText('El link de Álgebra venció.')).toBeTruthy()
-    expect(screen.queryByText(/sugerencia de temas/)).toBeNull()
+    const link = screen.getByText('El link de Álgebra venció.')
+    const sugerencia = screen.getByText('La sugerencia de temas a Análisis I venció.')
+    for (const linea of [link, sugerencia]) expect(linea.className.split(' ')).toEqual(expect.arrayContaining(['nota', 'block', 'text-texto']))
+    expect(link.compareDocumentPosition(sugerencia) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(acceso()?.getAttribute('href')).toBe('/teacher/institucion/cursos')
+  })
+  it('L22-c · con dos sugerencias vencidas además del link, las cuenta en la segunda línea', () => {
+    render(<PanelDelDocente cursosDelInstituto linksPorVencer={[pronto]} sugerenciasVencidas={[{ cursoId: 4, curso: 'A' }, { cursoId: 5, curso: 'B' }]} />)
+    expect(screen.getByText('El link de Análisis I vence el 30 de diciembre.')).toBeTruthy()
+    expect(screen.getByText('Venció la sugerencia de temas de 2 cursos.')).toBeTruthy()
   })
   it('sin links por vencer: el acceso de siempre; sin cursosDelInstituto, nada', () => {
     render(<PanelDelDocente cursosDelInstituto linksPorVencer={[]} />)
