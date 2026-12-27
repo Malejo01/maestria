@@ -235,16 +235,22 @@ html:has([data-barra-del-banco]) {
   padding-right: 2.5rem;
 }
 
-/* EQC14.3 · Con los colores forzados del sistema los fondos se pierden: lo elegido se marca con un borde de 4px, los
-   botones conservan el borde y, al corregir huecos, el que está mal lleva trazo cortado. Fuera de @layer, para ganarle
-   a las utilidades; el orden importa (lo elegido va después que el borde de todo botón). */
+/* EQC14.3 · Con los colores forzados del sistema los fondos se pierden: lo elegido se marca con un contorno de 4px hacia
+   adentro (no cambia la medida del chip), los botones conservan el borde y, al corregir huecos, el que está mal lleva trazo cortado. Fuera de @layer, para ganarle
+   a las utilidades. Con foco, lo elegido pasa a contorno doble por fuera para que se vean las dos cosas. */
 @media (forced-colors: active) {
   [data-slot='button'] {
     border: 1px solid ButtonText;
   }
   [aria-checked='true'],
   [aria-pressed='true'] {
-    border: 4px solid Highlight;
+    outline: 4px solid Highlight;
+    outline-offset: -4px;
+  }
+  [aria-checked='true']:focus-visible,
+  [aria-pressed='true']:focus-visible {
+    outline: 6px double Highlight;
+    outline-offset: 2px;
   }
   [data-estado-hueco='bien'] {
     border: 4px solid CanvasText;

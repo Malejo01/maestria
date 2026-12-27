@@ -187,8 +187,8 @@ export function TarjetaDeTarea({
           // CP6 · LS400: si la lista se dibuja de nuevo al salir del cuestionario, el foco reencuentra este botón por su tarea.
           {...(ancla ? { 'data-foco-id': `empezar-${ancla}` } : {})}
           disabled={abriendo || otraAbriendo}
-          // EQC14.3: «Empezar tarea» se repite en cada tarjeta; el nombre dice cuál.
-          aria-label={!empezada && !esDiagnostico && assignment.attemptsUsed === 0 ? ETIQUETAS_ACCESIBLES.conContexto(T.empezar, assignment.title) : undefined}
+          // EQC14.3: «Empezar tarea», «Seguir la tarea» y «Hacer otro intento» se repiten en cada tarjeta; el nombre dice cuál.
+          aria-label={esDiagnostico ? undefined : ETIQUETAS_ACCESIBLES.conContexto(empezada ? T.seguir : assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar, assignment.title)}
           onClick={alEmpezar}
         >
           {abriendo && <Cargando />}

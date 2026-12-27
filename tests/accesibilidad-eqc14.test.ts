@@ -10,19 +10,27 @@ const leer = (ruta: string) => readFileSync(join(__dirname, '..', ruta), 'utf8')
 
 describe('el encabezado parte en renglones en vez de ensanchar la app', () => {
   const caparazon = leer('components/caparazon/caparazon.tsx')
-  it('la fila y la caja de botones pueden partir', () => {
-    expect(caparazon).toMatch(/flex min-h-\[60px\] w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2/)
-    expect(caparazon).toMatch(/ml-auto flex flex-wrap items-center justify-end gap-x-1 gap-y-2/)
+  it('solo parte cuando la pantalla mide menos de 20em (320px a tamaño normal): a 100 % es una sola fila', () => {
+    // La media query en em sigue el tamaño de letra del navegador: con texto grande, la misma pantalla mide menos em.
+    expect(caparazon.match(/max-\[20em\]:flex-wrap/g)).toHaveLength(2)
+    expect(caparazon).not.toMatch(/(?<![:\]])flex-wrap items-center gap/)
   })
 })
 
 describe('colores forzados', () => {
   const css = leer('app/globals.css')
   const bloque = css.slice(css.indexOf('@media (forced-colors: active)'))
-  it('lo elegido lleva borde de 4px y los botones conservan el borde', () => {
+  it('lo elegido se marca por fuera de la caja (no cambia de medida) y los botones conservan el borde', () => {
     expect(bloque).toMatch(/\[data-slot='button'\] \{\s*border: 1px solid ButtonText;/)
-    expect(bloque).toMatch(/\[aria-checked='true'\],\s*\[aria-pressed='true'\] \{\s*border: 4px solid Highlight;/)
-    expect(bloque.indexOf("[data-slot='button']")).toBeLessThan(bloque.indexOf("[aria-pressed='true']"))
+    expect(bloque).toMatch(/\[aria-checked='true'\],\s*\[aria-pressed='true'\] \{\s*outline: 4px solid Highlight;\s*outline-offset: -4px;/)
+    // Con foco, lo elegido se sigue distinguiendo de lo elegido sin foco.
+    expect(bloque).toMatch(/\[aria-pressed='true'\]:focus-visible \{[^}]*outline: 6px double Highlight/)
+  })
+  it('el interruptor prendido no se ve igual que el apagado', () => {
+    const fuente = leer('components/sistema/interruptor.tsx')
+    expect(fuente).toContain('peer-checked:forced-colors:bg-[Highlight]')
+    expect(fuente).toContain('forced-colors:bg-[CanvasText]')
+    expect(fuente).toContain('peer-checked:forced-colors:bg-[HighlightText]')
   })
   it('un hueco bien y uno mal se distinguen sin color', () => {
     expect(bloque).toMatch(/\[data-estado-hueco='bien'\] \{[^}]*border: 4px solid/)

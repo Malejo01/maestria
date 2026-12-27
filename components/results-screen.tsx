@@ -679,7 +679,7 @@ export function ResultsScreen() {
     return <DiagnosticoTerminado alVolver={handleGoHome} />
   }
 
-  // EQC14.3 · Fijas abajo quedan solo las salidas: practicar y rehacer van al final del contenido (el pie fijo ocupaba casi
+  // EQC14.3 · Fijas abajo quedan solo las salidas: practicar y rehacer van en el contenido, después de la nota (el pie fijo ocupaba casi
   // media pantalla a 320 px). En «Me preparo solo» siguen en el pie, junto a «Volver a mi plan».
   const practicaExtra = !config?.previewOnly && (config?.assignmentId || config?.practicaDeTarea) && (
     <PracticaExtra asignacionId={Number(config.assignmentId ?? config.practicaDeTarea)} />
@@ -895,6 +895,15 @@ export function ResultsScreen() {
         {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
         {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} invitadoDelPortal={esInvitadoAutodidacta} />}
 
+        {/* EQC14.3: después de la nota y antes de abrir las respuestas; al final quedaba lejos y bajo el botón de reportar. */}
+        {!config?.autodidacta && (practicaExtra || revancha || volverAIntentar) && (
+          <div className="mx-auto flex w-full max-w-md flex-col gap-2.5" data-mas-practica>
+            {practicaExtra}
+            {revancha}
+            {volverAIntentar}
+          </div>
+        )}
+
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         {/* EQB37.1: sin nada corregido no hay «0 correctas · 0 incorrectas». */}
         {!sinCorregir && !tareaCambiada && (
@@ -1057,14 +1066,6 @@ export function ResultsScreen() {
                 </div>
               </Card>
             ))}
-          </div>
-        )}
-
-        {!config?.autodidacta && (practicaExtra || revancha || volverAIntentar) && (
-          <div className="mx-auto flex w-full max-w-md flex-col gap-2.5" data-mas-practica>
-            {practicaExtra}
-            {revancha}
-            {volverAIntentar}
           </div>
         )}
       </main>
