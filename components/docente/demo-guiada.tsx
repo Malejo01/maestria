@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
@@ -38,36 +38,44 @@ function guardar(clave: string, valor: string) {
   }
 }
 
-/** Crea el ejemplo si no está, arranca el recorrido y lleva a su primer paso. Tira si no se pudo. `armando` es la traba de quien lo llama. */
-export async function arrancarLaDemo(irA: (ruta: string) => void, armando: { current: boolean }) {
-  if (armando.current) return
-  armando.current = true
-  try {
-    const estado = await pedirJson<{ disponible: boolean; ejemplos: { grupoId: number | null }[] }>('/api/teacher/ejemplo')
-    if ('error' in estado || !estado.data.disponible) throw new Error('no disponible')
-    let grupoId = estado.data.ejemplos[0]?.grupoId ?? null
-    if (estado.data.ejemplos.length === 0) {
-      const creado = await pedirJson<{ grupoId: number | null }>('/api/teacher/ejemplo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ area: 'matematica' }),
-      })
-      if ('error' in creado) throw new Error('no se creó')
-      grupoId = creado.data.grupoId
-    }
-    guardar(CLAVE_DEMO, 'iniciada')
-    window.dispatchEvent(new Event(EVENTO_EJEMPLO))
-    const pasos = pasosDeLaDemo(grupoId)
-    iniciarRecorrido(pasos)
-    irA(pasos[0].ruta)
-  } finally {
-    armando.current = false
+/** Del módulo y no de quien llama: el menú se desmonta al elegir, y tocar dos veces crearía dos ejemplos. */
+let enCurso: Promise<void> | null = null
+
+/** Para los tests. */
+export function olvidarLaDemo() {
+  enCurso = null
+}
+
+/** Crea el ejemplo si no está, arranca el recorrido y lleva a su primer paso. Tira si no se pudo. Si ya se está armando, espera a esa. */
+export function arrancarLaDemo(irA: (ruta: string) => void): Promise<void> {
+  enCurso ??= armarLaDemo(irA).finally(() => {
+    enCurso = null
+  })
+  return enCurso
+}
+
+async function armarLaDemo(irA: (ruta: string) => void): Promise<void> {
+  const estado = await pedirJson<{ disponible: boolean; ejemplos: { grupoId: number | null }[] }>('/api/teacher/ejemplo')
+  if ('error' in estado || !estado.data.disponible) throw new Error('no disponible')
+  let grupoId = estado.data.ejemplos[0]?.grupoId ?? null
+  if (estado.data.ejemplos.length === 0) {
+    const creado = await pedirJson<{ grupoId: number | null }>('/api/teacher/ejemplo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ area: 'matematica' }),
+    })
+    if ('error' in creado) throw new Error('no se creó')
+    grupoId = creado.data.grupoId
   }
+  guardar(CLAVE_DEMO, 'iniciada')
+  window.dispatchEvent(new Event(EVENTO_EJEMPLO))
+  const pasos = pasosDeLaDemo(grupoId)
+  iniciarRecorrido(pasos)
+  irA(pasos[0].ruta)
 }
 
 export function useDemo() {
   const router = useRouter()
-  const armando = useRef(false)
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -75,7 +83,7 @@ export function useDemo() {
     setCreando(true)
     setError(null)
     try {
-      await arrancarLaDemo((ruta) => router.push(ruta), armando)
+      await arrancarLaDemo((ruta) => router.push(ruta))
       return true
     } catch {
       setError(T.oferta.noSePudo)

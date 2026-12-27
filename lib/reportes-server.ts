@@ -82,7 +82,8 @@ async function contextoPropio(userId: string, c: ContextoDeReporte): Promise<Con
 
 /** Guarda el reporte; con la 029, también de qué cuestionario y grupo es. */
 export async function guardarReporte(r: NuevoReporte): Promise<number | null> {
-  const c = await contextoPropio(r.userId, r.contexto)
+  // Si no se puede comprobar de quién es el contexto, el reporte se guarda igual, sin él.
+  const c = await contextoPropio(r.userId, r.contexto).catch(() => ({ ...r.contexto, teacherQuizId: null, assignmentId: null, classroomId: null }))
   const conContexto = c.teacherQuizId !== null || c.assignmentId !== null || c.classroomId !== null || c.questionIndex !== null
   if (conContexto) {
     try {

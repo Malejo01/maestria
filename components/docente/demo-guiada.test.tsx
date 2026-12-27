@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { AccionesDeLaDemo, DemoGuiada, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
+import { AccionesDeLaDemo, arrancarLaDemo, DemoGuiada, olvidarLaDemo, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
 import { ItemVerLaDemo } from './item-ver-la-demo'
 import { AvisoDeEjemplo } from './materia-de-ejemplo'
 import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu'
@@ -41,6 +41,7 @@ function red(opciones: { disponible?: boolean; falla?: boolean } = {}) {
 }
 
 beforeEach(() => {
+  olvidarLaDemo()
   olvidarLecturas()
   ejemplos = []
   llamadas = []
@@ -249,5 +250,15 @@ describe('DemoGuiada (AN2)', () => {
     window.localStorage.setItem(CLAVE_OFERTA, 'no')
     render(<DemoGuiada />)
     expect((await screen.findByRole('alert')).textContent).toBe(T.oferta.noSePudo)
+  })
+})
+
+describe('EQC14.1 · elegirla dos veces', () => {
+  it('crea un solo ejemplo', async () => {
+    red()
+    const ir = vi.fn()
+    await Promise.all([arrancarLaDemo(ir), arrancarLaDemo(ir)])
+    expect(llamadas.filter((l) => l === 'POST /api/teacher/ejemplo')).toHaveLength(1)
+    expect(ir).toHaveBeenCalledTimes(1)
   })
 })

@@ -7407,13 +7407,13 @@ export const IMPORTAR_ALUMNOS = {
   },
 } as const
 
-/** LS89 · El estado de error de una carga de datos (components/carga-fallida.tsx): se ve distinto del estado vacío. */
 /** EQC14.1 · Qué no llegó cuando falla la bajada de una parte de la app (va en `CARGA_FALLIDA.titulo`). */
 export const PIEZA_QUE_NO_LLEGO = {
   temas: 'los temas para practicar',
   buscador: 'el buscador',
 } as const
 
+/** LS89 · El estado de error de una carga de datos (components/carga-fallida.tsx): se ve distinto del estado vacío. */
 export const CARGA_FALLIDA = {
   titulo: (que: string) => `No pudimos cargar ${que}.`,
   detalle: 'No es que no haya nada cargado: falló la consulta. Probá de nuevo en unos instantes; si sigue igual, avisá con este detalle.',
