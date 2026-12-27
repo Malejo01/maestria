@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { Caparazon } from './caparazon'
+import { Caparazon, type QuienEntro } from './caparazon'
 import { NAVEGACION } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 
@@ -212,5 +212,42 @@ describe('Caparazon — el pie «Términos y condiciones» no salta (CJ5)', () =
     const pie = document.querySelector('footer')!
     expect(main.nextElementSibling).toBe(pie)
     expect(pie.className).not.toMatch(/fixed|sticky|hidden/)
+  })
+})
+
+describe('EQC14.3 · la barra sin desborde ni media pantalla fija', () => {
+  beforeEach(() => {
+    ruta.pathname = '/teacher'
+  })
+  const docente = { nombre: 'Ana', email: 'a@x.com', rol: 'DOCENTE', esInvitado: false, esAdmin: false } as QuienEntro
+  const marca = () => document.querySelector('header a[aria-label]')!.className
+  const admin = () => document.querySelector('header a[href="/admin"]')!.className
+  const fila = () => document.querySelector('header > div')!.className
+
+  it.each([
+    ['con «ambos»', { ...docente, inicio: 'ambos' }, true],
+    ['con administración', { ...docente, esAdmin: true }, true],
+    ['los demás', docente, false],
+  ])('%s: entre md y lg la marca va sola y con menos separación solo cuando no entra', (_caso, quien, apretada) => {
+    render(<Caparazon quien={quien as QuienEntro}>x</Caparazon>)
+    expect(marca().includes('md:max-lg:[&>span>span]:hidden')).toBe(apretada)
+    expect(fila().includes('md:max-lg:gap-4')).toBe(apretada)
+  })
+
+  it('por debajo de 360 px el botón de administración del docente se va (queda en «Mi cuenta»)', () => {
+    render(<Caparazon quien={{ ...docente, esAdmin: true }}>x</Caparazon>)
+    expect(admin()).toContain('max-[360px]:hidden')
+  })
+
+  it('con la letra agrandada la barra no queda fija y lo que se pega debajo arranca arriba', () => {
+    const real = window.getComputedStyle.bind(window)
+    const espia = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) =>
+      el.tagName === 'HEADER' ? ({ position: 'relative' } as CSSStyleDeclaration) : real(el, pseudo))
+    const medida = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 289 } as DOMRect)
+    render(<Caparazon quien={docente}>x</Caparazon>)
+    expect(document.querySelector('header')!.className).toContain('max-[20em]:relative')
+    expect(document.documentElement.style.getPropertyValue('--alto-barra')).toBe('0px')
+    espia.mockRestore()
+    medida.mockRestore()
   })
 })
