@@ -18,12 +18,15 @@ const elegirYGuardar = () => {
 }
 
 beforeEach(() => {
+  // L21-d: las fechas que se eligen abajo (febrero y marzo de 2027) tienen que ser futuras el día que se corra.
+  vi.setSystemTime(new Date('2026-12-27T15:00:00Z'))
   pedirJson.mockReset()
   refresh.mockReset()
   window.sessionStorage.clear()
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   window.history.replaceState(null, '', '/')
 })
 
