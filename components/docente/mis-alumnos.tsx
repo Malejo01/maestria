@@ -691,7 +691,10 @@ function Planilla({
     {
       titulo: P.flojo,
       valor: (alumno) =>
-        alumno.temaMasFlojo ? <ChipTema tema={temaCorto(alumno.temaMasFlojo)} titulo={alumno.temaMasFlojo} estado="flojo" /> : <span className="text-texto-suave">{P.sinDato}</span>,
+        alumno.temaMasFlojo ? (
+          // EQC10.6: en el celular parte en renglones; entero en uno lo tapaba la franja de «hay más a la derecha».
+          <ChipTema tema={temaCorto(alumno.temaMasFlojo)} titulo={alumno.temaMasFlojo} estado="flojo" className="max-sm:max-w-32 max-sm:[&>span]:whitespace-normal" />
+        ) : <span className="text-texto-suave">{P.sinDato}</span>,
     },
     {
       titulo: P.ultima,
