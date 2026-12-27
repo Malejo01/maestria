@@ -784,6 +784,13 @@ export const AGREGAR_ALUMNO = {
   boton: 'Agregar alumno',
   agregando: 'Agregando…',
   fallo: 'No pudimos agregarlo. Probá de nuevo.',
+  /** EQD5.1 · Un reintento sin respuesta, o dos personas con el mismo nombre. */
+  repetido: {
+    pregunta: (nombre: string) => `Ya hay un alumno que se llama ${nombre} en ese curso. ¿Es el mismo?`,
+    ayuda: 'Si se cortó la señal al agregarlo, es el mismo y no hace falta sumarlo de nuevo.',
+    esElMismo: 'Es el mismo',
+    esOtro: 'Es otro: sumarlo igual',
+  },
   listo: {
     titulo: (nombre: string) => `Listo. Pasale este link a ${nombre}`,
     detalle: 'Hasta que entre, lo vas a ver en el listado como "Todavía no entró".',
