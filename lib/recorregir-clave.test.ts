@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { construirRespuesta } from '@/lib/construir-respuesta'
-import { clavesCambiadas, recorregirFila, type FilaPorRecorregir } from '@/lib/recorregir-clave'
+import { clavesCambiadas } from '@/lib/clave-cambiada'
+import { recorregirFila, type FilaPorRecorregir } from '@/lib/recorregir-clave'
 import { payloadDeRespuesta } from '@/lib/tipos-moodle'
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import type { Question } from '@/lib/types'

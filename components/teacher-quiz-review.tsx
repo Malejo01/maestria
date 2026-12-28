@@ -2,7 +2,7 @@
 
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
-import { clavesCambiadas, type ResumenDelRecalculo } from '@/lib/recorregir-clave'
+import { clavesCambiadas, type ResumenDelRecalculo } from '@/lib/clave-cambiada'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
 import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, vocabularioDe } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'

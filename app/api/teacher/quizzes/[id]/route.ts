@@ -12,7 +12,7 @@ import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { tieneLa062 } from '@/lib/diagnostico-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { conIdsUnicos } from '@/lib/ids-de-preguntas'
-import { clavesCambiadas, type ClavesCambiadas, type ResumenDelRecalculo } from '@/lib/recorregir-clave'
+import { clavesCambiadas, type ClavesCambiadas, type ResumenDelRecalculo } from '@/lib/clave-cambiada'
 import { loteDeRecalculo, SIN_RECALCULO, sumarResumenes } from '@/lib/recorregir-clave-server'
 import type { Question } from '@/lib/types'
 

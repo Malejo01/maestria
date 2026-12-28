@@ -7,7 +7,7 @@
  * cuestionario: la fila tiene lo que ese alumno vio.
  */
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
-import { clave } from '@/lib/clave-cambiada'
+import { derechas, iguales, lista, mismos, texto } from '@/lib/clave-cambiada'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { corregirCortaLocal, corregirDeterminista } from '@/lib/corregir-servidor'
 import { leerCorreccionIa, leerMarcaDelDocente } from '@/lib/cortas-revisadas'
@@ -36,87 +36,7 @@ export interface FilaRecorregida {
   explicacion: string
 }
 
-const texto = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim()
-const lista = (v: unknown): string[] => (Array.isArray(v) ? v.map(texto) : [])
-const iguales = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i])
-const mismos = (a: readonly string[], b: readonly string[]) => iguales([...a].sort(), [...b].sort())
 const comoPayload = (v: unknown): Payload => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Payload) : {})
-
-/** ¿Lo que se leía es lo mismo? Lo que cambia en `clave()` queda afuera a propósito. */
-export function mismaPregunta(a: Question, b: Question): boolean {
-  if (a.type !== b.type || texto(a.question) !== texto(b.question)) return false
-  switch (a.type) {
-    case 'multiple_choice':
-    case 'multiple_response':
-      return b.type === a.type && iguales(lista(a.options), lista(b.options))
-    case 'missing_word':
-      return b.type === a.type && texto(a.text) === texto(b.text) && iguales(lista(a.options), lista(b.options))
-    case 'gapselect':
-    case 'ddwtos':
-      return b.type === a.type && texto(a.text) === texto(b.text) && mismos(lista(a.choices), lista(b.choices))
-    case 'ordering':
-      return b.type === a.type && mismos(lista(a.items), lista(b.items))
-    case 'matching':
-      return (
-        b.type === a.type &&
-        iguales(a.pairs.map((p) => texto(p.left)), b.pairs.map((p) => texto(p.left))) &&
-        mismos(derechas(a), derechas(b))
-      )
-    case 'essay':
-      return false
-    default:
-      return true
-  }
-}
-
-const derechas = (q: Extract<Question, { type: 'matching' }>) => [...new Set([...q.pairs.map((p) => texto(p.right)), ...lista(q.distractors)])]
-
-/** Sin una correcta usable no se vuelve a corregir nada: quedarían todos mal. */
-function tieneClave(q: Question): boolean {
-  const enRango = (i: number, n: number) => Number.isInteger(i) && i >= 0 && i < n
-  switch (q.type) {
-    case 'multiple_choice':
-    case 'missing_word':
-      return enRango(q.correctAnswer, q.options.length)
-    case 'multiple_response':
-      return q.correctAnswers.length > 0 && q.correctAnswers.every((i) => enRango(i, q.options.length))
-    case 'true_false':
-      return typeof q.correctAnswer === 'boolean'
-    case 'numeric':
-    case 'calculated':
-      return Number.isFinite(q.correctAnswer)
-    case 'short_answer':
-      return q.acceptedAnswers.some((a) => texto(a) !== '')
-    default:
-      return true
-  }
-}
-
-export interface ClavesCambiadas {
-  /** Las que se pueden volver a corregir: la pregunta nueva, por id. */
-  recorregibles: Map<string, Question>
-  /** Cuántas cambiaron la respuesta correcta y además el enunciado, las opciones o el tipo: sus notas no se tocan. */
-  distintas: number
-}
-
-/** Qué preguntas cambiaron de respuesta correcta al guardar (las nuevas y las quitadas no cuentan). */
-export function clavesCambiadas(antes: readonly Question[], despues: readonly Question[]): ClavesCambiadas {
-  const guardadas = new Map(antes.map((q) => [String(q.id), q]))
-  const recorregibles = new Map<string, Question>()
-  let distintas = 0
-  for (const nueva of despues) {
-    const vieja = guardadas.get(String(nueva?.id))
-    if (!vieja || nueva.type === 'essay') continue
-    try {
-      if (clave(vieja) === clave(nueva)) continue
-      if (mismaPregunta(vieja, nueva) && tieneClave(nueva)) recorregibles.set(String(nueva.id), nueva)
-      else distintas += 1
-    } catch {
-      // Una pregunta mal armada se guarda como hasta ahora; sus notas no se tocan.
-    }
-  }
-  return { recorregibles, distintas }
-}
 
 /** Los lugares elegidos en una lista vieja, llevados a la nueva por su texto (con repetidos, cada uno se usa una vez). */
 function reubicar(elegidos: unknown, vieja: readonly string[], nueva: readonly string[]): (number | null)[] | null {
@@ -258,16 +178,4 @@ function payloadNumerico(p: Payload, q: Extract<Question, { type: 'numeric' }>):
     ...(q.fraccion ? { fraccion: q.fraccion, exigeIrreducible: q.exigeIrreducible === true } : {}),
     ...(q.forma === 'factorizacion' ? { forma: 'factorizacion' } : {}),
   }
-}
-
-/** Lo que se le cuenta a la docente después de guardar. */
-export interface ResumenDelRecalculo {
-  /** Intentos cuya nota cambió. */
-  notas: number
-  subieron: number
-  bajaron: number
-  /** Cortas que volvieron a esperar su corrección. */
-  porCorregir: number
-  /** Preguntas en las que también cambió lo que se leía: sus notas quedaron como estaban. */
-  distintas: number
 }

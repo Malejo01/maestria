@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { consultaDeRecalculo } from '@/lib/recalcular-intento-server'
-import { recorregirFila, type FilaPorRecorregir, type ResumenDelRecalculo } from '@/lib/recorregir-clave'
+import type { ResumenDelRecalculo } from '@/lib/clave-cambiada'
+import { recorregirFila, type FilaPorRecorregir } from '@/lib/recorregir-clave'
 import type { Question } from '@/lib/types'
 
 /**

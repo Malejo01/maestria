@@ -7077,10 +7077,8 @@ export const AVISOS_DE_EXITO = {
         : `La versión anterior quedó guardada. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
     /** EQE2.3 (G4) · Qué pasó con las notas ya puestas. */
     notas: ({ notas, subieron, bajaron, porCorregir }: { notas: number; subieron: number; bajaron: number; porCorregir: number }) => {
-      const cambio =
-        notas === 0
-          ? 'Ninguna nota cambió.'
-          : `${contar(notas, 'nota cambió', 'notas cambiaron')}: ${[subieron > 0 && contar(subieron, 'subió', 'subieron'), bajaron > 0 && contar(bajaron, 'bajó', 'bajaron')].filter(Boolean).join(' y ')}.`
+      const detalle = [subieron > 0 && contar(subieron, 'subió', 'subieron'), bajaron > 0 && contar(bajaron, 'bajó', 'bajaron')].filter(Boolean).join(' y ')
+      const cambio = detalle ? `${contar(notas, 'nota cambió', 'notas cambiaron')}: ${detalle}.` : 'Ninguna nota cambió.'
       return porCorregir > 0 ? `${cambio} ${contar(porCorregir, 'respuesta corta espera', 'respuestas cortas esperan')} tu corrección.` : cambio
     },
   },
