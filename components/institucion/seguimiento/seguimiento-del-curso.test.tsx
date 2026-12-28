@@ -114,6 +114,8 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     await waitFor(() => expect(document.activeElement).toBe(campo))
     expect(campo.selectionStart).toBe(0)
     expect(campo.selectionEnd).toBe(campo.value.length)
+    // L37 (C514): además se dice cómo copiarlo a mano.
+    expect(await screen.findByText('No pudimos copiarlo. Mantené apretado el link para copiarlo a mano.')).toBeTruthy()
   })
 
   it('C342: con 0 prácticas y temas con nivel muestra los chips y «Ver temas» (en la tabla y en la tarjeta), no «Todavía no practicó»', () => {

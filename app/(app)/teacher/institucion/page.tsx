@@ -10,7 +10,7 @@ import { institucionesActivas } from '@/lib/instituciones'
 import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { docentesDeLaInstitucion, invitacionesPendientes, vistaDeCoordinacion } from '@/lib/instituciones-server'
 import { INSTITUCION as T, MI_CUENTA } from '@/lib/textos'
-import { fechaLargaAR } from '@/lib/fecha-ar'
+import { fechaLargaAR, horaAR } from '@/lib/fecha-ar'
 import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
@@ -121,7 +121,7 @@ export default async function InstitucionPage() {
       )}
 
       <GestionDeLaInstitucion
-        invitaciones={pendientes.map((i) => ({ id: i.id, creada: fecha(i.creadaEl), vence: fecha(i.venceEl), vencida: i.estado === 'vencida' }))}
+        invitaciones={pendientes.map((i) => ({ id: i.id, creada: T.gestion.pendientes.momento(fecha(i.creadaEl), horaAR(i.creadaEl)), vence: T.gestion.pendientes.momento(fecha(i.venceEl), horaAR(i.venceEl)), vencida: i.estado === 'vencida' }))}
         docentes={docentes.map((d) => ({ userId: d.userId, nombre: d.nombre, esCoordinacion: d.rol === 'coordinacion' }))}
       />
     </div>

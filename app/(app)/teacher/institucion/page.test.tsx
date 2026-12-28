@@ -70,6 +70,12 @@ const invitarArriba = () => document.querySelector('header a[href="#invitar-a-un
 const misCursos = () => screen.queryByRole('link', { name: 'Mis cursos del instituto' })
 
 describe('/teacher/institucion · L37-b', () => {
+  it('C514 · las invitaciones muestran la hora además del día', async () => {
+    m.pendientes.mockResolvedValue([{ id: 7, estado: 'pendiente', creadaEl: new Date('2026-12-28T13:05:00.000Z'), venceEl: new Date('2027-01-04T13:05:00.000Z') }])
+    const { container } = render(await Pagina())
+    expect(container.textContent).toMatch(/a las 10:05/)
+  })
+
   it('C511 · no está el enlace al seguimiento de ejemplo, ni con el portal prendido', async () => {
     render(await Pagina())
     expect(screen.queryByRole('link', { name: /ejemplo/i })).toBeNull()

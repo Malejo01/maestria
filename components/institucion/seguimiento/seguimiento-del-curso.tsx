@@ -18,7 +18,7 @@ import { cursoPorUnidad, filtrarAlumnosDelCurso, ordenarAlumnosDelCurso, type Al
 import { MIN_ALUMNOS_QUE_COMPARTEN, type EstadoDelLinkDelCurso } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
-import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO, INSTITUCION, SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /** CG7a: «Ver temas» / «Ocultar temas» con chevron; el mismo botón en la tabla y en la tarjeta. */
@@ -108,6 +108,8 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
   // CJ3: se recalcula con las filas que quedan en pantalla (al «Quitar» baja sin recargar); nada nuevo del servidor salvo los nombres de las unidades.
   const porUnidad = useMemo(() => cursoPorUnidad(vista.unidades ?? [], alumnos), [vista.unidades, alumnos])
   const [copiado, setCopiado] = useState(false)
+  // L37 (C514): si copiar falla, se dice cómo copiarlo a mano.
+  const [noSeCopio, setNoSeCopio] = useState(false)
   const base = useId()
   // CG7a: qué alumnos tienen los temas abiertos vive acá y lo comparten la tabla y la tarjeta: cambiar de ancho no lo pierde.
   // CM2: el criterio es solo estado (no va a la URL ni a la base) y arranca por nombre, como llega del servidor: el primer dibujo no salta.
@@ -187,8 +189,10 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
     try {
       await navigator.clipboard.writeText(url)
       setCopiado(true)
+      setNoSeCopio(false)
     } catch {
       setCopiado(false)
+      setNoSeCopio(true)
       campoDelLink.current?.focus()
     }
   }
@@ -201,6 +205,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
       nombre={nombre}
       alLinkNuevo={(l) => {
         setCopiado(false)
+        setNoSeCopio(false)
         setLink(l)
       }}
       alQuitar={(id) => {
@@ -222,6 +227,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
       <Boton variante="principal" onClick={() => void copiar(link.url)}>
         {copiado ? T.linkNuevo.copiado : T.linkNuevo.copiar}
       </Boton>
+      {noSeCopio && <p role="alert" className="cuerpo-s text-texto">{INSTITUCION.noPudimosCopiar}</p>}
     </div>
   )
 

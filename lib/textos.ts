@@ -7978,6 +7978,8 @@ export const INSTITUCION = {
       revocarAviso: 'Si alguien ya no tiene que sumarse, revocá su invitación.',
       vacio: 'No hay invitaciones sin usar.',
       creada: (fecha: string) => `Creada el ${fecha}`,
+      /** Borrador L37 (C514) */
+      momento: (dia: string, hora: string) => `${dia} a las ${hora}`,
       vence: (fecha: string) => `vence el ${fecha}`,
       vigente: 'Vigente',
       vencida: 'Vencida',
