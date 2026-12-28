@@ -11,11 +11,14 @@ const m = vi.hoisted(() => ({
   disponibles: vi.fn(),
   cursos: vi.fn(),
   sql: vi.fn(),
+  lugares: vi.fn(),
+  resumen: vi.fn(),
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => m.docente) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn(async () => m.bloqueoGenerar), bloqueoParaCrearGrupo: vi.fn(async () => { m.bloqueoLlamado(); return m.bloqueoGrupo }) }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ lugaresDeLosCursos: m.lugares }))
+vi.mock('@/lib/planes-server', () => ({ resumenDelPlan: m.resumen, bloqueoParaGenerar: vi.fn(async () => m.bloqueoGenerar), bloqueoParaCrearGrupo: vi.fn(async () => { m.bloqueoLlamado(); return m.bloqueoGrupo }) }))
 vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurar, grupoAbiertoDe: m.abierto }))
 
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos }))
@@ -96,12 +99,11 @@ describe('L28 · GET /api/teacher/onboarding/grupo · si la materia es de un cur
     m.sql.mockReset().mockResolvedValue([{ programa_compartido_id: 40 }])
   })
 
-  it('el programa de la materia tiene un curso suyo abierto: true, sin escribir ni mirar el plan', async () => {
+  it('el programa de la materia tiene un curso suyo abierto: true, sin escribir', async () => {
     expect(await (await leer()).json()).toEqual({ cursoDelInstituto: true })
     expect(m.cursos).toHaveBeenCalledWith('docente-1')
     expect(m.sql.mock.calls[0].slice(1)).toEqual([3, 'docente-1'])
     expect(m.asegurar).not.toHaveBeenCalled()
-    expect(m.bloqueoLlamado).not.toHaveBeenCalled()
   })
 
   it('otro programa, materia sin programa o ajena: false', async () => {
@@ -128,6 +130,53 @@ describe('L28 · GET /api/teacher/onboarding/grupo · si la materia es de un cur
     expect((await leer('?teacherProgramId=x')).status).toBe(400)
     m.docente = null
     expect((await leer()).status).toBe(403)
+  })
+})
+
+/** L28 · Antes de confirmar, el diálogo necesita lo que diría el POST (el 402) y si el grupo nuevo recibiría por link. */
+describe('L28 · GET /api/teacher/onboarding/grupo · el grupo que se crearía', () => {
+  const leer = async () => (await GET(new Request('http://x.test/api?teacherProgramId=3'))).json()
+  const bloqueo = (error: string) => new Response(JSON.stringify({ error }), { status: 402 })
+  beforeEach(() => {
+    m.disponibles.mockReset().mockResolvedValue(false)
+    m.lugares.mockReset().mockResolvedValue({ porGrupo: new Map(), porCodigo: new Map([[8, 3]]) })
+    m.resumen.mockReset().mockResolvedValue({ estado: 'gratis', tipo: 'aula', modalidad: 'curso' })
+  })
+
+  it('plan gratis con otro curso que ya tiene alumnos: el nuevo no recibe por link', async () => {
+    expect(await leer()).toEqual({ cursoDelInstituto: false, recibePorLink: false })
+    expect(m.asegurar).not.toHaveBeenCalled()
+  })
+
+  it('sin otro curso con alumnos, con plan pago o particular: recibe (no se manda el campo)', async () => {
+    m.lugares.mockResolvedValue({ porGrupo: new Map(), porCodigo: new Map() })
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
+    m.lugares.mockResolvedValue({ porGrupo: new Map(), porCodigo: new Map([[8, 3]]) })
+    for (const plan of [{ estado: 'activo', tipo: 'aula', modalidad: 'curso' }, { estado: 'gratis', tipo: 'aula', modalidad: 'particular' }]) {
+      m.resumen.mockResolvedValue(plan)
+      expect(await leer()).toEqual({ cursoDelInstituto: false })
+    }
+  })
+
+  it('cupo de cursos lleno: el mismo texto que daría el POST', async () => {
+    m.bloqueoGrupo = bloqueo('Ya usaste todos los cursos de tu plan.')
+    expect(await leer()).toEqual({ cursoDelInstituto: false, bloqueo: 'Ya usaste todos los cursos de tu plan.' })
+  })
+
+  it('plan vencido: el texto, también con el grupo ya creado; el cupo de cursos no se mira si ya existe', async () => {
+    m.abierto.mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: { id: 5 } })
+    m.bloqueoGrupo = bloqueo('cupo')
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
+    m.bloqueoGenerar = bloqueo('Tu plan venció.')
+    expect(await leer()).toEqual({ cursoDelInstituto: false, bloqueo: 'Tu plan venció.' })
+  })
+
+  it('materia ajena: nada; si la lectura del plan falla, como antes', async () => {
+    m.abierto.mockResolvedValue({ materia: null, grupo: null })
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
+    m.abierto.mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: null })
+    m.resumen.mockRejectedValue(new Error('caída'))
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
   })
 })
 

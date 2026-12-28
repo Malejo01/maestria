@@ -100,6 +100,8 @@ function ShareQuizDialogConEstado({
   const [porCrear, setPorCrear] = useState(false)
   // C447 · La materia es de un curso del instituto: lo que se manda desde acá no llega a ese curso.
   const [cursoDelInstituto, setCursoDelInstituto] = useState(false)
+  // EQB28.2b · false: el grupo que se crearía no recibiría alumnos por link (plan gratis).
+  const [nuevoRecibe, setNuevoRecibe] = useState(true)
   // EQB28.2b · El curso que sí recibe puede ser de otra materia: se lee de la lista entera.
   const [queRecibe, setQueRecibe] = useState('')
   // EQB28.1 · El curso desde el que se abrió, fijo por apertura: que la URL cambie con el diálogo abierto no borra lo elegido.
@@ -166,11 +168,11 @@ function ShareQuizDialogConEstado({
   const preparar = useCallback(
     async ({ vigente }: Required<Vigencia>) => {
       try {
-        // Abrir solo lee. Si no se sabe lo del instituto, el diálogo queda como siempre.
-        const [resGrupos, resAlumnos, delInstituto] = await Promise.all([
+        // Abrir solo lee. Si no se sabe qué diría el POST, el diálogo queda como siempre y se entera al confirmar.
+        const [resGrupos, resAlumnos, delPost] = await Promise.all([
           fetch('/api/teacher/classrooms'),
           fetch('/api/teacher/alumnos'),
-          pedirJson<{ cursoDelInstituto?: boolean }>(`/api/teacher/onboarding/grupo?teacherProgramId=${materiaId}`),
+          pedirJson<{ cursoDelInstituto?: boolean; bloqueo?: string; recibePorLink?: boolean }>(`/api/teacher/onboarding/grupo?teacherProgramId=${materiaId}`),
         ])
         if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
         const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
@@ -181,9 +183,17 @@ function ShareQuizDialogConEstado({
         const deEstaMateria = (listado?.alumnos ?? []).filter((alumno) => alumno.materias.some((materia) => materia.id === Number(materiaId)))
 
         if (!vigente()) return
+        const antes = 'data' in delPost ? delPost.data : {}
+        setCursoDelInstituto(antes.cursoDelInstituto === true)
+        // El plan vencido o el cupo lleno se dicen al abrir, sin ofrecer mandar.
+        if (antes.bloqueo) {
+          setGrupos([])
+          setError({ texto: textoDelError(new Error(antes.bloqueo), T.mandar.fallo) })
+          return
+        }
         setGrupos(deLaMateria)
         setPorCrear(deLaMateria.length === 0)
-        setCursoDelInstituto('data' in delInstituto && delInstituto.data.cursoDelInstituto === true)
+        setNuevoRecibe(antes.recibePorLink !== false)
         setQueRecibe(cursoQueRecibe(todos))
         // EQB28.1 · Con dos o más abiertos y sin venir de uno, no se elige por la docente.
         const elegido = deLaMateria.find((g) => g.id === grupoDeLaApertura) ?? (deLaMateria.length === 1 ? deLaMateria[0] : null)
@@ -204,7 +214,7 @@ function ShareQuizDialogConEstado({
   // EQB28.1 · Hay varios cursos abiertos y todavía no eligió ninguno.
   const faltaElegirGrupo = grupos !== null && grupos.length > 1 && !grupo
   // EQB28.2b · Vacío y sin recibir: no se promete ni se muestra un link que rechaza. Con cargados por nombre, a ellos sí los deja entrar.
-  const sinLink = grupo !== null && noRecibe(grupo)
+  const sinLink = grupo ? noRecibe(grupo) : porCrear && !nuevoRecibe
   const link = grupo && !sinLink ? linkDe(grupo) : ''
   const avisoSinLink = sinLink && <AvisoSinLink cursoQueRecibe={queRecibe} vocabulario={v} alIr={() => onOpenChange(false)} />
   // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
@@ -292,7 +302,7 @@ function ShareQuizDialogConEstado({
     if (todos.length > 0) setQueRecibe(cursoQueRecibe(todos))
     return (
       todos.find((g) => g.id === nuevoId) ??
-      { id: nuevoId, name: nombre, join_code: codigo, status: 'open', teacher_program_id: Number(materiaId), member_count: 0 }
+      { id: nuevoId, name: nombre, join_code: codigo, status: 'open', teacher_program_id: Number(materiaId), member_count: 0, recibePorLink: nuevoRecibe }
     )
   }
 

@@ -5,16 +5,63 @@ import { captureRouteFailure } from '@/lib/observability'
 import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { sql } from '@/lib/db'
 import { asegurarGrupoDe, grupoAbiertoDe } from '@/lib/onboarding-docente-server'
-import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
+import { bloqueoParaCrearGrupo, bloqueoParaGenerar, resumenDelPlan } from '@/lib/planes-server'
+import { lugaresDeLosCursos } from '@/lib/alumnos-docente-server'
+import { otrosCursosConAlumnos, recibePorLink } from '@/lib/recibe-por-link'
 import { ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
+/** C447 · Si la materia es del programa de un curso del instituto abierto de esta docente. Sin las migraciones (o si falla), false. */
+async function esDeUnCursoDelInstituto(teacherId: string, teacherProgramId: number): Promise<boolean> {
+  try {
+    const cursos = (await cursosDisponibles()) ? await cursosDeLaDocente(teacherId) : []
+    if (cursos.length === 0) return false
+    const [materia] = (await sql`
+      SELECT programa_compartido_id FROM teacher_programs
+      WHERE id = ${teacherProgramId} AND user_id = ${teacherId} AND personal = FALSE
+    `) as { programa_compartido_id: number | null }[]
+    const programaId = Number(materia?.programa_compartido_id)
+    return cursos.some((curso) => curso.programaId === programaId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/onboarding/grupo', operation: 'GET' })
+    return false
+  }
+}
+
 /**
- * GET /api/teacher/onboarding/grupo?teacherProgramId=N — { cursoDelInstituto }
+ * Lo que diría el POST, sin escribir: el texto del 402 (`bloqueo`) y, si el grupo todavía no existe, si el nuevo recibiría
+ * alumnos por link (EQB28.2; solo viaja cuando no). Si la lectura falla, nada: el POST vuelve a mirar al confirmar.
+ */
+async function loQueDiriaElPost(teacher: { id: string; email?: string | null }, teacherProgramId: number): Promise<{ bloqueo?: string; recibePorLink?: false }> {
+  const texto = async (respuesta: Response) => {
+    const { error } = (await respuesta.json()) as { error?: unknown }
+    return typeof error === 'string' && error.trim() ? { bloqueo: error } : {}
+  }
+  try {
+    const vencido = await bloqueoParaGenerar(teacher.id, teacher.email ?? null)
+    if (vencido) return texto(vencido)
+    const previo = await grupoAbiertoDe(teacher.id, teacherProgramId)
+    if (!previo.materia || previo.grupo) return {}
+    const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email ?? null)
+    if (sinCursos) return texto(sinCursos)
+    const { porCodigo } = await lugaresDeLosCursos(teacher.id)
+    // El grupo nuevo no tiene alumnos y todavía no tiene id: cuentan todos los demás.
+    const otros = otrosCursosConAlumnos(porCodigo, 0)
+    if (otros === 0) return {}
+    const plan = await resumenDelPlan(teacher.id, teacher.email ?? null)
+    const recibe = recibePorLink({ estado: plan.estado, tipo: plan.tipo, modalidad: plan.modalidad ?? null, enEsteCurso: 0, otrosCursosConAlumnos: otros })
+    return recibe ? {} : { recibePorLink: false }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/onboarding/grupo', operation: 'GET' })
+    return {}
+  }
+}
+
+/**
+ * GET /api/teacher/onboarding/grupo?teacherProgramId=N — { cursoDelInstituto, bloqueo?, recibePorLink? }
  *
- * C447 · Solo lee: si la materia es del programa de un curso del instituto abierto de esta docente, lo que se mande desde
- * ella no llega a ese curso, y el diálogo de mandar lo dice. Sin las migraciones (o si falla), false: todo como antes.
+ * C447 · Solo lee: lo que el diálogo de mandar tiene que decir antes de confirmar.
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
@@ -25,19 +72,11 @@ export async function GET(req: Request) {
   if (!esIdDeLaBase(teacherProgramId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosLaMateria }, { status: 400 })
   }
-  try {
-    const cursos = (await cursosDisponibles()) ? await cursosDeLaDocente(teacher.id) : []
-    if (cursos.length === 0) return NextResponse.json({ cursoDelInstituto: false })
-    const [materia] = (await sql`
-      SELECT programa_compartido_id FROM teacher_programs
-      WHERE id = ${teacherProgramId} AND user_id = ${teacher.id} AND personal = FALSE
-    `) as { programa_compartido_id: number | null }[]
-    const programaId = Number(materia?.programa_compartido_id)
-    return NextResponse.json({ cursoDelInstituto: cursos.some((curso) => curso.programaId === programaId) })
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: '/api/teacher/onboarding/grupo', operation: 'GET' })
-    return NextResponse.json({ cursoDelInstituto: false })
-  }
+  const [cursoDelInstituto, delPost] = await Promise.all([
+    esDeUnCursoDelInstituto(teacher.id, teacherProgramId),
+    loQueDiriaElPost(teacher, teacherProgramId),
+  ])
+  return NextResponse.json({ cursoDelInstituto, ...delPost })
 }
 
 /**

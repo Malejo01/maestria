@@ -1371,8 +1371,10 @@ describe('ShareQuizDialog · EQC12.1: un «Hasta» que ya pasó', () => {
 /** L28 (C447) · Abrir no escribe: el grupo nace al confirmar. Con curso del instituto, se dice adónde no llega. */
 describe('ShareQuizDialog · L28', () => {
   const GRUPO = { id: 4, name: 'M', join_code: 'ABC234', status: 'open', teacher_program_id: 3, member_count: 0 }
+  const OTRO = { id: 8, name: '3.º A', join_code: 'XYZ789', status: 'open', teacher_program_id: 8, member_count: 3, student_count: 3, recibePorLink: true }
+  const SIN_LINK = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
   const AVISO = 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.'
-  const simular = ({ curso = false, existe = false, fallaAsignar = false } = {}) => {
+  const simular = ({ curso = false, existe = false, fallaAsignar = false, delGet = {} as object, fallaRelectura = false } = {}) => {
     olvidarLecturas()
     let creado = existe
     const llamadas: string[] = []
@@ -1383,13 +1385,16 @@ describe('ShareQuizDialog · L28', () => {
         llamadas.push(`${metodo} ${url}`)
         const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
         if (url.startsWith('/api/teacher/onboarding/grupo')) {
-          if (metodo === 'GET') return json({ cursoDelInstituto: curso })
+          if (metodo === 'GET') return json({ cursoDelInstituto: curso, ...delGet })
           creado = true
           return json({ grupo: { id: 4, nombre: 'M', codigo: 'ABC234' } })
         }
         if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
         if (url.includes('/assignments')) return fallaAsignar ? json({ error: 'No se pudo asignar.' }, 500) : json({ ok: true })
-        if (url === '/api/teacher/classrooms') return json({ classrooms: creado ? [GRUPO] : [] })
+        if (url === '/api/teacher/classrooms') {
+          if (creado && !existe && fallaRelectura) return json({}, 500)
+          return json({ classrooms: creado ? [GRUPO, OTRO] : [OTRO] })
+        }
         return json({ alumnos: [] })
       }),
     )
@@ -1444,6 +1449,32 @@ describe('ShareQuizDialog · L28', () => {
     simular({ existe: true })
     await boton()
     expect(screen.queryByText(AVISO)).toBeNull()
+  })
+  it('plan gratis con otro curso que recibe: antes de confirmar avisa y no promete un link', async () => {
+    const llamadas = simular({ delGet: { recibePorLink: false } })
+    await boton()
+    expect(screen.getByText(SIN_LINK)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+    expect(screen.getByText('Este curso todavía no tiene alumnos.')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/te damos (el|un) link/i)
+    expect(escrituras(llamadas)).toEqual([])
+  })
+
+  it('si falla la relectura después de crear, el grupo de reserva tampoco muestra el link', async () => {
+    simular({ delGet: { recibePorLink: false }, fallaRelectura: true })
+    fireEvent.click(await boton())
+    expect(await screen.findByRole('dialog', { name: 'La tarea ya está en el curso.' })).toBeTruthy()
+    expect(screen.getByText(SIN_LINK)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Copiar el link' })).toBeNull()
+    expect(screen.queryByDisplayValue(/\/aula\//)).toBeNull()
+  })
+
+  it('cupo lleno: el texto se ve antes de confirmar, sin botón de mandar ni escrituras', async () => {
+    const llamadas = simular({ delGet: { bloqueo: 'Ya usaste todos los cursos de tu plan.' } })
+    expect(await screen.findByText('Ya usaste todos los cursos de tu plan.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Moodle/ })).toBeTruthy()
+    expect(escrituras(llamadas)).toEqual([])
   })
 })
 
