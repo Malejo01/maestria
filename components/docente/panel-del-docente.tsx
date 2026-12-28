@@ -5,7 +5,9 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { PrimerosPasos } from '@/components/docente/primeros-pasos'
-import { AccionesDeLaDemo, DemoGuiada } from '@/components/docente/demo-guiada'
+import { AccionesDeLaDemo, DemoGuiada, useDemo } from '@/components/docente/demo-guiada'
+import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
+import { Boton } from '@/components/sistema/boton'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { EstaSemana } from '@/components/docente/esta-semana'
 import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
@@ -18,7 +20,7 @@ import { Building2, ChevronRight, Flag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { CURSOS_INSTITUTO, INSTITUCION, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { CURSOS_INSTITUTO, DEMO, INSTITUCION, MIS_GRUPOS, NAVEGACION, PANEL_DOCENTE, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -30,7 +32,7 @@ import { AccesosGrandes } from '@/components/docente/accesos-grandes'
 import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { rutaDelListado } from '@/lib/alumnos-docente'
-import { primerosPasosAbiertosPorDefecto } from '@/lib/onboarding-docente'
+import { primerosPasosAbiertosPorDefecto, RUTA_DEL_PASO } from '@/lib/onboarding-docente'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
@@ -46,6 +48,36 @@ const MisGrupos = dynamic(() => import('@/components/docente/mis-grupos').then((
 const MisMaterias = dynamic(() => import('@/components/docente/mis-materias').then((x) => x.MisMaterias), { ssr: false })
 // EQB9.1: MisTareas se dibuja también en el servidor (sin `ssr: false`): con `?seccion=tareas` y las tareas leídas ahí, la lista sale en el HTML.
 const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((x) => x.MisTareas))
+
+/**
+ * C495 · «Hoy» sin materia: un solo camino. Los cuatro accesos llevaban a pantallas sin salida, así que van el
+ * temario (principal) y la demo (secundaria).
+ */
+function SinMateria() {
+  const ejemplo = useMateriaDeEjemplo()
+  const { arrancar, creando, error } = useDemo()
+  const T = DEMO.oferta
+  return (
+    <div className="space-y-2" data-sin-materia>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Boton asChild>
+          <Link href={RUTA_DEL_PASO.temario}>{PANEL_DOCENTE.sinMateria.crearMateria}</Link>
+        </Boton>
+        {ejemplo?.disponible && (
+          <Boton variante="secundario" disabled={creando} aria-busy={creando} onClick={() => void arrancar()} className="h-auto whitespace-normal">
+            {creando && <Cargando />}
+            {creando ? T.armando : T.ver}
+          </Boton>
+        )}
+      </div>
+      {error && (
+        <p className="nota text-flojo" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
 
 /** L21-b: un curso cuyo link vence en pocos días o venció hace poco. */
 export interface LinkPorVencer {
@@ -179,15 +211,18 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   }, [])
   const vista: 'alumnos' | 'grupos' =
     vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad))
+  // C495 · Sólo cuando ya se sabe que no hay ninguna. Con un curso del instituto no hace falta temario propio.
+  const sinMateria = materiasLeidas && !materiasConError && teacherPrograms.length === 0 && !conCursoDelInstituto
   // AN3: «Tus primeros pasos» plegada o abierta; se recuerda en este navegador para no replegarla en cada visita.
   // BF5 · Sin elección guardada, arranca desplegada mientras haya pasos sin hacer y no haya mandado ninguna tarea.
   const [eleccionDePasos, setEleccionDePasos] = useState<boolean | null>(null)
   const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number; mandada: boolean } | null>(null)
   // C449 · Con un curso del instituto arranca plegada (ya no hay que crear nada); si la abrió, vale su elección.
-  const primerosPasosAbiertos = conteoDePasos && !conCursoDelInstituto
+  // C495 · Sin materia también: el «Mostrame dónde» de la guía sería un segundo principal.
+  const primerosPasosAbiertos = conteoDePasos && !conCursoDelInstituto && !sinMateria
     ? primerosPasosAbiertosPorDefecto({ hechos: conteoDePasos.hechos, total: conteoDePasos.total, tareasMandadas: conteoDePasos.mandada ? 1 : 0 }, eleccionDePasos)
     : eleccionDePasos === true
-  const reservaDePasos = !conCursoDelInstituto && arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
+  const reservaDePasos = !conCursoDelInstituto && !sinMateria && arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
   useEffect(() => {
     try {
       const guardado = window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS)
@@ -275,7 +310,11 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
           {conCursoDelInstituto && tarjetasDelInstituto}
           {/* AN3 · La primera pantalla: los accesos grandes. BD4: van primero y no dependen de nada que llegue tarde; lo que llega después (el arranque, «Para hoy», la semana) va debajo y con su lugar reservado, así no corren nada. */}
-          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
+          {sinMateria ? (
+            <SinMateria />
+          ) : (
+            <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
+          )}
           {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
           {!conCursoDelInstituto && tarjetasDelInstituto}
           {/* AN3 · «Tus primeros pasos», plegada. */}
@@ -315,7 +354,8 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
             />
           </div>
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
-          <DemoGuiada pasosHechos={conteoDePasos?.hechos} esperandoPasos={arranqueMostrado === undefined} />
+          {/* C495 · Sin materia la demo ya está arriba; acá queda sólo su aviso de error. */}
+          <DemoGuiada pasosHechos={conteoDePasos?.hechos} esperandoPasos={sinMateria || arranqueMostrado === undefined} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente

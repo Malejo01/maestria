@@ -37,6 +37,11 @@ export function InicioDelDocente({
   const { datos } = lectura
   // EQB8.5 · Con la semana ya leída (en el servidor), «Para hoy» no espera al arranque cuando éste no puede cambiar lo que se ve.
   const arranqueEfectivo = arranque === undefined && datos ? arranqueSabidoPorLaSemana((datos.resumen.filas ?? []).filter(entregoTarea).length) : arranque
+  // AY1 · Los lunes (en Argentina), el resumen de la semana, con lo mismo que el mail y un solo botón.
+  const resumenLunes = useMemo(() => (datos && esLunesEnArgentina(new Date()) ? armarResumenDelLunes(datos) : null), [datos])
+  // C494 · Las tareas que el resumen ya cuenta (una línea por curso con tarea).
+  const tareasDelResumen = useMemo(() => (resumenLunes ? (datos?.cursos ?? []).flatMap((c) => (c.tarea ? [c.tarea.id] : [])) : []), [datos, resumenLunes])
+
   const inicio = useMemo(
     () =>
       armarInicio({
@@ -49,6 +54,7 @@ export function InicioDelDocente({
         entregaron: (datos?.resumen.filas ?? []).filter(entregoTarea).map((f) => f.nombre),
         ultimaEntrega: datos?.ultimaEntrega ?? null,
         entregasPorTarea: datos?.entregasPorTarea,
+        tareasDelResumen,
         vencidas: datos?.vencidas,
         rindiendoAhora: datos?.rindiendoAhora ?? null,
         paraCorregir: datos?.paraCorregir ?? 0,
@@ -57,11 +63,8 @@ export function InicioDelDocente({
         avisosSinLeer,
         arranque: arranqueEfectivo ?? null,
       }),
-    [datos, tareas, avisosSinLeer, arranqueEfectivo],
+    [datos, tareas, avisosSinLeer, arranqueEfectivo, tareasDelResumen],
   )
-
-  // AY1 · Los lunes (en Argentina), el resumen de la semana, con lo mismo que el mail y un solo botón.
-  const resumenLunes = useMemo(() => (datos && esLunesEnArgentina(new Date()) ? armarResumenDelLunes(datos) : null), [datos])
 
   // BD4 · Mientras no se sabe qué hay, se reserva el alto de «Para hoy»: lo que llega después no empuja lo de abajo.
   if (arranqueEfectivo === undefined || (!datos && !lectura.fallo)) return <EsqueletoParaHoy />

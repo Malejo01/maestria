@@ -33,6 +33,8 @@ export interface EntradaDelInicio {
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** EQB4.1 · De cada tarea de la semana, cuántos de cuántos entregaron. Ausente o vacío: frase por nombres, como antes. */
   entregasPorTarea?: { id: number; titulo: string; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }[]
+  /** C494 · Las tareas cuyas entregas ya cuenta «El resumen del lunes», si está a la vista: acá no se repiten. */
+  tareasDelResumen?: number[]
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
   /** EQC8.2 · Las que vencieron en los últimos 7 días sin todas las entregas. */
@@ -226,8 +228,11 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
   const entregaron = e.entregaron ?? []
   // EQC8.2 · La tarea de la fila de arriba no se vuelve a nombrar en «entregaron»: se habla de las otras, y si no hay, no hay línea.
-  const otras = vencida ? e.entregasPorTarea?.filter((t) => t.id !== vencida.id) : e.entregasPorTarea
-  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 && otras?.length === 0
+  // C494 · Lo mismo con las que ya cuenta el resumen del lunes; sin el detalle por tarea, no se sabe cuál nombraría la frase: se calla.
+  const delResumen = e.tareasDelResumen ?? []
+  const dichas = new Set(vencida ? [...delResumen, vencida.id] : delResumen)
+  const otras = dichas.size > 0 ? e.entregasPorTarea?.filter((t) => !dichas.has(t.id)) : e.entregasPorTarea
+  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 ? otras?.length === 0 : delResumen.length > 0
   if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0 && !yaDicha) {
     urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: otras && otras.length > 0 ? fraseDeEntregasPorTarea(otras) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: hrefDeVerQuien({ ...e, entregasPorTarea: otras }) })
   }

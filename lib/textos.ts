@@ -300,6 +300,11 @@ export const PANEL_DOCENTE = {
     hoy: 'Cargando tu inicio…',
     paraHoy: 'Cargando lo de hoy…',
   },
+  /**
+   * C495 · Sin materia, el único principal de «Hoy»: dice lo mismo que el paso 1 de «Tus primeros pasos». Al integrar
+   * L35-c, usar `PRIMEROS_PASOS.pasos.temario.titulo` en el panel y borrar esto. Borrador (L35)
+   */
+  sinMateria: { crearMateria: 'Creá tu materia con su temario' },
 } as const
 
 /**
@@ -501,7 +506,8 @@ export const ESTA_SEMANA = {
     renglon: (nombre: string, entregaron: number, no: number, tarea: string) =>
       `${nombre}: ${entregaron} de ${entregaron + no} ${entregaron === 1 ? 'entregó' : 'entregaron'} ${tarea}.`,
   },
-  detalle: 'Los últimos 7 días en tus grupos.',
+  /** C493 · Dice lo que cuenta: las entregas de la última tarea no se filtran por fecha. Borrador (L35) */
+  detalle: 'La última tarea de cada grupo y la práctica de los últimos 7 días.',
   /** AR0 · Con alumnos solo particulares, sin grupos. */
   detalleSinGrupos: 'Los últimos 7 días de tus alumnos.',
   /** AR0 · Si nadie entró todavía: el link está en la ficha de la invitación. */
@@ -9767,10 +9773,13 @@ export const GRUPO_DE_CURSO = {
   entrarComo: (nombre: string) => `Entrar al curso como ${nombre}`,
 } as const
 
-/** EQB28.3 · El contador del gratis con curso: cada cupo por cómo entró el alumno. */
+/**
+ * C497 · El contador del gratis con curso: cuántos alumnos hay y hasta cuántos entran con el link. El cupo por nombre se
+ * explica en el diálogo de importar, no acá (por eso `_cupo` no se dice). Borrador (L35)
+ */
 export const CONTADOR_DE_CURSO = {
-  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) =>
-    `${porNombre} de ${cupo} por nombre · ${porLink} de ${porCurso} por link`,
+  porTipo: (porNombre: number, _cupo: number, porLink: number, porCurso: number) =>
+    `${contar(porNombre + porLink, 'alumno', 'alumnos')} ${vocabularioDe('curso')('en tu grupo')} (entran hasta ${porCurso} con el link) · ${PLAN.contador.gratis}`,
 } as const
 
 /**

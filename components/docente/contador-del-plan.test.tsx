@@ -88,7 +88,12 @@ describe('AC3 · el contador del gratis según la modalidad', () => {
   })
 
   it('curso: los dos cupos se llaman por cómo entraron, no «Particulares» (EQB28.3)', () => {
-    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('1 de 2 por nombre · 18 de 35 por link')
+    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('19 alumnos en tu curso (entran hasta 35 con el link) · plan gratis')
+  })
+
+  it('C497 · con uno solo, en singular; el cupo por nombre no se dice', () => {
+    expect(texto({ modalidad: 'curso', alumnos: 1, lugares: { particulares: 0, curso: 1 } })).toBe('1 alumno en tu curso (entran hasta 35 con el link) · plan gratis')
+    expect(texto({ modalidad: 'curso', alumnos: 3, lugares: { particulares: 2, curso: 1 } })).not.toMatch(/por nombre|grupo/)
   })
 
   it('sin dato (null), la regla B1: igual que curso; sin alumnos de curso, como antes', () => {

@@ -201,3 +201,33 @@ describe('InicioDelDocente · EQC8.2', () => {
     expect(screen.getByText('2 no entregaron «Fracciones», que venció el lunes.')).toBeTruthy()
   })
 })
+
+describe('C494 · un lunes, las entregas aparecen una sola vez', () => {
+  const curso = { grupoId: 4, nombre: '3.º B', materia: 'Matemática', tarea: { id: 7, titulo: 'Fracciones', materia: 'Matemática', temas: [], codigo: 'ABC', hasta: null }, entregaron: 1, noEntregaron: 2 }
+  const datos = {
+    datos: {
+      resumen: { total: 3, filas: [{ nombre: 'Ana', practico: true, activo: true, intentos: 1, ejercicios: 5, tareasEntregadas: 1 }] },
+      cursos: [curso],
+      entregasPorTarea: [{ id: 7, titulo: 'Fracciones', entregaron: 1, de: 3, grupoId: 4 }],
+      examenes: [],
+      ultimaTarea: null,
+      programaPendiente: null,
+    },
+    fallo: false,
+    leer: async () => {},
+  } as never
+
+  it('el lunes las dice el resumen y «Para hoy» no', () => {
+    vi.setSystemTime(new Date('2026-12-07T15:00:00Z'))
+    avisos(0)
+    render(<InicioDelDocente tareas={[]} lectura={datos} arranque={null} />)
+    expect(screen.getByText(R.curso('3.º B', 1, 2))).toBeTruthy()
+    expect(document.querySelector('[data-urgente="entregaron"]')).toBeNull()
+  })
+
+  it('otro día la dice «Para hoy»', () => {
+    avisos(0)
+    render(<InicioDelDocente tareas={[]} lectura={datos} arranque={null} />)
+    expect(document.querySelector('[data-urgente="entregaron"]')).toBeTruthy()
+  })
+})
