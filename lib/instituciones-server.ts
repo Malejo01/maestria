@@ -213,15 +213,16 @@ export async function vistaDeCoordinacion(
   const mia = await miInstitucion(userId)
   if (!mia || mia.rol !== 'coordinacion') return null
 
+  // Nota 22 de B (EQD8.2): la docente sumada a su propio curso desde «Ver como alumno» no cuenta como alumna, ni en los temas.
   const cursos = (await sql`
     SELECT c.id,
            c.name AS curso,
            tp.subject_name AS materia,
            COALESCE(NULLIF(TRIM(u.name), ''), 'Docente') AS docente,
-           (SELECT COUNT(*) FROM classroom_members m WHERE m.classroom_id = c.id AND m.status = 'active') AS alumnos,
+           (SELECT COUNT(*) FROM classroom_members m WHERE m.classroom_id = c.id AND m.status = 'active' AND m.user_id <> c.teacher_id) AS alumnos,
            (SELECT COUNT(*) FROM classroom_assignments a WHERE a.classroom_id = c.id) AS tareas,
-           (SELECT COUNT(*) FROM quiz_attempts q WHERE q.classroom_id = c.id AND q.assignment_id IS NOT NULL) AS entregas,
-           (SELECT COUNT(DISTINCT q.user_id) FROM quiz_attempts q WHERE q.classroom_id = c.id AND q.assignment_id IS NOT NULL) AS alumnos_con_entrega
+           (SELECT COUNT(*) FROM quiz_attempts q WHERE q.classroom_id = c.id AND q.assignment_id IS NOT NULL AND q.user_id <> c.teacher_id) AS entregas,
+           (SELECT COUNT(DISTINCT q.user_id) FROM quiz_attempts q WHERE q.classroom_id = c.id AND q.assignment_id IS NOT NULL AND q.user_id <> c.teacher_id) AS alumnos_con_entrega
     FROM classrooms c
     JOIN miembros_institucion mi ON mi.user_id = c.teacher_id AND mi.institucion_id = ${mia.id}
     JOIN teacher_programs tp ON tp.id = c.teacher_program_id
@@ -254,7 +255,7 @@ export async function vistaDeCoordinacion(
     JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id
     JOIN classrooms c ON c.id = q.classroom_id
     JOIN miembros_institucion mi ON mi.user_id = c.teacher_id AND mi.institucion_id = ${mia.id}
-    WHERE c.status = 'open' AND c.id = ANY(${idsConAlumnos})
+    WHERE c.status = 'open' AND c.id = ANY(${idsConAlumnos}) AND q.user_id <> c.teacher_id
     GROUP BY c.id, ra.topic_name
   `) as { curso_id: string | number; tema: string; alumnos: string | number; respuestas: string | number; correctas: string | number }[]
   const crudosTemasPorCurso: TemaPorCursoCrudo[] = temasDeCursos.map((f) => ({
@@ -278,7 +279,7 @@ export async function vistaDeCoordinacion(
     JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id
     JOIN classrooms c ON c.id = q.classroom_id
     JOIN miembros_institucion mi ON mi.user_id = c.teacher_id AND mi.institucion_id = ${mia.id}
-    WHERE c.status = 'open' AND c.id = ANY(${idsVisibles})
+    WHERE c.status = 'open' AND c.id = ANY(${idsVisibles}) AND q.user_id <> c.teacher_id
     GROUP BY ra.topic_name
   `) as { tema: string; alumnos: string | number; respuestas: string | number; correctas: string | number }[]
 
