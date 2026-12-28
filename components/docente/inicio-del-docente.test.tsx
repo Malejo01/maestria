@@ -231,3 +231,25 @@ describe('C494 · un lunes, las entregas aparecen una sola vez', () => {
     expect(document.querySelector('[data-urgente="entregaron"]')).toBeTruthy()
   })
 })
+
+describe('InicioDelDocente · C502', () => {
+  const cerradas = [{ id: 7, grupoId: 4, titulo: 'Fracciones', grupo: '3.º B', modalidad: null, venceEl: '2026-12-06T23:00:00.000Z', porLaMitad: 3, repaso: { materiaId: 3, claves: ['12:0'], temas: [] } }]
+  const datos = (cursos: unknown[] = []) =>
+    ({ datos: { resumen: { total: 2, filas: [] }, examenes: [], ultimaTarea: null, programaPendiente: null, cerradas, cursos }, fallo: false, leer: async () => {} }) as never
+
+  it('la tarea cerrada llega a «Para hoy» con su botón', () => {
+    avisos(0)
+    render(<InicioDelDocente tareas={[]} lectura={datos()} arranque={null} />)
+    expect(screen.getByText(T.cerro.texto(3, 'Fracciones'))).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.cerro.etiqueta('Fracciones') }).getAttribute('href')).toContain('origen=repaso')
+  })
+
+  it('un lunes, con la tarea en el resumen, no se repite', () => {
+    vi.setSystemTime(new Date('2026-12-07T15:00:00Z'))
+    avisos(0)
+    const curso = { grupoId: 4, nombre: '3.º B', materia: 'Matemática', tarea: { id: 7, titulo: 'Fracciones', materia: 'Matemática', temas: [], codigo: 'ABC234', hasta: null }, entregaron: 1, noEntregaron: 1, faltan: ['Beto'] }
+    render(<InicioDelDocente tareas={[]} lectura={datos([curso])} arranque={null} />)
+    expect(screen.getByText(R.tarjeta.titulo)).toBeTruthy()
+    expect(screen.queryByText(T.cerro.texto(3, 'Fracciones'))).toBeNull()
+  })
+})

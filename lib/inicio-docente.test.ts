@@ -1,3 +1,4 @@
+import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { urlDeVerQuien } from '@/lib/revision-del-alumno'
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { describe, expect, it } from 'vitest'
@@ -373,5 +374,74 @@ describe('C494 · lo que ya dice «El resumen del lunes» no se repite', () => {
   it('sin resumen (cualquier otro día, o sin cursos) queda como antes', () => {
     expect(tipos({ ...conEntregas, entregasPorTarea: [porTarea[0]], tareasDelResumen: [] })).toEqual(['entregaron'])
     expect(tipos({ ...conEntregas })).toEqual(['entregaron'])
+  })
+})
+
+describe('C502 · «Cerró la tarea» y qué erraron', () => {
+  const ahora = new Date('2026-12-09T15:00:00Z')
+  const cerrada = (extra: Partial<NonNullable<EntradaDelInicio['cerradas']>[number]> = {}) => ({
+    id: 7,
+    grupoId: 4,
+    titulo: 'Fracciones',
+    grupo: '3.º B',
+    modalidad: null as 'curso' | 'particular' | null,
+    venceEl: '2026-12-08T23:00:00.000Z',
+    porLaMitad: 2,
+    repaso: { materiaId: 3, claves: ['12:0', '12:1'], temas: ['Suma'] },
+    ...extra,
+  })
+
+  it('con la tarea cerrada y erradas: la fila, con «Armar un repaso» por el camino de «Las que más erraron»', () => {
+    const [fila, ...resto] = armarInicio({ ...base, ahora, cerradas: [cerrada()] }).urgentes
+    expect(resto).toEqual([])
+    expect(fila).toEqual({
+      clave: 'cerro-7',
+      tipo: 'cerro',
+      texto: 'Cerró «Fracciones»: 2 preguntas las erró la mitad o más.',
+      boton: 'Armar un repaso',
+      etiqueta: 'Armar un repaso de «Fracciones»',
+      href: `${urlDeArmarConClaves(3, ['12:0', '12:1'], ['Suma'], 'repaso')}&grupo=4`,
+    })
+  })
+
+  it('con una sola pregunta, en singular', () => {
+    expect(armarInicio({ ...base, ahora, cerradas: [cerrada({ porLaMitad: 1 })] }).urgentes[0].texto).toBe('Cerró «Fracciones»: 1 pregunta la erró la mitad o más.')
+  })
+
+  it('sin erradas por la mitad no aparece', () => {
+    expect(tipos({ ahora, cerradas: [cerrada({ porLaMitad: 0 })] })).toEqual([])
+  })
+
+  it('cerrada hace más de 7 días, o todavía abierta, no aparece', () => {
+    expect(tipos({ ahora, cerradas: [cerrada({ venceEl: '2026-12-02T14:00:00.000Z' })] })).toEqual([])
+    expect(tipos({ ahora, cerradas: [cerrada({ venceEl: '2026-12-10T14:00:00.000Z' })] })).toEqual([])
+  })
+
+  it('la tarea que ya nombra el resumen del lunes no se repite', () => {
+    expect(tipos({ ahora, cerradas: [cerrada()], tareasDelResumen: [7] })).toEqual([])
+    expect(tipos({ ahora, cerradas: [cerrada()], tareasDelResumen: [8] })).toEqual(['cerro'])
+  })
+
+  it('como mucho una por grupo: la que cerró último', () => {
+    const r = armarInicio({ ...base, ahora, cerradas: [cerrada({ id: 6, venceEl: '2026-12-05T23:00:00.000Z' }), cerrada(), cerrada({ id: 9, grupoId: 5, titulo: 'Decimales' })] })
+    expect(r.urgentes.map((u) => u.clave)).toEqual(['cerro-9', 'cerro-7'])
+  })
+
+  it('C503 · la tarea que ya sale como vencida no suma «Cerró»', () => {
+    const vencida = { id: 7, grupoId: 4, titulo: 'Fracciones', venceEl: '2026-12-08T23:00:00.000Z', faltan: 2 }
+    expect(tipos({ ahora, cerradas: [cerrada()], vencidas: [vencida] })).toEqual(['vencida'])
+    expect(tipos({ ahora, cerradas: [cerrada()], vencidas: [{ ...vencida, id: 8 }] })).toEqual(['vencida', 'cerro'])
+  })
+
+  it('con el mismo título en dos grupos, cada fila dice en cuál, con el vocabulario de la docente', () => {
+    const dos = (modalidad: 'curso' | 'particular' | null) =>
+      armarInicio({ ...base, ahora, cerradas: [cerrada({ modalidad }), cerrada({ id: 9, grupoId: 5, grupo: '3.º A', modalidad })] }).urgentes
+    expect(dos(null).map((u) => u.texto)).toEqual([
+      'Cerró «Fracciones» en el grupo 3.º A: 2 preguntas las erró la mitad o más.',
+      'Cerró «Fracciones» en el grupo 3.º B: 2 preguntas las erró la mitad o más.',
+    ])
+    expect(dos(null)[0].etiqueta).toBe('Armar un repaso de «Fracciones» en el grupo 3.º A')
+    expect(dos('curso')[0].texto).toBe('Cerró «Fracciones» en el curso 3.º A: 2 preguntas las erró la mitad o más.')
+    expect(dos('particular')[0].texto).toBe('Cerró «Fracciones» en 3.º A: 2 preguntas las erró la mitad o más.')
   })
 })

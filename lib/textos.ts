@@ -5252,6 +5252,14 @@ export const INICIO_DOCENTE = {
     boton: 'Ver quién',
     etiqueta: (titulo: string) => `Ver quién no entregó «${titulo}»`,
   },
+  /** C502 · La tarea que cerró y qué erraron. Borrador (L36) */
+  cerro: {
+    texto: (n: number, titulo: string, donde = '') => `Cerró «${titulo}»${donde}: ${n === 1 ? '1 pregunta la erró' : `${n} preguntas las erró`} la mitad o más.`,
+    boton: 'Armar un repaso',
+    etiqueta: (titulo: string, donde = '') => `Armar un repaso de «${titulo}»${donde}`,
+    /** Solo con el mismo título en dos grupos. El vocabulario va sobre la frase, nunca sobre el nombre; particular no habla de grupos. */
+    donde: (grupo: string, particular: boolean, v: Vocabulario) => (particular ? ` en ${grupo}` : ` ${v('en el grupo')} ${grupo}`),
+  },
   /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
   corregir: {
     texto: (n: number) => (n === 1 ? '1 respuesta larga para corregir.' : `${n} respuestas largas para corregir.`),
