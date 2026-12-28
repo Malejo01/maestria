@@ -102,6 +102,11 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQD3** ([tanda](tandas/tanda-eqd3-2026-12-27.md)): lo que el alumno lee sin señal, con una fórmula ancha o con el celular acostado.
      - **EQD4:** con la sesión vencida, la tarea terminada ya no se pierde (en producción, hasta publicar esto, sí); el alumno no lee «(versión anterior)»; se arregló un test que ponía el CI en rojo desde el 5/1/2027.
      - **EQD5** ([tanda](tandas/tanda-eqd5-2026-12-27.md)): el docente con poca señal, muchos alumnos y letra grande.
+     - EQC10 a EQD5 entraron a `main` el 27/12 con la [#592](https://github.com/Malejo01/maestria/pull/592).
+     - **EQD6** ([tanda](tandas/tanda-eqd6-2026-12-27.md), en la [#594](https://github.com/Malejo01/maestria/pull/594), sin publicar): el fin de una tarea. La docente ve cómo terminó y corrige o arma el repaso desde ahí; el alumno con la sesión vencida vuelve a la misma pregunta; las cerradas van aparte.
+     - **EQD7** ([tanda](tandas/tanda-eqd7-2026-12-27.md), misma rama): fórmulas legibles al ordenar, unir y completar; una tarea en varios cursos dice cómo va en cada uno; la coma decimal ya no toca código ni versiones escritas pegadas (`v1.5`, `range(0.5)`).
+     - **EQD8** ([tanda](tandas/tanda-eqd8-2026-12-27.md), misma rama): un invitado que crea su cuenta ya no tiene que buscar un código; la docente no se suma a su propio curso ni se cuenta como alumna; el buscador lleva a la tarea; dos guías de ayuda nuevas.
+     - **EQD9** (misma PR): una cuenta nueva ya no vuelve a leer «¿Cómo entrás?» al recargar. Pasaba porque, mientras se guardaba la bienvenida, la app de abajo volvía a poner la sesión vieja.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**

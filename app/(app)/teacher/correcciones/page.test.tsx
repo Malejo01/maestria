@@ -6,8 +6,8 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc' }) }))
 vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({ cortasParaRevisar: m.cortas }))
-vi.mock('@/components/docente/correcciones', () => ({ Correcciones: () => <div>lista-de-largas</div> }))
-vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible }: { disponible?: boolean }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}</div> }))
+vi.mock('@/components/docente/correcciones', () => ({ Correcciones: ({ tareaInicial }: { tareaInicial?: string }) => <div>lista-de-largas{tareaInicial ? ` tarea-${tareaInicial}` : ''}</div> }))
+vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible, tareaInicial }: { disponible?: boolean; tareaInicial?: string }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}{tareaInicial ? ` cortas-de-${tareaInicial}` : ''}</div> }))
 vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeAlumno: ({ alumno, hayPendiente, falloDeLectura }: { alumno: string | null; hayPendiente: boolean; falloDeLectura?: boolean }) => <div>{`de:${alumno}:${falloDeLectura ? 'fallo' : hayPendiente ? 'pendiente' : 'al-dia'}`}</div>, FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
 vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
 vi.mock('@/components/docente/pestanas-de-tareas', () => ({ PestanasDeTareas: () => null }))
@@ -20,7 +20,7 @@ vi.mock('@/lib/revision-del-alumno-server', () => ({
 
 import CorreccionesPage from './page'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ENSAYO } from '@/lib/textos'
+import { ANCLAS_DE_CORRECCIONES, ENSAYO } from '@/lib/textos'
 
 describe('EQB37.2 · /teacher/correcciones', () => {
   it('con ?alumno=&tarea= filtra en la consulta', async () => {
@@ -80,9 +80,47 @@ describe('EQB38.2 · si falla la lectura de las cortas y no hay largas', () => {
   })
 })
 
+describe('EQD6.1 · con ?tarea= sola', () => {
+  const pintar = async (searchParams: Record<string, string>) => renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve(searchParams) }))
+
+  it('la lista arranca en esa tarea, sin filtrar la consulta', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [{ intentoId: 1 }] as never })
+    expect(await pintar({ tarea: '77' })).toContain('lista-de-largas tarea-77')
+    expect(m.ensayos).toHaveBeenLastCalledWith('doc', null)
+  })
+
+  it('las cortas también arrancan en esa tarea', async () => {
+    expect(await pintar({ tarea: '77' })).toContain('cortas-de-77')
+  })
+
+  it('algo que no es un id se ignora', async () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [{ intentoId: 1 }] as never })
+    expect(await pintar({ tarea: 'x' })).not.toContain(' tarea-')
+  })
+})
+
 const pagina = async (searchParams: Record<string, string>) => renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve(searchParams) }))
 const larga = { intentoId: 9 }
 const corta = { intentoId: 9, estado: 'mal', correcta: false, marca: null }
+
+describe('EQD6.1 + L15-c · las anclas con ?tarea= cuentan lo que se ve', () => {
+  const cargar = () => {
+    m.ensayos.mockResolvedValueOnce({ disponible: true, ensayos: [{ ...larga, tareaId: 77 }, { ...larga, tareaId: 78 }, { ...larga, tareaId: 78 }] as never })
+    m.cortas.mockResolvedValueOnce([{ ...corta, assignmentId: 77 }, { ...corta, assignmentId: 77 }, { ...corta, assignmentId: 78 }] as never)
+  }
+  it('las de esa tarea', async () => {
+    cargar()
+    const html = await pagina({ tarea: '77' })
+    expect(html).toContain(ANCLAS_DE_CORRECCIONES.largas(1))
+    expect(html).toContain(ANCLAS_DE_CORRECCIONES.cortas(2))
+  })
+  it('de una tarea sin nada pendiente, todas: las listas también las muestran', async () => {
+    cargar()
+    const html = await pagina({ tarea: '99' })
+    expect(html).toContain(ANCLAS_DE_CORRECCIONES.largas(3))
+    expect(html).toContain(ANCLAS_DE_CORRECCIONES.cortas(3))
+  })
+})
 
 describe('L15-a · con solo ?alumno=', () => {
   it('filtra las consultas, dice de quién es y no busca erradas de una tarea', async () => {

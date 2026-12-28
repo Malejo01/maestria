@@ -54,3 +54,12 @@ describe('AvisoSesionVencida (BJ5)', () => {
     expect(destinoParaVolverAEntrar('/aulas')).toBe('/sign-in?callbackUrl=%2Faulas')
   })
 })
+
+describe('EQD6.2 · la franja no se pega al título de la página', () => {
+  it('deja aire debajo solo mientras está a la vista', () => {
+    render(<AvisoSesionVencida esInvitado={false} />)
+    expect(document.querySelector('[data-separa-aviso]')).toBeNull()
+    act(() => avisarSesionVencida())
+    expect(screen.getByRole('alert').nextElementSibling?.hasAttribute('data-separa-aviso')).toBe(true)
+  })
+})

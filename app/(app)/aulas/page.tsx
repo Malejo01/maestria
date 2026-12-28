@@ -6,6 +6,7 @@ import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { tieneMateriasPersonales } from '@/lib/autodidacta-server'
 import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alumno'
+import { resolverCaparazon } from '@/lib/navegacion'
 import { destinoDelInvitado } from '@/lib/portal-materia-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -26,6 +27,8 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   let inicial: AulasIniciales | undefined
   let primeraVezDe: string | null = null
   let esInvitado = false
+  // EQD8.2 · La docente mirando la app como la ve un alumno: su rol no cambia (lib/navegacion.ts).
+  let vistaPrevia = false
   let sinGrupo = false
   let volverAlInstituto: string | null = null
   const codigoDeLaUrl = (await searchParams)?.codigo
@@ -62,9 +65,13 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
     }
     // AZ1: un docente en vista previa de alumno no ve la guía; su rol no cambia.
     // El rol sale de la base (no del JWT, que lo guarda en caché).
-    if (viewer && !(await getTeacherViewer())) {
-      primeraVezDe = viewer.id
-      esInvitado = viewer.isGuest
+    if (viewer) {
+      const docente = Boolean(await getTeacherViewer())
+      vistaPrevia = resolverCaparazon({ rol: docente ? 'DOCENTE' : 'ALUMNO', esInvitado: viewer.isGuest }, '/aulas').vistaPrevia
+      if (!docente) {
+        primeraVezDe = viewer.id
+        esInvitado = viewer.isGuest
+      }
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/aulas', operation: 'lectura-inicial' })
@@ -80,7 +87,7 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   }
   return (
     <>
-      <MisAulas inicial={inicial} />
+      <MisAulas inicial={inicial} vistaPrevia={vistaPrevia} />
       {primeraVezDe && <PrimeraVez usuarioId={primeraVezDe} invitado={esInvitado} sinGrupo={sinGrupo} />}
     </>
   )

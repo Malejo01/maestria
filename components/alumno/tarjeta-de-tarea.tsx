@@ -106,6 +106,7 @@ export function TarjetaDeTarea({
   alEmpezar,
   ancla,
   extra,
+  sinEntregar = false,
 }: {
   assignment: Pick<
     StudentAssignment,
@@ -127,6 +128,8 @@ export function TarjetaDeTarea({
   ancla?: string
   /** AK2: lo que va debajo de la tarjeta (con los intentos usados, «Practicar los mismos temas»). */
   extra?: ReactNode
+  /** EQD6.2 · Se cerró sin que la entregara (ver `noLaEntrego`). */
+  sinEntregar?: boolean
 }) {
   const tarda = useTarda(abriendo)
   const disponible = assignment.state === 'disponible'
@@ -158,6 +161,7 @@ export function TarjetaDeTarea({
           {[
             assignment.questionCount > 0 ? tamanoDeTarea(assignment.questionCount) : null,
             vencida ? T.seCerro(formatDay(assignment.dueAt!)) : disponible || yaRendido ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
+            sinEntregar ? (esDiagnostico ? T.diagnostico.noLoRendiste : T.noLaEntregaste) : null,
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
             empezada ? T.respondidas(respondidas, assignment.questionCount) : null,
             // Cerrada, como la vencida: lo ya hecho sí; «Te quedan…» prometería algo que no se puede.

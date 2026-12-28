@@ -15,10 +15,11 @@ import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
-import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
+import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, redondearNota, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
-import { ENSAYO, ETIQUETAS_ACCESIBLES, SESION_VENCIDA } from '@/lib/textos'
+import { aprueba } from '@/lib/answer-grading'
+import { CUENTA_EN_LA_NOTA as CUENTA, ENSAYO, ETIQUETAS_ACCESIBLES, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
 const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
@@ -300,6 +301,12 @@ function TarjetaDeEnsayo({
           {error}
         </p>
       )}
+      {/* EQD7.2 · Antes de confirmar: cómo cuenta esta respuesta en la nota (lo decide `aprueba`, como al guardar). */}
+      {!quedo && (
+        <p role="status" className="cuerpo-s text-texto empty:sr-only" data-cuenta-como>
+          {notaValida ? CUENTA[aprueba(redondearNota(notaNumero)) ? 'bien' : 'mal'] : null}
+        </p>
+      )}
       {quedo ? (
         <div className="space-y-3">
           <div role="alert" className="space-y-2 rounded-md border border-borde bg-superficie-suave p-3 cuerpo-s text-texto">
@@ -402,11 +409,14 @@ export function Correcciones({
   inicial,
   nivelDeConsigna = 2,
   ficha,
+  tareaInicial = '',
 }: {
   inicial: EnsayoParaCorregir[]
   nivelDeConsigna?: NivelDeConsigna
   /** L17-a · Con el filtro por alumno: a dónde volver cuando no queda nada. */
   ficha?: { href: string; nombre: string }
+  /** EQD6.1 · La tarea con la que arranca el filtro; si no está en la lista, «Todas». */
+  tareaInicial?: string
 }) {
   const TituloDeApartado = `h${nivelDeConsigna + 1}` as 'h3' | 'h4'
   const [ensayos, setEnsayos] = useState(inicial)
@@ -453,7 +463,7 @@ export function Correcciones({
 
   // EQD5.2 · Qué se está corrigiendo. Si de lo elegido no queda nada, vuelve a «todos».
   const [elegidoGrupo, setElegidoGrupo] = useState('')
-  const [elegidaTarea, setElegidaTarea] = useState('')
+  const [elegidaTarea, setElegidaTarea] = useState(tareaInicial)
   const losGrupos = opcionesDe(ensayos, (e) => [String(e.grupoId), e.grupo])
   const grupoElegido = losGrupos.some(([v]) => v === elegidoGrupo) ? elegidoGrupo : ''
   const delGrupoElegido = ensayos.filter((e) => !grupoElegido || String(e.grupoId) === grupoElegido)

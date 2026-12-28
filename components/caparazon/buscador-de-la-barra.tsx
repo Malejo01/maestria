@@ -150,7 +150,8 @@ function CajaDeBusqueda({
   modalidad: Modalidad | null
   modo: 'barra' | 'pantalla'
   inputRef: RefObject<HTMLInputElement | null>
-  alTerminar?: () => void
+  /** `navega`: se eligió algo que lleva a otra pantalla. */
+  alTerminar?: (navega: boolean) => void
 }) {
   const router = useRouter()
   const reducido = useReducedMotion()
@@ -182,13 +183,13 @@ function CajaDeBusqueda({
     if (modo === 'pantalla') void cargar()
   }, [modo, cargar])
 
-  function terminar() {
+  function terminar(navega = false) {
     setTexto('')
     setActivo(-1)
     setAyuda({ tipo: 'quieta' })
     setAbierto(true)
     inputRef.current?.blur()
-    alTerminar?.()
+    alTerminar?.(navega)
   }
 
   async function preguntar(pregunta: string) {
@@ -220,7 +221,7 @@ function CajaDeBusqueda({
   function mostrarDonde(accion: AccionDeAyuda) {
     iniciarRecorrido([pasoDeLaAccion(accion)])
     router.push(accion.ruta)
-    terminar()
+    terminar(true)
   }
 
   function elegir(fila: Resultado) {
@@ -230,7 +231,7 @@ function CajaDeBusqueda({
       if (accion) return mostrarDonde(accion)
     }
     if (fila.href) router.push(fila.href)
-    terminar()
+    terminar(Boolean(fila.href))
   }
 
   function elegirAtajo(i: number) {
@@ -471,7 +472,7 @@ function CajaDeBusqueda({
                     )}
                     {ayuda.articulo && (
                       <Boton variante="secundario" asChild className={CLASES_DE_BOTON_DE_RESPUESTA}>
-                        <Link href={`/ayuda/${ayuda.articulo.slug}`} onClick={terminar}>
+                        <Link href={`/ayuda/${ayuda.articulo.slug}`} onClick={() => terminar(true)}>
                           {COMO_HAGO.verGuia}: {ayudaEnModalidad(ayuda.articulo.titulo, modalidad)}
                         </Link>
                       </Boton>
@@ -577,6 +578,8 @@ export function LupaDelBuscador({
   const [abierto, setAbierto] = useState(abrirDeEntrada)
   const inputRef = useRef<HTMLInputElement>(null)
   const lupaRef = useRef<HTMLButtonElement>(null)
+  // EQD9.1 · Se cerró porque lo elegido navega: el foco es de la pantalla a la que se llega, no de la lupa.
+  const cerradoPorNavegar = useRef(false)
 
   const enfocarAlMontar = useRef(enfocarDeEntrada)
   useEffect(() => {
@@ -598,19 +601,23 @@ export function LupaDelBuscador({
         <DialogContent
           className="content-start border-borde bg-superficie-base max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 sm:top-24 sm:max-w-xl sm:translate-y-0"
           onOpenAutoFocus={(evento) => {
+            cerradoPorNavegar.current = false
             evento.preventDefault()
             inputRef.current?.focus()
           }}
           // Al cerrar (Escape o la X) el foco vuelve a la lupa, no a «body».
           onCloseAutoFocus={(evento) => {
             evento.preventDefault()
-            lupaRef.current?.focus()
+            if (!cerradoPorNavegar.current) lupaRef.current?.focus()
           }}
           etiquetaDeCierre={T.cerrar}
         >
           <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
-          {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} modalidad={modalidad} />}
+          {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={(navega) => {
+            cerradoPorNavegar.current = navega
+            setAbierto(false)
+          }} modalidad={modalidad} />}
         </DialogContent>
       </Dialog>
     </>

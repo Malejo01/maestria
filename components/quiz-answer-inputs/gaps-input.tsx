@@ -1,7 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
+import { conFormulas, conNombre, llevaFormula } from './con-formulas'
+import { textosLegibles } from '@/lib/formula-legible'
 import { barajarFijo, partesDelTexto } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { GapsQuestion } from '@/lib/types'
@@ -36,6 +38,8 @@ export function GapsInput({
 }) {
   const partes = useMemo(() => partesDelTexto(question.text), [question.text])
   const orden = useMemo(() => barajarFijo(question.choices.map((_, i) => i), question.id), [question])
+  // EQD7.1: donde no se dibuja (la lista, los nombres, los anuncios), la palabra en texto.
+  const enTexto = useMemo(() => textosLegibles(question.choices), [question.choices])
   const [enMano, setEnMano] = useState<number | null>(null)
   const bloqueado = submitted || disabled
   const arrastrar = question.type === 'ddwtos'
@@ -56,7 +60,7 @@ export function GapsInput({
   function alTeclear(evento: React.KeyboardEvent<HTMLDivElement>) {
     if (evento.key !== 'Escape' || enMano === null) return
     evento.stopPropagation()
-    setAnuncio(T.huecos.anuncio.soltaste(question.choices[enMano]))
+    setAnuncio(T.huecos.anuncio.soltaste(enTexto[enMano]))
     setEnMano(null)
   }
 
@@ -94,34 +98,36 @@ export function GapsInput({
                 <option value="">{T.huecos.elegir}</option>
                 {orden.map((c) => (
                   <option key={c} value={c}>
-                    {question.choices[c]}
+                    {enTexto[c]}
                   </option>
                 ))}
               </select>
             )
           }
           const puesta = elegidas[h]
+          const conFormulaPuesta = puesta !== null && puesta !== undefined && llevaFormula(question.choices[puesta])
           return (
             <button
               key={i}
               type="button"
               className={clases}
-              aria-label={`${T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : question.choices[puesta])}${sufijo}`}
+              // Con una fórmula puesta, el nombre sale del contenido: axe toma el texto del KaTeX como visible y lo compara con el `aria-label`.
+              aria-label={conFormulaPuesta ? undefined : `${T.huecos.huecoCon(parte.hueco, puesta === null || puesta === undefined ? null : enTexto[puesta])}${sufijo}`}
               disabled={bloqueado}
               data-hueco={parte.hueco}
               data-estado-hueco={estado ?? undefined}
               onClick={() => {
                 if (enMano !== null) {
                   poner(h, enMano)
-                  setAnuncio(T.huecos.anuncio.puesta(question.choices[enMano], parte.hueco))
+                  setAnuncio(T.huecos.anuncio.puesta(enTexto[enMano], parte.hueco))
                   setEnMano(null)
                 } else if (puesta !== null && puesta !== undefined) {
                   poner(h, null)
-                  setAnuncio(T.huecos.anuncio.sacada(question.choices[puesta], parte.hueco))
+                  setAnuncio(T.huecos.anuncio.sacada(enTexto[puesta], parte.hueco))
                 }
               }}
             >
-              {puesta === null || puesta === undefined ? ' ' : question.choices[puesta]}
+              {puesta === null || puesta === undefined ? ' ' : conFormulaPuesta ? conNombre(question.choices[puesta], `${T.huecos.huecoCon(parte.hueco, enTexto[puesta])}${sufijo}`) : conFormulas(question.choices[puesta])}
             </button>
           )
         })}
@@ -129,7 +135,7 @@ export function GapsInput({
 
       {arrastrar && !bloqueado && (
         <div className="space-y-2">
-          <p className="nota text-texto-suave">{enMano === null ? T.huecos.tocaPalabra : T.huecos.tocaHueco(question.choices[enMano])}</p>
+          <p className="nota text-texto-suave">{enMano === null ? T.huecos.tocaPalabra : conFormulas(T.huecos.tocaHueco(question.choices[enMano]))}</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={T.huecos.banco}>
             {orden.map((c) => {
               const usada = elegidas.includes(c)
@@ -142,7 +148,7 @@ export function GapsInput({
                   data-palabra={c}
                   onClick={() => {
                     setEnMano(enMano === c ? null : c)
-                    setAnuncio(enMano === c ? T.huecos.anuncio.soltaste(question.choices[c]) : T.huecos.anuncio.tomaste(question.choices[c]))
+                    setAnuncio(enMano === c ? T.huecos.anuncio.soltaste(enTexto[c]) : T.huecos.anuncio.tomaste(enTexto[c]))
                   }}
                   className={cn(
                     'min-h-11 rounded-full border-2 px-4 cuerpo-l font-semibold',
@@ -150,7 +156,7 @@ export function GapsInput({
                     usada && 'opacity-40',
                   )}
                 >
-                  {question.choices[c]}
+                  {conNombre(question.choices[c], enTexto[c])}
                 </button>
               )
             })}
@@ -159,7 +165,16 @@ export function GapsInput({
       )}
 
       {submitted && !sinCorregir && elegidas.some((v, i) => v !== i) && (
-        <p className="nota font-semibold text-logrado">{T.huecos.correctas(partes.flatMap((p) => (p.tipo === 'hueco' ? [question.choices[p.hueco - 1] ?? ''] : [])))}</p>
+        <p className="nota font-semibold text-logrado">
+          {/* Cada palabra se dibuja sola: dos con «$» (dinero) no forman una fórmula. */}
+          {T.huecos.correctas([])}
+          {partes.flatMap((p) => (p.tipo === 'hueco' ? [question.choices[p.hueco - 1] ?? ''] : [])).map((palabra, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' · '}
+              {conFormulas(palabra)}
+            </Fragment>
+          ))}
+        </p>
       )}
     </div>
   )

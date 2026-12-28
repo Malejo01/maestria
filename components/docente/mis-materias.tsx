@@ -1,5 +1,9 @@
 'use client'
 
+import { CLASES_DE_DESTACADA, useDestacar } from '@/hooks/use-destacar'
+import { SEGUIR_CON_EL_CURSO, SEGUIR_CON_IMPORTAR } from '@/lib/textos'
+
+const SIGUE = { curso: SEGUIR_CON_EL_CURSO, importar: SEGUIR_CON_IMPORTAR } as const
 import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { etiquetaDeComplejidad } from '@/lib/area-interfaz'
@@ -66,6 +70,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     setShowEditWizard,
     showOnboardingModal,
     setShowOnboardingModal,
+    despuesDeCrear,
+    setDespuesDeCrear,
     initialWizardPath,
     setInitialWizardPath,
     showDeleteDialog,
@@ -78,6 +84,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     setShowFilters,
     teacherPrograms,
     materiasLeidas,
+    materiasAlDia,
     materiasConError,
     reintentarMaterias,
     teacherProgramFilters,
@@ -141,8 +148,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   if (avisoDeMateria !== null && teacherSection !== 'crear') setAvisoDeMateria(null)
   // EQB26.2 · Ahí el aviso fijo ya lo dice: el asistente no suma el flotante, que a 390 tapa las unidades.
   const esLaPrimeraDesdeArmar = teacherSection === 'crear' && teacherPrograms.length === 0
+  // EQD7.2 · La materia que se creó viniendo de «Crear curso» o de importar: se ofrece seguir con eso.
+  const [seguirDespues, setSeguirDespues] = useState<{ a: 'curso' | 'importar'; materiaId: TeacherProgram['id'] } | null>(null)
   function alCrearMateria(program: TeacherProgram) {
     addTeacherProgram(program)
+    if (despuesDeCrear) {
+      setSeguirDespues({ a: despuesDeCrear, materiaId: program.id })
+      setDespuesDeCrear?.(null)
+    }
     if (esLaPrimeraDesdeArmar) {
       creadaEnArmar.current = true
       setAvisoDeMateria(program.id)
@@ -177,6 +190,19 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     cuadro = window.requestAnimationFrame(buscar)
     return () => window.cancelAnimationFrame(cuadro)
   }, [materiaNuevaId])
+  // EQD8.2 · La materia que se buscó: sin filtros que la escondan, con el foco y marcada.
+  const todasLasMaterias = teacherSection === 'materias' && materiasAlDia && !showOnlyMySubjects && !Object.values(teacherProgramFilters).some(Boolean)
+  const destacada = useDestacar('data-materia-id', 'materias', `${teacherSection}|${teacherPrograms.map((p) => p.id).join()}`, todasLasMaterias)
+  const sacarFiltros = useRef(() => {})
+  useEffect(() => {
+    sacarFiltros.current = () => {
+      setTeacherProgramFilters({ name: '', level: '', degree: '', mode: '', createdAfter: '' })
+      setShowOnlyMySubjects(false)
+    }
+  })
+  useEffect(() => {
+    if (destacada) sacarFiltros.current()
+  }, [destacada])
   const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
 
   const renderTeacherProgramCard = (
@@ -197,7 +223,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
       <Card
         key={program.id}
         data-materia-id={program.id}
-        className={`relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
+        className={`${CLASES_DE_DESTACADA} relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
       >
         {/* AF3: la tarjeta es un botón de verdad que la cubre (teclado y lector
             de pantalla); los botones de adentro van encima, sin anidarse.
@@ -443,6 +469,22 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         )}
 
         {/* EQB26.2b · Sin el toast, esta región (siempre montada) es la que anuncia «Materia creada» al lector de pantalla. */}
+        {/* EQD7.2 · Venía de «Crear curso»: se ofrece seguir. La región está siempre montada, así se anuncia. */}
+        <div role="status" className="empty:sr-only" data-seguir-con-el-curso>
+          {seguirDespues && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4">
+              <p className="cuerpo-s w-full text-texto">{SIGUE[seguirDespues.a].texto}</p>
+              <Boton asChild>
+                <Link href={seguirDespues.a === 'curso' ? `/teacher?seccion=alumnos&vista=grupos&crear=grupo&materia=${seguirDespues.materiaId}` : '/teacher/importar'} onClick={() => setSeguirDespues(null)}>
+                  {SIGUE[seguirDespues.a].seguir}
+                </Link>
+              </Boton>
+              <Boton variante="secundario" onClick={() => setSeguirDespues(null)}>
+                {SIGUE[seguirDespues.a].despues}
+              </Boton>
+            </div>
+          )}
+        </div>
         <p role="status" className="sr-only" data-anuncio-materia-creada>
           {conAvisoDeMateria ? MATERIA_CREADA_EN_ARMAR.texto : ''}
         </p>

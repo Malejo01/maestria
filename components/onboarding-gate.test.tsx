@@ -46,6 +46,33 @@ describe('AM8 · el caparazón no espera a la sesión', () => {
   })
 })
 
+describe('EQD9.2 · mientras la bienvenida se guarda', () => {
+  const pantalla = () => (
+    <OnboardingGate>
+      <p>La pantalla</p>
+    </OnboardingGate>
+  )
+
+  it('con la sesión en `loading` por `update()` sigue la bienvenida y la app no se monta', async () => {
+    estado = { data: { user: { isOnboarded: false } }, status: 'authenticated' }
+    const { rerender } = render(pantalla())
+    expect(await screen.findByText('Bienvenida')).toBeTruthy()
+    estado = { data: { user: { isOnboarded: false } }, status: 'loading' }
+    rerender(pantalla())
+    expect(screen.getByText('Bienvenida')).toBeTruthy()
+    expect(screen.queryByText('La pantalla')).toBeNull()
+    estado = { data: { user: { isOnboarded: true } }, status: 'authenticated' }
+    rerender(pantalla())
+    expect(screen.getByText('La pantalla')).toBeTruthy()
+  })
+
+  it('con el alta ya hecha, `update()` no tapa la pantalla', () => {
+    estado = { data: { user: { isOnboarded: true } }, status: 'loading' }
+    render(pantalla())
+    expect(screen.getByText('La pantalla')).toBeTruthy()
+  })
+})
+
 describe('CW2 · el link de invitación a un instituto', () => {
   it('una cuenta sin la bienvenida terminada ve la invitación, no la bienvenida', () => {
     estado = { data: { user: { isOnboarded: false } }, status: 'authenticated' }

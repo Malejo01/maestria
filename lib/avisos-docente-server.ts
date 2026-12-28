@@ -82,7 +82,7 @@ export async function avisosDelDocente(docenteId: string, { esAdmin = false }: {
              COUNT(*)::int AS alumnos, MAX(m.joined_at) AS ultimo
       FROM classroom_members m
       JOIN classrooms c ON c.id = m.classroom_id AND c.teacher_id = ${docenteId} AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
-      WHERE m.status = 'active' AND m.joined_at > NOW() - make_interval(days => ${DIAS})
+      WHERE m.status = 'active' AND m.user_id <> ${docenteId} AND m.joined_at > NOW() - make_interval(days => ${DIAS})
       GROUP BY c.id, c.name, dia
     ` as unknown as Promise<{ grupo_id: number; grupo: string; dia: string; alumnos: number; ultimo: string | Date }[]>,
     reportes(docenteId),

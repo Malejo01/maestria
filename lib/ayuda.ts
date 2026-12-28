@@ -38,6 +38,8 @@ export const GUIAS = [
   'importar-alumnos',
   'seguimiento-en-vivo',
   'mandar-a-un-alumno',
+  'corregir-respuestas',
+  'cerrar-o-reabrir-una-tarea',
 ] as const
 export type Guia = (typeof GUIAS)[number]
 
@@ -120,6 +122,9 @@ const MENU_DE_CURSO: readonly (readonly [string, string])[] = [
   [', en la lista de **Alumnos**', ''],
   ['**Alumnos** o **Grupos**', '**Grupos**'],
   ['**Alumnos**', '**Grupos** › **Ver todos tus alumnos**'],
+  // EQD8.2 · Los primeros pasos de curso (lib/onboarding-docente.ts): el 2 es crear el curso y no se habla de particulares.
+  ['**Agregá un alumno.**', '**Creá tu curso.**'],
+  ['**Mandáselo a un grupo** (o **Mandáselo a tu alumno**, si das clases particulares).', '**Mandáselo a un grupo**.'],
 ]
 
 /** La página de su materia (el grupo oculto): desde «Alumnos», por el link. */
@@ -289,5 +294,15 @@ export const GUIAS_PARA_BUSCAR: readonly { slug: Guia; titulo: string; resumen: 
     slug: "mandar-a-un-alumno",
     titulo: "Mandarle una tarea a un solo alumno",
     resumen: "La recibe sólo quien elegiste; el resto del grupo no la ve."
-  }
+  },
+  {
+    slug: "corregir-respuestas",
+    titulo: "Corregir respuestas largas",
+    resumen: "Poné la nota de las respuestas largas y revisá las cortas que corrigió la IA."
+  },
+  {
+    slug: "cerrar-o-reabrir-una-tarea",
+    titulo: "Cerrar o reabrir una tarea",
+    resumen: "Cortá las entregas de una tarea cuando quieras, o volvé a abrirla."
+  },
 ]

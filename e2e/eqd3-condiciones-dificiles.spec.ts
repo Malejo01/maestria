@@ -265,7 +265,7 @@ for (const quien of ['cuenta', 'invitado'] as const) {
     console.log(`[eqd3 1] sesión ${quien}: ${JSON.stringify(respuestas)} · en el equipo ${JSON.stringify(guardado)} · ${pantalla}`)
     const titulo = quien === 'cuenta' ? PR.sinMandar.tarea.titulo : PR.sinMandar.invitado.titulo(true)
     await expect.soft(capa(a.page).getByRole('heading', { name: titulo })).toBeVisible()
-    expect.soft(pantalla).toContain(quien === 'cuenta' ? PR.sinMandar.tarea.detalleSinSesion : PR.sinMandar.invitado.detalle)
+    expect.soft(pantalla).toContain(quien === 'cuenta' ? PR.sinMandar.tarea.detalleSinSesion : PR.sinMandar.invitado.detalle(true))
     expect.soft(pantalla, 'no habla de internet').not.toMatch(/internet|conexión|señal/i)
     expect(await filas(a.id)).toBe(0)
     await axe(a.page, `sesión vencida ${quien}`)

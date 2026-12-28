@@ -3,9 +3,11 @@
 import Link from 'next/link'
 import { Check, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { TextoConFormulas } from '@/components/docente/texto-con-formulas'
 import { Boton } from '@/components/sistema/boton'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
+import { erradasPorLaMitad } from '@/lib/resumen-de-tarea'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 import { ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
@@ -22,7 +24,10 @@ export function PreguntasDeLaTarea({
   particular = false,
   vocabulario: v = vocabularioDe(null),
   tituloH3 = false,
+  alCargar,
 }: {
+  /** EQD6.1 · Para el resumen de arriba: cuántas se erraron mucho y la dirección del repaso (si se puede armar). */
+  alCargar?: (datos: { erradas: number; repaso: string | null }) => void
   /** EQB25.1 · Bajo un panel titulado con h2, este título es h3 (se ve igual). */
   tituloH3?: boolean
   grupoId: number
@@ -34,18 +39,20 @@ export function PreguntasDeLaTarea({
 }) {
   const [preguntas, setPreguntas] = useState<PreguntaMasErrada[] | null>(null)
   const [repaso, setRepaso] = useState<{ materiaId: number } | null>(null)
+  const [porLaMitad, setPorLaMitad] = useState<number | null>(null)
   const [error, setError] = useState(false)
   const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ preguntas?: PreguntaMasErrada[]; repaso?: { materiaId?: number } | null }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/preguntas`).then((respuesta) => {
+    void pedirJson<{ preguntas?: PreguntaMasErrada[]; porLaMitad?: number; repaso?: { materiaId?: number } | null }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/preguntas`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) {
         // Una sesión vencida ya la avisa la franja global.
         setError(errorParaMostrar(respuesta) !== null)
       } else {
         setError(false)
+        setPorLaMitad(typeof respuesta.data.porLaMitad === 'number' ? respuesta.data.porLaMitad : null)
         setPreguntas(Array.isArray(respuesta.data.preguntas) ? respuesta.data.preguntas : [])
         const materiaId = respuesta.data.repaso?.materiaId
         setRepaso(typeof materiaId === 'number' && Number.isInteger(materiaId) && materiaId > 0 ? { materiaId } : null)
@@ -61,6 +68,16 @@ export function PreguntasDeLaTarea({
 
   // CM3: solo las que tienen clave (el servidor la da si la consigna sigue siendo la misma).
   const conClave = repaso && preguntas ? preguntas.filter((p): p is PreguntaMasErrada & { clave: string } => typeof p.clave === 'string') : []
+  // EQD6.1 · `grupo` llega hasta el diálogo de mandar: el repaso sale con este curso ya elegido.
+  const urlDelRepaso =
+    repaso && conClave.length > 0
+      ? `${urlDeArmarConClaves(repaso.materiaId, conClave.map((p) => p.clave), conClave.flatMap((p) => (p.tema ? [p.tema] : [])), 'repaso')}&grupo=${grupoId}`
+      : null
+  const erradas = preguntas ? (porLaMitad ?? erradasPorLaMitad(preguntas)) : null
+
+  useEffect(() => {
+    if (erradas !== null) alCargar?.({ erradas, repaso: urlDelRepaso })
+  }, [erradas, urlDelRepaso, alCargar])
 
   return (
     <>
@@ -89,17 +106,19 @@ export function PreguntasDeLaTarea({
           {preguntas.map((p) => (
             <li key={p.indice} className="rounded-lg border border-borde p-3">
               <p className="cuerpo font-semibold text-texto">{T.cuantos(p.erraron, p.de)}</p>
-              <p className="cuerpo-s text-texto line-clamp-2 break-words" title={p.consigna}>{p.consigna}</p>
+              <p className="cuerpo-s text-texto line-clamp-2 break-words" title={p.consigna}><TextoConFormulas texto={p.consigna} /></p>
               {p.tema && <p className="nota text-texto-suave">{T.tema(p.tema)}</p>}
               {p.correcta && (
                 <p className="nota flex items-start gap-1.5 text-texto">
                   <Check className="size-4 shrink-0 text-logrado" aria-hidden />
-                  <span>{T.correcta(p.correcta)}</span>
+                  <span>
+                    <TextoConFormulas texto={T.correcta(p.correcta)} />
+                  </span>
                 </p>
               )}
               {p.criterio && (
                 <p className="nota break-words text-texto" data-criterio>
-                  {p.criterio.tipo === 'rubrica' ? T.seCorrigeCon(p.criterio.textos.join(' · ')) : T.seAcepta(p.criterio.textos.join(' / '))}
+                  <TextoConFormulas texto={p.criterio.tipo === 'rubrica' ? T.seCorrigeCon(p.criterio.textos.join(' · ')) : T.seAcepta(p.criterio.textos.join(' / '))} />
                 </p>
               )}
               <LineaYAcciones grupoId={grupoId} tareaId={tareaId} p={p} tituloDeOpciones={particular ? T.comoRespondieronTituloParticular : v(T.comoRespondieronTitulo)} />
@@ -107,11 +126,11 @@ export function PreguntasDeLaTarea({
           ))}
         </ol>
       )}
-      {repaso && conClave.length > 0 && (
+      {urlDelRepaso && (
         <div className="flex flex-col gap-1">
           <p id={`armar-repaso-ayuda-${tareaId}`} className="nota text-texto-suave">{T.armarRepasoAyuda}</p>
           <Boton variante="secundario" asChild>
-            <Link href={urlDeArmarConClaves(repaso.materiaId, conClave.map((p) => p.clave), conClave.flatMap((p) => (p.tema ? [p.tema] : [])), 'repaso')} data-armar-repaso aria-describedby={`armar-repaso-ayuda-${tareaId}`}>
+            <Link href={urlDelRepaso} data-armar-repaso aria-describedby={`armar-repaso-ayuda-${tareaId}`}>
               {T.armarRepaso(conClave.length)}
             </Link>
           </Boton>
@@ -135,7 +154,9 @@ function LineaYAcciones({ grupoId, tareaId, p, tituloDeOpciones }: { grupoId: nu
       {p.masElegida && !como.abierto && (
         <p className="nota flex items-start gap-1.5 text-texto" data-mas-elegida>
           <X className="size-4 shrink-0 text-flojo" aria-hidden />
-          <span>{T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)}</span>
+          <span>
+            <TextoConFormulas texto={T.masElegida(p.masElegida.texto, p.masElegida.veces, p.erraron)} />
+          </span>
         </p>
       )}
       <div className="mt-2 flex flex-col gap-2">
@@ -265,7 +286,7 @@ function useComoRespondieron(numero: number, de: number, porOpcion: NonNullable<
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="cuerpo-s flex min-w-0 items-start gap-1.5 text-texto">
                       {o.correcta && <Check className="size-4 shrink-0 text-logrado" aria-hidden />}
-                      <span title={o.texto} className="min-w-0 line-clamp-2 break-words">{o.texto}</span>
+                      <span title={o.texto} className="min-w-0 line-clamp-2 break-words"><TextoConFormulas texto={o.texto} /></span>
                     </p>
                     <p className="nota shrink-0 text-texto-suave">
                       {T.deCuantos(o.veces, de)}

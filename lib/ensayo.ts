@@ -66,6 +66,9 @@ export function limpiarRubrica(crudos: unknown): CriterioDeRubrica[] {
   return salida
 }
 
+/** El redondeo con que se guarda una nota (a un decimal): lo usan el servidor y la pantalla que anticipa cómo cuenta. */
+export const redondearNota = (nota: number): number => Math.round(nota * 10) / 10
+
 /** La nota que sale de los niveles: cada criterio pesa igual (logrado 1, parcial ½). */
 export function notaDeLosCriterios(criterios: readonly { nivel: Nivel }[]): number {
   if (criterios.length === 0) return 0
@@ -89,7 +92,7 @@ export function sugerenciaValida(cruda: unknown, rubrica: readonly CriterioDeRub
   }
   const deLosNiveles = notaDeLosCriterios(criterios)
   const dada = Number(c.nota)
-  const nota = Number.isFinite(dada) && dada >= 0 && dada <= 10 && Math.abs(dada - deLosNiveles) <= 1.5 ? Math.round(dada * 10) / 10 : deLosNiveles
+  const nota = Number.isFinite(dada) && dada >= 0 && dada <= 10 && Math.abs(dada - deLosNiveles) <= 1.5 ? redondearNota(dada) : deLosNiveles
   return { criterios, nota, devolucion: String(c.devolucion ?? '').trim().slice(0, LARGO_MAXIMO_DEVOLUCION) }
 }
 
@@ -117,7 +120,7 @@ export function correccionConfirmada(cruda: unknown, rubrica: readonly CriterioD
           : [],
       )
     : []
-  return { criterios, nota: Math.round(nota * 10) / 10, devolucion: String(c.devolucion ?? '').trim().slice(0, LARGO_MAXIMO_DEVOLUCION) }
+  return { criterios, nota: redondearNota(nota), devolucion: String(c.devolucion ?? '').trim().slice(0, LARGO_MAXIMO_DEVOLUCION) }
 }
 
 /** Una pregunta de ensayo bien armada: consigna y rúbrica válida. */

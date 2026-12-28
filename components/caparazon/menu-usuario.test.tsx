@@ -54,7 +54,7 @@ async function pedirElCambio() {
   render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
   await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
   await usuario.click(await screen.findByRole('menuitem', { name: 'Cambiar mi cuenta a docente' }))
-  await usuario.click(await screen.findByRole('button', { name: 'Cambiar de vista' }))
+  await usuario.click(await screen.findByRole('button', { name: 'Cambiar mi cuenta' }))
 }
 
 describe('MenuUsuario — cambiar de rol', () => {
@@ -94,7 +94,7 @@ describe('MenuUsuario — cambiar de rol', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('No pudimos cambiar tu cuenta. Probá de nuevo.')
     expect(update).not.toHaveBeenCalled()
     // El botón vuelve a estar disponible para reintentar.
-    expect(screen.getByRole('button', { name: 'Cambiar de vista' })).toHaveProperty('disabled', false)
+    expect(screen.getByRole('button', { name: 'Cambiar mi cuenta' })).toHaveProperty('disabled', false)
   })
 
   it('no cambia nada sin confirmación: abrir el menú y elegir la opción no alcanza', async () => {

@@ -6,14 +6,23 @@ import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { pedirJson } from '@/lib/pedir-json'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 
-/** EQD3.3 · La lista de tareas: las últimas `cerradas` (ya vienen al final) se pliegan. */
-export function ListaDeTareas({ cerradas, intentos, children }: { cerradas: number; intentos: string[][]; children: ReactNode[] }) {
+/**
+ * EQD3.3 · La lista de tareas: las últimas `cerradas` (ya vienen al final) se pliegan. EQD6.2: desde la posición `abiertas`
+ * no se pueden hacer y van bajo su título, plegadas o no.
+ */
+export function ListaDeTareas({ abiertas, cerradas, intentos, children }: { abiertas: number; cerradas: number; intentos: string[][]; children: ReactNode[] }) {
   const corte = children.length - cerradas
   return (
     <>
-      {corte > 0 && (
+      {abiertas > 0 && (
         <ul role="list" className="flex flex-col gap-3">
-          {children.slice(0, corte)}
+          {children.slice(0, abiertas)}
+        </ul>
+      )}
+      {abiertas < children.length && <h2 className="titulo-m pt-3 text-texto">{T.cerradas}</h2>}
+      {corte > abiertas && (
+        <ul role="list" className="flex flex-col gap-3">
+          {children.slice(abiertas, corte)}
         </ul>
       )}
       {cerradas > 0 && (

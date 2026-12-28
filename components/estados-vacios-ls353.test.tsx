@@ -8,7 +8,7 @@ import { AUTODIDACTA_PROGRESO, DIAGNOSTICO, MIS_MATERIAS } from '@/lib/textos'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherProgram } from '@/lib/types'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(''), useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/components/teacher-subject-wizard', () => ({ TeacherSubjectWizard: () => null }))
 vi.mock('@/components/teacher-onboarding-modal', () => ({ TeacherOnboardingModal: () => null }))
 vi.mock('@/components/docente/subir-programa', () => ({ SubirPrograma: () => null }))

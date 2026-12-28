@@ -46,12 +46,14 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
 
   // AM8: mientras la sesión carga (ya no pasa en (app) ni (focus): la sesión inicial baja del
   // servidor) se dibuja el contenido igual; un caparazón en blanco es peor que un parpadeo.
-  if (status === 'loading') return <>{children}</>
+  // EQD9.2: `update()` también pone `loading`, con la sesión todavía a mano. Ahí sigue la bienvenida: montar la app dispara
+  // pedidos con la cookie vieja que, al responder después, la vuelven a poner, y al recargar preguntaba otra vez «¿Cómo entrás?».
+  if (status === 'loading' && !session) return <>{children}</>
 
   // CW2: la docente nueva llega con el link de un instituto antes de elegir rol: esa pantalla pasa sin la bienvenida.
   if (esLinkDeInvitacionDeInstituto(pathname ?? '')) return <>{children}</>
 
-  if (status === 'authenticated' && !session?.user?.isOnboarded && !forceOnboarded) {
+  if (session && !session.user?.isOnboarded && !forceOnboarded) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center bg-superficie-base px-4 py-6">
         <Bienvenida onComplete={() => setForceOnboarded(true)} />

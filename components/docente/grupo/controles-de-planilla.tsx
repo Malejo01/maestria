@@ -61,14 +61,18 @@ export function EncabezadoOrdenable({
   const orden = ariaSort(estado, columna)
   const Flecha = orden === 'ascending' ? ArrowUp : orden === 'descending' ? ArrowDown : ArrowUpDown
   return (
-    <th scope="col" aria-sort={orden} className={cn('p-0 text-left', className)}>
+    <th scope="col" aria-sort={orden}
+      // EQD6.1 (QA) · En papel el nombre va como texto del `th`: en las hojas siguientes, el del botón no se repite.
+      data-etiqueta={etiqueta}
+      className={cn('p-0 text-left print:before:block print:before:py-2 print:before:font-semibold print:before:uppercase print:before:text-texto print:before:content-[attr(data-etiqueta)]', className)}
+    >
       <button
         type="button"
         onClick={() => onCambiar(tocarEncabezado(estado, columna))}
         aria-label={PAGINA_DEL_GRUPO.planilla.ordenarPor(etiqueta)}
         title={titulo}
         className={cn(
-          'nota flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold uppercase tracking-wider hover:text-texto',
+          'nota flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold uppercase tracking-wider hover:text-texto print:hidden',
           orden === 'none' ? 'text-texto-suave' : 'text-texto',
         )}
       >

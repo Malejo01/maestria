@@ -101,7 +101,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                MAX((a.correct_answers + a.ungraded_answers) * 10.0 / NULLIF(a.total_questions, 0)) FILTER (WHERE a.ungraded_answers > 0) AS tope_pendiente
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
-        WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active'
+        WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id)
         GROUP BY m.id, m.user_id, m.display_name, m.is_verified, m.joined_at
         ORDER BY m.display_name
       ` as unknown as Promise<FilaDeAlumnoEnTarea[]>,

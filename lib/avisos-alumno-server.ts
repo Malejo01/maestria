@@ -90,7 +90,7 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
       diagnosticos.set(id, [...(diagnosticos.get(id) ?? []), f])
       continue
     }
-    salida.push({ tipo: 'tareaNueva', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, disponibleDesde, ingresoEl: iso(f.ingreso) })
+    salida.push({ tipo: 'tareaNueva', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, disponibleDesde, venceEl: iso(f.due_at), ingresoEl: iso(f.ingreso) })
     if (f.due_at && Number(f.intentos) === 0) {
       salida.push({ tipo: 'vencePronto', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, venceEl: iso(f.due_at)!, creadaEl: creada, ingresoEl: iso(f.ingreso) })
     }
@@ -105,6 +105,8 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
       grupo: ordenadas[0].grupo,
       cuestionarios: ordenadas.length,
       creadoEl: ordenadas.map((p) => iso(p.creada)!).sort()[0],
+      // Cerrado solo si cerraron todas sus partes.
+      venceEl: ordenadas.every((p) => p.due_at) ? ordenadas.map((p) => iso(p.due_at)!).sort().at(-1) : null,
       // Las partes de un diagnóstico son todas del mismo grupo (y del mismo alumno): el ingreso es el mismo en cada fila.
       ingresoEl: iso(ordenadas[0].ingreso),
     })
@@ -123,6 +125,9 @@ interface FilaDeCorreccion {
   ingreso: string | Date | null
   ensayo_el: string | Date | null
   corta_el: string | null
+  /** EQD7.1: la nota del intento y cuántas respuestas faltan corregir. */
+  score?: string | number | null
+  sin_calificar?: string | number | null
 }
 
 /**
@@ -140,7 +145,8 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
   try {
     filas = (await sql`
       SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
-        ce.confirmada_el AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+        ce.confirmada_el AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el,
+        att.score, to_jsonb(att) ->> 'ungraded_answers' AS sin_calificar
       FROM quiz_attempts att
       JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
       JOIN classrooms c ON c.id = att.classroom_id
@@ -158,7 +164,8 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
     if (!faltaAlgo(error)) throw error
     filas = (await sql`
       SELECT att.id AS intento_id, q.title AS tarea, c.name AS grupo, m.joined_at AS ingreso,
-        NULL AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el
+        NULL AS ensayo_el, ans.answer_payload -> 'corregidaPorDocente' ->> 'el' AS corta_el,
+        att.score, to_jsonb(att) ->> 'ungraded_answers' AS sin_calificar
       FROM quiz_attempts att
       JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
       JOIN classrooms c ON c.id = att.classroom_id
@@ -181,7 +188,7 @@ async function correcciones(userId: string, ahora: Date): Promise<FilaDeAvisoAlu
       const id = Number(f.intento_id)
       const corregidaEl = new Date(ms).toISOString()
       const ya = porIntento.get(id)
-      if (!ya || corregidaEl > ya.corregidaEl) porIntento.set(id, { tipo: 'tareaCorregida', intentoId: id, grupo: f.grupo, tarea: f.tarea, corregidaEl, ingresoEl: iso(f.ingreso) })
+      if (!ya || corregidaEl > ya.corregidaEl) porIntento.set(id, { tipo: 'tareaCorregida', intentoId: id, grupo: f.grupo, tarea: f.tarea, corregidaEl, ingresoEl: iso(f.ingreso), ...(f.score != null && Number(f.sin_calificar ?? Number.NaN) === 0 ? { nota: Number(f.score) } : {}) })
     }
   }
   return [...porIntento.values()]

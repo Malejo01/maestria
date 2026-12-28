@@ -13,6 +13,8 @@ import {
   palabrasDe,
   puntaje,
   resultadosDeAyuda,
+  resultadosDeTareas,
+  resultadosDeMaterias,
   type DatosDelBuscador,
 } from '@/lib/buscador-de-la-barra'
 import { ACCIONES, accionesPara } from '@/lib/como-hago'
@@ -114,9 +116,9 @@ describe('armarLista', () => {
     expect(claves.length).toBeGreaterThan(1)
     expect(claves).toEqual(orden.filter((c) => claves.includes(c as never)))
     const tareas = armarLista(DATOS, 'fracciones').grupos.find((g) => g.clave === 'tareas')!
-    expect(tareas.resultados[0]).toMatchObject({ tipo: 'tarea', titulo: 'Fracciones: suma y resta', href: '/teacher?seccion=tareas' })
+    expect(tareas.resultados[0]).toMatchObject({ tipo: 'tarea', titulo: 'Fracciones: suma y resta', href: expect.stringMatching(/^\/teacher\?seccion=tareas&destacar=\d+$/) })
     const materias = armarLista(DATOS, 'biologia').grupos.find((g) => g.clave === 'materias')!
-    expect(materias.resultados[0]).toMatchObject({ tipo: 'materia', titulo: 'Biología', href: '/teacher?seccion=materias' })
+    expect(materias.resultados[0]).toMatchObject({ tipo: 'materia', titulo: 'Biología', href: expect.stringMatching(/^\/teacher\?seccion=materias&destacar=\d+$/) })
   })
 
   it('las acciones de la ayuda se encuentran por título y por sinónimos', () => {
@@ -331,5 +333,12 @@ describe('EQB40.3 · la forma que se escribió también sirve', () => {
   })
   it('y además con el infinitivo', () => {
     expect(resultadosDeAyuda([], guia('Pasar el link'), 'paso el link')).toHaveLength(1)
+  })
+})
+
+describe('EQD8.2 · el resultado lleva a esa tarea o materia', () => {
+  it('con `destacar`', () => {
+    expect(resultadosDeTareas([{ id: 9, titulo: 'Fracciones', materia: 'Matemática' }], 'frac')[0].href).toBe('/teacher?seccion=tareas&destacar=9')
+    expect(resultadosDeMaterias([{ id: 4, nombre: 'Historia' }], 'hist')[0].href).toBe('/teacher?seccion=materias&destacar=4')
   })
 })

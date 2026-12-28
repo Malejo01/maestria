@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -14,6 +14,8 @@ import { cargarBorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 import { CUESTIONARIO_EMPEZADO } from '@/lib/textos'
 import {
   almacenDelNavegador,
+  apartarSinCorregir,
+  guardarBorrador,
   armarBorrador,
   cargarBorrador,
   claveDeBorrador,
@@ -55,6 +57,18 @@ function sinLoApartado(duenio: string, borrador: Borrador | null, startedAt: str
   return answers.length > 0 ? { ...borrador, answers } : null
 }
 
+/** EQD6.2 · Con algo sin corregir se escribe tal cual: sumando lo guardado volvería a entrar. */
+function escribirBorrador(duenio: string, borrador: Borrador): boolean {
+  const aGuardar = apartarSinCorregir(borrador)
+  return aGuardar.sinCorregir ? guardarBorrador(almacenDelNavegador(), duenio, aGuardar) : guardarSumando(almacenDelNavegador(), duenio, aGuardar)
+}
+
+/** EQD6.2 · Las corridas ya retomadas (sin respuestas, se volvería a ofrecer) y lo escrito que quedó sin corregir. */
+const retomadas = new Set<string>()
+const escritos = new Map<string, unknown>()
+const claveDeEscrito = (startedAt: string | null, pregunta: string) => `${startedAt}:${pregunta}`
+export const escritoAntes = (startedAt: string | null, pregunta: string): unknown => escritos.get(claveDeEscrito(startedAt, pregunta))
+
 /**
  * Escribe el borrador después de cada respuesta (y al pasar de pregunta, que
  * es cuando cambia el índice). Nunca en la vista previa del docente.
@@ -84,7 +98,7 @@ export function useGuardarBorrador() {
     if (!config) return
     const borrador = sinLoApartado(duenio, armarBorrador({ config, questions, answers, currentIndex, startedAt, totalEsperado, pausadoDesde, pedidas }, { ahora: new Date() }), startedAt)
     // EQC15.1: sumando, para no borrar lo que respondió otra pestaña.
-    if (borrador) guardarSumando(almacenDelNavegador(), duenio, borrador)
+    if (borrador) escribirBorrador(duenio, borrador)
   }, [viewerId, activeView, currentQuiz])
 }
 
@@ -163,9 +177,10 @@ export function useQuedaGuardado(activo: boolean): boolean {
   return useMemo(() => {
     const { config } = currentQuiz
     const duenio = duenioDelBorrador(config, viewerId)
-    if (!activo || !duenio || !config || (!conCuenta && idDeBorrador(config) === 'practica')) return false
+    // EQD6.2: un dueño que no es invitado es una cuenta, aunque la sesión ya figure vencida.
+    if (!activo || !duenio || !config || (!conCuenta && duenio.startsWith('guest_') && idDeBorrador(config) === 'practica')) return false
     const borrador = sinLoApartado(duenio, armarBorrador({ ...currentQuiz, config }, { ahora: new Date() }), currentQuiz.startedAt)
-    return borrador ? guardarSumando(almacenDelNavegador(), duenio, borrador) : false
+    return borrador ? escribirBorrador(duenio, borrador) : false
   }, [activo, viewerId, currentQuiz, conCuenta])
 }
 
@@ -207,7 +222,7 @@ const marcarCambio = (clave: string, cambio: boolean) => {
  * preguntas editadas, tarea vencida) se borra. `cambiada` (EQC12.3): en una tarea, se descartó porque las preguntas
  * ya no son las que había empezado.
  */
-export function useBorradorParaRetomar(): { borrador: Borrador | null; cambiada: boolean } {
+export function useBorradorParaRetomar(): { borrador: Borrador | null; cambiada: boolean; retomando: boolean } {
   const viewerId = useViewerId()
   const currentQuiz = useAppStore((s) => s.currentQuiz)
   const { config, questions, answers, currentIndex, startedAt } = currentQuiz
@@ -242,14 +257,26 @@ export function useBorradorParaRetomar(): { borrador: Borrador | null; cambiada:
   }, [respondio, duenio, id])
 
   // Si ya respondió algo (empezó de nuevo, o siguió), el aviso no va más.
-  return { borrador: recienEmpezado ? (revision?.borrador ?? null) : null, cambiada: revision?.cambiada ?? false }
+  // EQD6.2 · Sin ninguna respondida no hay qué preguntar: se retoma, y `retomando` evita dibujar la pregunta antes.
+  const ofrecido = recienEmpezado && !(startedAt && retomadas.has(startedAt)) ? (revision?.borrador ?? null) : null
+  const directo = ofrecido && ofrecido.answers.length === 0 ? ofrecido : null
+  const retomar = useRetomar()
+  useEffect(() => {
+    if (directo) retomar(directo, questions)
+  }, [directo, retomar, questions])
+
+  return { retomando: directo !== null, borrador: directo ? null : ofrecido, cambiada: revision?.cambiada ?? false }
 }
 
 /** Pone el cuestionario donde quedó. Si ya había respondido todo, va directo al resultado. */
 export function useRetomar() {
   const { retomarQuiz, finishQuiz, setActiveView, currentQuiz } = useAppStore()
-  return (borrador: Borrador, preguntasActuales?: Question[]) => {
+  return useCallback((borrador: Borrador, preguntasActuales?: Question[]) => {
     const { questions, answers, currentIndex, completo } = reconciliarBorrador(borrador, preguntasActuales)
+    if (borrador.sinCorregir && borrador.startedAt) {
+      retomadas.add(borrador.startedAt)
+      for (const [pregunta, seleccion] of Object.entries(borrador.sinCorregir)) escritos.set(claveDeEscrito(borrador.startedAt, pregunta), seleccion)
+    }
     // EQC6.4 · El `duenio` que dio el servidor al abrir esta misma tarea vale más que un borrador que no lo tiene.
     const abierta = currentQuiz?.config
     const duenio = abierta?.assignmentId && abierta.assignmentId === borrador.config.assignmentId ? abierta.duenio : undefined
@@ -258,7 +285,7 @@ export function useRetomar() {
       finishQuiz()
       setActiveView('results')
     }
-  }
+  }, [retomarQuiz, finishQuiz, setActiveView, currentQuiz])
 }
 
 /** Borra el borrador de este cuestionario (al empezar de nuevo). */

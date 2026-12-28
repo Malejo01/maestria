@@ -63,7 +63,7 @@ describe('completar «arrastrando» · teclado', () => {
     render(<Con />)
     palabra('precio').focus()
     await u.keyboard('{Enter}')
-    expect(screen.getByRole('status').textContent).toBe('Tomaste «precio». Elegí un hueco, o Escape para soltarla.')
+    expect(screen.getByRole('status').textContent).toBe('Tomaste «precio». Elegí un hueco, o elegila de nuevo para soltarla.')
     screen.getByRole('button', { name: /Hueco 1/ }).focus()
     await u.keyboard('{Enter}')
     expect(screen.getByRole('status').textContent).toBe('Pusiste «precio» en el hueco 1.')

@@ -222,7 +222,7 @@ function useRecorridoSenalaPreguntas(): boolean {
  * «1 2 3 …» con la numeración que ve el alumno, qué respondió, ✓/✗ (en tareas)
  * y qué pregunta tiene abierta y hace cuánto. Sólo la ve el docente del grupo.
  */
-export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: number; tareaId: number; /** LS13 · Se llegó con `?tarea=`: hasta el primer dato, se dice que se busca al alumno. */ buscandoAlumno?: boolean }) {
+export function EnVivo({ grupoId, tareaId, buscandoAlumno = false, soloSiHayAlguien = false }: { grupoId: number; tareaId: number; /** EQD6.1 · Tarea cerrada: la sección aparece solo si alguien está rindiendo. */ soloSiHayAlguien?: boolean; /** LS13 · Se llegó con `?tarea=`: hasta el primer dato, se dice que se busca al alumno. */ buscandoAlumno?: boolean }) {
   const { datos, falla } = useEnVivo(grupoId, tareaId)
   // EQB2.2 · EQB14.2 · «En vivo» se pliega en todos los anchos: abierto si hay alguien rindiendo, salvo que el docente lo haya tocado.
   const [pliegueManual, setPliegueManual] = useState<boolean | null>(null)
@@ -265,6 +265,8 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
   if (rindiendo > 0 && !seAbrioSolo) setSeAbrioSolo(true)
   const desplegado = pliegueManual ?? (rindiendo > 0 || seAbrioSolo || senalaPreguntas)
   const plegable = desplegado ? '' : 'hidden'
+
+  if (soloSiHayAlguien && rindiendo === 0 && !seAbrioSolo) return null
 
   return (
     <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>

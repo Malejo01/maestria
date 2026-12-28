@@ -163,3 +163,17 @@ describe('nombresParaElTraspaso (CZ1)', () => {
     expect(await nombresParaElTraspaso('stg-cz1-inv', 'stg-cz1-cta')).toBeNull()
   })
 })
+
+describe('EQD8.2 · el grupo propio de la cuenta', () => {
+  it.each([undefined, '42P01'])('la membresía del invitado en un grupo suyo pasa sin quedar activa (%s)', async (code) => {
+    const textos: string[] = []
+    const antes = m.sql.getMockImplementation()!
+    m.sql.mockImplementation((partes: TemplateStringsArray) => {
+      if (partes.join('?').includes('UPDATE classroom_members')) textos.push(partes.join('?').replace(/\s+/g, ' '))
+      return antes(partes)
+    })
+    if (code) m.tx.mockRejectedValue(Object.assign(new Error('x'), { code }))
+    await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', null)
+    expect(textos.at(-1)).toContain("status = CASE WHEN classroom_id IN (SELECT id FROM classrooms WHERE teacher_id = ?) THEN 'removed' ELSE status END")
+  })
+})

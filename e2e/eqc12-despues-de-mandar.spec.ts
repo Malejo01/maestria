@@ -241,7 +241,9 @@ test('c · en una cerrada, el diálogo avisa que se vuelve a abrir, y quien la h
   const tarjeta = await paginaDelGrupo(page, e)
   await cerrarTarea(page, tarjeta, e)
   await misTareas(empezo.page)
-  await expect(tarjetaDelAlumno(empezo.page, e).getByRole('button')).toHaveCount(0)
+  // EQD6.2 · Cerrada no se puede empezar ni seguir; sí puede ofrecer «Practicar los mismos temas».
+  await expect(tarjetaDelAlumno(empezo.page, e).getByRole('button', { name: /^(Empezar|Seguir)/ })).toHaveCount(0)
+  console.log(`[eqc12 c] botones de la cerrada: ${JSON.stringify(await tarjetaDelAlumno(empezo.page, e).getByRole('button').allInnerTexts())}`)
 
   await botonDeFecha(tarjeta).click()
   const dialogo = dialogoDeFecha(page, e)

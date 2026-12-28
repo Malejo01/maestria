@@ -216,3 +216,21 @@ describe('EQB32.1 · en particular las guías nombran lo que ella ve', () => {
     for (const slug of GUIAS) expect(guiaEnModalidad(leer(slug), null)).toEqual(leer(slug))
   })
 })
+
+describe('EQD8.2 · los primeros pasos como los muestra cada modalidad', () => {
+  const texto = (m: 'curso' | 'particular') =>
+    guiaEnModalidad(parsearGuia(readFileSync(join(process.cwd(), 'content', 'ayuda', 'cargar-el-programa.md'), 'utf8'), 'cargar-el-programa')!, m)
+      .partes.map((p) => (p.tipo === 'texto' ? p.markdown : ''))
+      .join('\n')
+
+  it('en curso el paso 2 es crear el curso y no habla de particulares', () => {
+    expect(texto('curso')).toContain('2. **Creá tu curso.**')
+    expect(texto('curso')).toContain('4. **Mandáselo a un curso**.')
+    expect(texto('curso')).not.toContain('Mandáselo a tu alumno')
+  })
+
+  it('en particular, a tu alumno', () => {
+    expect(texto('particular')).toContain('2. **Agregá un alumno.**')
+    expect(texto('particular')).toContain('4. **Mandáselo a tu alumno**.')
+  })
+})

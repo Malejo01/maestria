@@ -160,6 +160,8 @@ export const GRUPO = {
   sosVos: '¿Sos vos?',
   sosVosDetalle: 'Tu docente ya te anotó con tu nombre.',
   /** EQC1.7 · Quien ya entró y vuelve a abrir el link. */
+  /** EQD8.1 · Debajo de «está cerrado», solo para quien era parte. */
+  cerradoEraParte: 'Tus tareas de este grupo siguen en Mis tareas.',
   yaEstas: {
     aviso: (nombre: string | null) => (nombre ? `Ya estás en el grupo, como ${nombre}.` : 'Ya estás en el grupo.'),
     boton: 'Ir a mis tareas',
@@ -260,15 +262,15 @@ export const CUENTA = {
   cambiar: {
     aAlumno: {
       item: 'Usar mi cuenta como alumno',
-      titulo: '¿Cambiar a la vista de alumno?',
-      detalle: 'Vas a cambiar a la vista de alumno. Tus materias y alumnos siguen donde están.',
+      titulo: '¿Usar tu cuenta como alumno?',
+      detalle: 'Tu cuenta pasa a ser de alumno: no es una vista previa. Tus materias y alumnos siguen donde están.',
     },
     aDocente: {
       item: 'Cambiar mi cuenta a docente',
-      titulo: '¿Cambiar a la vista de docente?',
-      detalle: 'Vas a cambiar a la vista de docente. Tus tareas y tu progreso siguen donde están.',
+      titulo: '¿Cambiar tu cuenta a docente?',
+      detalle: 'Tu cuenta pasa a ser de docente: no es una vista previa. Tus tareas y tu progreso siguen donde están.',
     },
-    confirmar: 'Cambiar de vista',
+    confirmar: 'Cambiar mi cuenta',
     cancelar: 'Quedarme acá',
     cambiando: 'Cambiando…',
     fallo: 'No pudimos cambiar tu cuenta. Probá de nuevo.',
@@ -321,6 +323,12 @@ export const PRIMEROS_PASOS = {
   /** Después de cerrarla: dónde se vuelve a abrir. */
   cerrada: 'Cerraste la lista. La volvés a abrir desde el menú de tu cuenta, en «Tus primeros pasos».',
   queCargamos: 'tus primeros pasos',
+  /** EQD7.2 · La tarea ya se mandó y todavía no hay nadie. */
+  esperandoAlumnos: {
+    titulo: 'Ya la mandaste: falta que entre alguien',
+    detalle: 'Pasales el link para entrar. Cuando entre el primero, este paso se marca solo.',
+    boton: 'Ver el link para entrar',
+  },
   pasos: {
     temario: {
       titulo: 'Cargá tu temario',
@@ -2226,11 +2234,15 @@ export const AVISOS_ALUMNO = {
   vacioDetalle: 'Cuando tu docente te mande una tarea o se acerque una fecha, te avisamos acá.',
   vacioAccion: { texto: 'Ver mis tareas', href: '/aulas' },
   tareaNueva: 'Tarea nueva',
+  /** EQD6.2 · Llegó mientras no miraba y ya no se puede hacer. */
+  tareaNuevaCerrada: 'Tarea nueva, ya cerrada',
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
   /** EQD2.1 · Sin la nota. */
   tareaCorregida: 'Tenés una corrección de tu docente',
+  notaDelIntento: (nota: string) => `Ese intento quedó en ${nota}`,
   diagnosticoNuevo: 'Diagnóstico nuevo',
+  diagnosticoNuevoCerrado: 'Diagnóstico nuevo, ya cerrado',
   detalleDiagnostico: (grupo: string, n: number) => `${grupo} · ${n === 1 ? '1 cuestionario' : `${n} cuestionarios`}`,
   reporteResuelto: 'Tu reporte se resolvió',
   /** EQC13.2 */
@@ -2294,11 +2306,12 @@ export const DIAGNOSTICO_DEL_CURSO = {
   sinNombres: 'Sin nombres: esto es para planificar el curso.',
 } as const
 
-/** LS15 · La sección «Errores que se repiten» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados. */
+/** LS15 · La sección «Errores para practicar» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados.
+ *  EQD6.2: un error que pasó una sola vez también entra, así que no se dice que «se repite». */
 export const ERRORES_QUE_SE_REPITEN = {
-  temas: (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'} con errores que se repiten`,
-  dialogo: (materia: string) => `Errores que se repiten — ${materia}`,
-  sacar: 'Sacar de errores que se repiten',
+  temas: (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'} con errores para practicar`,
+  dialogo: (materia: string) => `Errores para practicar — ${materia}`,
+  sacar: 'Sacar de errores para practicar',
   practicar: 'Practicar los temas con errores',
   practicarDetalle: 'Elegí sobre qué querés que sean las preguntas.',
   verTodos: 'Ver todos',
@@ -2706,8 +2719,18 @@ export const PAGINA_DEL_GRUPO = {
         hecha: 'Hecha',
         empezo: (respondidas: number | null, total: number | null) => (respondidas !== null && total !== null ? `Empezó (${respondidas} de ${total})` : 'Empezó'),
         sinEmpezar: 'Sin empezar',
+        /** EQD6.1 · En una tarea cerrada. */
+        noEntrego: 'No entregó',
+        noEntregoEmpezada: 'No entregó · la empezó',
         /** Sin «En vivo» no se sabe si empezó: quien no entregó dice «—». */
         noSeSabe: '—',
+      },
+      /** EQD6.1 · El resumen de arriba en una tarea cerrada. */
+      resumenCerrada: {
+        titulo: 'Cómo terminó la tarea',
+        corregir: (n: number) => (n === 1 ? 'Corregirla' : 'Corregirlas'),
+        erradas: (n: number) => (n === 1 ? '1 pregunta la erró la mitad o más' : `${n} preguntas las erró la mitad o más`),
+        repaso: 'Armar un repaso',
       },
       /** EQB31.2 · «Quién falta» y la cabecera cuentan a los invitados que no entraron; la tabla y sus filtros, no. */
       invitadosFueraDeLaTabla: (n: number) =>
@@ -2914,6 +2937,8 @@ export const RESULTADO_DEL_DIAGNOSTICO = {
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
+  /** EQD8.1 · Llegó con `?tarea=` y esa tarea no está. No dice por qué. */
+  laDelLinkNoEsta: 'La tarea de ese link no está en esta lista.',
   /** EQC12.2 · Lo empezado en este dispositivo no sirve porque la tarea ahora tiene otra cantidad de preguntas. */
   cambiada: 'Tu docente cambió esta tarea: empezás de nuevo.',
   /** EQC6.4 · Después de recargar porque la lista en pantalla era de otra persona, o de la misma con otro id (pasó a su cuenta). */
@@ -2975,6 +3000,7 @@ export const MIS_TAREAS_ALUMNO = {
   practicarLosMismos: 'Practicar los mismos temas',
   /** AD1: el diagnóstico se ve distinto: sin nota y sin asustar. */
   diagnostico: {
+    noLoRendiste: 'No lo rendiste',
     etiqueta: 'Diagnóstico',
     aviso: 'No es una nota: sirve para que tu profe sepa por dónde empezar.',
     empezar: 'Empezar el diagnóstico',
@@ -2992,6 +3018,9 @@ export const MIS_TAREAS_ALUMNO = {
   mejorNota: (nota: string) => `Tu mejor nota: ${nota}`,
   /** LS47 · Una tarea vencida ya no admite intentos: no dice «te queda…», dice cuándo se cerró y, si la hizo, cuántas veces. */
   seCerro: (fecha: string) => `Se cerró el ${fecha}`,
+  /** EQD6.2 */
+  cerradas: 'Cerradas',
+  noLaEntregaste: 'No la entregaste',
   hechaAntesDeCerrar: (veces: number) => `la hiciste ${veces} ${veces === 1 ? 'vez' : 'veces'}`,
   /** AU6c · Abre el último intento en «Mi progreso». */
   verComoMeFue: 'Ver cómo me fue',
@@ -3094,7 +3123,7 @@ export const MI_PROGRESO = {
   pestanas: {
     historial: 'Lo que hice',
     /** LS15 · No se llama como el estado «A reforzar» de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
-    reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
+    reforzar: (n: number) => (n > 0 ? `Errores para practicar (${n})` : 'Errores para practicar'),
     tips: 'Mis consejos',
     temas: 'Por tema',
     /** BX5 · El temario de cada materia de «Me preparo solo». */
@@ -3139,9 +3168,9 @@ export const MI_PROGRESO = {
   queCargamos: 'tu historial',
   sinPendientes: {
     titulo: 'Sin temas pendientes',
-    detalle: 'A medida que practiques, los errores que se te repitan van a aparecer acá para que los puedas reforzar.',
+    detalle: 'A medida que practiques, tus errores van a aparecer acá para que los puedas practicar.',
   },
-  resumen: { etiqueta: 'Resumen', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores que se repiten' },
+  resumen: { etiqueta: 'Resumen', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores para practicar' },
   filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
   /** BE6 · En «Por tema»: el filtro de materia que quedó elegido en «Lo que hice». */
   filtroActivo: (materia: string) => `Materia: ${materia}`,
@@ -3216,6 +3245,8 @@ export const ONBOARDING_ALUMNO = {
   paso: (actual: number, total: number) => `${actual} de ${total}`,
   seguir: 'Seguir',
   volver: 'Volver',
+  /** EQD8.1 · Solo con el traspaso confirmado. */
+  traspasado: 'Tus tareas y tus notas ya están en tu cuenta.',
   queEs: {
     titulo: 'Acá hacés las tareas que te manda tu profe',
     detalle:
@@ -4538,10 +4569,10 @@ export const TIPOS_MOODLE_TEXTOS = {
     huecoCon: (n: number, palabra: string | null) => (palabra ? `Hueco ${n}: ${palabra}. Tocalo para sacarla.` : `Hueco ${n}: vacío`),
     banco: 'Palabras para poner',
     tocaPalabra: 'Tocá una palabra.',
-    tocaHueco: (palabra: string) => `Ahora tocá el hueco donde va "${palabra}". Escape para soltarla.`,
+    tocaHueco: (palabra: string) => `Ahora tocá el hueco donde va "${palabra}". Para soltarla, tocala de nuevo.`,
     /** LS355 · anuncios para el lector de pantalla: tomar, poner, sacar y soltar una palabra. */
     anuncio: {
-      tomaste: (palabra: string) => `Tomaste «${palabra}». Elegí un hueco, o Escape para soltarla.`,
+      tomaste: (palabra: string) => `Tomaste «${palabra}». Elegí un hueco, o elegila de nuevo para soltarla.`,
       puesta: (palabra: string, hueco: number) => `Pusiste «${palabra}» en el hueco ${hueco}.`,
       sacada: (palabra: string, hueco: number) => `Sacaste «${palabra}» del hueco ${hueco}.`,
       soltaste: (palabra: string) => `Soltaste «${palabra}».`,
@@ -5620,6 +5651,10 @@ export const DUPLICAR_TAREA = {
 
 /** Ronda W · W3: importar preguntas desde Moodle. */
 export const IMPORTAR_MOODLE = {
+  /** EQD7.2 · Sin materias no hay dónde importar; y al terminar, mandar. */
+  sinMaterias: 'Antes de importar tenés que crear la materia donde van a quedar las preguntas.',
+  crearMateria: 'Crear la materia',
+  mandarLaTarea: 'Mandar la tarea',
   /** BB2 · Los tipos de Moodle XML, en palabras de la profe (para decir cuál no se pudo importar). */
   tipoDeMoodle: {
     multichoice: 'Opción múltiple',
@@ -5676,6 +5711,8 @@ export const IMPORTAR_MOODLE = {
   lugar: (numero: number | undefined, nombre: string, tipo: string | undefined) =>
     `${numero ? `Pregunta ${numero}` : 'Archivo'}${nombre && nombre !== `Q${numero}` ? ` («${nombre}»)` : ''}${tipo ? ` · ${tipo}` : ''}`,
   banco: {
+    comoMandarlas: 'Para mandarlas, marcalas en tu banco y armá una tarea con ellas.',
+    armar: 'Elegir preguntas para una tarea',
     revisando: 'Revisando tu banco…',
     resumen: (nuevas: number, repetidas: number, invalidas: number) =>
       `${nuevas === 1 ? '1 pregunta es nueva' : `${nuevas} preguntas son nuevas`}${repetidas ? `; ${repetidas === 1 ? '1 ya está en tu banco' : `${repetidas} ya están en tu banco`}` : ''}${invalidas ? `; ${invalidas === 1 ? '1 no se puede guardar' : `${invalidas} no se pueden guardar`}` : ''}.`,
@@ -5826,6 +5863,8 @@ export const ENSAYO = {
   enCorreccionDetalle: 'Esta respuesta la corrige tu docente. Cuando la corrija, vas a ver la nota y su devolución. Mientras tanto no cuenta para tu nota.',
   enCorreccionCorto: 'En corrección: la corrige tu docente.',
   enCorreccionResultados: (n: number) => (n === 1 ? '1 respuesta larga en corrección: la nota es sin ella hasta que tu docente la corrija.' : `${n} respuestas largas en corrección: la nota es sin ellas hasta que tu docente las corrija.`),
+  /** EQD7.1: cómo cuenta una nota parcial en la del intento (`aprueba`, `valeComoAcierto`). */
+  cuentaEnLaNota: (bien: boolean) => `En la nota de la tarea cuenta como ${bien ? 'bien' : 'mal'}.`,
   corregida: (nota: string) => `Corregida: ${nota}`,
   devolucionDelDocente: 'La devolución de tu docente',
   rubrica: {
@@ -5893,6 +5932,9 @@ export const ENSAYO = {
 
 /** BO3 · Revisar las respuestas cortas que corrigió la IA: ver su corrección, cambiarla, y que el intento se recalcule. */
 export const CORTAS_REVISADAS = {
+  /** EQD6.1 · Con `?tarea=` en Correcciones. */
+  soloTarea: (tarea: string) => `Estás viendo solo «${tarea}».`,
+  verTodas: 'Ver las de todas las tareas',
   titulo: 'Respuestas cortas para revisar',
   detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y se actualiza la nota.',
   cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
@@ -6742,6 +6784,8 @@ export const ERRORES_API = {
   elCodigoTiene6Caracteres: 'El código tiene 6 caracteres.',
   noEncontramosNingunGrupoConEse: 'No encontramos ningún grupo con ese código.',
   eseGrupoEstaCerradoPorEl: 'Ese grupo está cerrado por el docente.',
+  /** EQD8.2 · La docente abre su propio código o link. */
+  eseGrupoEsTuyo: 'Este grupo es tuyo: no hace falta que te sumes. Tus alumnos entran con este mismo link.',
   eseNombreYaNoEstaEsperando: 'Ese nombre ya no está esperando en el grupo. Entrá con el tuyo.',
   escribiTuNombreYApellidoPara: 'Escribí tu nombre y apellido para entrar al grupo.',
   noPudimosBuscarElGrupo: 'No pudimos buscar el grupo. Probá de nuevo en un momento.',
@@ -8459,6 +8503,17 @@ export const SESION_VENCIDA = {
   detalleAlumno: 'Volvé a entrar para seguir. Lo que respondiste queda en este equipo.',
   /** EQD4.4 · En la pregunta que no se llegó a corregir. */
   respuestaAnotada: 'Tu sesión venció. Tu respuesta queda anotada.',
+  /** EQD6.2 · Con lo demás guardado: esta se vuelve a mandar al entrar. */
+  volvesAEstaPregunta: 'Tu sesión venció. Al volver a entrar seguís en esta pregunta.',
+  /** EQD6.2 · El invitado, con lo demás guardado. */
+  vasAResponderDeNuevo: 'Tu sesión venció. Al volver vas a responder de nuevo esta pregunta.',
+  detalleInvitadoEnLaPregunta: 'Abrí tu link personal para seguir como vos; si no lo tenés, pedíselo a tu docente.',
+  detalleInvitadoDelPortalEnLaPregunta: 'Para seguir practicando, entrá de nuevo desde la página de tu instituto.',
+  /** EQD6.2 · Junto a «Siguiente», en una respuesta corta. */
+  siSeguisSinCalificar: 'Si seguís, esta respuesta queda sin calificar.',
+  tareaSinGuardarInvitado: 'Para seguir, volvé a entrar por el mismo link con el que llegaste. Lo de esta vez no queda guardado.',
+  /** EQD6.2 · El invitado cuando no hay dónde guardar: no se promete nada. */
+  practicaSinGuardarInvitado: 'Para seguir practicando, volvé a entrar por el mismo link con el que llegaste. Lo de esta vez no queda guardado.',
   /** LS479 · Lo que dice un formulario cuando guardar dio «sesión vencida»: el texto sigue en pantalla, pero volver a entrar recarga la página. */
   sinGuardar: 'Tu sesión venció, así que no se pudo guardar. Lo que escribiste sigue en pantalla: copialo antes de volver a entrar.',
 } as const
@@ -9691,6 +9746,10 @@ export const COMO_HAGO_POR_MODALIDAD = {
       boton: '«Imprimir informe» (en el botón de los tres puntos de tu materia)',
       texto: `Tocá «${MIS_GRUPOS.verLink}» y abrí tu materia. En el botón de los tres puntos está «Imprimir informe»: podés imprimirlo o guardarlo como PDF. Viene con un plan pago.`,
     },
+    'cerrar-tarea': {
+      boton: '«Cerrar tarea» (en la tarea de tu materia, pestaña Tareas)',
+      texto: `Tocá «${MIS_GRUPOS.verLink}», abrí tu materia y entrá a la pestaña «Tareas»: en cada tarea que sigue abierta está «Cerrar tarea», y en una cerrada o vencida, «Reabrir».`,
+    },
     'quien-falta': {
       boton: '«Quién falta» (en la tarea de tu materia, pestaña Tareas)',
       texto: `Tocá «${MIS_GRUPOS.verLink}», abrí tu materia y entrá a la pestaña «Tareas»: en la tarea, «Quién falta» lista a los que no la hicieron y «${MENSAJES_WHATSAPP.botones.recordarATodos}» arma el mensaje para mandarlo por WhatsApp.`,
@@ -9760,8 +9819,8 @@ export const NOTA_PARCIAL = {
 
 /** EQC1.2 · La explicación de un error y la revancha: en los resultados, en el cuestionario y en la ventana. */
 export const VENTANA_DE_EXPLICACION = {
-  titulo: 'Tutoría Pedagógica IA',
-  detalle: 'Análisis paso a paso del ejercicio según tu nivel',
+  titulo: 'Explicación paso a paso',
+  detalle: 'El ejercicio explicado según tu nivel',
   tituloRevancha: 'Modo revancha inmediata',
   detalleRevancha: 'Demostrá que superaste esta duda con una pregunta nueva',
   revanchaSuperada: 'Revancha superada',
@@ -9930,4 +9989,31 @@ export const ENTREGA_SIN_GUARDAR = {
 export const FORMULA_ANCHA = {
   desliza: 'Deslizá para ver la fórmula entera',
   etiqueta: 'Fórmula ancha',
+} as const
+
+/** EQD7.2 · Al corregir, antes de confirmar. */
+export const CUENTA_EN_LA_NOTA = {
+  bien: 'Esta respuesta va a contar como bien en la nota.',
+  mal: 'Esta respuesta va a contar como mal en la nota.',
+} as const
+
+/** EQD7.2 (revisión) · Importar sin materia: creada, se vuelve a traer las preguntas. */
+export const SEGUIR_CON_IMPORTAR = {
+  texto: 'Materia creada. Ya podés traer las preguntas de Moodle.',
+  seguir: 'Traer las preguntas',
+  despues: 'Ahora no',
+} as const
+
+/** EQD7.2 · «Crear curso» sin materia: creada la materia, se sigue con el curso. */
+export const SEGUIR_CON_EL_CURSO = {
+  texto: 'Materia creada. Ya podés crear el curso.',
+  seguir: 'Crear el curso',
+  despues: 'Ahora no',
+} as const
+
+/** EQD8.2 · «Mis tareas» vacía, para la docente que está en la vista de alumno. */
+export const VISTA_PREVIA_SIN_TAREAS = {
+  titulo: 'Acá tus alumnos ven sus tareas',
+  detalle: `Para ver una de las tuyas como la ve un alumno, entrá a Tareas, tocá «${MIS_TAREAS.mas}» en la tarea y elegí «${MIS_TAREAS.verComoAlumno}».`,
+  accion: 'Ir a Tareas',
 } as const
