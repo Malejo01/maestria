@@ -20,7 +20,7 @@ import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
 import { avisarQuePractico } from '@/lib/mail-practico-server'
 import { preguntasDeLaTarea, preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { recalcularIntento } from '@/lib/corregir-servidor'
-import { leerVeredicto } from '@/lib/veredicto-corta'
+import { leerVeredictoCompleto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
@@ -327,7 +327,7 @@ export async function POST(req: Request) {
         preguntas,
         Array.isArray(respuestasDelCliente) ? respuestasDelCliente : [],
         (respuesta, texto) =>
-          leerVeredicto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
+          leerVeredictoCompleto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
         fijadas,
         feedbacks,
       )
@@ -498,6 +498,8 @@ export async function POST(req: Request) {
           acceptedAnswers: answer.acceptedAnswers,
           // BO3: lo que corrigió la IA y su motivo, para que la docente lo revise.
           ...(answer.correccionIa ? { correccionIa: answer.correccionIa } : {}),
+          // EQE2.1: solo si suma una parte (en una tarea lo puso `recalcularIntento`, nunca el cliente).
+          ...(answer.gradingStatus !== 'ungraded' && typeof answer.puntaje === 'number' && answer.puntaje > 0 && answer.puntaje < 1 ? { puntaje: answer.puntaje } : {}),
           // Sólo se escribe cuando NO se pudo corregir: la ausencia del campo
           // es "corregida", que es lo que son todas las filas anteriores.
           ...(answer.gradingStatus === 'ungraded'

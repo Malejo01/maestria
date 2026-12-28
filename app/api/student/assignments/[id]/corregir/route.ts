@@ -9,7 +9,8 @@ import { fijarRevelada, guardarFeedback, leerRevelada, tieneLa057, type Revelada
 import { gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import type { Question } from '@/lib/types'
-import { firmarVeredicto } from '@/lib/veredicto-corta'
+import { esTokenParcial, firmarVeredicto } from '@/lib/veredicto-corta'
+import { PUNTAJE_PARCIAL } from '@/lib/answer-grading'
 import { POST as corregirConIa } from '@/app/api/quiz/grade-short-answer/route'
 import { ERRORES_API } from '@/lib/textos'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
@@ -109,6 +110,8 @@ function respuestaDe(pregunta: Question, r: Revelada) {
     isCorrect: r.isCorrect,
     ...(pregunta.type === 'essay' || r.isCorrect === null ? { gradingStatus: 'ungraded' as const } : {}),
     ...(r.veredicto ? { veredicto: r.veredicto } : {}),
+    // EQE2.1: lo mismo que va a sumar al guardar.
+    ...(r.veredicto && esTokenParcial(r.veredicto) ? { puntaje: PUNTAJE_PARCIAL } : {}),
     // La que quedó fijada, que puede no ser la que mandó ahora.
     seleccionFijada: r.seleccion,
     pregunta,
@@ -139,12 +142,12 @@ async function corregirUna(
     )
     // Un corte (límite, presupuesto, falla) llega al motor tal cual: él decide qué decirle al alumno.
     if (!respuestaIa.ok) return respuestaIa
-    const datos = (await respuestaIa.json().catch(() => null)) as { isCorrect?: unknown; feedback?: unknown } | null
+    const datos = (await respuestaIa.json().catch(() => null)) as { isCorrect?: unknown; feedback?: unknown; category?: unknown } | null
     if (typeof datos?.isCorrect !== 'boolean') return NextResponse.json({ error: ERRORES_API.noPudimosCorregirEstaRespuesta }, { status: 502 })
     return {
       isCorrect: datos.isCorrect,
       feedback: typeof datos.feedback === 'string' ? datos.feedback : undefined,
-      veredicto: firmarVeredicto({ userId: ctx.userId, assignmentId: ctx.assignmentId, questionId: pregunta.id, texto }, datos.isCorrect),
+      veredicto: firmarVeredicto({ userId: ctx.userId, assignmentId: ctx.assignmentId, questionId: pregunta.id, texto }, datos.isCorrect, datos.category === 'Parcial'),
     }
   }
 

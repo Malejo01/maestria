@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
-import { aprueba } from '@/lib/answer-grading'
+import { aprueba, puntajeDe } from '@/lib/answer-grading'
 import { recalcularIntentoEnTransaccion } from '@/lib/recalcular-intento-server'
 import { limpiarRubrica, rubricaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -203,7 +203,8 @@ export async function guardarSugerencia(teacherId: string, respuestaId: number, 
  */
 export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaCorregir, correccion: Correccion): Promise<{ score: number; passed: boolean }> {
   const aprobada = aprueba(correccion.nota)
-  const enPayload = { estadoDeCorreccion: 'corregida', correccion }
+  // EQE2.1: el ensayo suma su nota sobre 10 (7,5 vale 0,75).
+  const enPayload = { estadoDeCorreccion: 'corregida', correccion, puntaje: puntajeDe({ puntaje: correccion.nota / 10 }) }
   return recalcularIntentoEnTransaccion(teacherId, ensayo.intentoId, () => [
     sql`
       INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, correccion, nota, confirmada_el)

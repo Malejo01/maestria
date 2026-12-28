@@ -8,7 +8,8 @@ import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
  *  1. `FOR UPDATE` sobre el intento: otra revisión del mismo intento espera hasta que ésta termine;
  *  2. lo que cambia la respuesta (lo arma quien llama, DESPUÉS del bloqueo);
  *  3. el intento, recalculado ahí mismo DESDE LAS RESPUESTAS GUARDADAS y con `total_questions`: lo sin responder (sin fila)
- *     cuenta como error, lo sin calificar (`is_correct` nulo) sale del denominador, la nota es 0 a 10 con dos decimales y
+ *     cuenta como error, lo sin calificar (`is_correct` nulo) sale del denominador, la nota es la suma de puntajes
+ *     (`answer_payload.puntaje`; sin él, 1 o 0 según `is_correct`: EQE2.1) sobre eso, de 0 a 10 con dos decimales y
  *     aprueba con `NOTA_DE_APROBACION`. El UPDATE filtra por la docente (`classrooms.teacher_id`).
  */
 export async function recalcularIntentoEnTransaccion(
@@ -22,18 +23,22 @@ export async function recalcularIntentoEnTransaccion(
       WITH r AS (
         SELECT GREATEST(COALESCE(att.total_questions, 0), COUNT(x.id))::int AS total,
                (COUNT(*) FILTER (WHERE x.is_correct IS TRUE))::int AS bien,
-               (COUNT(*) FILTER (WHERE x.is_correct IS NULL AND x.id IS NOT NULL))::int AS sin
+               (COUNT(*) FILTER (WHERE x.is_correct IS NULL AND x.id IS NOT NULL))::int AS sin,
+               -- EQE2.1: solo un puntaje numérico cuenta (acotado de 0 a 1); cualquier otra cosa, lo de is_correct.
+               COALESCE(SUM(CASE WHEN x.is_correct IS NULL THEN 0
+                                 WHEN jsonb_typeof(x.answer_payload->'puntaje') = 'number' THEN LEAST(GREATEST((x.answer_payload->>'puntaje')::numeric, 0), 1)
+                                 ELSE x.is_correct::int END), 0)::numeric AS puntos
         FROM quiz_attempts att
         LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id
         WHERE att.id = ${intentoId}
         GROUP BY att.id
       ), s AS (
-        SELECT total, LEAST(sin, total) AS sin, bien FROM r
+        SELECT total, LEAST(sin, total) AS sin, bien, puntos FROM r
       ), k AS (
-        SELECT total, sin, LEAST(bien, total - sin) AS bien FROM s
+        SELECT total, sin, LEAST(bien, total - sin) AS bien, LEAST(puntos, total - sin) AS puntos FROM s
       ), n AS (
         SELECT sin, bien, GREATEST(total - bien - sin, 0) AS mal,
-               CASE WHEN total - sin > 0 THEN ROUND(bien::numeric / (total - sin) * 10, 2) ELSE 0 END AS nota
+               CASE WHEN total - sin > 0 THEN ROUND(puntos / (total - sin) * 10, 2) ELSE 0 END AS nota
         FROM k
       )
       UPDATE quiz_attempts

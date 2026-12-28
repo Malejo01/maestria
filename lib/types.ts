@@ -326,6 +326,8 @@ interface BaseAnswer {
    * suelto contando como error algo que nadie había corregido.
    */
   gradingStatus?: 'graded' | 'ungraded'
+  /** EQE2.1: cuánto suma, de 0 a 1, cuando no es entero o nada. Sin él, `isCorrect` (`puntajeDe`). */
+  puntaje?: number
   /**
    * AL0: lo que eligió el alumno, tal como lo mandó al servidor (sobre la
    * pregunta que se le entregó). save-result corrige con esto, no con
@@ -348,7 +350,7 @@ export interface ShortAnswerAnswer extends BaseAnswer {
   selectedText: string
   acceptedAnswers: string[]
   /** BO3: lo que corrigió la IA (con su motivo, si quedó guardado). Ausente si la resolvió la corrección local. */
-  correccionIa?: { isCorrect: boolean; feedback: string | null }
+  correccionIa?: { isCorrect: boolean; feedback: string | null; parcial?: true }
 }
 
 export interface TrueFalseAnswer extends BaseAnswer {
@@ -578,6 +580,8 @@ export interface MejorDeTarea {
   mode: 'teorico' | 'practico' | 'mixto'
   correct: number
   graded: number
+  /** EQE2.1: la nota guardada del intento (`score`): con puntajes parciales no sale de los aciertos. */
+  nota?: number
   /** EQB40.1b · Respuestas sin corregir que pueden cambiar la nota de esa tarea; solo si hay. */
   porCorregir?: number
 }

@@ -2,12 +2,14 @@
  * BO3 · La docente revisa una respuesta corta que corrigió la IA (o que quedó sin corregir) y la cambia.
  * Parte pura: la valoración, el payload de `quiz_answers.answer_payload` y la cuenta del intento. Sin base de datos.
  *
- *  - Bien / Mal / Parcial. Parcial cuenta como acierto (`is_correct = true`): es lo que ya pasa hoy cuando la IA
- *    corrige «Parcial» (`isCorrect` casi siempre `true`). No fracciona la nota; en pantalla se ve «Parcial».
+ *  - Bien / Mal / Parcial. Parcial cuenta como acierto (`is_correct = true`) y en la nota suma lo que diga
+ *    `answer_payload.puntaje` (EQE2.1): la mitad, un cuarto o tres cuartos.
  *  - La marca de la docente va en `answer_payload.corregidaPorDocente`; lo que dijo la IA, en `answer_payload.correccionIa`.
  *  - El intento se recalcula con la MISMA cuenta que `save-result`: lo sin responder cuenta como error y lo sin
  *    calificar sale del denominador.
  */
+
+import { PUNTAJE_PARCIAL, esPuntajeParcial } from '@/lib/answer-grading'
 
 export type Valoracion = 'bien' | 'mal' | 'parcial'
 const VALORACIONES: readonly Valoracion[] = ['bien', 'mal', 'parcial']
@@ -49,11 +51,15 @@ export interface CorreccionIa {
   isCorrect: boolean
   /** El motivo que vio el alumno; `null` si no quedó guardado (respuestas anteriores a la 070). */
   feedback: string | null
+  /** EQE2.1: la dio por parcial. */
+  parcial?: true
 }
 
 /** El payload después de revisarla: conserva todo, pone la marca y, si estaba sin calificar, deja de estarlo. */
-export function payloadRevisado(payload: unknown, valoracion: Valoracion, nota: string | null, ahora: Date): Payload {
+export function payloadRevisado(payload: unknown, valoracion: Valoracion, nota: string | null, ahora: Date, puntaje?: unknown): Payload {
   const base = comoPayload(payload)
+  delete base.puntaje
+  if (valoracion === 'parcial') base.puntaje = esPuntajeParcial(puntaje) ? puntaje : PUNTAJE_PARCIAL
   delete base.gradingStatus
   delete base.gradingReason
   const marca: MarcaDelDocente = { valoracion, nota: limpiarNota(nota), el: ahora.toISOString() }
@@ -69,7 +75,7 @@ export function leerMarcaDelDocente(payload: unknown): MarcaDelDocente | null {
 export function leerCorreccionIa(payload: unknown): CorreccionIa | null {
   const c = comoPayload(payload).correccionIa as Partial<CorreccionIa> | undefined
   if (!c || typeof c !== 'object' || typeof c.isCorrect !== 'boolean') return null
-  return { isCorrect: c.isCorrect, feedback: typeof c.feedback === 'string' ? c.feedback : null }
+  return { isCorrect: c.isCorrect, feedback: typeof c.feedback === 'string' ? c.feedback : null, ...(c.parcial === true ? { parcial: true as const } : {}) }
 }
 
 export type EstadoDeLaCorta = 'revisada' | 'ia' | 'sin-calificar' | 'sola'
@@ -105,31 +111,33 @@ export function esperaRevision(c: { estado: EstadoDeLaCorta; correcta: boolean |
 }
 
 /** Con qué viene marcada la corrección: lo que ya valoró la docente, o lo que dijo la IA; nada si no corrigió. */
-export function valoracionInicial(c: { marca: { valoracion: Valoracion } | null; correcta: boolean | null }): Valoracion | null {
+export function valoracionInicial(c: { marca: { valoracion: Valoracion } | null; correcta: boolean | null; ia?: { parcial?: true } | null }): Valoracion | null {
   if (c.marca) return c.marca.valoracion
   if (c.correcta === null) return null
+  if (c.ia?.parcial) return 'parcial'
   return c.correcta ? 'bien' : 'mal'
 }
 
 /** CE3 · Con lo que dijo la IA: la valoración que ya propuso («Estoy de acuerdo con la IA» guarda exactamente esa); `null` si no hay dato. */
-export function valoracionDeLaIa(ia: { isCorrect: boolean } | null): Valoracion | null {
+export function valoracionDeLaIa(ia: { isCorrect: boolean; parcial?: true } | null): Valoracion | null {
   if (!ia) return null
+  if (ia.parcial) return 'parcial'
   return ia.isCorrect ? 'bien' : 'mal'
 }
 
 export interface ConfirmablesDelGrupo<T> {
   /** Las respuestas que se pueden confirmar de una vez, cada una con la valoración que ya propuso la IA. */
   items: { respuesta: T; valoracion: Valoracion }[]
-  conteo: { bien: number; mal: number }
+  conteo: { bien: number; mal: number; parcial?: number }
 }
 
 /**
  * CP3 · Las respuestas de un grupo que esperan revisión y tienen un veredicto guardado de la IA: «Estoy de acuerdo con la IA en
- * las N de esta pregunta» guarda exactamente ese veredicto (nunca «parcial»: la IA no lo da). No muta la entrada.
+ * las N de esta pregunta» guarda exactamente ese veredicto (el parcial de la IA, parcial). No muta la entrada.
  */
-export function confirmablesDelGrupo<T extends { estado: EstadoDeLaCorta; correcta: boolean | null; ia: { isCorrect: boolean } | null }>(respuestas: readonly T[]): ConfirmablesDelGrupo<T> {
+export function confirmablesDelGrupo<T extends { estado: EstadoDeLaCorta; correcta: boolean | null; ia: { isCorrect: boolean; parcial?: true } | null }>(respuestas: readonly T[]): ConfirmablesDelGrupo<T> {
   const items: ConfirmablesDelGrupo<T>['items'] = []
-  const conteo = { bien: 0, mal: 0 }
+  const conteo: ConfirmablesDelGrupo<T>['conteo'] = { bien: 0, mal: 0 }
   for (const respuesta of respuestas) {
     if (!esperaRevision(respuesta)) continue
     const valoracion = valoracionDeLaIa(respuesta.ia)
@@ -137,6 +145,7 @@ export function confirmablesDelGrupo<T extends { estado: EstadoDeLaCorta; correc
     items.push({ respuesta, valoracion })
     if (valoracion === 'bien') conteo.bien += 1
     else if (valoracion === 'mal') conteo.mal += 1
+    else conteo.parcial = (conteo.parcial ?? 0) + 1
   }
   return { items, conteo }
 }

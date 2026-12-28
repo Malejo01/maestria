@@ -10,7 +10,8 @@ import type { Answer, Question } from '@/lib/types'
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas } from '@/lib/tipos-moodle'
-import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse, aprueba, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
+import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse, aprueba, scoreOutOfTen, tallyAnswers, PUNTAJE_PARCIAL } from '@/lib/answer-grading'
+import type { Veredicto } from '@/lib/veredicto-corta'
 import { gradeShortAnswerLocally, type ViaLocal } from '@/lib/short-answer-autograde'
 import { LARGO_MAXIMO_RESPUESTA_CORTA } from '@/lib/datos-del-pedido'
 import { construirRespuesta } from '@/lib/construir-respuesta'
@@ -173,6 +174,7 @@ export interface IntentoRecalculado {
 export interface Fijada {
   seleccion: unknown
   isCorrect: boolean | null
+  veredicto?: string | null
 }
 
 /**
@@ -180,7 +182,7 @@ export interface Fijada {
  *
  *  - Se ignora lo que el cliente diga de `isCorrect`, `score`, las cifras y la
  *    respuesta correcta; todo sale de la pregunta de la base.
- *  - `veredictoValido(respuesta, texto)`: `true`/`false` si el veredicto de la IA
+ *  - `veredictoValido(respuesta, texto)`: el veredicto (o `true`/`false`) si el de la IA
  *    de ESA respuesta corta está firmado por el servidor para ese alumno, texto
  *    y tarea; `null` si no hay o no vale. Sin veredicto, una corta que la
  *    corrección local no resuelve queda sin calificar (el docente la ve igual).
@@ -193,7 +195,7 @@ export interface Fijada {
 export function recalcularIntento(
   preguntas: Question[],
   respuestas: RespuestaDelCliente[],
-  veredictoValido: (respuesta: RespuestaDelCliente, texto: string) => boolean | null,
+  veredictoValido: (respuesta: RespuestaDelCliente, texto: string) => boolean | Veredicto | null,
   fijadas: ReadonlyMap<string, Fijada> = new Map(),
   /** BO3: el motivo que dio la IA al corregir cada corta (los guardó /corregir; vacío sin la 070). */
   motivos: ReadonlyMap<string, string> = new Map(),
@@ -241,13 +243,16 @@ export function recalcularIntento(
         answers.push(construirRespuesta(pregunta, completa, local.isCorrect === true))
         continue
       }
-      const veredicto = fijada ? fijada.isCorrect : veredictoValido(r, completa.value)
+      // EQE2.1: de una fijada, lo correcto es lo guardado; el parcial, lo que diga su token guardado.
+      const leido = fijada ? (fijada.veredicto ? veredictoValido({ ...r, veredicto: fijada.veredicto }, completa.value) : null) : veredictoValido(r, completa.value)
+      const veredicto = fijada ? fijada.isCorrect : typeof leido === 'boolean' || leido === null ? leido : leido.correcta
+      const parcial = typeof leido === 'object' && leido?.parcial === true
       if (veredicto === null) {
         answers.push(construirRespuesta(pregunta, completa, false, 'ungraded'))
       } else {
-        const respuesta = construirRespuesta(pregunta, completa, veredicto)
+        const respuesta = { ...construirRespuesta(pregunta, completa, veredicto), ...(parcial ? { puntaje: PUNTAJE_PARCIAL } : {}) }
         // BO3: la que corrigió la IA lleva su corrección para que la docente la revise.
-        answers.push(respuesta.type === 'short_answer' ? { ...respuesta, correccionIa: { isCorrect: veredicto, feedback: motivos.get(pregunta.id) ?? null } } : respuesta)
+        answers.push(respuesta.type === 'short_answer' ? { ...respuesta, correccionIa: { isCorrect: veredicto, feedback: motivos.get(pregunta.id) ?? null, ...(parcial ? { parcial: true as const } : {}) } } : respuesta)
       }
       continue
     }
