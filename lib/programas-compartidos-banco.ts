@@ -56,14 +56,41 @@ export function temasDelPrograma(temario: unknown): TemaDelBanco[] {
   return salida
 }
 
-export type MotivoDeNoApta = 'forma' | 'formato' | 'tipo' | 'calidad' | 'numerica-conceptual' | 'mas-de-un-valor' | 'opciones-equivalentes' | 'clave'
+export type MotivoDeNoApta = 'forma' | 'formato' | 'tipo' | 'calidad' | 'numerica-conceptual' | 'mas-de-un-valor' | 'opciones-equivalentes' | 'corta-abierta' | 'clave'
+
+/**
+ * L31 (C465) · Consignas de respuesta corta con más de una respuesta posible: piden un ejemplo, una de varias, una definición
+ * abierta o una explicación. Se comparan sin tildes y en minúsculas.
+ */
+const VERBO_DE_PEDIR = String.raw`(?:nombr[ae]|mencion[ae]|cit[ae]|indic[ae]|da|de|escrib[ie]|propon[e]?|brinda|senal[ae])`
+/** El principio de la consigna o de una oración: ahí va el imperativo o la pregunta. */
+const AL_EMPEZAR = String.raw`(?:^|[.:;!?]\s+)`
+const CORTA_ABIERTA: readonly RegExp[] = [
+  // «Nombrá una…», «Mencioná algún…», «Citá dos…» (no «Nombrá el…»)
+  /\b(?:nombr[ae]|mencion[ae]|cit[ae])\s+(?:al menos\s+)?(?:un|una|uno|dos|tres|algun[oa]?)\b/u,
+  // «Dá un ejemplo», «¿Cuál es un ejemplo…?»
+  new RegExp(String.raw`\b(?:${VERBO_DE_PEDIR}|cual (?:es|seria))\s+(?:al menos\s+)?(?:un|algun)\s+ejemplo\b`, 'u'),
+  // «Indicá uno de los…», «¿Cuál es una de las…?»
+  new RegExp(String.raw`\b(?:${VERBO_DE_PEDIR}|cual (?:es|seria))\s+(?:uno|una|alguno|alguna)\s+de\s+(?:los|las)\b`, 'u'),
+  // «¿Qué es la erosión?», «¿Qué significa…?». Con números es una cuenta, no una definición.
+  /(?:¿\s*|^)que (?:es (?:un|una|el|la|los|las) |son (?:los|las) |significa )[^?\d]*(?:\?|$)/u,
+  new RegExp(String.raw`(?:${AL_EMPEZAR}|¿\s*)(?:explic(?:a|ar|que)|describ(?:i|e|a|ir)|justific(?:a|ar)|justifique|argument(?:a|e|ar))\b`, 'u'),
+  // «¿Por qué flota…?» (no «¿Por qué número…?»)
+  /(?:¿\s*|^)por que (?!(?:numero|valor|factor|potencia|cifra)\b)/u,
+]
+
+function esCortaAbierta(consigna: string): boolean {
+  const t = consigna.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim()
+  return CORTA_ABIERTA.some((patron) => patron.test(t))
+}
 
 /**
  * C270 · ¿La pregunta puede entrar al banco, o seguir sirviéndose desde él? `null` si sí; si no, el primer motivo.
  * Son las mismas funciones que usa la generación (`lib/quiz-generation.ts`), no una copia de sus reglas:
  *  - BW0, `problemaDeFormato`: nada de formato invisible ni de lo que la pantalla no muestra;
  *  - los validadores de tipo de hoy (`problemaDeTipoMoodle`, `problemaDeCalidad`, numérica conceptual, más de un valor, opciones equivalentes);
- *  - CO4, `avisosDeClave`, vacío.
+ *  - CO4, `avisosDeClave`, vacío;
+ *  - L31 (C465), una respuesta corta que admite varias respuestas (`corta-abierta`).
  * La dedup del tema (huella, firma numérica) es de `sumarAlBanco`, porque necesita lo que ya hay en el banco.
  */
 export function motivoDeNoAptaParaElBanco(pregunta: unknown): MotivoDeNoApta | null {
@@ -78,6 +105,7 @@ export function motivoDeNoAptaParaElBanco(pregunta: unknown): MotivoDeNoApta | n
   if (isConceptualNumericQuestion(q)) return 'numerica-conceptual'
   if (pideMasDeUnValor(q)) return 'mas-de-un-valor'
   if (q.type === 'multiple_choice' && opcionesEquivalentes(q.options, q.question)) return 'opciones-equivalentes'
+  if (q.type === 'short_answer' && esCortaAbierta(q.question)) return 'corta-abierta'
   if (avisosDeClave(q).length > 0) return 'clave'
   return null
 }
@@ -102,6 +130,11 @@ export const TASA_DE_DESCARTE_POR_DEFECTO = 0.28
 export const FACTOR_DE_REINTENTOS_DEL_BANCO = 1.5
 /** `verificarPregunta` hace dos llamadas por pregunta: la resuelve a ciegas y revisa la explicación. */
 export const LLAMADAS_DEL_VERIFICADOR_POR_PREGUNTA = 2
+/**
+ * L31 (C466) · La de una respuesta corta es una sola. La estimación sin lotes supone las dos de arriba para TODAS las preguntas,
+ * así que ya la cuenta (por arriba). Con lotes medidos, entra en el gasto real de los que se corran desde ahora.
+ */
+export const LLAMADAS_DEL_VERIFICADOR_POR_CORTA = 1
 /** Un lote con menos preguntas nuevas que esto no sirve para calibrar (su costo por pregunta es ruido). */
 export const MINIMO_DE_PREGUNTAS_PARA_CALIBRAR = 10
 /** El «caso caro» calibrado nunca queda más cerca del típico que esto. */

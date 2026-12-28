@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
 import { BANCO_DEL_PROGRAMA } from '@/lib/textos'
 import {
-  aptaParaElBanco, claveDeTema, costosPorTarifa, estimarCostoDelBanco, fuenteDeLaPractica, motivoDeNoAptaParaElBanco, PREGUNTAS_POR_TEMA_DEL_BANCO, temasDelPrograma,
+  aptaParaElBanco, claveDeTema, costosPorTarifa, LLAMADAS_DEL_VERIFICADOR_POR_CORTA, LLAMADAS_DEL_VERIFICADOR_POR_PREGUNTA, estimarCostoDelBanco, fuenteDeLaPractica, motivoDeNoAptaParaElBanco, PREGUNTAS_POR_TEMA_DEL_BANCO, temasDelPrograma,
   MAXIMO_DEL_DETALLE_DE_RETIRO, textoDelRetiro,
 } from './programas-compartidos-banco'
 
@@ -163,5 +163,59 @@ describe('textoDelRetiro (L12.2 y L31-a)', () => {
     expect(textoDelRetiro('otro', '')).toBeNull()
     expect(textoDelRetiro('otro', 'x'.repeat(MAXIMO_DEL_DETALLE_DE_RETIRO + 1))).toBeNull()
     expect(textoDelRetiro('nada', 'x')).toBeNull()
+  })
+})
+
+describe('L31-b (C465) · una corta abierta no entra al banco', () => {
+  const corta = (question: string) => ({ type: 'short_answer', question, acceptedAnswers: ['azul'], explanation: 'Porque sí.' })
+
+  it.each([
+    'Nombrá un ejemplo de roca ígnea.',
+    'Mencioná una característica de los anfibios.',
+    'Mencioná una.',
+    'Citá algún río de la región.',
+    'Nombrá alguno de los estados de la materia.',
+    '¿Cuál es un ejemplo de energía renovable?',
+    'Dá un ejemplo de palabra aguda.',
+    'Indicá uno de los poderes del Estado.',
+    '¿Cuál es una de las causas de la erosión?',
+    '¿Qué es la erosión?',
+    '¿Qué es un ecosistema?',
+    'En biología, ¿qué significa homeostasis?',
+    'Explicá por qué flota el hielo.',
+    'Describí el ciclo del agua.',
+    'Observá el caso. Justificá tu respuesta.',
+    '¿Por qué flota el hielo?',
+  ])('frena: «%s»', (q) => {
+    expect(motivoDeNoAptaParaElBanco(corta(q))).toBe('corta-abierta')
+  })
+
+  it.each([
+    '¿En qué año se firmó el tratado ficticio del Sur?',
+    '¿Cuál es la capital de Francia?',
+    '¿Cómo se llama la capa que rodea la Tierra?',
+    'Escribí con una sola palabra cómo se llama el paso de líquido a gas.',
+    '¿Qué es el 20 % de 50?',
+    'Si alguno de los factores es cero, ¿cuánto vale el producto?',
+    '¿Qué es mayor, tres cuartos o dos tercios?',
+    '¿Por qué número hay que multiplicar 4 para obtener 12?',
+    '¿Qué nombre recibe la ciencia que explica el movimiento?',
+    'En el ejemplo de la caída libre, ¿qué fuerza actúa?',
+  ])('pasa: «%s»', (q) => {
+    expect(motivoDeNoAptaParaElBanco(corta(q))).toBeNull()
+  })
+
+  it('solo mira las cortas', () => {
+    expect(motivoDeNoAptaParaElBanco({ ...buena, question: '¿Qué es un ecosistema?' })).toBeNull()
+  })
+
+  it('un verdadero/falso cuya explicación contradice la clave es «clave»', () => {
+    const q = { type: 'true_false', question: 'El hierro es un gas.', correctAnswer: true, explanation: 'Falso. Es un metal.' }
+    expect(motivoDeNoAptaParaElBanco(q)).toBe('clave')
+  })
+
+  it('el costo sin lotes medidos ya cubre la llamada de cada corta: una, contra las dos que se suponen por pregunta', () => {
+    expect(LLAMADAS_DEL_VERIFICADOR_POR_CORTA).toBe(1)
+    expect(LLAMADAS_DEL_VERIFICADOR_POR_CORTA).toBeLessThanOrEqual(LLAMADAS_DEL_VERIFICADOR_POR_PREGUNTA)
   })
 })

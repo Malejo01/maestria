@@ -874,10 +874,14 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
         firmasDeLasPrevias: true,
         verificador: {
           soloVerificadas: true,
+          // L31: las cortas también pasan por el verificador, y «depende» frena un verdadero/falso.
+          paraElBanco: true,
           alUso: ({ ok, usage }) => {
             ctx.cobrar({ uso: 'verificar_pregunta', modelo: ctx.modeloDelVerificador, entrada: usage?.inputTokens ?? 0, salida: usage?.outputTokens ?? 0, ok })
           },
-          alVeredicto: ({ pregunta, estado, causa }) => {
+          alVeredicto: ({ pregunta, estado, causa, aceptadas }) => {
+            // L31: las formas que faltaban, antes de que la pregunta se emita (se copia después de este aviso).
+            if (aceptadas) pregunta.acceptedAnswers = aceptadas
             estados.set(String(pregunta.question ?? ''), { estado, causa })
             if (estado === 'ok' || estado === 'mal') conVeredicto.add(pregunta)
           },
@@ -892,7 +896,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
             }
             const veredicto = estados.get(String(q.question ?? ''))
             // Una verificable solo entra con veredicto «ok»; el resto de los tipos no tiene clave única (`no_aplica`).
-            const verificacion = esVerificable(q as { type?: string }) ? (veredicto?.estado === 'ok' ? 'ok' : null) : 'no_aplica'
+            const verificacion = esVerificable(q as { type?: string }, { paraElBanco: true }) ? (veredicto?.estado === 'ok' ? 'ok' : null) : 'no_aplica'
             if (!verificacion) {
               descartadas++
               desglose[veredicto?.causa === 'vencido' ? 'vencido' : 'verificador']++

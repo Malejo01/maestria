@@ -1809,6 +1809,12 @@ export const AVISOS_DE_CLAVE = {
     distractor_igual_a_clave: 'Una de las opciones incorrectas es igual a la correcta. Cambiala por otra.',
     ninguna_o_todas_con_otra_correcta: 'Hay una opción «ninguna» o «todas» junto a otra correcta, y las dos no pueden valer. Sacala o ajustala.',
     verdadero_falso_clave_no_booleana: 'La respuesta de este verdadero o falso no es ni verdadero ni falso. Marcá una de las dos.',
+    /** Borrador (L31) */
+    verdadero_falso_explicacion_contradice: 'La explicación dice lo contrario de la respuesta marcada. Revisá si es verdadero o falso.',
+    /** Borrador (L31) */
+    verdadero_falso_dos_afirmaciones: 'Parece que hay dos afirmaciones juntas y una puede ser verdadera y la otra no. Dejá una sola.',
+    /** Borrador (L31) */
+    verdadero_falso_doble_negacion: 'La afirmación tiene dos negaciones y se presta a confusión. Escribila en positivo.',
     numerica_sin_numero: 'La respuesta correcta no es un número que se pueda leer. Escribila como número.',
     numerica_tolerancia_absurda: 'La tolerancia es tan grande que aceptaría respuestas muy lejanas. Achicala.',
     explicacion_nombra_otra_opcion: 'La explicación nombra como correcta a otra opción distinta de la marcada. Revisá cuál es.',
