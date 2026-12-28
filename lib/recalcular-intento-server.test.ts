@@ -42,7 +42,7 @@ describe('recalcularIntentoEnTransaccion', () => {
     // EQB1.1 (revisor): lo sin responder no tiene fila; cuenta porque el total sale de total_questions y las filas se suman con LEFT JOIN.
     expect(lote[2]).toContain('LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id')
     expect(lote[2]).toMatch(/GREATEST\(total - bien - sin, 0\) AS mal/)
-    expect(lote[2]).toMatch(/ROUND\(bien::numeric \/ \(total - sin\) \* 10, 2\)/)
+    expect(lote[2]).toMatch(/ROUND\(puntos \/ \(total - sin\) \* 10, 2\)/)
     expect(lote[2]).toContain('c.teacher_id =')
     expect(registro.consultas.at(-1)!.valores).toContain('doc-1')
     expect(r).toEqual({ score: 3, passed: false })

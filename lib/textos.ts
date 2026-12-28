@@ -7073,8 +7073,18 @@ export const AVISOS_DE_EXITO = {
     titulo: 'Guardado como copia',
     detalle: (tareasMandadas: number) =>
       tareasMandadas === 0
-        ? 'El original quedó intacto, con los intentos ya rendidos.'
-        : `El original quedó intacto, con los intentos ya rendidos. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
+        ? 'La versión anterior quedó guardada.'
+        : `La versión anterior quedó guardada. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
+    /** EQE2.3 (G4) · Qué pasó con las notas ya puestas. */
+    notas: ({ notas, subieron, bajaron, porCorregir, quedaron }: { notas: number; subieron: number; bajaron: number; porCorregir: number; quedaron: number }) => {
+      const detalle = [subieron > 0 && contar(subieron, 'subió', 'subieron'), bajaron > 0 && contar(bajaron, 'bajó', 'bajaron')].filter(Boolean).join(' y ')
+      const cambio = detalle ? `${contar(notas, 'nota cambió', 'notas cambiaron')}: ${detalle}.` : 'Ninguna nota cambió.'
+      return [
+        cambio,
+        porCorregir > 0 && `${contar(porCorregir, 'respuesta corta espera', 'respuestas cortas esperan')} tu corrección.`,
+        quedaron > 0 && `${contar(quedaron, 'respuesta era de una versión anterior de la pregunta y quedó como estaba', 'respuestas eran de una versión anterior de la pregunta y quedaron como estaban')}.`,
+      ].filter(Boolean).join(' ')
+    },
   },
 } as const
 
@@ -9055,10 +9065,17 @@ export const REVISION_DEL_CUESTIONARIO = {
   guardarComoCopia: 'Guardar como copia',
   cancelar: 'Cancelar',
   /** EQC13.1 */
-  cambiasteLaClave: 'Cambiaste la respuesta correcta. Quien ya la rindió sigue viendo la anterior: avisale.',
-  copiaDetalle: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
+  /** EQE2.3 (G4) */
+  seRecalculan: 'Cambiaste la respuesta correcta: al guardar se recalculan las notas de quienes ya la rindieron, y van a ver la nueva.',
+  /** EQE2.3 · También cambió lo que se leía: lo que respondieron era sobre otra pregunta. */
+  noSeRecalculan: (n: number) =>
+    n === 1
+      ? 'En una pregunta cambió más que cuál es la correcta (el enunciado, las opciones, el gráfico o el tipo): quienes ya la respondieron conservan su nota.'
+      : `En ${n} preguntas cambió más que cuál es la correcta (el enunciado, las opciones, el gráfico o el tipo): quienes ya las respondieron conservan su nota.`,
+  copiaDetalle: 'Guardar como copia conserva la versión anterior, y hace que los grupos pasen a usar la versión corregida de acá en adelante.',
+  notasQuietas: 'Las notas ya puestas no se mueven.',
   /** EQC12.3 · La particular no tiene grupos. */
-  copiaDetalleParticular: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
+  copiaDetalleParticular: 'Guardar como copia conserva la versión anterior, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante.',
   yaFueRendido: 'Esta tarea ya fue rendida',
   usarLaNueva: 'Usar la nueva',
   pedirOtra: 'Pedir otra',

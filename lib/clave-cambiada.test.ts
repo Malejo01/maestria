@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { cambioAlgunaClave } from './clave-cambiada'
+import { clavesCambiadas } from './clave-cambiada'
 import type { Question } from './types'
+
+const cambioAlgunaClave = (antes: Question[], despues: Question[]) => {
+  const r = clavesCambiadas(antes, despues)
+  return r.recorregibles.size + r.distintas > 0
+}
 
 const q = (extra: object) => ({ id: 'q1', question: '¿Cuánto?', topic: 't', topicName: 'T', explanation: '', ...extra }) as unknown as Question
 const cambia = (antes: object, despues: object) => cambioAlgunaClave([q(antes)], [q({ ...antes, ...despues })])
 
-describe('EQC13.1 · cambioAlgunaClave', () => {
+describe('EQC13.1 · si cambió la respuesta correcta', () => {
   const opcion = { type: 'multiple_choice', options: ['9', '4', '5'], correctAnswer: 0 }
   it.each([
     ['opción múltiple', opcion, { correctAnswer: 1 }],
