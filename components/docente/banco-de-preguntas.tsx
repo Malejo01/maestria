@@ -69,7 +69,10 @@ function Selector({ etiqueta, valor, opciones, onCambiar }: { etiqueta: string; 
   )
 }
 
-/** C442 · Pasado este largo, la consigna viene recortada. El mismo umbral que `Consigna` en correcciones (EQD5.2). */
+/**
+ * C442 · Pasado este largo, la consigna viene recortada. Es el mismo umbral de `Consigna` (`CONSIGNA_LARGA`, EQD5.2) en
+ * `components/docente/correcciones.tsx`, repetido acá: si cambia uno, cambiá el otro.
+ */
 const esLarga = (texto: string) => texto.length > 280 || texto.split('\n').length > 5
 
 /** A partir de 640 px los filtros se ven siempre; en el celular van en un «Filtros» cerrado. */
@@ -334,7 +337,6 @@ export function ListaDelBanco({
                     className={cn('nota inline-flex min-h-11 cursor-pointer items-center rounded-sm font-semibold text-accion underline underline-offset-2', onElegir && 'ml-8')}
                     aria-expanded={entera}
                     aria-controls={idConsigna}
-                    aria-describedby={idConsigna}
                     onClick={() =>
                       setEnteras((previas) => {
                         const siguientes = new Set(previas)

@@ -54,9 +54,8 @@ function useParaCorregir(): number | null {
 const ANCHO_DEL_INDICIO = 32
 
 /**
- * C441 · En el celular la pestaña activa puede quedar fuera de la tira: se desplaza a la vista, al montar y cuando cambia la
- * cuenta (que la ensancha). Solo si hace falta, y solo con las pestañas en pantalla: `scrollIntoView` también mueve la
- * página, y al guardar una corrección no se la puede devolver arriba.
+ * C441 · En el celular la pestaña activa puede quedar fuera de la tira: se la corre hasta verla, al montar y cuando cambia la
+ * cuenta (que la ensancha). Se mueve el `scrollLeft` de la tira y no `scrollIntoView`, que también mueve la página.
  */
 function useActivaALaVista(activa: PestanaDeTareas, cuenta: number | null) {
   const nav = useRef<HTMLElement>(null)
@@ -67,9 +66,11 @@ function useActivaALaVista(activa: PestanaDeTareas, cuenta: number | null) {
     if (!actual || !tira) return
     const a = actual.getBoundingClientRect()
     const t = tira.getBoundingClientRect()
-    const fuera = a.left < t.left || a.right > t.right - ANCHO_DEL_INDICIO
-    const enPantalla = a.bottom > 0 && a.top < window.innerHeight
-    if (fuera && enPantalla) actual.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: sinMovimiento ? 'auto' : 'smooth' })
+    const porIzquierda = a.left - t.left
+    const porDerecha = a.right - (t.right - ANCHO_DEL_INDICIO)
+    // Si no entra entera, manda el borde izquierdo: donde empieza el nombre.
+    const correr = porIzquierda < 0 ? porIzquierda : porDerecha > 0 ? Math.min(porDerecha, porIzquierda) : 0
+    if (correr) tira.scrollTo?.({ left: tira.scrollLeft + correr, behavior: sinMovimiento ? 'auto' : 'smooth' })
   }, [activa, cuenta, sinMovimiento])
   return nav
 }

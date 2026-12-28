@@ -90,6 +90,7 @@ describe('PestanasDeTareas (AG2)', () => {
 // C441 · jsdom no mide: las posiciones se simulan. La tira va de 0 a 390; la pestaña activa queda en `left`..`left + 120`.
 describe('PestanasDeTareas · la pestaña activa se ve (C441)', () => {
   const llamadas: { el: Element; opciones: unknown }[] = []
+  const paginaMovida = vi.fn()
   const caja = (left: number, right: number, top: number) => ({ left, right, top, bottom: top + 44, width: right - left, height: 44, x: left, y: top, toJSON: () => ({}) }) as DOMRect
   const posiciones = (left: number, top = 100) =>
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -99,23 +100,32 @@ describe('PestanasDeTareas · la pestaña activa se ve (C441)', () => {
 
   beforeEach(() => {
     llamadas.length = 0
+    paginaMovida.mockClear()
     movimiento.reducido = false
-    Element.prototype.scrollIntoView = function (this: Element, opciones?: unknown) {
+    Element.prototype.scrollTo = function (this: Element, opciones?: unknown) {
       llamadas.push({ el: this, opciones })
-    }
+    } as typeof Element.prototype.scrollTo
+    Element.prototype.scrollIntoView = paginaMovida
     sinPendientes()
   })
   afterEach(() => {
     vi.restoreAllMocks()
+    delete (Element.prototype as { scrollTo?: unknown }).scrollTo
     delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
   })
 
-  it('fuera de la vista, se desplaza a la activa', async () => {
-    posiciones(500)
+  it('fuera de la vista por la derecha, corre la tira hasta verla, sin la flecha encima', async () => {
+    posiciones(300)
     await montar(<PestanasDeTareas activa="corregir" />)
-    expect(llamadas.length).toBeGreaterThan(0)
-    expect(llamadas[0].el).toBe(screen.getByRole('link', { name: 'Corregir respuestas' }))
-    expect(llamadas[0].opciones).toEqual({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+    expect(llamadas[0].el.hasAttribute('data-desplazable')).toBe(true)
+    // 420 (borde derecho de la activa) - (390 - 32 de la flecha).
+    expect(llamadas[0].opciones).toEqual({ left: 62, behavior: 'smooth' })
+  })
+
+  it('fuera de la vista por la izquierda, vuelve hacia atrás', async () => {
+    posiciones(-50)
+    await montar(<PestanasDeTareas activa="corregir" />)
+    expect(llamadas[0].opciones).toEqual({ left: -50, behavior: 'smooth' })
   })
 
   it('con movimiento reducido no hay smooth', async () => {
@@ -123,7 +133,7 @@ describe('PestanasDeTareas · la pestaña activa se ve (C441)', () => {
     posiciones(500)
     await montar(<PestanasDeTareas activa="corregir" />)
     expect(llamadas.length).toBeGreaterThan(0)
-    for (const l of llamadas) expect(l.opciones).toEqual({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
+    for (const l of llamadas) expect((l.opciones as ScrollToOptions).behavior).toBe('auto')
   })
 
   it('a la vista, no se mueve nada', async () => {
@@ -146,9 +156,10 @@ describe('PestanasDeTareas · la pestaña activa se ve (C441)', () => {
     expect(llamadas.length).toBe(antes + 1)
   })
 
-  it('con la página desplazada más abajo de las pestañas, no la devuelve arriba', async () => {
-    posiciones(500, -600)
+  it('nunca mueve la página, ni con las pestañas fuera de la pantalla', async () => {
+    posiciones(500, -20)
     await montar(<PestanasDeTareas activa="corregir" />)
-    expect(llamadas).toHaveLength(0)
+    expect(llamadas.length).toBeGreaterThan(0)
+    expect(paginaMovida).not.toHaveBeenCalled()
   })
 })
