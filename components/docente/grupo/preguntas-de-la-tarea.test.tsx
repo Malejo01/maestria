@@ -472,6 +472,6 @@ describe('EQD6.1 · fórmulas y repaso', () => {
     const q = new URL(enlace.getAttribute('href')!, 'http://x').searchParams
     expect(q.get('grupo')).toBe('12')
     expect(q.getAll('preguntas')).toEqual(['7:0', '7:1'])
-    expect(alCargar).toHaveBeenLastCalledWith({ erradas: 1, repaso: enlace.getAttribute('href') })
+    await waitFor(() => expect(alCargar).toHaveBeenLastCalledWith({ erradas: 1, repaso: enlace.getAttribute('href') }))
   })
 })
