@@ -25,3 +25,12 @@ Además, la migración 084 **ya corrió en staging y en producción** el 27/12.
 ## Operativo
 - **Los retiros los corre Claude en producción, desde la PC de Mauro** (OK de Mauro): las 15 de F8 y las no aptas de G1. Primero en seco y, si cierra, con `--aplicar`.
 - **Gasto aprobado: hasta USD 5.** Unos USD 3 en lotes nuevos para las unidades más usadas y hasta USD 2 para volver a medir. Lo hace Claude.
+
+# Decisiones de Mauro · 28/12, 16:00
+
+| # | Decisión | Equipo |
+|---|---|---|
+| **I1** | **Los pases por turno del instituto siguen la misma regla de H1:** si el examen ya pasó y no queda cupo, no se ofrecen. | A |
+| **I2** | **Quedan aprobados los textos de privacidad de H5:** `textoConTotales`, `noEsAnonimoConTotales` y `cursosVacioConTotales` («…la coordinación del instituto ve solo totales de los cursos con link, sin nombres ni mails de alumnos»). Salen de Borrador. `MAESTRIA_COORDINACION_TOTALES_LINK` la prende Claude en Production cuando la PR esté publicada. | A |
+| **I3** | **En los totales de la coordinación entra solo quien aceptó el texto nuevo.** Arrancan vacíos y se van llenando. | A |
+| **I4** | **La 086 la corre Claude** desde la PC de Mauro, primero en staging y después en producción, con el OK de Mauro del 28/12 16:00. | B |
