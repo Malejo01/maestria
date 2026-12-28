@@ -150,3 +150,24 @@
   - `npx vitest run lib/inicio-docente* lib/preguntas-de-la-tarea* components/docente tests --maxWorkers=2`;
   - `tsc`;
   - eslint.
+
+### L36-c · Lo que pidió la revisión (C504 a C506)
+- **C504 · Un filtro en «Mis materias» no deja a «Hoy» sin materia.** `sinMateria` usa la cuenta sin filtros (`materiasDelDocente`) y no la lista filtrada. Si esa cuenta no llegó todavía, cuenta como «leyendo».
+- **C505 · «Para hoy» no nombra dos veces la misma tarea.** Si una tarea ya sale en «Cerró», la fila «N de M entregaron» no la nombra.
+- **C506 · Las cerradas tienen su propio tope de tiempo.** Si `leerCerradas` no termina en 1,5 s, devuelve `[]` y «Esta semana» sale igual. Vale para la página y para `/api/teacher/esta-semana`.
+- **Para revisar, sin cambios:**
+  - el tope de 5 grupos se aplica antes de saber si hay erradas;
+  - `'mixto'` llega marcado casi siempre, porque es el valor por defecto;
+  - los accesos ya no salen en el HTML del servidor (C500). Se arregla pasándole al panel la cantidad de materias desde el servidor.
+- **Archivos:**
+  - `components/docente/panel-del-docente.tsx`;
+  - `lib/inicio-docente.ts`;
+  - `lib/esta-semana-server.ts`;
+  - `app/(app)/teacher/page.tsx`, solo si hace falta;
+  - `app/api/teacher/esta-semana/route.ts`, solo si hace falta;
+  - sus tests.
+- **Aceptación:** un test por decisión. En C504, con un filtro y la lista vacía, «Hoy» sigue con los accesos.
+- **Verificación:**
+  - `npx vitest run components/docente lib/inicio-docente* lib/esta-semana* "app/(app)/teacher" app/api/teacher/esta-semana tests --maxWorkers=2`;
+  - `tsc`;
+  - eslint.
