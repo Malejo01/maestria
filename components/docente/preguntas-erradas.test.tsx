@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PreguntasErradas } from './preguntas-erradas'
 import { FiltroDeRevision } from './filtro-de-revision'
 
@@ -77,12 +77,29 @@ describe('CO3 · Armarle un repaso con estas', () => {
   const con = (id: number, clave?: string, tema: string | null = 'Capitales') => ({ id, consigna: `q${id}`, marco: 'x', correcta: 'y', tema, ...(clave ? { clave } : {}) })
   const repaso = { materiaId: 7, alumnoId: 'u-1', alumno: 'Carla' }
 
-  it('CO6b · si el botón cuenta menos que las tarjetas, el párrafo lo dice; si no, no', () => {
-    const { unmount } = render(<PreguntasErradas preguntas={[con(1, '9:0'), con(2, '9:2'), con(3, '9:2')]} repaso={repaso} />)
-    expect(document.querySelector('[data-repaso-distintas]')?.textContent).toBe('Se abre con 2 preguntas distintas: la que erró más de una vez va una sola vez.')
-    unmount()
-    render(<PreguntasErradas preguntas={[con(1, '9:0'), con(2, '9:2')]} repaso={repaso} />)
+  it('L17-c · la misma pregunta en 3 intentos: 1 tarjeta, «La erró 3 veces», la última respuesta, y el botón cuenta lo mismo', () => {
+    render(<PreguntasErradas preguntas={[{ ...con(5, '9:0', 'Importadas'), marco: 'A) 1' }, { ...con(8, '9:0', 'Importadas'), marco: 'C) 3' }, { ...con(2, '9:0', 'Importadas'), marco: 'D) 4' }].map((p) => ({ ...p, consigna: 'q' }))} repaso={repaso} />)
+    expect(document.querySelectorAll('[data-pregunta-errada]')).toHaveLength(1)
+    expect(screen.getByText('1 pregunta errada')).toBeTruthy()
+    expect(screen.getByText('La erró 3 veces')).toBeTruthy()
+    expect(screen.getByText('La última vez que la erró marcó')).toBeTruthy()
+    expect(document.querySelector('[data-marco]')?.textContent).toBe('C) 3')
+    const enlace = screen.getByRole('link', { name: 'Armarle un repaso con esta (1)' })
+    expect(enlace.getAttribute('href')).not.toContain('Importadas')
     expect(document.querySelector('[data-repaso-distintas]')).toBeNull()
+  })
+
+  it('L17-c · el botón va arriba de la lista; errada una vez no cuenta veces', () => {
+    render(<PreguntasErradas preguntas={[con(1, '9:0')]} repaso={repaso} />)
+    const enlace = document.querySelector('[data-armar-repaso-alumno]')!
+    expect(enlace.compareDocumentPosition(screen.getByRole('list')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText(/La erró/)).toBeNull()
+    expect(screen.getByText('Lo que marcó')).toBeTruthy()
+  })
+
+  it('L17-c · si el botón cuenta menos que las tarjetas, dice por qué', () => {
+    render(<PreguntasErradas preguntas={[con(1, '9:0'), con(2)]} repaso={repaso} />)
+    expect(document.querySelector('[data-repaso-distintas]')?.textContent).toBe('Se abre con 1 de las 2: las que ya no están en la tarea no entran.')
   })
 
   it('sin claves no hay botón', () => {
@@ -106,5 +123,23 @@ describe('CO3 · Armarle un repaso con estas', () => {
     const ayuda = document.getElementById(enlace.getAttribute('aria-describedby')!)!
     expect(ayuda.textContent).toBe('Se abre Armar con estas preguntas y con Carla elegido. Podés sumar o sacar antes de mandar.')
     expect(enlace.className).toMatch(/min-h-11|h-11|min-h-\[44px\]/)
+  })
+})
+
+describe('L14-c · lo que erró se lee con las fórmulas dibujadas', () => {
+  it('la consigna, lo que marcó y la correcta no muestran ningún `$`', async () => {
+    render(<PreguntasErradas preguntas={[{ id: 1, consigna: '¿Cuánto es $\\frac{10}{4}$?', marco: '$\\frac{2}{5}$', correcta: '$\\frac{5}{2}$ (2,5)', tema: null }]} />)
+    const tarjeta = document.querySelector('[data-pregunta-errada="1"]')!
+    await waitFor(() => expect(tarjeta.querySelectorAll('.katex').length).toBe(3), { timeout: 4000 })
+    expect(tarjeta.textContent).not.toContain('$')
+    expect(tarjeta.querySelector('[data-correcta]')?.textContent).toContain('(2,5)')
+  })
+})
+
+describe('C391 · el número de veces viene de la consulta', () => {
+  it('1 fila con veces 60 dice «La erró 60 veces»', () => {
+    render(<PreguntasErradas preguntas={[{ id: 1, consigna: 'q', marco: 'x', correcta: 'y', tema: null, veces: 60 }]} />)
+    expect(screen.getByText('La erró 60 veces')).toBeTruthy()
+    expect(screen.getByText('1 pregunta errada')).toBeTruthy()
   })
 })

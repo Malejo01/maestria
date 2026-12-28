@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { abrirAjustes, contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 import { BASE } from './base'
@@ -67,9 +67,11 @@ test('CG1 · «Agendar en mi calendario» baja un .ics con el examen y la práct
   await page.goto(`/autodidacta/${materiaId}`)
   await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
 
+  // L18-a: el calendario está en «Ajustes y calendario», y sin cambio de fecha no se pide volver a agendar.
+  await abrirAjustes(page)
   const boton = page.getByRole('link', { name: AUTODIDACTA.calendario.boton })
   await expect(boton).toBeVisible()
-  await expect(page.getByText(AUTODIDACTA.calendario.ayuda)).toBeVisible()
+  await expect(contenido(page).getByText(/volvé a agendarlo/)).toHaveCount(0)
   expect((await boton.boundingBox())!.height, 'mide al menos 44 px').toBeGreaterThanOrEqual(44)
   await page.screenshot({ path: `${DIR}/01-agendar-390.png`, fullPage: true })
 
@@ -118,7 +120,12 @@ test('CK2 · cambiar la fecha pide agendar de nuevo, y el archivo nuevo trae SEQ
   await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toHaveCount(0)
 
+  await abrirAjustes(page)
   const antes = await bajarIcs(page)
+  // Se vuelve a plegar: el aviso tiene que verse sin abrir los ajustes (C398).
+  const ajustes = contenido(page).locator('[data-ajustes-de-la-materia]')
+  await ajustes.locator('summary').first().click()
+  await expect(ajustes).not.toHaveAttribute('open')
   const uidAntes = valores(antes, 'UID')
   const secAntes = valores(antes, 'SEQUENCE').map((l) => Number(l.split(':')[1]))
   expect(secAntes).toHaveLength(2)
@@ -126,11 +133,14 @@ test('CK2 · cambiar la fecha pide agendar de nuevo, y el archivo nuevo trae SEQ
   await page.getByRole('button', { name: 'Cambiar la fecha' }).click()
   await page.getByLabel('Fecha nueva del examen', { exact: true }).fill(argentina(10))
   await page.getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toBeVisible({ timeout: 30_000 })
+  const aviso = contenido(page).locator('[data-aviso-de-agendar][role="status"]')
+  await expect(aviso.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toBeVisible({ timeout: 30_000 })
+  await expect(ajustes, 'los ajustes siguen plegados').not.toHaveAttribute('open')
   await page.screenshot({ path: `${DIR}/ck2-01-agendar-de-nuevo-390.png`, fullPage: true })
   // Un minuto de diferencia alcanza para un SEQUENCE mayor.
   await page.waitForTimeout(61_000)
 
+  await abrirAjustes(page)
   const despues = await bajarIcs(page)
   expect(valores(despues, 'UID')).toEqual(uidAntes)
   const secDespues = valores(despues, 'SEQUENCE').map((l) => Number(l.split(':')[1]))
@@ -153,7 +163,7 @@ test('CK2 · por «¿Cómo te fue?» → «Todavía no rendí» → fecha nueva 
   await page.goto(`/autodidacta/${idB}#como-te-fue`)
   const bloque = page.locator('#como-te-fue')
   await expect(bloque).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByRole('link', { name: AUTODIDACTA.calendario.boton })).toHaveCount(0)
+  await expect(contenido(page).locator('[data-agendar-examen]')).toHaveCount(0)
   await bloque.getByRole('button', { name: AUTODIDACTA.comoTeFue.todaviaNoRendi }).click()
   await page.getByLabel('Fecha nueva del examen', { exact: true }).fill(argentina(10))
   await page.getByRole('button', { name: 'Guardar' }).click()

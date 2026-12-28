@@ -65,15 +65,17 @@ describe('/autodidacta/[id] · CI2 · Listo por hoy', () => {
     expect(await screen.findByText(T.paraHoyMananaExamen)).toBeTruthy()
   })
 
-  it('«Practicar otra vez» tiene los mismos apagados que «Práctica de hoy»: sin usos, ambos deshabilitados', async () => {
+  it('L18-a · sin usos, ni «Práctica de hoy» ni «Practicar otra vez»: la línea que explica y manda a Mi progreso', async () => {
     const sinUsos = { ...base.acceso, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } }
-    pedirJson.mockResolvedValueOnce({ data: { ...base, acceso: sinUsos } })
-    render(<MateriaAutodidactaPage />)
-    expect(((await screen.findByRole('button', { name: /Práctica de hoy/ })) as HTMLButtonElement).disabled).toBe(true)
-    cleanup()
-    pedirJson.mockResolvedValueOnce({ data: { ...base, acceso: sinUsos, practicoHoy: true, manana: { tipo: 'temas', temas: ['B'] } } })
-    render(<MateriaAutodidactaPage />)
-    expect(((await screen.findByRole('button', { name: T.paraHoyOtraVez })) as HTMLButtonElement).disabled).toBe(true)
+    for (const extra of [{}, { practicoHoy: true, manana: { tipo: 'temas', temas: ['B'] } }]) {
+      pedirJson.mockResolvedValueOnce({ data: { ...base, acceso: sinUsos, ...extra } })
+      render(<MateriaAutodidactaPage />)
+      expect((await screen.findByRole('link', { name: T.sinCupoHoyEnlace })).getAttribute('href')).toBe('/history?tab=materias')
+      expect(screen.queryByRole('button', { name: /Práctica de hoy/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: T.paraHoyOtraVez })).toBeNull()
+      expect(screen.queryByText(T.cuentaComoGratis)).toBeNull()
+      cleanup()
+    }
   })
 
   it('sin practicoHoy, todo como siempre', async () => {

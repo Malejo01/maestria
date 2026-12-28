@@ -9,6 +9,7 @@ import {
   type OrigenDeBanco,
   type VerificacionDeBanco,
 } from '@/lib/programas-compartidos-banco'
+import { bancoEnArmarPrendido } from '@/lib/programas-compartidos-banco-armar'
 import {
   materiaParaElBanco,
   preguntasDelTema,
@@ -17,6 +18,7 @@ import {
   tieneLa080,
   type PreguntaParaSumar,
 } from '@/lib/programas-compartidos-banco-server'
+import { enunciadosRespondidosEnTareas } from '@/lib/programas-compartidos-banco-tareas-server'
 import type { GeneratedQuestion, QuizRequestParams } from '@/lib/quiz-generation'
 import { TIPOS_VERIFICABLES } from '@/lib/verificar-pregunta'
 import type { ProgramUnit } from '@/lib/types'
@@ -132,16 +134,21 @@ export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, para
   const servidas = await servidasDe(userId, ctx.programaId)
   const tipos = params.explicitQuestionTypes.length > 0 ? params.explicitQuestionTypes : mezcla
 
-  const eleccion = elegirDelBanco({ stock, servidas, previas: params.previousQuestions, temas, cantidad: params.questionCount, tipos, mezcla })
+  // L11-1: lo que ya respondió en una tarea (quizás salida de este banco) tampoco se le vuelve a servir.
+  // C335: solo con el banco en Armar prendido; sin esa llave no se lee nada.
+  const deTareas = bancoEnArmarPrendido(process.env) ? await enunciadosRespondidosEnTareas(userId, temas.map((t) => t.name)) : []
+  const previas = [...params.previousQuestions, ...deTareas.map((question) => ({ question }))]
+
+  const eleccion = elegirDelBanco({ stock, servidas, previas, temas, cantidad: params.questionCount, tipos, mezcla })
   if (eleccion.ok) return { ok: true, preguntas: eleccion.preguntas, ids: eleccion.ids }
 
   const yaServidas = new Set(servidas)
   // La práctica se genera entera, sobre todos los temas pedidos: no repetirle ninguno de lo que ya le salió de ellos.
-  const previasExtra = stock
-    .filter((c) => yaServidas.has(c.id))
-    .map((c) => ({ question: String(c.pregunta.question ?? '') }))
-    .filter((p) => p.question)
+  const delBanco = stock.filter((c) => yaServidas.has(c.id)).map((c) => String(c.pregunta.question ?? ''))
+  const previasExtra = [...delBanco, ...deTareas.filter((e) => !delBanco.includes(e))]
+    .filter(Boolean)
     .slice(0, MAXIMO_DE_PREVIAS_DEL_BANCO)
+    .map((question) => ({ question }))
   return { ok: false, previasExtra }
 }
 

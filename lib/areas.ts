@@ -1,6 +1,7 @@
 // Relativo, no `@/lib/...`: lo importan scripts de QA que corren bajo tsx.
 import type { QuestionType } from './types'
 import type { QuestionTypeMix } from './question-mix'
+import { CARACTERES, esCaracter, type Caracter } from './caracter'
 
 /**
  * Ronda T · A1 — El área de conocimiento de una materia.
@@ -41,8 +42,7 @@ export const AREA_IDS = [
 
 export type AreaId = (typeof AREA_IDS)[number]
 
-export const CARACTERES = ['cuantitativo', 'conceptual', 'mixto'] as const
-export type Caracter = (typeof CARACTERES)[number]
+export { CARACTERES, esCaracter, type Caracter }
 
 /** Qué bloque de notación necesita el prompt. */
 export type Notacion = 'latex' | 'codigo' | 'formulas' | 'ninguna'
@@ -669,10 +669,6 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
 
 export function esAreaId(valor: unknown): valor is AreaId {
   return typeof valor === 'string' && (AREA_IDS as readonly string[]).includes(valor)
-}
-
-export function esCaracter(valor: unknown): valor is Caracter {
-  return typeof valor === 'string' && (CARACTERES as readonly string[]).includes(valor)
 }
 
 export function perfilDeArea(area: AreaId | null | undefined): PerfilDeArea {

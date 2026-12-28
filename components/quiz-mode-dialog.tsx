@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { tarjetaDeModo } from '@/lib/area-interfaz'
 import type { AreaId } from '@/lib/areas'
@@ -75,6 +75,19 @@ interface QuizModeDialogProps {
   area?: AreaId
   /** CQ7b · Repaso de las erradas que llegó entero: con esa cantidad exacta no se usa IA, no hace falta elegir enfoque. */
   repasoLlegaron?: number
+  /** L11-2 · «De dónde salen las preguntas» (C327). Sin la prop, el diálogo es el de siempre. */
+  fuente?: {
+    /** Va primero en el cuerpo, arriba de «Cantidad». */
+    bloque: ReactNode
+    /** No hace falta IA: no se pide enfoque. */
+    sinEnfoque?: boolean
+    textoDelBoton?: string
+    /** Por qué no se puede generar todavía. */
+    motivo?: string
+    /** El bloque ya lo dice en su región viva: el diálogo lo muestra y no lo vuelve a anunciar. */
+    motivoYaAnunciado?: boolean
+    tituloDelEnfoque?: string
+  }
 }
 
 const modeCards = [
@@ -122,6 +135,7 @@ function QuizModeDialogConEstado({
   tiposTocados,
   area,
   repasoLlegaron,
+  fuente,
 }: QuizModeDialogProps) {
   // Al abrir: el docente sin nada marcado; el alumno con el último modo que usó (cada apertura monta esto de cero: ver `QuizModeDialog`).
   const [modo, setModo] = useState<ModoDeCuestionario | null>(() => (rol === 'alumno' ? leerUltimoModo() : null))
@@ -171,7 +185,8 @@ function QuizModeDialogConEstado({
         ? textosDelRepaso.dialogoArmaMas(cantidad - repasoLlegaron, repasoLlegaron)
         : null
     : null
-  const motivo = motivoDeshabilitado(soloLoCargado ? 'mixto' : modo, cantidadOk, minQuestionCount, maxQuestionCount)
+  const sinEnfoque = soloLoCargado || Boolean(fuente?.sinEnfoque)
+  const motivo = (cantidadOk && fuente?.motivo) || motivoDeshabilitado(sinEnfoque ? 'mixto' : modo, cantidadOk, minQuestionCount, maxQuestionCount)
   const puedeGenerar = !isLoading && motivo === null
   const mostrarError = cantidadTocada && !isQuestionCountValid && questionCountValue.trim() !== ''
   const esDocente = rol === 'docente'
@@ -209,7 +224,7 @@ function QuizModeDialogConEstado({
   const generar = () => {
     // Deshabilitado solo en apariencia (aria-disabled): el toque responde y lleva a lo que falta.
     if (isLoading) return
-    if (!modo && !soloLoCargado) {
+    if (!modo && !sinEnfoque) {
       const primero = opcionesRef.current[tarjetas[0].mode]
       primero?.scrollIntoView?.({ block: 'center', behavior: sinMovimiento ? 'auto' : 'smooth' })
       primero?.focus()
@@ -223,9 +238,9 @@ function QuizModeDialogConEstado({
       return
     }
     // Sin IA el enfoque no cuenta: se pasa uno cualquiera y no se guarda como el último que eligió.
-    const elegido = soloLoCargado ? 'mixto' : modo
+    const elegido = sinEnfoque ? 'mixto' : modo
     if (!elegido) return
-    if (rol === 'alumno' && !soloLoCargado) guardarUltimoModo(elegido)
+    if (rol === 'alumno' && !sinEnfoque) guardarUltimoModo(elegido)
     if (showQuestionCountSelector && cantidad !== null) onSelectMode(elegido, cantidad)
     else onSelectMode(elegido)
   }
@@ -248,6 +263,16 @@ function QuizModeDialogConEstado({
       <DialogContent
         className="flex max-w-md flex-col rounded-lg border-2 border-borde p-0"
         onOpenAutoFocus={(event) => {
+          // L13.4: con las fuentes del banco, el foco entra por la marcada, que va primero: en una pantalla baja el
+          // diálogo no abre desplazado y en el celular no se abre el teclado.
+          if (fuente) {
+            const marcada = (event.currentTarget as HTMLElement).querySelector<HTMLElement>('[data-banco-en-armar] [role=radio][aria-checked=true]')
+            if (marcada) {
+              event.preventDefault()
+              marcada.focus()
+              return
+            }
+          }
           // CQ7b: con cantidad, el foco entra por ella (con «solo lo cargado» es el único control con sentido).
           if (showQuestionCountSelector && inputRef.current) {
             event.preventDefault()
@@ -277,6 +302,7 @@ function QuizModeDialogConEstado({
         {/* `min-h-0` es imprescindible: sin eso un hijo flex no baja de su
             altura de contenido y el `overflow-y-auto` nunca llega a activarse. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 space-y-3">
+          {fuente?.bloque}
           {showQuestionCountSelector && (
             <div className="rounded-lg border-2 border-borde bg-superficie-base p-4 space-y-3">
               <p className="cuerpo-s font-semibold text-texto">{MODO_Y_CANTIDAD.cantidad}</p>
@@ -351,10 +377,10 @@ function QuizModeDialogConEstado({
             </div>
           )}
 
-          {!soloLoCargado && (
+          {!sinEnfoque && (
           <>
           <p id={idDelTitulo} className="pt-1 cuerpo-s font-semibold text-texto">
-            {esDocente ? MODO_Y_CANTIDAD.grupoDeModosDocente : MODO_Y_CANTIDAD.grupoDeModos}
+            {fuente?.tituloDelEnfoque ?? (esDocente ? MODO_Y_CANTIDAD.grupoDeModosDocente : MODO_Y_CANTIDAD.grupoDeModos)}
           </p>
           <div role="radiogroup" aria-labelledby={idDelTitulo} className="space-y-2">
             {tarjetas.map(({ mode, title: modeTitle, description: modeDescription, icon: Icon }) => {
@@ -449,7 +475,7 @@ function QuizModeDialogConEstado({
           className="shrink-0 space-y-2 border-t border-borde bg-superficie-tarjeta px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
           {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo: el space-y no cambia); el motivo entra en ella. */}
-          <Anuncio texto={motivo} />
+          <Anuncio texto={fuente?.motivoYaAnunciado && motivo === fuente.motivo ? null : motivo} />
           <Button
             type="button"
             onClick={generar}
@@ -462,7 +488,7 @@ function QuizModeDialogConEstado({
             )}
           >
             {isLoading ? <Cargando className="h-5 w-5" /> : null}
-            {soloLoCargado && repasoLlegaron ? textosDelRepaso.revisarCargadas(repasoLlegaron) : modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar}
+            {soloLoCargado && repasoLlegaron ? textosDelRepaso.revisarCargadas(repasoLlegaron) : (fuente?.textoDelBoton ?? (modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar))}
           </Button>
           {motivo && (
             <p

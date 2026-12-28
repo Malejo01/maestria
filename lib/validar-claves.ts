@@ -10,6 +10,7 @@
  */
 import { normalizeQuestion } from './normalize-questions'
 import { leerNumero, numerosCoinciden } from './leer-numero'
+import { isNumericallyEquivalent, parseNumericAnswer } from './numeric-answer'
 import type { Question } from './types'
 
 export type ReglaDeClave =
@@ -23,6 +24,8 @@ export type ReglaDeClave =
   | 'numerica_sin_numero'
   | 'numerica_tolerancia_absurda'
   | 'explicacion_nombra_otra_opcion'
+  | 'corta_aceptadas_distintas'
+  | 'explicacion_da_otro_numero'
   | 'sesgo_de_longitud'
 
 export const REGLAS_DE_CLAVE: readonly ReglaDeClave[] = [
@@ -36,6 +39,8 @@ export const REGLAS_DE_CLAVE: readonly ReglaDeClave[] = [
   'numerica_sin_numero',
   'numerica_tolerancia_absurda',
   'explicacion_nombra_otra_opcion',
+  'corta_aceptadas_distintas',
+  'explicacion_da_otro_numero',
   'sesgo_de_longitud',
 ]
 
@@ -50,6 +55,8 @@ export const MOTIVO_DE_CLAVE: Record<ReglaDeClave, string> = {
   numerica_sin_numero: 'numérica sin un número legible como clave',
   numerica_tolerancia_absurda: 'numérica con una tolerancia que acepta cualquier cosa o es inválida',
   explicacion_nombra_otra_opcion: 'la explicación nombra a otra opción como la correcta',
+  corta_aceptadas_distintas: 'las respuestas aceptadas incluyen dos números distintos',
+  explicacion_da_otro_numero: 'la explicación llega a un número distinto de la clave',
   sesgo_de_longitud: 'la correcta es claramente la opción más larga',
 }
 
@@ -302,6 +309,134 @@ function explicacion(l: Leida): HallazgoDeClave[] {
   return []
 }
 
+// ─── L13.3 · Números escritos en las cortas y en la explicación ──────────────
+
+/** Los valores que puede querer decir un número escrito: «25%» vale 0,25 y también el 25 de quien no puso el signo. */
+function lecturasDe(texto: string): number[] {
+  const v = parseNumericAnswer(texto)
+  if (v === null) return []
+  return texto.includes('%') ? [v, v * 100] : [v]
+}
+
+/** ¿Es el mismo número? Con el margen con el que se corrige (un redondeo de 1/3 no es «otro número»). */
+function mismoNumero(a: number[], b: number[], tolerancia?: number): boolean {
+  return a.some((x) => b.some((y) => isNumericallyEquivalent(x, y, tolerancia) || isNumericallyEquivalent(y, x, tolerancia)))
+}
+
+/** Decimales con los que está escrito; una fracción es exacta. */
+function decimalesDe(texto: string): number {
+  const t = sinSeparador(texto).replace(/\\?%/g, '')
+  if (/\/|frac/.test(t)) return Infinity
+  // El punto de miles («13.500») no es decimal.
+  if (/^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(t)) return 0
+  return t.match(/\.(\d+)$/)?.[1].length ?? 0
+}
+
+const redondeado = (v: number, decimales: number): number => Math.sign(v) * Math.round(Math.abs(v) * 10 ** decimales + 1e-9)
+
+/** ¿Una es la otra redondeada, o la misma ×100 (con y sin «%»)? Ante la duda, son la misma. */
+function mismaAceptada(a: { texto: string; lecturas: number[] }, b: { texto: string; lecturas: number[] }): boolean {
+  if (sinSeparador(a.texto) === sinSeparador(b.texto) || mismoNumero(a.lecturas, b.lecturas)) return true
+  // La última lectura es el número tal como está escrito.
+  const x = a.lecturas[a.lecturas.length - 1]
+  const y = b.lecturas[b.lecturas.length - 1]
+  if (mismoNumero([x], [y * 100]) || mismoNumero([x * 100], [y])) return true
+  const d = Math.min(decimalesDe(a.texto), decimalesDe(b.texto))
+  return Number.isFinite(d) && redondeado(x, d) === redondeado(y, d)
+}
+
+/** Las respuestas aceptadas de una corta que se leen como número. */
+function numerosAceptados(l: Leida): { texto: string; lecturas: number[] }[] {
+  const aceptadas = l.cruda.acceptedAnswers
+  if (l.tipo !== 'short_answer' || !Array.isArray(aceptadas)) return []
+  return (aceptadas as unknown[])
+    .map((a) => ({ texto: String(a ?? ''), lecturas: lecturasDe(String(a ?? '')) }))
+    .filter((n) => n.lecturas.length > 0)
+}
+
+/** «3,141» y «3.141»: mismos dígitos y cambia solo el separador. No se sabe si es de miles o decimal. */
+const sinSeparador = (t: string): string => t.replace(/\{,\}/g, ',').replace(/[$\s]/g, '').replace(/,/g, '.')
+
+function cortaConDosNumeros(l: Leida): HallazgoDeClave[] {
+  const numeros = numerosAceptados(l)
+  const distintos = numeros.some((a, i) =>
+    numeros.slice(i + 1).some((b) => !mismaAceptada(a, b)),
+  )
+  return distintos ? [{ regla: 'corta_aceptadas_distintas', detalle: 'dos aceptadas son números distintos' }] : []
+}
+
+/** Solo estas frases anuncian el resultado; «el último número después de =» da demasiados falsos positivos. */
+const FRASE_DE_RESULTADO = /(?:\bla respuesta(?: correcta)?|\bel resultado(?: final)?) es\b\s*:?\s*\$*\s*/giu
+
+const NUMERO_DICHO = /^(?:-?\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}|-?\d+(?:[.,]\d+)*(?:\s*\/\s*\d+(?:[.,]\d+)*)?)(?:\s*\\?%)?/u
+
+/** Lo que sigue al número dice que no era el final: una cuenta, una segunda solución, un mixto o «millones». */
+const SIGUE_LA_CUENTA = new RegExp(
+  [
+    String.raw`^[\p{L}\d_^(]`, // pegado: «5x», «2^3», «2(»
+    String.raw`^[.,:]\d`, // «3:30»
+    String.raw`^\s*\$*\s*[-+*/=·×÷^]`,
+    String.raw`^\s*\\(?:times|cdot|div|pm|sqrt|pi|frac)`,
+    String.raw`^\s+\d`, // «1 1/2», «10 000»
+    String.raw`^\s+(?:x|por|más|menos|entre|dividido|o|y)\s+\$*-?\d`,
+    String.raw`^\s+(?:mil|millón|millones|billón|billones)(?!\p{L})`,
+  ].join('|'),
+  'iu',
+)
+
+/** Dónde termina una oración. El «;» no corta: «es 12; luego… queda 4» es una sola idea. */
+const FIN_DE_ORACION = /[.!?](?=\s|$)|\n/g
+/** Antes de la frase, en su oración: se está contando un error o una apariencia, no el resultado. */
+const PONE_EN_DUDA = /(?<!\p{L})(?:pensar|creer|parecer|no|podrías)(?!\p{L})/iu
+const CADA_NUMERO = new RegExp(NUMERO_DICHO.source.slice(1), 'gu')
+
+/**
+ * El resultado que anuncia la ÚLTIMA de las frases, con los números de su oración. `null` ante cualquier duda:
+ * sin número, seguido de una cuenta o de «de cada», o puesto en duda.
+ */
+function resultadoAnunciado(explicacion: string): { texto: string; lecturas: number[]; enLaOracion: number[] } | null {
+  // Menos tipográfico y coma decimal de LaTeX (`7{,}5`), para que el número se lea entero.
+  const t = explicacion.replace(/\u2212/g, '-').replace(/\{,\}/g, ',')
+  const frase = [...t.matchAll(FRASE_DE_RESULTADO)].pop()
+  if (!frase) return null
+  const desde = frase.index + frase[0].length
+  const resto = t.slice(desde)
+  const texto = resto.match(NUMERO_DICHO)?.[0]
+  if (!texto) return null
+  const despues = resto.slice(texto.length)
+  if (SIGUE_LA_CUENTA.test(despues) || /^\s*\$*\s*de cada(?!\p{L})/iu.test(despues)) return null
+  const cortes = [...t.matchAll(FIN_DE_ORACION)].map((m) => m.index)
+  const inicio = (cortes.filter((c) => c < frase.index).pop() ?? -1) + 1
+  if (PONE_EN_DUDA.test(t.slice(inicio, frase.index))) return null
+  const fin = cortes.find((c) => c >= desde) ?? t.length
+  const enLaOracion = (t.slice(inicio, fin).match(CADA_NUMERO) ?? []).flatMap(lecturasDe)
+  return { texto, lecturas: lecturasDe(texto), enLaOracion }
+}
+
+function otroNumeroEnLaExplicacion(l: Leida): HallazgoDeClave[] {
+  let claves: number[][] = []
+  let tolerancia: number | undefined
+  if (l.tipo === 'numeric') {
+    const c = l.clave
+    const numero = typeof c === 'number' ? (Number.isFinite(c) ? c : null) : typeof c === 'string' ? (parseNumericAnswer(c) ?? leerNumero(c)) : null
+    if (numero === null) return [] // la cubre `numerica_sin_numero`
+    claves = [typeof c === 'string' && c.includes('%') ? [numero, numero * 100] : [numero]]
+    const t = Number(l.cruda.tolerance)
+    if (t > 0) tolerancia = t
+  } else {
+    claves = numerosAceptados(l).map((n) => n.lecturas)
+  }
+  if (claves.length === 0) return []
+  const dicho = resultadoAnunciado(l.explicacion)
+  if (!dicho || dicho.lecturas.length === 0) return []
+  // Con un «%» de por medio, 0,25 y 25 pueden ser lo mismo.
+  const conPorcentaje = [l.explicacion, String(l.clave ?? ''), String(l.cruda.question ?? '')].some((x) => x.includes('%'))
+  const dichos = [...dicho.lecturas, ...dicho.enLaOracion]
+  const candidatos = conPorcentaje ? dichos.flatMap((v) => [v, v * 100, v / 100]) : dichos
+  if (claves.some((k) => mismoNumero(candidatos, k, tolerancia))) return []
+  return [{ regla: 'explicacion_da_otro_numero', detalle: `la explicación dice ${dicho.texto}` }]
+}
+
 /** La correcta es la más larga por un margen claro: al menos 1,5 veces el promedio de las demás y 12 caracteres de más. */
 export const FACTOR_DE_LONGITUD = 1.5
 export const MARGEN_DE_LONGITUD = 12
@@ -332,15 +467,17 @@ export function auditarClave(pregunta: unknown): HallazgoDeClave[] {
     ...verdaderoFalso(l),
     ...numerica(l),
     ...explicacion(l),
+    ...cortaConDosNumeros(l),
+    ...otroNumeroEnLaExplicacion(l),
     ...longitud(l),
   ]
 }
 
-/** ¿La pregunta es una en la que las reglas de claves tienen algo que mirar? (opción múltiple, V/F o numérica). */
+/** ¿La pregunta es una en la que las reglas de claves tienen algo que mirar? (opción múltiple, V/F, numérica o corta). */
 export function tipoAuditable(pregunta: unknown): string | null {
   const l = leer(pregunta)
   if (!l) return null
-  return ['multiple_choice', 'missing_word', 'multiple_response', 'true_false', 'numeric'].includes(l.tipo) ? l.tipo : null
+  return ['multiple_choice', 'missing_word', 'multiple_response', 'true_false', 'numeric', 'short_answer'].includes(l.tipo) ? l.tipo : null
 }
 
 // ─── Sobre el conjunto ───────────────────────────────────────────────────────

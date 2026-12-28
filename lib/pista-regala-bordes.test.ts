@@ -37,16 +37,36 @@ describe('pistaRevelaLaRespuesta · bordes (CF3b)', () => {
     it('la clave negativa con signo regala', () => {
       expect(pistaRevelaLaRespuesta('Da -5.', numerica(-5, '¿Cuánto es 3 - 8?'))).toBe(true)
     })
-    it.fails('la clave con separador de miles («1.200», «1 200») regala (hoy se lee como 1,2 o como 1 y 200)', () => {
+    it('la clave con separador de miles («1.200») regala', () => {
       const q2 = numerica(1200, '¿Cuántos metros hay en 1,2 km?')
       expect(pistaRevelaLaRespuesta('Son 1.200 metros en total.', q2)).toBe(true)
     })
-    it.fails('la clave escrita con una cifra partida por un carácter invisible regala (se mira la pista cruda)', () => {
+    it('la clave escrita con una cifra partida por un carácter invisible regala', () => {
       expect(pistaRevelaLaRespuesta('Te tiene que dar 3\u200b6.', q)).toBe(true)
     })
-    it.fails('la clave como fracción («3/4») cuando la respuesta es 0,75 regala', () => {
+    it('la clave como fracción («3/4») cuando la respuesta es 0,75 regala', () => {
       const f = numerica(0.75, 'Expresá tres cuartos como decimal.')
       expect(pistaRevelaLaRespuesta('Es lo mismo que 3/4 dividido en partes.', f)).toBe(true)
+    })
+  })
+
+  describe('lectura de números (L13.5-a)', () => {
+    it('«1.200» es mil doscientos: no regala la clave 1,2', () => {
+      expect(pistaRevelaLaRespuesta('Son 1.200 metros.', numerica(1.2, '¿Cuántos km son esos metros?'))).toBe(false)
+    })
+    it('una clave con tres decimales escrita con punto sigue regalando', () => {
+      expect(pistaRevelaLaRespuesta('Da 3.141 más o menos.', numerica(3.141, '¿Cuánto vale pi con tres decimales?'))).toBe(true)
+    })
+    it('una opción con miles regala escrita sin el punto', () => {
+      expect(pistaRevelaLaRespuesta('Son 1200.', opcion(['1.200', '120', '12'], 0, '¿Cuántos metros hay en 1,2 km?'))).toBe(true)
+    })
+    it('la clave con miles que ya está en el enunciado no regala', () => {
+      expect(pistaRevelaLaRespuesta('Partí de los 1.200 metros.', numerica(1200, 'Si caminás 1.200 m, ¿cuántos metros son?'))).toBe(false)
+    })
+    it('repetir la fracción del enunciado no regala, pero dar el decimal sí', () => {
+      const q = numerica(0.75, '¿Cuánto es 3/4 en decimal?')
+      expect(pistaRevelaLaRespuesta('Pensá qué significa 3/4.', q)).toBe(false)
+      expect(pistaRevelaLaRespuesta('Da 0,75.', q)).toBe(true)
     })
   })
 

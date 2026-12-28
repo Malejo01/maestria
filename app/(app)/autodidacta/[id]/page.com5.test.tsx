@@ -7,7 +7,7 @@ const { pedirJson, signIn } = vi.hoisted(() => ({ pedirJson: vi.fn(), signIn: vi
 vi.mock('@/components/quiz-borrador', () => ({ BorradorDePractica: () => null }))
 vi.mock('@/components/autodidacta/borrador-del-trabajo-practico', () => ({ BorradorDelTrabajoPractico: () => null }))
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }), useRouter: () => ({ push: vi.fn() }) }))
-vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { role: 'ALUMNO' } } }), signIn }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { role: 'ALUMNO' } } }), signIn, getProviders: async () => ({ google: {} }) }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
 vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz: vi.fn(), agregarPreguntas: vi.fn(), ajustarTotal: vi.fn(), setActiveView: vi.fn() }) }))
 vi.mock('@/components/alumno/repasar-hoy', () => ({ RepasarHoy: () => null }))
@@ -56,7 +56,7 @@ describe('COM5 · la pantalla con el tope del mes', () => {
     expect(await screen.findByText(TEXTO_DEL_TOPE)).toBeTruthy()
     expect(screen.getByText('Para sacar el pase, entrá con tu cuenta de Google. Lo que practicaste viene con vos.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: T.topeDelBasico.entrar }))
-    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/isft' })
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: '/i/isft' }))
     // El pase se saca con la cuenta: sin la caja de los pases para quien no la tiene.
     expect(screen.queryByText('Caja de los pases')).toBeNull()
   })

@@ -4,7 +4,7 @@ import { diasHastaElExamen } from '@/lib/autodidacta'
 import { tarjetaDeMateria, type DatosDeLaTarjeta } from '@/lib/autodidacta-lista'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import type { EmpezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
-import { AUTODIDACTA as T, CUESTIONARIO_EMPEZADO, TRABAJO_PRACTICO } from '@/lib/textos'
+import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA, CUESTIONARIO_EMPEZADO, TRABAJO_PRACTICO } from '@/lib/textos'
 
 export interface MateriaDeLaLista {
   id: number
@@ -23,12 +23,15 @@ export function TarjetaDeMateria({
   datos,
   ahora = new Date(),
   empezado = null,
+  esAlumno = false,
 }: {
   materia: MateriaDeLaLista
   datos?: DatosDeLaTarjeta
   ahora?: Date
   /** CP1: lo que quedó empezado en este dispositivo. Cambia la etiqueta y el destino del botón que ya se dibuja; no agrega nada. */
   empezado?: EmpezadoDeLaMateria | null
+  /** L13.1-a: con sesión y sin ser docente. La tarjeta «¿Cuándo rendís?» no existe en la vista previa. */
+  esAlumno?: boolean
 }) {
   const tarjeta = datos ? tarjetaDeMateria(datos, ahora) : null
   const dias = materia.fechaExamen ? diasHastaElExamen(ahora, materia.fechaExamen) : null
@@ -49,6 +52,16 @@ export function TarjetaDeMateria({
         </span>
         <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
       </Link>
+      {/* L13.1-a: sin fecha no hay plan; lleva a la tarjeta «¿Cuándo rendís?» de la materia. */}
+      {esAlumno && !materia.fechaExamen && (
+        <Link
+          href={`/autodidacta/${materia.id}#fecha-del-examen`}
+          aria-label={`${AUTODIDACTA_SIN_FECHA.enLaLista}: ${materia.nombre}`}
+          className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2 hover:text-accion-hover"
+        >
+          {AUTODIDACTA_SIN_FECHA.enLaLista}
+        </Link>
+      )}
       {tarjeta && (
         <div className="space-y-1" data-hoy-de-la-materia="">
           {tarjeta.lineaDeHoy && <p className="cuerpo-s break-words font-semibold text-texto">{tarjeta.lineaDeHoy}</p>}

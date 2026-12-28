@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarPreguntasErradas, clavesDeLasErradas, temasDeLasErradas } from '@/lib/preguntas-erradas'
+import { agruparErradas, armarPreguntasErradas, clavesDeLasErradas, temasDeLasErradas } from '@/lib/preguntas-erradas'
 
 describe('CE7a · armarPreguntasErradas', () => {
   it('opción múltiple de antes de la 013: sale de options / selected_answer / correct_answer', () => {
@@ -113,5 +113,59 @@ describe('EQB36.1 · las de desarrollo y las cortas no son «lo que erró»', ()
   it('ni una larga, ni una corta pendiente, ni una larga guardada como corta', () => {
     const fila = (id: number, question_type: string, answer_payload: Record<string, unknown> | null = null) => ({ id, question_text: `q${id}`, question_type, answer_payload })
     expect(armarPreguntasErradas([fila(1, 'essay', { rubrica: [] }), fila(2, 'short_answer', { gradingStatus: 'ungraded' }), fila(3, 'short_answer', { tipo: 'essay' })])).toEqual([])
+  })
+})
+
+describe('L17-c · una tarjeta por pregunta', () => {
+  const p = (id: number, consigna: string, marco: string, correcta = 'B) 4', clave?: string) => ({ id, consigna, marco, correcta, tema: 'T', ...(clave ? { clave } : {}) })
+
+  it('la misma pregunta en 3 intentos: una, con 3 veces y la última respuesta, venga en el orden que venga', () => {
+    const filas = agruparErradas([p(20, 'q', 'A) 3', 'B) 4', '9:0'), p(30, 'q', 'C) 5', 'B) 4', '9:0'), p(10, 'q', 'D) 6', 'B) 4', '9:0')])
+    expect(filas).toHaveLength(1)
+    expect(filas[0]).toMatchObject({ id: 30, marco: 'C) 5', veces: 3, clave: '9:0' })
+  })
+
+  it('sin clave junta por consigna (sin contar espacios) y la correcta, aunque cambie la letra', () => {
+    const filas = agruparErradas([p(1, '¿Cuánto es  2 + 2?', 'A) 3', 'B) 4'), p(2, '¿Cuánto es 2 + 2? ', 'B) 5', 'C) 4')])
+    expect(filas.map((f) => f.veces)).toEqual([2])
+  })
+
+  it('no mezcla preguntas distintas: otro signo, otra correcta u otra clave', () => {
+    expect(agruparErradas([p(1, '2 + 3', 'x'), p(2, '2 - 3', 'x')])).toHaveLength(2)
+    expect(agruparErradas([p(1, 'Elegí la correcta', 'x', 'A) sí'), p(2, 'Elegí la correcta', 'x', 'A) no')])).toHaveLength(2)
+    expect(agruparErradas([p(1, 'q', 'x', 'y', '9:0'), p(2, 'q', 'x', 'y', '9:1')])).toHaveLength(2)
+  })
+
+  it('si la última llegó sin dato, la correcta sale de otro intento', () => {
+    const [f] = agruparErradas([p(1, 'q', 'A) 3', 'B) 4', '9:0'), { ...p(2, 'q', '', '', '9:0'), sinDato: true as const }])
+    expect(f).toMatchObject({ sinDato: true, correcta: 'B) 4', veces: 2 })
+  })
+
+  it('«Importadas» no es un tema para el repaso', () => {
+    expect(temasDeLasErradas([{ ...p(1, 'q', 'x', 'y', '9:0'), tema: 'Importadas' }, p(2, 'r', 'x', 'y', '9:1')])).toEqual(['T'])
+  })
+})
+
+describe('C391 · `veces` llega contado de la consulta', () => {
+  it('una fila con veces 60 queda en 60, y dos de la misma pregunta suman', () => {
+    const fila = (id: number, veces: number) => ({ id, question_index: 0, question_text: 'q', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1, veces })
+    expect(agruparErradas(armarPreguntasErradas([fila(1, 60)])).map((p) => p.veces)).toEqual([60])
+    expect(agruparErradas(armarPreguntasErradas([fila(1, 3), fila(2, 2)])).map((p) => p.veces)).toEqual([5])
+  })
+})
+
+describe('C392 · el índice es el lugar entre las respondidas', () => {
+  const cuestionario = { quizId: 9, materiaId: 4, preguntas: [{ question: 'Cero' }, { question: 'Uno' }, { question: 'Dos' }] }
+  const fila = (id: number, question_index: number) => ({ id, question_index, question_text: 'Dos', question_type: 'multiple_choice', options: ['a', 'b'], selected_answer: 0, correct_answer: 1 })
+
+  it('la misma pregunta en los índices 2 y 4: una sola, con 2 veces y su clave', () => {
+    const filas = agruparErradas(armarPreguntasErradas([fila(1, 2), fila(2, 4)], cuestionario))
+    expect(filas.map((p) => [p.veces, p.clave])).toEqual([[2, '9:2']])
+  })
+
+  it('una fila sola que cayó en otro lugar conserva la clave; con la consigna repetida en el cuestionario, no se adivina', () => {
+    expect(armarPreguntasErradas([fila(1, 4)], cuestionario)[0].clave).toBe('9:2')
+    const repetida = { ...cuestionario, preguntas: [{ question: 'Dos' }, { question: 'Dos' }] }
+    expect(armarPreguntasErradas([fila(1, 4)], repetida)[0].clave).toBeUndefined()
   })
 })

@@ -6,12 +6,13 @@
  * LA CARRERA es la única diferencia aceptada (C316): el banco pasa la del programa y `acotarPedidoDelInvitado` pasa '' (del navegador no
  * llega texto libre al prompt). Igualarla cambia el prompt de cada invitada del portal, así que primero se mide: queda para otra tanda.
  *
- * EL GRADO HOY NO COINCIDE y NO es una diferencia aceptada: ver el `it.fails` de abajo.
+ * EL GRADO es el año del programa en los dos caminos (F1): el banco lo toma de la fila del programa y la invitada lo lee del servidor
+ * (`grupoDeLaMateriaDelPortal`), nunca de lo que mande el navegador.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ generateQuiz: vi.fn(), leerMateriaPersonal: vi.fn() }))
-vi.mock('@/lib/db', () => ({ sql: vi.fn() }))
+const h = vi.hoisted(() => ({ generateQuiz: vi.fn(), leerMateriaPersonal: vi.fn(), sql: vi.fn() }))
+vi.mock('@/lib/db', () => ({ sql: h.sql }))
 vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn(), captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: vi.fn() }))
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDeLaMateria: vi.fn(), portalDisponible: vi.fn() }))
@@ -43,11 +44,13 @@ async function pedidoDelBanco(): Promise<QuizRequestParams> {
 }
 
 /** El mismo recorrido que hace `app/api/generate-quiz/route.ts` con una invitada dueña de una materia del portal. */
-async function pedidoDeLaInvitada(): Promise<QuizRequestParams> {
-  // Lo que guarda `crearMateriaDelPrograma` y devuelve `leerMateriaPersonal`: el nivel del programa (el año no se guarda en `grado`).
+async function pedidoDeLaInvitada({ anio = PROGRAMA.anio, delNavegador = {} }: { anio?: number | null; delNavegador?: Record<string, unknown> } = {}): Promise<QuizRequestParams> {
+  // La única consulta directa del recorrido: el año del programa compartido de la materia.
+  h.sql.mockResolvedValue([{ anio }])
+  // Lo que guarda `crearMateriaDelPrograma` y devuelve `leerMateriaPersonal`: el nivel del programa (el año no se guarda en la materia).
   h.leerMateriaPersonal.mockResolvedValue({ nombre: nombreDeLaMateriaDelPrograma(PROGRAMA.nombre), nivel: nivelDeLaMateria(PROGRAMA.nivel), unidades: TEMARIO })
   const grupo = await grupoDeLaMateriaDelPortal('invitada-ficticia', 42)
-  const pedido = resolveQuizRequest({ subject: PROGRAMA.nombre, topics: [TEMARIO[0].topics[0]], mode: 'practico', teacherProgramId: 42 })
+  const pedido = resolveQuizRequest({ subject: PROGRAMA.nombre, topics: [TEMARIO[0].topics[0]], mode: 'practico', teacherProgramId: 42, ...delNavegador })
   if (!grupo || !pedido.ok) throw new Error('no se pudo armar el pedido de la invitada')
   const permiso = permisoDePracticaDelInvitado({ teacherProgramId: 42, topics: pedido.params.topics }, [grupo])
   if (!permiso.permitida) throw new Error(permiso.motivo)
@@ -76,20 +79,22 @@ describe('paridad entre el banco del programa y la práctica directa de la invit
     expect(invitada.carrera).toBe('')
   })
 
-  // DIFERENCIA ENCONTRADA, pendiente de decisión de Mauro (arreglarla cambia las preguntas que se generan):
-  // el banco pasa `grado: String(programa.anio)` y el prompt dice «Superior (2)»; `grupoDeLaMateriaDelPortal` devuelve `grado: null`
-  // y el prompt de la invitada dice «Superior (Nivel Terciario / Universitario)». Cuando se iguale, este `it.fails` se pone en rojo:
-  // pasarlo a `it` y borrar el test que sigue.
-  it.fails('mismo grado resuelto y mismo prompt del sistema', () => {
+  it('mismo grado resuelto y mismo prompt del sistema', () => {
+    expect(banco.grado).toBe('2')
     expect(resolverNivelYGrado(invitada).grado).toBe(resolverNivelYGrado(banco).grado)
+    expect(prompt(invitada)).toContain('Superior (2)')
     expect(prompt(invitada)).toBe(prompt(banco))
   })
 
-  it('hoy difieren solo en el grado: con el mismo grado el prompt del sistema es idéntico', () => {
-    expect(banco.grado).toBe('2')
-    expect(invitada.grado).toBeUndefined()
-    expect(prompt(banco)).toContain('Superior (2)')
-    expect(prompt(invitada)).toContain('Superior (Nivel Terciario / Universitario)')
-    expect(prompt(invitada, banco.grado)).toBe(prompt(banco))
+  it('un grado mandado por el navegador no gana sobre el año del programa', async () => {
+    const pedido = await pedidoDeLaInvitada({ delNavegador: { grado: '7', pedagogyContext: 'Nivel: Superior | Grado: 7' } })
+    expect(pedido.grado).toBe('2')
+    expect(prompt(pedido)).toBe(prompt(banco))
+  })
+
+  it('un programa sin año no inventa grado, ni con el que mande el navegador', async () => {
+    const pedido = await pedidoDeLaInvitada({ anio: null, delNavegador: { grado: '7' } })
+    expect(pedido.grado).toBeUndefined()
+    expect(prompt(pedido)).toContain('Superior (Nivel Terciario / Universitario)')
   })
 })

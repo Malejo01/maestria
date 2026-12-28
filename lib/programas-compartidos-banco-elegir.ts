@@ -57,15 +57,31 @@ function mezclar<T>(lista: T[], azar: () => number): T[] {
   return lista
 }
 
-export function elegirDelBanco(pedido: PedidoDelBanco): EleccionDelBanco {
-  const azar = pedido.azar ?? Math.random
-  const cantidad = Math.max(0, Math.floor(pedido.cantidad))
-  if (cantidad === 0) return { ok: true, preguntas: [], ids: [] }
-  if (pedido.temas.length === 0) return { ok: false, agotados: [] }
+type Tema = { id: string; name: string }
+type Elegida = { c: PreguntaDelBanco; tema: Tema }
 
-  const servidas = new Set(pedido.servidas)
-  const preferidos = new Set<string>(pedido.tipos)
-  const mezcla = new Set<string>(pedido.mezcla ?? pedido.tipos)
+/** Una previa que, además del enunciado, puede traer con qué comparar su plantilla. */
+export interface PreviaConContenido {
+  question?: string
+  options?: unknown
+  explanation?: string
+}
+
+interface PedidoDeCandidatas {
+  stock: readonly PreguntaDelBanco[]
+  servidas: ReadonlySet<number>
+  previas: readonly PreviaConContenido[]
+  /** Comparar la plantilla de las previas con sus opciones y explicación (solo para armar una tarea). */
+  plantillaConContenido?: boolean
+  temas: readonly Tema[]
+  preferidos: ReadonlySet<string>
+  mezcla: ReadonlySet<string>
+  azar: () => number
+}
+
+/** Lo común de las dos elecciones: las candidatas de cada tema y la dedup contra las previas y lo ya elegido. */
+function candidatasDelBanco(pedido: PedidoDeCandidatas) {
+  const { servidas, preferidos, mezcla, azar } = pedido
   const lexicasPrevias = new Set(
     pedido.previas.map((p) => normalizeQuestionText(contenidoParaComparar({ question: p?.question }))).filter(Boolean),
   )
@@ -76,6 +92,24 @@ export function elegirDelBanco(pedido: PedidoDelBanco): EleccionDelBanco {
   const plantillasElegidas: PlantillaDePregunta[] = []
   const ids = new Set<number>()
 
+  /** Las firmas y plantillas de las previas vistas desde un tema: se calculan una sola vez por tema. */
+  const previasPorTema = new Map<string, { firmas: Set<string>; plantillas: PlantillaDePregunta[] }>()
+  const previasDelTema = (temaNombre: string) => {
+    let calculadas = previasPorTema.get(temaNombre)
+    if (!calculadas) {
+      calculadas = { firmas: new Set(), plantillas: [] }
+      for (const p of pedido.previas) {
+        const conTema = { question: String(p?.question ?? ''), topic: temaNombre }
+        const firma = numericSignature(conTema)
+        if (firma) calculadas.firmas.add(firma)
+        const plantilla = plantillaDePregunta(pedido.plantillaConContenido ? { ...conTema, options: p?.options, explanation: p?.explanation } : conTema)
+        if (plantilla) calculadas.plantillas.push(plantilla)
+      }
+      previasPorTema.set(temaNombre, calculadas)
+    }
+    return calculadas
+  }
+
   /** ¿Se repite con las previas o con lo ya elegido en esta práctica? */
   const repetida = (c: PreguntaDelBanco, temaNombre: string): boolean => {
     const q = c.pregunta
@@ -83,17 +117,11 @@ export function elegirDelBanco(pedido: PedidoDelBanco): EleccionDelBanco {
     if (!lexica || lexicasPrevias.has(lexica) || lexicasElegidas.has(lexica)) return true
     const conTema = { question: String(q.question ?? ''), topic: temaNombre }
     const firma = numericSignature(conTema)
-    if (firma) {
-      if (firmasElegidas.has(firma)) return true
-      if (pedido.previas.some((p) => numericSignature({ question: String(p?.question ?? ''), topic: temaNombre }) === firma)) return true
-    }
+    if (firma && (firmasElegidas.has(firma) || previasDelTema(temaNombre).firmas.has(firma))) return true
     const plantilla = plantillaDePregunta({ ...(q as object), topic: temaNombre } as Parameters<typeof plantillaDePregunta>[0])
     if (plantilla) {
       if (plantillasElegidas.some((o) => plantillasParecidas(o, plantilla))) return true
-      for (const p of pedido.previas) {
-        const previa = plantillaDePregunta({ question: String(p?.question ?? ''), topic: temaNombre })
-        if (previa && plantillasParecidas(previa, plantilla)) return true
-      }
+      if (previasDelTema(temaNombre).plantillas.some((o) => plantillasParecidas(o, plantilla))) return true
     }
     return false
   }
@@ -108,36 +136,99 @@ export function elegirDelBanco(pedido: PedidoDelBanco): EleccionDelBanco {
     return [...primeras, ...resto]
   })
 
+  /** La siguiente del tema `t` que no se repite, ya anotada como elegida; `undefined` si el tema se agotó. */
+  const sacar = (t: number): Elegida | undefined => {
+    const tema = pedido.temas[t]
+    const lista = candidatas[t]
+    while (lista.length > 0) {
+      const c = lista.shift() as PreguntaDelBanco
+      if (ids.has(c.id) || repetida(c, tema.name)) continue
+      ids.add(c.id)
+      lexicasElegidas.add(normalizeQuestionText(contenidoParaComparar(c.pregunta)))
+      const firma = numericSignature({ question: String(c.pregunta.question ?? ''), topic: tema.name })
+      if (firma) firmasElegidas.add(firma)
+      const plantilla = plantillaDePregunta({ ...(c.pregunta as object), topic: tema.name } as Parameters<typeof plantillaDePregunta>[0])
+      if (plantilla) plantillasElegidas.push(plantilla)
+      return { c, tema }
+    }
+    return undefined
+  }
+
+  return { clavesDeLosTemas, sacar }
+}
+
+/** Las preguntas como se sirven: barajadas, numeradas y ancladas al tema de quien pide. */
+function paraServir(elegidas: readonly Elegida[], azar: () => number): GeneratedQuestion[] {
+  return elegidas.map(({ c, tema }, i) =>
+    shuffleAndRenumber({ ...c.pregunta, type: c.pregunta.type ?? c.tipo, topic: tema.id, topicName: tema.name } as unknown as GeneratedQuestion, `q${i + 1}`, azar))
+}
+
+export function elegirDelBanco(pedido: PedidoDelBanco): EleccionDelBanco {
+  const azar = pedido.azar ?? Math.random
+  const cantidad = Math.max(0, Math.floor(pedido.cantidad))
+  if (cantidad === 0) return { ok: true, preguntas: [], ids: [] }
+  if (pedido.temas.length === 0) return { ok: false, agotados: [] }
+
+  const { clavesDeLosTemas, sacar } = candidatasDelBanco({
+    stock: pedido.stock,
+    servidas: new Set(pedido.servidas),
+    previas: pedido.previas,
+    temas: pedido.temas,
+    preferidos: new Set(pedido.tipos),
+    mezcla: new Set(pedido.mezcla ?? pedido.tipos),
+    azar,
+  })
+
   // Reparto en ronda: la vuelta i le toca al tema i % n.
-  const elegidas: { c: PreguntaDelBanco; tema: { id: string; name: string } }[] = []
+  const elegidas: Elegida[] = []
   const agotados = new Set<number>()
   for (let i = 0; i < cantidad; i++) {
     const t = i % pedido.temas.length
     if (agotados.has(t)) continue
-    const tema = pedido.temas[t]
-    const lista = candidatas[t]
-    let elegida: PreguntaDelBanco | undefined
-    while (lista.length > 0) {
-      const c = lista.shift() as PreguntaDelBanco
-      if (ids.has(c.id) || repetida(c, tema.name)) continue
-      elegida = c
-      break
-    }
-    if (!elegida) { agotados.add(t); continue }
-    ids.add(elegida.id)
-    lexicasElegidas.add(normalizeQuestionText(contenidoParaComparar(elegida.pregunta)))
-    const firma = numericSignature({ question: String(elegida.pregunta.question ?? ''), topic: tema.name })
-    if (firma) firmasElegidas.add(firma)
-    const plantilla = plantillaDePregunta({ ...(elegida.pregunta as object), topic: tema.name } as Parameters<typeof plantillaDePregunta>[0])
-    if (plantilla) plantillasElegidas.push(plantilla)
-    elegidas.push({ c: elegida, tema })
+    const elegida = sacar(t)
+    if (elegida) elegidas.push(elegida)
+    else agotados.add(t)
   }
 
   if (agotados.size > 0) {
     return { ok: false, agotados: [...agotados].sort((a, b) => a - b).map((t) => clavesDeLosTemas[t]) }
   }
 
-  const preguntas = elegidas.map(({ c, tema }, i) =>
-    shuffleAndRenumber({ ...c.pregunta, type: c.pregunta.type ?? c.tipo, topic: tema.id, topicName: tema.name } as unknown as GeneratedQuestion, `q${i + 1}`, azar))
-  return { ok: true, preguntas, ids: elegidas.map((e) => e.c.id) }
+  return { ok: true, preguntas: paraServir(elegidas, azar), ids: elegidas.map((e) => e.c.id) }
+}
+
+export interface EleccionParaLaTarea {
+  preguntas: GeneratedQuestion[]
+  ids: number[]
+  /** Cuántas no se pudieron sacar del banco. */
+  faltan: number
+}
+
+export type PedidoParaLaTarea = Pick<PedidoDelBanco, 'stock' | 'temas' | 'cantidad' | 'tipos' | 'azar'> & { previas: readonly PreviaConContenido[] }
+
+/**
+ * L11-1 · Para armar una tarea: PARCIAL. Ronda por los temas que no se agotaron hasta llegar a `cantidad`; si el banco no
+ * alcanza, devuelve las que hay y cuántas faltan. No mira lo servido y solo usa los tipos elegidos.
+ */
+export function elegirDelBancoParaLaTarea(pedido: PedidoParaLaTarea): EleccionParaLaTarea {
+  const azar = pedido.azar ?? Math.random
+  const cantidad = Math.max(0, Math.floor(pedido.cantidad))
+  const n = pedido.temas.length
+  if (cantidad === 0 || n === 0) return { preguntas: [], ids: [], faltan: cantidad }
+
+  const tipos = new Set<string>(pedido.tipos)
+  const { sacar } = candidatasDelBanco({
+    stock: pedido.stock, servidas: new Set(), previas: pedido.previas, plantillaConContenido: true, temas: pedido.temas, preferidos: tipos, mezcla: tipos, azar,
+  })
+
+  const elegidas: Elegida[] = []
+  const agotados = new Set<number>()
+  for (let t = 0; elegidas.length < cantidad && agotados.size < n; t = (t + 1) % n) {
+    if (agotados.has(t)) continue
+    const elegida = sacar(t)
+    if (elegida) elegidas.push(elegida)
+    else agotados.add(t)
+  }
+
+  return { preguntas: paraServir(elegidas, azar), ids: elegidas.map((e) => e.c.id), faltan: cantidad - elegidas.length }
 }

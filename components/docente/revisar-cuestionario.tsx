@@ -43,7 +43,8 @@ export interface RevisarCuestionarioProps {
   onEditar: (id: string, pregunta: Question) => void
   onRehacer: (id: string) => void
   onBorrar: (id: string) => void
-  onAgregar: () => void
+  /** Sin él (L14-a: no hay tema que pedir) no se ofrece «+ Agregar otra pregunta». */
+  onAgregar?: () => void
   onCompletarFaltantes: () => void
   onGuardar: () => void
   guardando: boolean
@@ -436,7 +437,7 @@ export function RevisarCuestionario({
         )}
       </ol>
 
-      {!guardado && estado !== 'generando' && !sinNinguna && (
+      {onAgregar && !guardado && estado !== 'generando' && !sinNinguna && (
         <Boton variante="secundario" disabled={agregando} onClick={onAgregar}>
           {agregando ? T.agregando : T.agregar}
         </Boton>

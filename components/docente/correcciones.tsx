@@ -9,6 +9,8 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
+import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
+import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
@@ -16,9 +18,8 @@ import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, redondearNota, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
-import { CUENTA_EN_LA_NOTA as CUENTA } from '@/lib/textos'
 import { aprueba } from '@/lib/answer-grading'
-import { ENSAYO, SESION_VENCIDA } from '@/lib/textos'
+import { CUENTA_EN_LA_NOTA as CUENTA, ENSAYO, ETIQUETAS_ACCESIBLES, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
 const CAMPO = 'w-full rounded-md border border-borde-control bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
@@ -28,6 +29,8 @@ interface Borrador {
   niveles: (Nivel | '')[]
   devoluciones: string[]
   nota: string
+  /** C381 · La escribió el docente: los criterios ya no la recalculan. */
+  notaAMano: boolean
   devolucion: string
 }
 
@@ -36,6 +39,7 @@ function borradorDe(ensayo: EnsayoParaCorregir, s: Correccion | null): Borrador 
     niveles: ensayo.rubrica.map((_, i) => s?.criterios[i]?.nivel ?? ''),
     devoluciones: ensayo.rubrica.map((_, i) => s?.criterios[i]?.devolucion ?? ''),
     nota: s ? String(s.nota) : '',
+    notaAMano: false,
     devolucion: s?.devolucion ?? '',
   }
 }
@@ -69,14 +73,18 @@ function TarjetaDeEnsayo({
   onAlternar,
   haySiguiente,
   onConfirmada,
+  nivelDeConsigna,
 }: {
   ensayo: EnsayoParaCorregir
   abierta: boolean
   onAlternar: () => void
   haySiguiente: boolean
   onConfirmada: (nota: number | null) => void
+  nivelDeConsigna: NivelDeConsigna
 }) {
   const idCuerpo = useId()
+  const TituloDeAlumno = `h${nivelDeConsigna + 1}` as 'h3' | 'h4'
+  const TituloDeRespuesta = `h${nivelDeConsigna + 2}` as 'h4' | 'h5'
   const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, haySugerencia(ensayo.sugerencia) ? ensayo.sugerencia : null))
   const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
@@ -102,7 +110,8 @@ function TarjetaDeEnsayo({
     validar: esBorradorDeCorreccion,
     sucio: JSON.stringify(b) !== inicial,
     alRecuperar: (guardado) => {
-      setB(guardado)
+      // Un borrador de antes no trae la marca: si tiene nota, no se le pisa.
+      setB({ ...guardado, notaAMano: guardado.notaAMano ?? guardado.nota !== '' })
       setSugerida(false)
     },
   })
@@ -117,12 +126,13 @@ function TarjetaDeEnsayo({
   const motivo = !nivelCompleto ? (faltaLaNota ? T.faltaParaConfirmar.todo : T.faltaParaConfirmar.criterios) : faltaLaNota ? T.faltaParaConfirmar.nota : null
   const errorDeNota = b.nota.trim() !== '' && !notaValida ? T.notaInvalida : null
 
-  const cambiarNivel = (i: number, n: Nivel) =>
+  // C381 · La nota sigue a los criterios (radios, «Todo logrado» o sobre una sugerencia) mientras no se escriba a mano.
+  const cambiarNiveles = (cambiar: (nivel: Nivel | '', i: number) => Nivel | '') =>
     setB((prev) => {
-      const niveles = prev.niveles.map((x, j) => (j === i ? n : x))
-      // La nota sigue a los niveles mientras el docente no la haya tocado a mano.
-      const completos = niveles.every((x) => x !== '')
-      return { ...prev, niveles, nota: completos && (prev.nota === '' || sugerida) ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel: nivel as Nivel })))) : prev.nota }
+      const niveles = prev.niveles.map(cambiar)
+      if (niveles.every((n, i) => n === prev.niveles[i])) return prev
+      const calcular = !prev.notaAMano && niveles.every((n) => n !== '')
+      return { ...prev, niveles, nota: calcular ? String(notaDeLosCriterios(niveles.map((nivel) => ({ nivel: nivel as Nivel })))) : prev.nota }
     })
 
   useEffect(() => {
@@ -180,7 +190,7 @@ function TarjetaDeEnsayo({
 
   return (
     <article className="rounded-lg border border-borde bg-superficie-tarjeta [overflow-wrap:anywhere]" data-ensayo={ensayo.respuestaId}>
-      <h3 className="m-0">
+      <TituloDeAlumno className="m-0">
         <button
           type="button"
           onClick={onAlternar}
@@ -194,12 +204,12 @@ function TarjetaDeEnsayo({
           </span>
           <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </button>
-      </h3>
+      </TituloDeAlumno>
       {/* Cerrada sigue montada: lo que el docente escribió no se pierde al plegarla. */}
       <div id={idCuerpo} hidden={!abierta} className="space-y-4 px-4 pb-4">
       <AvisoDeBorrador guardadoEl={borrador.borradorEncontrado?.guardadoEl ?? null} onRecuperar={borrador.recuperar} onDescartar={borrador.descartar} />
       <section className="space-y-1">
-        <h4 className="nota font-semibold text-texto">{T.respuesta}</h4>
+        <TituloDeRespuesta className="nota font-semibold text-texto">{T.respuesta}</TituloDeRespuesta>
         <p className="cuerpo-s whitespace-pre-line rounded-md border border-borde bg-superficie-suave p-3 text-texto" data-respuesta="">
           <TextoConFormulas texto={ensayo.respuesta} />
         </p>
@@ -220,6 +230,16 @@ function TarjetaDeEnsayo({
         )}
       </div>
 
+      {ensayo.rubrica.length > 0 && (
+        <Boton
+          variante="secundario"
+          aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.todoLogrado, ensayo.alumno)}
+          onClick={() => cambiarNiveles(() => NIVELES[0])}
+        >
+          {T.todoLogrado}
+        </Boton>
+      )}
+
       <ol role="list" className="space-y-3">
         {ensayo.rubrica.map((c, i) => (
           <li key={i} className="space-y-2 rounded-md border border-borde p-3">
@@ -228,7 +248,7 @@ function TarjetaDeEnsayo({
               <div className="flex flex-wrap gap-2">
                 {NIVELES.map((n) => (
                   <label key={n} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
-                    <input type="radio" name={`nivel-${ensayo.respuestaId}-${i}`} value={n} checked={b.niveles[i] === n} onChange={() => cambiarNivel(i, n)} />
+                    <input type="radio" name={`nivel-${ensayo.respuestaId}-${i}`} value={n} checked={b.niveles[i] === n} onChange={() => cambiarNiveles((actual, j) => (j === i ? n : actual))} />
                     {T.niveles[n]}
                   </label>
                 ))}
@@ -260,7 +280,7 @@ function TarjetaDeEnsayo({
             value={b.nota}
             onChange={(e) => {
               setSugerida(false)
-              setB((prev) => ({ ...prev, nota: e.target.value }))
+              setB((prev) => ({ ...prev, nota: e.target.value, notaAMano: e.target.value.trim() !== '' }))
             }}
           />
           {errorDeNota && (
@@ -309,7 +329,7 @@ function TarjetaDeEnsayo({
           </Boton>
         </div>
       ) : (
-      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={motivo ? `${idNota}-falta` : undefined}>
+      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[motivo && `${idNota}-falta`, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
       )}
@@ -326,14 +346,16 @@ function TarjetaDeEnsayo({
 /** EQD5.2 · Pasado este largo, la consigna viene plegada. */
 const CONSIGNA_LARGA = 280
 
-function Consigna({ texto, id }: { texto: string; id: number }) {
+function Consigna({ texto, id, nivel = 2 }: { texto: string; id: number; nivel?: NivelDeConsigna }) {
   const larga = texto.length > CONSIGNA_LARGA || texto.split('\n').length > 5
+  // L-a11y (A) · El nivel del título lo da quien la muestra.
+  const Titulo = `h${nivel}` as 'h2' | 'h3'
   return (
     <>
-      <h2 tabIndex={-1} data-titulo-de-pregunta={id} className="cuerpo-l whitespace-pre-line text-texto outline-none">
+      <Titulo tabIndex={-1} data-titulo-de-pregunta={id} className="cuerpo-l whitespace-pre-line text-texto outline-none">
         <span className="nota block font-semibold text-texto">{T.consigna}</span>
         {!larga && <TextoConFormulas texto={texto} />}
-      </h2>
+      </Titulo>
       {larga && (
         <details className="group">
           <summary className="min-h-11 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
@@ -379,8 +401,24 @@ interface Grupo {
   total: number
 }
 
+/** L15-c · 3 cuando la página ya pone el h2 «Respuestas largas» (con anclas); los encabezados de adentro bajan con él. */
+type NivelDeConsigna = 2 | 3
+
 /** Ronda W · W5 — La cola de ensayos para corregir; EQB3.3 la junta por consigna. */
-export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoParaCorregir[]; /** EQD6.1 · La tarea con la que arranca el filtro; si no está en la lista, «Todas». */ tareaInicial?: string }) {
+export function Correcciones({
+  inicial,
+  nivelDeConsigna = 2,
+  ficha,
+  tareaInicial = '',
+}: {
+  inicial: EnsayoParaCorregir[]
+  nivelDeConsigna?: NivelDeConsigna
+  /** L17-a · Con el filtro por alumno: a dónde volver cuando no queda nada. */
+  ficha?: { href: string; nombre: string }
+  /** EQD6.1 · La tarea con la que arranca el filtro; si no está en la lista, «Todas». */
+  tareaInicial?: string
+}) {
+  const TituloDeApartado = `h${nivelDeConsigna + 1}` as 'h3' | 'h4'
   const [ensayos, setEnsayos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
   // Cuántos había de cada pregunta al abrir la pantalla: «Faltan 3 de 4».
@@ -405,6 +443,10 @@ export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoPa
   // A dónde va el foco tras confirmar: el primer control de la próxima, el encabezado del grupo siguiente o la región del aviso.
   const aEnfocar = useRef<{ ensayo: number } | { grupo: number } | 'aviso' | null>(null)
   const regionDelAviso = useRef<HTMLDivElement>(null)
+  // L17-a · Las ya confirmadas: con dos confirmaciones en vuelo, la lista que ve la segunda todavía trae la primera.
+  const confirmadas = useRef(new Set<number>())
+  const delAlumno = usePendientesDelAlumno()
+  useInformarPendientes('largas', ensayos.length)
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
     if (aviso) regionDelAviso.current?.scrollIntoView?.({ block: 'nearest' })
@@ -450,6 +492,7 @@ export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoPa
     return (
       <div className="space-y-2">
         {estadoDelAviso}
+        {aviso && ficha && <VolverALaFicha href={ficha.href} alumno={ficha.nombre} />}
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       </div>
     )
@@ -475,6 +518,12 @@ export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoPa
       const primeroDeLaProxima = proxima === undefined ? undefined : ensayos.find((x) => claveDeGrupo(x) === proxima)
       aEnfocar.current = primeroDeLaProxima ? { grupo: primeroDeLaProxima.respuestaId } : 'aviso'
     }
+    // L17-a · Del mismo alumno en la misma tarea quedan más: la nota todavía no es la final.
+    confirmadas.current.add(e.respuestaId)
+    const largas = ensayos.filter((x) => !confirmadas.current.has(x.respuestaId) && x.tareaId === e.tareaId && x.alumnoId === e.alumnoId).length
+    // Las cortas se cuentan al cargar; con el filtro, si ya no queda ninguna en pantalla, tampoco de esta tarea.
+    const faltan = largas + (delAlumno ? Math.min(e.cortasEnEspera, delAlumno.cortas) : e.cortasEnEspera)
+    if (faltan > 0) return setAviso(T.faltanDelAlumno(faltan, e.alumno))
     // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
     setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))
   }
@@ -502,10 +551,10 @@ export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoPa
               <p className="nota text-texto">
                 {primero.grupo} · {T.tarea(primero.tarea)}
               </p>
-              <Consigna texto={primero.consigna} id={primero.respuestaId} />
+              <Consigna texto={primero.consigna} id={primero.respuestaId} nivel={nivelDeConsigna} />
               {primero.guia && (
                 <div className="space-y-1">
-                  <h3 className="nota font-semibold text-texto">{T.guia}</h3>
+                  <TituloDeApartado className="nota font-semibold text-texto">{T.guia}</TituloDeApartado>
                   <p className="cuerpo-s whitespace-pre-line text-texto">
                     <TextoConFormulas texto={primero.guia} />
                   </p>
@@ -513,7 +562,7 @@ export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoPa
               )}
               {primero.rubrica.length > 0 && (
                 <div className="space-y-1">
-                  <h3 className="nota font-semibold text-texto">{T.criterios}</h3>
+                  <TituloDeApartado className="nota font-semibold text-texto">{T.criterios}</TituloDeApartado>
                   <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
                     {primero.rubrica.map((c, i) => (
                       <li key={i}>{c.criterio}</li>
@@ -541,6 +590,7 @@ export function Correcciones({ inicial, tareaInicial = '' }: { inicial: EnsayoPa
                   }
                   haySiguiente={g.ensayos.length > 1}
                   onConfirmada={(nota) => confirmada(e, nota)}
+                  nivelDeConsigna={nivelDeConsigna}
                 />
               ))}
             </div>

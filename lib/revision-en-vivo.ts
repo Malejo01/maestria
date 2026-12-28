@@ -92,7 +92,9 @@ export function cuerpoParaAgregarUna(cuerpo: Record<string, unknown>, preguntas:
 export function cuerpoParaAgregarAlBorrador(
   quiz: Pick<TeacherQuiz, 'subjectName' | 'selectedTopics' | 'mode' | 'pedagogyContext' | 'teacherProgramId'>,
   programa: { units?: unknown[]; nivel?: string | null; grado?: string | null } | null | undefined,
-): Record<string, unknown> {
+): Record<string, unknown> | null {
+  // L14-a (C380): armada con preguntas del Banco sin elegir tema: a la IA no se le pide nada.
+  if (quiz.selectedTopics.some((t) => t.delBancoSinElegir)) return null
   return cuerpoDeGeneracion({
     subject: quiz.subjectName,
     subjectSource: 'teacher',

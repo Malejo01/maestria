@@ -180,3 +180,51 @@ describe('EQD7.2 · importar sin materias y mandar al terminar', () => {
     expect((await screen.findByRole('link', { name: T.mandarLaTarea })).getAttribute('href')).toBe('/teacher?seccion=tareas&mandar=42')
   })
 })
+
+describe('ImportarDeMoodle · L17-d · el nombre por defecto lleva la materia y la fecha argentina', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  const abrir = async () => {
+    // 2/3 a las 01:30 UTC: en Argentina todavía es 1/3.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-03-02T01:30:00Z'))
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File([XML], 'q.xml', { type: 'application/xml' })] } })
+    fireEvent.click(await screen.findByRole('radio', { name: new RegExp(T.destino.cuestionario) }))
+    return (await screen.findByLabelText(T.tituloDelCuestionario)) as HTMLInputElement
+  }
+  const elegir = (id: string) => fireEvent.change(screen.getByRole('combobox', { name: T.materia }), { target: { value: id } })
+  const tituloMandado = () => {
+    const llamadas = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
+    return (JSON.parse(String(llamadas.find(([u]) => u === '/api/teacher/quizzes')?.[1].body)) as { title: string }).title
+  }
+
+  it('sigue a la materia elegida y se manda así', async () => {
+    const titulo = await abrir()
+    expect(titulo.value).toBe('Importadas de Moodle · 1/3')
+    elegir('8')
+    expect(titulo.value).toBe('Importadas de Moodle · B · 1/3')
+    elegir('7')
+    expect(titulo.value).toBe('Importadas de Moodle · A · 1/3')
+    fireEvent.submit(titulo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(tituloMandado()).toBe('Importadas de Moodle · A · 1/3'))
+  })
+
+  it('lo que escribió la docente no se pisa al cambiar de materia', async () => {
+    const titulo = await abrir()
+    fireEvent.change(titulo, { target: { value: 'Repaso de marzo' } })
+    elegir('8')
+    expect(titulo.value).toBe('Repaso de marzo')
+  })
+
+  it('si lo borra, se manda el de por defecto', async () => {
+    const titulo = await abrir()
+    elegir('8')
+    fireEvent.change(titulo, { target: { value: '' } })
+    expect(titulo.value).toBe('')
+    fireEvent.submit(titulo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(tituloMandado()).toBe('Importadas de Moodle · B · 1/3'))
+  })
+})

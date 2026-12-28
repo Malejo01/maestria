@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { CLAVE_ULTIMO_MODO } from '@/lib/modo-y-cantidad'
 
@@ -248,5 +248,69 @@ describe('CQ7b · el repaso de las erradas con lo que ya llegó', () => {
   it('con una sola cargada, el botón va en singular', () => {
     render(<Repaso llegaron={1} inicial="1" alElegir={() => {}} />)
     expect(screen.getByRole('button', { name: 'Revisar la pregunta' })).toBeTruthy()
+  })
+})
+
+describe('L11-2 · la prop `fuente` («De dónde salen las preguntas»)', () => {
+  type Fuente = ComponentProps<typeof QuizModeDialog>['fuente']
+  const conFuente = (fuente: Fuente, alElegir = vi.fn(), rol: 'docente' | 'alumno' = 'docente') => {
+    render(
+      <QuizModeDialog open onOpenChange={() => {}} rol={rol} onSelectMode={alElegir} questionCountValue="10" showQuestionTypeSelector fuente={fuente} />,
+    )
+    return alElegir
+  }
+  const botonPrincipal = () => document.querySelector('[data-pie-del-dialogo] button') as HTMLButtonElement
+  const enfoque = () => screen.queryByRole('radiogroup', { name: /Enfoque/ })
+
+  it('el bloque va primero en el cuerpo, arriba de «Cantidad», y el foco sigue entrando por la cantidad', async () => {
+    conFuente({ bloque: <p data-bloque>Fuente</p> })
+    const bloque = document.querySelector('[data-bloque]') as HTMLElement
+    expect(bloque.parentElement?.firstElementChild).toBe(bloque)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('spinbutton')))
+  })
+
+  it('L13.4 · con las fuentes del banco, el foco entra por el radio de la marcada y no por la cantidad', async () => {
+    conFuente({
+      bloque: (
+        <div data-banco-en-armar>
+          <div role="radiogroup" aria-label="Fuente">
+            <button type="button" role="radio" aria-checked="false">Mezcla</button>
+            <button type="button" role="radio" aria-checked="true">Solo</button>
+          </div>
+        </div>
+      ),
+    })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Solo' })))
+  })
+
+  it('con `sinEnfoque`: sin enfoque, con «Formato», el texto del botón y sin pedir un modo', () => {
+    const alElegir = conFuente({ bloque: null, sinEnfoque: true, textoDelBoton: 'Revisar las 10 preguntas' }, vi.fn(), 'alumno')
+    expect(enfoque()).toBeNull()
+    expect(screen.getByText('Formato:', { exact: false })).toBeTruthy()
+    expect(botonPrincipal().textContent).toBe('Revisar las 10 preguntas')
+    fireEvent.click(botonPrincipal())
+    expect(alElegir).toHaveBeenCalledWith('mixto', 10)
+    expect(window.localStorage.getItem(CLAVE_ULTIMO_MODO)).toBeNull()
+  })
+
+  it('con `motivo`, «Generar» queda bloqueado y lo dice', () => {
+    const alElegir = conFuente({ bloque: null, sinEnfoque: true, motivo: 'Falta algo' })
+    expect(botonPrincipal().getAttribute('aria-disabled')).toBe('true')
+    expect(screen.getAllByText('Falta algo')).toHaveLength(2)
+    fireEvent.click(botonPrincipal())
+    expect(alElegir).not.toHaveBeenCalled()
+  })
+
+  it('con `motivoYaAnunciado` el motivo se ve pero el diálogo no lo anuncia (ya lo dice el bloque)', () => {
+    conFuente({ bloque: null, sinEnfoque: true, motivo: 'Buscando', motivoYaAnunciado: true })
+    expect(document.querySelector('[data-anuncio]')!.textContent).toBe('')
+    expect(screen.getAllByText('Buscando')).toHaveLength(1)
+    expect(botonPrincipal().getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('`tituloDelEnfoque` cambia el título del grupo; sin `sinEnfoque` hay que elegir un modo', () => {
+    conFuente({ bloque: null, tituloDelEnfoque: 'Enfoque de las que arma la IA' })
+    expect(screen.getByRole('radiogroup', { name: 'Enfoque de las que arma la IA' })).toBeTruthy()
+    expect(botonPrincipal().getAttribute('aria-disabled')).toBe('true')
   })
 })

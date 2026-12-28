@@ -5,6 +5,7 @@
  */
 import type { PreguntaDelBanco } from '@/lib/banco'
 import { MAX_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
+import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
 
 /** Las claves que se aceptan de la URL: `12:3` (cuestionario:índice) o `g:5` (guardada). */
 const CLAVE = /^(g:\d{1,9}|\d{1,9}:\d{1,4})$/
@@ -43,7 +44,8 @@ export function urlDeArmarConClaves(materiaId: number, claves: readonly string[]
   const q = new URLSearchParams({ seccion: 'tareas', armar: '1', banco: '1', materia: String(materiaId) })
   if (origen === 'repaso') q.set('origen', 'repaso')
   for (const c of clavesValidas(claves)) q.append('preguntas', c)
-  for (const tema of new Set(temas.map((t) => t.trim()).filter(Boolean))) q.append('temas', tema)
+  // L17-c · En el repaso, la categoría por defecto de lo importado no es un tema del programa.
+  for (const tema of new Set(temas.map((t) => t.trim()).filter((t) => t && !(origen === 'repaso' && t === CATEGORIA_POR_DEFECTO)))) q.append('temas', tema)
   // CO3 · El alumno elegido (CE2): Armar lo valida contra la lista de la docente. Sin él, la URL es la de siempre.
   if (alumnoId) q.set('alumno', alumnoId)
   return `/teacher?${q.toString()}`

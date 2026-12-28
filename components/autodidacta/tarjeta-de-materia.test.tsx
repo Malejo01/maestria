@@ -26,7 +26,7 @@ describe('CJ7b · la tarjeta sin pase', () => {
   const listo = { ...datos, practicoHoy: true, manana: { tipo: 'simulacro' as const } }
   it('sin pase: «Hoy: listo · Mañana: repasá lo flojo»; con pase, «Mañana: simulacro»', () => {
     render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...listo, sinPase: true }} />)
-    expect(screen.getByText('Hoy: listo · Mañana: repasá lo flojo')).toBeTruthy()
+    expect(screen.getByText('Hoy: listo · Mañana: repasá lo que tenés que reforzar')).toBeTruthy()
     cleanup()
     render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...listo, sinPase: false }} />)
     expect(screen.getByText('Hoy: listo · Mañana: simulacro')).toBeTruthy()

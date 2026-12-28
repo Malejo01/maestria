@@ -108,7 +108,8 @@ for (const ancho of [1280, 390]) {
       await entrarConId(page, DOCENTE_ID)
       await page.goto(`/teacher/correcciones?alumno=${encodeURIComponent(ALUMNO.id)}&tarea=${asignacionId}`)
       await expect(page.getByRole('heading', { name: T.titulo })).toBeVisible({ timeout: 60_000 })
-      await expect(page.getByText(T.cuenta(3))).toBeVisible()
+      // L17-c (C387): el encabezado cuenta preguntas distintas, no respuestas erradas (3 filas, 2 preguntas).
+      await expect(page.getByText(T.cuenta(2))).toBeVisible()
 
       const boton = page.getByRole('link', { name: T.armarRepaso(2) })
       await expect(boton).toBeVisible()

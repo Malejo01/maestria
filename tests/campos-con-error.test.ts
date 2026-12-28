@@ -97,6 +97,7 @@ const SIN_ERROR_PROPIO: Record<string, { campos: number; motivo: string }> = {
   'components/docente/separar-tema.tsx': { campos: 1, motivo: 'Cada pedazo es texto libre: «Guardar» queda apagado con menos de dos.' },
   'components/docente/traer-de-examen-viejo.tsx': { campos: 7, motivo: 'El resto de los campos de cada pregunta no tiene validación propia (el botón queda apagado hasta que se puede, o el error es del pedido entero); los dos que sí se validan al guardar, la respuesta esperada de la abierta y el número de la numérica, llevan aria-invalid.' },
   'components/institucion/invitar-docente.tsx': { campos: 1, motivo: 'Campo de solo lectura (link para copiar): no se edita.' },
+  'components/admin/banco-del-programa.tsx': { campos: 2, motivo: 'L12.2: los dos filtros (tipo y tema) del banco: toda opción es válida, no tienen error.' },
   'components/quiz-answer-inputs/essay-input.tsx': { campos: 1, motivo: 'Respuesta del alumno: no se valida, se corrige.' },
   'components/quiz-answer-inputs/gaps-input.tsx': { campos: 1, motivo: 'Respuesta del alumno: no se valida, se corrige.' },
   'components/quiz-answer-inputs/matching-input.tsx': { campos: 1, motivo: 'Respuesta del alumno: no se valida, se corrige.' },

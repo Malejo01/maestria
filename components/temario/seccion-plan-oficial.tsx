@@ -7,7 +7,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Opcion } from '@/components/sistema/opcion'
 import { Check, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
-import { WIZARD_TEMARIO } from '@/lib/textos'
+import { SUBIR_PROGRAMA, WIZARD_TEMARIO } from '@/lib/textos'
 import type { Nivel } from '@/lib/types'
 import { normalizeTopicKey } from './clave-de-tema'
 import { SeccionPlegable } from './temario-ui'
@@ -31,7 +31,10 @@ export function SeccionPlanOficial({
   topicSearch,
   onBuscar,
   isLoadingAxes,
+  hayEjes,
   filteredAxes,
+  noEstaEnElPlan = null,
+  onEscribir,
   openAxes,
   onAlternarEje,
   addedTopicKeys,
@@ -52,7 +55,13 @@ export function SeccionPlanOficial({
   topicSearch: string
   onBuscar: (texto: string) => void
   isLoadingAxes: boolean
+  /** L17-b: la materia que se mira tiene ejes (antes de filtrar). Sin ejes no hay buscador. */
+  hayEjes: boolean
   filteredAxes: EjeDelPlan[]
+  /** L17-b: el nombre de la materia, si no está en el plan del año y todavía no se eligió otra. */
+  noEstaEnElPlan?: string | null
+  /** L17-b: «Escribirlo yo». */
+  onEscribir?: () => void
   openAxes: string[]
   onAlternarEje: (eje: string) => void
   addedTopicKeys: Set<string>
@@ -77,6 +86,15 @@ export function SeccionPlanOficial({
         abierta={abierta}
         onAlternar={onAlternar}
       >
+        {noEstaEnElPlan && (
+          <div className="flex flex-col items-start gap-2">
+            <p className="cuerpo-s break-words text-texto">{T.noEsta(noEstaEnElPlan, grado)}</p>
+            <Boton variante="secundario" onClick={onEscribir}>
+              {SUBIR_PROGRAMA.escribirlo}
+            </Boton>
+          </div>
+        )}
+
         {verMaterias && (
           <div className="flex flex-wrap gap-2">
             {curriculumSubjects.map((materia) => (
@@ -99,7 +117,16 @@ export function SeccionPlanOficial({
           <p className="cuerpo-s text-texto-suave">{T.sinMaterias(nivel ?? '', grado)}</p>
         )}
 
-        {browseMateria && (
+        {browseMateria && !isLoadingAxes && !hayEjes && (
+          <div className="flex flex-col items-start gap-2">
+            <p className="cuerpo-s break-words text-texto">{T.sinEjes(browseMateria)}</p>
+            <Boton variante="secundario" onClick={onEscribir}>
+              {SUBIR_PROGRAMA.escribirlo}
+            </Boton>
+          </div>
+        )}
+
+        {hayEjes && (
           <Campo
             id="wizard-buscar-tema"
             type="search"
@@ -120,7 +147,7 @@ export function SeccionPlanOficial({
             </p>
           )}
 
-          {!isLoadingAxes && browseMateria && filteredAxes.length === 0 && (
+          {hayEjes && topicSearch.trim() && filteredAxes.length === 0 && (
             <p className="cuerpo-s text-texto-suave">{T.sinResultados}</p>
           )}
 

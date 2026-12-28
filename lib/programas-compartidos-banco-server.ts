@@ -3,14 +3,17 @@ import { huellaDePregunta } from '@/lib/banco-huella'
 import { captureRouteFailure } from '@/lib/observability'
 import { numericSignature } from '@/lib/question-dedup'
 import { normalizeUnits } from '@/lib/teacher-programs'
-import type { ProgramUnit } from '@/lib/types'
+import type { ProgramUnit, Question } from '@/lib/types'
 import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 export { bancoDelProgramaPrendido } from '@/lib/programas-compartidos-banco'
 import { estimateCostUsd } from '@/lib/ai-usage'
 import { formatearUsd } from '@/lib/gasto-ia'
 import {
   aptaParaElBanco,
+  calibracionDeLotes,
   claveDeTema,
+  MINIMO_DE_PREGUNTAS_PARA_CALIBRAR,
+  type CalibracionDelBanco,
   costosPorTarifa,
   motivoDeNoAptaParaElBanco,
   PREGUNTAS_POR_TEMA_DEL_BANCO,
@@ -114,10 +117,18 @@ export interface PreguntaDelBancoDelPrograma {
 }
 
 /**
+ * L13.3 · Los enunciados de TODAS las activas de un tema, también las que ya no son aptas: contra esas firmas deduplica
+ * `sumarAlBanco`, así que la generación tiene que conocerlas antes de pagar el verificador.
+ */
+export async function previasDelTema(programaId: number, temaClave: string): Promise<string[]> {
+  return (await preguntasDelTema(programaId, temaClave, { tambienNoAptas: true })).map((p) => String(p.pregunta.question ?? '')).filter(Boolean)
+}
+
+/**
  * Las preguntas activas de un tema. Al servir se vuelve a pasar `aptaParaElBanco` (barato, sin IA): una pregunta que entró antes
  * de que cambiara una regla deja de salir.
  */
-export function preguntasDelTema(programaId: number, temaClave: string): Promise<PreguntaDelBancoDelPrograma[]> {
+export function preguntasDelTema(programaId: number, temaClave: string, opciones: { tambienNoAptas?: boolean } = {}): Promise<PreguntaDelBancoDelPrograma[]> {
   return conValvula('preguntasDelTema', [], async () => {
     const filas = (await sql`
       SELECT id, tema_clave, tema_nombre, tipo, pregunta, huella, firma_numerica, verificacion
@@ -135,7 +146,7 @@ export function preguntasDelTema(programaId: number, temaClave: string): Promise
       verificacion: VerificacionDeBanco
     }[]
     return filas
-      .filter((f) => aptaParaElBanco(f.pregunta))
+      .filter((f) => opciones.tambienNoAptas || aptaParaElBanco(f.pregunta))
       .map((f) => ({
         id: Number(f.id),
         temaClave: f.tema_clave,
@@ -195,6 +206,8 @@ export interface ResultadoDeSumar {
   parecidas: number
   /** No pasan `aptaParaElBanco`, por motivo. */
   noAptas: Partial<Record<MotivoDeNoApta | 'sin-tema' | 'sin-verificar', number>>
+  /** L13.3: de las que no entraron, las que venían con veredicto «ok». Sin el dato (no hubo escritura), ausente. */
+  verificadasSinEntrar?: number
 }
 
 const sumarVacio = (): ResultadoDeSumar => ({ nuevas: 0, repetidas: 0, parecidas: 0, noAptas: {} })
@@ -236,6 +249,8 @@ export function sumarAlBanco(programaId: number, preguntas: PreguntaParaSumar[],
         firma: numericSignature({ question: String(p.pregunta.question ?? ''), topic: temaClave }),
       })
     }
+    const verificadas = preguntas.filter((p) => p.verificacion === 'ok').length
+    resultado.verificadasSinEntrar = verificadas
     if (candidatas.length === 0) return resultado
 
     // Las firmas que ya tiene cada tema activo (una sola lectura).
@@ -271,9 +286,10 @@ export function sumarAlBanco(programaId: number, preguntas: PreguntaParaSumar[],
         ${paraInsertar.map((c) => c.p.modelo)}::text[]
       ) AS x(unidad_clave, tema_clave, tema_nombre, tipo, pregunta, huella, firma, verificacion, modelo)
       ON CONFLICT (programa_id, huella) DO NOTHING
-      RETURNING id
-    `) as unknown[]
+      RETURNING id, verificacion
+    `) as { verificacion?: string }[]
     resultado.nuevas = filas.length
+    resultado.verificadasSinEntrar = verificadas - filas.filter((f) => f.verificacion === 'ok').length
     resultado.repetidas = paraInsertar.length - filas.length
     return resultado
   })
@@ -292,6 +308,22 @@ export function retirar(id: number, motivo: string, programaId?: number): Promis
       RETURNING id
     `) as unknown[]
     return filas.length > 0
+  })
+}
+
+/**
+ * L12.2 · Retira varias de una vez (una sola sentencia): solo las activas de ESE programa. Devuelve cuántas cambió (repetirlo da 0),
+ * o `null` si no se pudo (sin la 080 o la consulta falló): quien llama no puede confundir eso con «no había nada que retirar».
+ */
+export function retirarVarias(ids: number[], motivo: string, programaId: number): Promise<number | null> {
+  return conValvula<number | null>('retirarVarias', null, async () => {
+    const filas = (await sql`
+      UPDATE banco_programa_preguntas
+      SET estado = 'retirada', retirada_motivo = ${String(motivo).slice(0, 500)}
+      WHERE id = ANY(${ids}::int[]) AND estado = 'activa' AND programa_id = ${programaId}
+      RETURNING id
+    `) as unknown[]
+    return filas.length
   })
 }
 
@@ -332,7 +364,7 @@ export function stockCompletoDelPrograma(programaId: number): Promise<StockCompl
 /** Cuántas preguntas por tema lista «Retirar» (las primeras por id): un tema lleno no vuelve pesada la página. */
 export const LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN = 50
 
-/** Las preguntas activas del programa para la lista de «Retirar» (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema): enunciado y clave, nunca la respuesta ni la explicación. */
+/** Las preguntas activas del programa para la lista de «Retirar» (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema). L12.2: trae la pregunta entera (con clave y explicación): solo la lee el admin. */
 export function preguntasActivasDelPrograma(programaId: number): Promise<PreguntaParaAdmin[]> {
   return conValvula('preguntasActivasDelPrograma', [], async () => {
     const filas = (await sql`
@@ -351,7 +383,7 @@ export function preguntasActivasDelPrograma(programaId: number): Promise<Pregunt
 }
 
 function paraAdmin(f: { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }): PreguntaParaAdmin {
-  return { id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella, respuesta: respuestaCorrectaLegible(f.pregunta) }
+  return { id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella, respuesta: respuestaCorrectaLegible(f.pregunta), completa: f.pregunta as unknown as Question }
 }
 
 /** COM9d · Las retiradas del programa (hasta `LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN` por tema), para poder reactivarlas. */
@@ -461,11 +493,49 @@ export function ultimosLotesDelPrograma(programaId: number): Promise<UltimoLote[
   })
 }
 
+/** Cuántos lotes se miran para calibrar el estimado. */
+const LOTES_PARA_CALIBRAR = 20
+
+/**
+ * L12.1 · La calibración con los últimos lotes cerrados: primero los de este programa. `null` sin lotes o sin la 080.
+ * Solo los del modelo de generación actual: el lote no guarda el modelo, pero sí cada pregunta que entró mientras corría
+ * (uno solo por programa a la vez, así que la ventana no se cruza con otro lote).
+ */
+export function calibracionDelBanco(programaId: number, modeloDeGeneracion: string): Promise<CalibracionDelBanco | null> {
+  return conValvula<CalibracionDelBanco | null>('calibracionDelBanco', null, async () => {
+    const filas = (await sql`
+      SELECT l.programa_id, l.gastado_usd::float8 AS gastado, l.preguntas_nuevas
+      FROM banco_programa_lotes l
+      WHERE l.estado IN ('terminado', 'cortado') AND l.gastado_usd > 0 AND l.preguntas_nuevas >= ${MINIMO_DE_PREGUNTAS_PARA_CALIBRAR}
+        AND EXISTS (
+          SELECT 1 FROM banco_programa_preguntas p
+          WHERE p.programa_id = l.programa_id AND p.origen = 'lote' AND p.creada_el BETWEEN l.empezado_el AND l.terminado_el AND p.modelo = ${modeloDeGeneracion}
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM banco_programa_preguntas p
+          WHERE p.programa_id = l.programa_id AND p.origen = 'lote' AND p.creada_el BETWEEN l.empezado_el AND l.terminado_el AND p.modelo <> ${modeloDeGeneracion}
+        )
+      ORDER BY (l.programa_id = ${programaId}) DESC, l.empezado_el DESC
+      LIMIT ${LOTES_PARA_CALIBRAR}
+    `) as { programa_id: number; gastado: number; preguntas_nuevas: number }[]
+    return calibracionDeLotes(filas.map((f) => ({ programaId: Number(f.programa_id), gastadoUsd: Number(f.gastado), preguntasNuevas: Number(f.preguntas_nuevas) })), programaId)
+  })
+}
+
 /**
  * Los costos medidos (CX4, una lectura de solo lectura) o, sin filas, los de la tarifa marcados «sin medir».
  * L9-2: el costo por llamada sale solo de las filas de los modelos DEL LOTE; si a la generación o al verificador les falta, va la tarifa.
+ * L12.1: con `programaId`, suman la calibración de los lotes ya corridos.
  */
-export async function costosDelBanco(modelos: { generacion: string; verificador: string }): Promise<CostosDelBanco> {
+export async function costosDelBanco(modelos: { generacion: string; verificador: string }, programaId?: number): Promise<CostosDelBanco> {
+  const base = await costosPorLlamada(modelos)
+  if (programaId === undefined) return base
+  // Sin lotes de este modelo el estimado del lote es el modelo sin calibrar: se dice «sin medir».
+  const calibracion = await calibracionDelBanco(programaId, modelos.generacion)
+  return calibracion ? { ...base, calibracion } : { ...base, sinMedir: true }
+}
+
+async function costosPorLlamada(modelos: { generacion: string; verificador: string }): Promise<CostosDelBanco> {
   const { CONSULTA_DE_COSTOS, costosDeFilas, ENDPOINT_DE_CUESTIONARIOS, ENDPOINT_DE_GENERACION, ENDPOINT_DEL_VERIFICADOR } = await import('@/lib/capacidad-del-piloto')
   try {
     const filas = (await sql.query(CONSULTA_DE_COSTOS, [90])) as Parameters<typeof costosDeFilas>[0]
@@ -538,26 +608,32 @@ export interface ProgramaDelLote {
 export type EstadoDelLote = 'terminado' | 'cortado' | 'fallido'
 
 /**
- * COM2i · Por qué se descartó lo descartado. La suma de los seis es exactamente `descartadas`; lo que no se puede
+ * COM2i · Por qué se descartó lo descartado. La suma de los casilleros es exactamente `descartadas`; lo que no se puede
  * atribuir va a `otros` (nunca se inventa un motivo).
  */
 export interface DesgloseDeDescartes {
-  /** La clave no pasó el verificador (ni la rehecha), o no llegó a verificarse. */
+  /** La clave no pasó el verificador (ni la rehecha), o no hubo veredicto por una causa que no es el plazo. */
   verificador: number
+  /** L13.3: el verificador venció su plazo. */
+  vencido: number
   /** Repetida contra lo ya visto, re-vestida (misma firma numérica) o misma plantilla. */
   dedup: number
   /** BW0: la consigna pide algo que no está (subrayado, imagen, texto ausente). */
   bw0: number
   tipoNoPedido: number
+  /** L13.3: no cumple las reglas del banco (`motivoDeNoAptaParaElBanco`, o la explicación nombra una letra). */
+  reglas: number
   /** No entró al banco por repetida (misma huella) o parecida (misma firma numérica) contra lo que ya había. */
   yaEnElBanco: number
+  /** L13.3: llegó con el cupo lleno, o quedó de reserva y no hizo falta. */
+  sobrante: number
   otros: number
 }
 
-export const MOTIVOS_DEL_DESGLOSE = ['verificador', 'dedup', 'bw0', 'tipoNoPedido', 'yaEnElBanco', 'otros'] as const
+export const MOTIVOS_DEL_DESGLOSE = ['verificador', 'vencido', 'dedup', 'bw0', 'tipoNoPedido', 'reglas', 'yaEnElBanco', 'sobrante', 'otros'] as const
 
 export function desgloseVacio(): DesgloseDeDescartes {
-  return { verificador: 0, dedup: 0, bw0: 0, tipoNoPedido: 0, yaEnElBanco: 0, otros: 0 }
+  return { verificador: 0, vencido: 0, dedup: 0, bw0: 0, tipoNoPedido: 0, reglas: 0, yaEnElBanco: 0, sobrante: 0, otros: 0 }
 }
 
 export function sumarDesgloses(a: DesgloseDeDescartes, b: DesgloseDeDescartes): DesgloseDeDescartes {
@@ -572,8 +648,11 @@ export function totalDelDesglose(d: DesgloseDeDescartes): number {
 
 /** A qué casillero va un motivo de descarte del generador (`MotivoDeDescarte`). Lo desconocido va a `otros`. */
 export function casilleroDelMotivo(motivo: string): keyof DesgloseDeDescartes {
-  if (motivo === 'clave_dudosa') return 'verificador'
-  if (motivo === 'repetida' || motivo === 'plantilla_repetida') return 'dedup'
+  if (motivo === 'clave_dudosa' || motivo === 'sin-veredicto') return 'verificador'
+  if (motivo === 'vencida') return 'vencido'
+  if (motivo === 'repetida' || motivo === 'plantilla_repetida' || motivo === 'parecida-a-previa') return 'dedup'
+  if (motivo.startsWith('no-apta:')) return 'reglas'
+  if (motivo === 'sobrante') return 'sobrante'
   if (motivo === 'consigna-sin-formato') return 'bw0'
   if (motivo === 'tipo-no-pedido') return 'tipoNoPedido'
   return 'otros'
@@ -581,7 +660,7 @@ export function casilleroDelMotivo(motivo: string): keyof DesgloseDeDescartes {
 
 /** «4 descartadas (verificador 2, dedup 1, BW0 1)»: solo los motivos con algo. */
 export function textoDelDesglose(d: DesgloseDeDescartes): string {
-  const nombres: Record<keyof DesgloseDeDescartes, string> = { verificador: 'verificador', dedup: 'dedup', bw0: 'BW0', tipoNoPedido: 'tipo no pedido', yaEnElBanco: 'ya en el banco', otros: 'otros' }
+  const nombres: Record<keyof DesgloseDeDescartes, string> = { verificador: 'verificador', vencido: 'vencidas', dedup: 'dedup', bw0: 'BW0', tipoNoPedido: 'tipo no pedido', reglas: 'reglas', yaEnElBanco: 'ya en el banco', sobrante: 'sobrantes', otros: 'otros' }
   const partes = MOTIVOS_DEL_DESGLOSE.filter((k) => d[k] > 0).map((k) => `${nombres[k]} ${d[k]}`)
   const total = totalDelDesglose(d)
   return partes.length ? `${total} descartadas (${partes.join(', ')})` : `${total} descartadas`
@@ -594,6 +673,8 @@ export interface ResultadoDelScript {
   descartadas: number
   /** COM2i: `descartadas` por motivo (la suma da `descartadas`). */
   desglose: DesgloseDeDescartes
+  /** L13.3: de las descartadas, las que el verificador ya había juzgado («ok» o «mal») antes de tirarlas. */
+  despuesDeVerificar: number
   estimacion: EstimacionDelBanco
 }
 
@@ -602,6 +683,8 @@ export interface ResultadoDeGenerarTema {
   preguntas: PreguntaParaSumar[]
   descartadas: number
   desglose?: DesgloseDeDescartes
+  /** L13.3: cuántas de las descartadas ya tenían veredicto del verificador. */
+  despuesDeVerificar?: number
 }
 
 /** Todo lo de afuera que necesita armar un lote: la base, la IA y el precio. Los tests lo dan simulado. */
@@ -665,6 +748,7 @@ export async function armarLote(
   let nuevas = 0
   let descartadas = 0
   let desglose = desgloseVacio()
+  let despuesDeVerificar = 0
   try {
     // Dentro del try: si abrir el lote falla (409 por el índice único), igual se sueltan los manejadores de señal.
     id = await d.abrirLote({ programaId: programa.id, unidadClave, pedidoPor: usuario, estimadoUsd: estimacion.p90Usd, topeUsd: maxUsd })
@@ -693,7 +777,12 @@ export async function armarLote(
       const delTema = r.desglose ? { ...r.desglose } : { ...desgloseVacio(), otros: r.descartadas }
       const repetidasEnBanco = Math.min(sinEntrar, (sumado?.repetidas ?? 0) + (sumado?.parecidas ?? 0))
       delTema.yaEnElBanco += repetidasEnBanco
-      delTema.otros += sinEntrar - repetidasEnBanco
+      // L13.3: lo que `sumarAlBanco` dio por no apta va a `reglas`.
+      const noAptas = Math.min(sinEntrar - repetidasEnBanco, Object.values(sumado?.noAptas ?? {}).reduce((t, n) => t + (n ?? 0), 0))
+      delTema.reglas += noAptas
+      delTema.otros += sinEntrar - repetidasEnBanco - noAptas
+      const verificadasQueNoEntraron = sumado?.verificadasSinEntrar ?? Math.min(sinEntrar, r.preguntas.filter((p) => p.verificacion === 'ok').length)
+      despuesDeVerificar += (r.despuesDeVerificar ?? 0) + verificadasQueNoEntraron
       // Si el generador informó un desglose que no suma lo suyo, la diferencia es `otros`: la suma siempre da el total.
       delTema.otros += Math.max(0, r.descartadas - (r.desglose ? totalDelDesglose(r.desglose) : r.descartadas))
       const totalDelTema = r.descartadas + sinEntrar
@@ -704,7 +793,7 @@ export async function armarLote(
     await Promise.all(anotaciones)
     const estado: EstadoDelLote = controlador.signal.aborted ? 'cortado' : 'terminado'
     await d.cerrarLote(id, { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas })
-    return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, desglose, estimacion }
+    return { estado, gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas, desglose, despuesDeVerificar, estimacion }
   } catch (error) {
     await Promise.allSettled(anotaciones)
     if (id !== null) await d.cerrarLote(id, { estado: 'fallido', gastadoUsd: gastado, preguntasNuevas: nuevas, descartadas }).catch(() => {})
@@ -715,6 +804,28 @@ export async function armarLote(
   }
 }
 
+/** La explicación señala una opción por su letra: en opción múltiple las opciones se barajan y la letra queda mal. */
+const LETRA_DE_OPCION = [
+  // «la opción C», salvo que la letra sea parte de otra cosa («la opción A o la B», «A mayor que», «A ∪ B»)
+  /(?:^|[^\p{L}])[Ll]a\s+opci[oó]n\s+[A-D](?![\p{L}\p{N}_-])(?!\s*(?:[=+*/·^∪∩⊂]|\\cup|\\subset|(?:y|o|mayor|menor|representa)(?!\p{L})))/u,
+  // «la respuesta correcta es la B.», «la opción correcta es A:»
+  /(?:^|[^\p{L}])[Ll]a\s+(?:respuesta|opci[oó]n)\s+correcta\s+es\s+(?:la\s+)?[«"']?[A-D][»"']?(?=\s*(?:[.,:]|$))/u,
+  // «La B es la correcta»
+  /(?:^|[^\p{L}])[Ll]a\s+[A-D]\s+es\s+la\s+correcta(?!\p{L})/u,
+]
+
+/** Ante la duda no marca: «(C)», «inciso a)» o «la letra D» suelen ser del contenido, y un descarte de más también se paga. */
+export function nombraUnaLetra(explicacion: unknown): boolean {
+  return typeof explicacion === 'string' && LETRA_DE_OPCION.some((patron) => patron.test(explicacion))
+}
+
+/** L13.3 · Lo que el banco descarta antes de pagar el verificador. */
+function noAptaAntesDeVerificar(pregunta: Record<string, unknown>): string | null {
+  const motivo = motivoDeNoAptaParaElBanco(pregunta)
+  if (motivo) return motivo
+  return pregunta.type === 'multiple_choice' && nombraUnaLetra(pregunta.explanation) ? 'letra-en-explicacion' : null
+}
+
 /**
  * La generación de verdad de UN tema: `generateQuiz` con el verificador en `soloVerificadas`. Junta cada pregunta apenas sale
  * (así, si el tope corta, lo ya verificado igual se conserva) y cobra cada llamada al contexto del lote.
@@ -723,7 +834,10 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
   const { programa, tema, cantidad, previas, ctx } = args
   const { generateQuiz } = await import('@/lib/quiz-generation')
   const { esVerificable } = await import('@/lib/verificar-pregunta')
-  const estados = new Map<string, string>()
+  const estados = new Map<string, { estado: string; causa?: string | null }>()
+  /** Las que el verificador juzgó («ok» o «mal»): es el mismo objeto que después llega al observador. */
+  const conVeredicto = new WeakSet<object>()
+  let despuesDeVerificar = 0
   const preguntas: PreguntaParaSumar[] = []
   let descartadas = 0
   const desglose = desgloseVacio()
@@ -737,7 +851,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
         previousQuestions: previas.map((question) => ({ question })),
         questionCount: Math.min(50, Math.max(1, cantidad)),
         nivel: programa.nivel,
-        // L9-5: la invitada del portal genera sin grado y sin carrera. Ver lib/programas-compartidos-banco-paridad.test.ts.
+        // L9-5: la invitada del portal genera con este mismo grado (el año) y sin carrera. Ver lib/programas-compartidos-banco-paridad.test.ts.
         grado: programa.anio ? String(programa.anio) : undefined,
         carrera: programa.carrera,
         difficulty: 'intermedio',
@@ -747,20 +861,25 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
         ctx.cobrar({ uso: 'generar_cuestionario', modelo: ctx.modeloDeGeneracion, entrada: usage?.inputTokens ?? 0, salida: usage?.outputTokens ?? 0, ok: true })
       },
       {
-        descarte: (_pregunta, motivo) => {
+        descarte: (pregunta, motivo) => {
+          if (conVeredicto.has(pregunta)) despuesDeVerificar++
           descartadas++
           desglose[casilleroDelMotivo(motivo)]++
         },
       },
       {
         signal: ctx.señal,
+        // L13.3: lo que el banco no va a aceptar no se paga; la docente no pasa por acá.
+        descartarAntesDeVerificar: noAptaAntesDeVerificar,
+        firmasDeLasPrevias: true,
         verificador: {
           soloVerificadas: true,
           alUso: ({ ok, usage }) => {
             ctx.cobrar({ uso: 'verificar_pregunta', modelo: ctx.modeloDelVerificador, entrada: usage?.inputTokens ?? 0, salida: usage?.outputTokens ?? 0, ok })
           },
-          alVeredicto: ({ pregunta, estado }) => {
-            estados.set(String(pregunta.question ?? ''), estado)
+          alVeredicto: ({ pregunta, estado, causa }) => {
+            estados.set(String(pregunta.question ?? ''), { estado, causa })
+            if (estado === 'ok' || estado === 'mal') conVeredicto.add(pregunta)
           },
         },
         enVivo: {
@@ -771,12 +890,12 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
               desglose.verificador++
               return
             }
-            const estado = estados.get(String(q.question ?? ''))
+            const veredicto = estados.get(String(q.question ?? ''))
             // Una verificable solo entra con veredicto «ok»; el resto de los tipos no tiene clave única (`no_aplica`).
-            const verificacion = esVerificable(q as { type?: string }) ? (estado === 'ok' ? 'ok' : null) : 'no_aplica'
+            const verificacion = esVerificable(q as { type?: string }) ? (veredicto?.estado === 'ok' ? 'ok' : null) : 'no_aplica'
             if (!verificacion) {
               descartadas++
-              desglose.verificador++
+              desglose[veredicto?.causa === 'vencido' ? 'vencido' : 'verificador']++
               return
             }
             preguntas.push({ unidadNombre: tema.unidadNombre, temaNombre: tema.temaNombre, pregunta: q, verificacion, modelo: ctx.modeloDeGeneracion })
@@ -788,7 +907,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
     // Un corte por el tope no es un error: lo que ya salió verificado se conserva. Cualquier otra cosa sí.
     if (!ctx.señal.aborted) throw error
   }
-  return { preguntas, descartadas, desglose }
+  return { preguntas, descartadas, desglose, despuesDeVerificar }
 }
 
 /** Ya hay un lote «corriendo» para el programa (el índice único de la 080). La ruta lo cuenta como 409. */
@@ -812,7 +931,7 @@ export function depsDelLoteDeLaRuta(params: {
     modeloPara: params.modeloPara,
     stockDeTema: async (programaId, temaClave) => {
       const stock = (await stockDelPrograma(programaId)).find((s) => s.temaClave === temaClave)
-      const previas = (await preguntasDelTema(programaId, temaClave)).map((p) => String(p.pregunta.question ?? '')).filter(Boolean)
+      const previas = await previasDelTema(programaId, temaClave)
       return { activas: stock?.activas ?? 0, previas }
     },
     abrirLote: async (l) => {

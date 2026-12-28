@@ -112,3 +112,27 @@ describe('EQB40.1 · la nota parcial en la ficha', () => {
     expect(mensaje(parcial())).not.toMatch(/10|de 10/)
   })
 })
+
+describe('L14-c · «falta N por corregir» con salida', () => {
+  const enlaces = (porCorregir?: number) => {
+    const inicial = ficha([])
+    Object.assign(inicial.ficha.poblaciones!.tareas, { nota: 10, porCorregir })
+    const tarjeta = renderToString(<FichaAlumno userId="alu-1" inicial={inicial} />).split('id="ficha-tareas"')[1].split('</section>')[0]
+    return [...tarjeta.matchAll(/<a ([^>]*)>(Corregirlas?)<\/a>/g)].map(([, atributos, texto]) => ({ atributos, texto }))
+  }
+
+  it.each([[1, 'Corregirla'], [2, 'Corregirlas']])('con %i, un enlace «%s» a las correcciones', (n, texto) => {
+    const [enlace, ...otros] = enlaces(n)
+    expect(otros).toEqual([])
+    expect(enlace.texto).toBe(texto)
+    expect(enlace.atributos).toContain('href="/teacher/correcciones?alumno=alu-1"')
+    expect(enlace.atributos).toContain('min-h-11')
+    expect(enlace.atributos).toContain('text-accion')
+    expect(enlace.atributos).not.toContain('aria-label')
+  })
+
+  it('sin nada por corregir no aparece', () => {
+    expect(enlaces(0)).toEqual([])
+    expect(enlaces()).toEqual([])
+  })
+})

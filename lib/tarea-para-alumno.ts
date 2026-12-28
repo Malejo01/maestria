@@ -1,5 +1,6 @@
 import { temasDeMateria, temasParaArmarle, type TemaDeAlumno } from '@/lib/alumnos-docente'
 import { normalizarTema } from '@/lib/a-reforzar'
+import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
 
 /**
  * CE2 · «Armarle una tarea nueva» desde la ficha: el alumno y sus temas flojos viajan en la URL del armado.
@@ -22,7 +23,8 @@ export function hrefDeArmarParaAlumno({ materiaId, alumnoId, temas = [] }: { mat
   if (materiaId) partes.push(`materia=${materiaId}`)
   if (alumnoId) {
     partes.push(`alumno=${encodeURIComponent(alumnoId)}`)
-    for (const tema of temas.slice(0, TEMAS_EN_LA_URL)) partes.push(`temas=${encodeURIComponent(tema)}`)
+    // L14-a: la categoría por defecto de lo importado de Moodle no es un tema del temario.
+    for (const tema of temas.filter((t) => t !== CATEGORIA_POR_DEFECTO).slice(0, TEMAS_EN_LA_URL)) partes.push(`temas=${encodeURIComponent(tema)}`)
   }
   return `/teacher?${partes.join('&')}`
 }

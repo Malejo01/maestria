@@ -168,7 +168,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
               <ul role="list" className="space-y-2">
                 {estado.materias.map((m) => (
                   <li key={m.id}>
-                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} empezado={empezados.get(m.id) ?? null} />
+                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} empezado={empezados.get(m.id) ?? null} esAlumno={esAlumno} />
                   </li>
                 ))}
               </ul>
@@ -315,7 +315,8 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
     }
   }
 
-  function usarTemas() {
+  /** L18-b · `alSalir`: la lectura que se dispara al salir del campo no le roba el foco a donde la persona ya fue. */
+  function usarTemas(alSalir = false) {
     const { unidades, recortadoPor: pasados, descartados: sobran, todoEnUnRenglon, unSoloTemaLargo, soloUnidades } = temarioEscrito(textoDeTemas)
     setAvisoDeTemas('')
     if (unidades.length === 0) {
@@ -335,7 +336,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
               ? T.escribirTemas.sinTemasConLetras
               : T.escribirTemas.sinTemas,
       )
-      campoTemas.current?.focus()
+      if (!alSalir) campoTemas.current?.focus()
       return
     }
     setErrorDeTemas('')
@@ -347,7 +348,16 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
     // Escribir reemplaza lo leído: el selector de archivo vuelve a «Todavía no elegiste ningún archivo».
     setLeido(escrito)
     setSeleccion(seleccionInicial(escrito.units))
-    setVueltaDelArchivo((v) => v + 1)
+    // Al salir del campo no: el blur llega con el `mousedown` en «Elegir archivo» y remontar el selector se comería el click.
+    if (!alSalir) setVueltaDelArchivo((v) => v + 1)
+  }
+
+  /** L18-b · Los temas escritos se leen solos al salir del campo. */
+  function alSalirDeLosTemas(campo: HTMLTextAreaElement) {
+    // Cambiar de pestaña o de aplicación (para copiar más temas) no es salir del campo: sigue siendo el elemento activo.
+    // Con una lectura en pantalla (de un archivo o de este texto) no se lee: se pisaría, con lo que desmarcó.
+    if (document.activeElement === campo || !textoDeTemas.trim() || leido) return
+    usarTemas(true)
   }
 
   async function crear(e: FormEvent) {
@@ -460,6 +470,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
                   setAvisoDeTemas(T.escribirTemas.cambiaste)
                 }
               }}
+              onBlur={(e) => alSalirDeLosTemas(e.currentTarget)}
               {...propsDeError(idTemas, errorDeTemas, `${idTemas}-ayuda`)}
             />
             {errorDeTemas && (
@@ -467,7 +478,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
                 {errorDeTemas}
               </p>
             )}
-            <Boton type="button" variante="secundario" disabled={creando || leyendo} onClick={usarTemas}>
+            <Boton type="button" variante="secundario" disabled={creando || leyendo} onClick={() => usarTemas()}>
               {T.escribirTemas.usar}
             </Boton>
           </div>
@@ -546,7 +557,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
       {falta === 'programa' || falta === 'fecha' ? (
         !creando && (
           <p id="crear-materia-falta" className="nota text-texto-suave">
-            {T.faltaParaCrear(falta === 'programa', !fecha)}
+            {falta === 'programa' && escribiendo && textoDeTemas.trim() && !errorDeTemas ? T.escribirTemas.tocaUsar : T.faltaParaCrear(falta === 'programa', !fecha)}
           </p>
         )
       ) : null}

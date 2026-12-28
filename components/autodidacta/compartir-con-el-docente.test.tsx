@@ -215,7 +215,18 @@ describe('CompartirConElDocente (BZ2)', () => {
       expect(screen.queryByText(/Ahora no ve nada/)).toBeNull()
     })
 
-    it('sin prácticas: «0 prácticas · Sin actividad» y «Todavía no practicó»', async () => {
+    it('C342: con 0 prácticas y temas con nivel muestra los chips y los temas, no «Todavía no practicó»', async () => {
+      pedirJson.mockResolvedValue(conFila(false, { ...FILA, practicas: 0, tramo: 'sin_actividad' }))
+      const { container } = render(<CompartirConElDocente materiaId={70} />)
+      await screen.findByText('Así te ve tu docente')
+      const fila = container.querySelector('[data-fila-como-te-ve]') as HTMLElement
+      expect(fila.textContent).toContain('0 prácticas · Sin actividad')
+      expect(fila.textContent).not.toContain('Todavía no practicó')
+      expect(fila.querySelector('[data-chips]')).toBeTruthy()
+      expect(fila.textContent).toContain('Límites')
+    })
+
+    it('sin prácticas ni temas: «0 prácticas · Sin actividad» y «Todavía no practicó»', async () => {
       pedirJson.mockResolvedValue(conFila(false, { ...FILA, practicas: 0, tramo: 'sin_actividad', bien: 0, flojos: 0, temas: [] }))
       render(<CompartirConElDocente materiaId={70} />)
       await screen.findByText('Así te ve tu docente')

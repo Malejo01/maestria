@@ -1422,6 +1422,16 @@ export type MotivoDeDescarte =
   | 'clave_dudosa'
   /** BW0: la consigna pide mirar algo subrayado, en negrita, una imagen o un texto que no está escrito. */
   | 'consigna-sin-formato'
+  /** L13.3 · `descartarAntesDeVerificar` la dio por no apta: no se verificó. */
+  | `no-apta:${string}`
+  /** L13.3 · `firmasDeLasPrevias`: la misma firma numérica que una previa: no se verificó. */
+  | 'parecida-a-previa'
+  /** L13.3 · Sólo con `descartarAntesDeVerificar`: llegó con el cupo lleno, o quedó de reserva y no hizo falta. */
+  | 'sobrante'
+  /** L13.3 · Sólo con `descartarAntesDeVerificar`: el verificador venció y la pregunta no se entregó. */
+  | 'vencida'
+  /** L13.3 · Sólo con `descartarAntesDeVerificar`: sin veredicto por otra causa (falló, se cortó) y no se entregó. */
+  | 'sin-veredicto'
 
 export type GenerateQuizResult =
   /**
@@ -1508,7 +1518,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { /** BD14: SÓLO para medir (scripts/medir-contexto.ts): la orientación de la carrera sin pasar por `curriculum`. */ contextoProfesional?: ContextoProfesionalCarrera; modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal; /** LS409b: cuánto tiempo hay para TODA la generación (ms). Corta lo que siga en vuelo al vencer y no abre un reintento sin margen. Sin esto, no hay plazo (como siempre). */ plazoMs?: number },
+  opciones?: { /** BD14: SÓLO para medir (scripts/medir-contexto.ts): la orientación de la carrera sin pasar por `curriculum`. */ contextoProfesional?: ContextoProfesionalCarrera; modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal; /** LS409b: cuánto tiempo hay para TODA la generación (ms). Corta lo que siga en vuelo al vencer y no abre un reintento sin margen. Sin esto, no hay plazo (como siempre). */ plazoMs?: number; /** L13.3: un motivo para descartar ANTES de verificar (se repone como los demás descartes), o `null`. Hoy sólo lo pasa el banco del programa. Con ella, además, el observador recibe lo pagado que se tira (`sobrante`, `vencida`, `sin-veredicto` y la original que se rehízo). */ descartarAntesDeVerificar?: (pregunta: Record<string, unknown>) => string | null; /** L13.3: comparar la firma numérica también contra `previousQuestions` (de un solo tema). Hoy sólo lo pasa el banco del programa. */ firmasDeLasPrevias?: boolean },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1665,6 +1675,10 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
   /** Signatures seen in THIS run — see numericSignature for why it is not global. */
   const runSignatures = new Set<string>()
+  // L13.3 · Las previas llegan sólo con el texto: la firma se compara sin tema, de los dos lados.
+  const firmasPrevias = new Set(opciones?.firmasDeLasPrevias ? previousQuestionTexts.map((question) => numericSignature({ question })).filter(Boolean) : [])
+  // L13.3 · El observador de las rutas cuenta todos los motivos (la tasa de `/admin/salud`): lo nuevo, sólo para quien pasa la opción.
+  const contarLoTirado = opciones?.descartarAntesDeVerificar !== undefined
   /** AU6b: las plantillas (enunciado sin números) de esta generación. */
   const runPlantillas: PlantillaDePregunta[] = []
   const TOPE_DE_PLANTILLAS_DESCARTADAS = 2
@@ -1763,6 +1777,12 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       console.log('[generate-quiz] Dropped a re-dressed duplicate:', largoParaLog(question.question))
       return descartar('repetida')
     }
+    const sinTema = firmasPrevias.size > 0 ? numericSignature({ question: question.question }) : null
+    if (sinTema && firmasPrevias.has(sinTema)) {
+      console.log('[generate-quiz] Dropped a question too similar to a previous one:', largoParaLog(question.question))
+      askedTexts.push(contenido)
+      return descartar('parecida-a-previa')
+    }
 
     // AU6b: la misma plantilla con otros números ya vista en esta generación.
     // Muy conservadora (ver plantillaDePregunta): sólo multiple_choice y numeric. Tope: tras
@@ -1775,6 +1795,14 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         return descartar('plantilla_repetida')
       }
       console.log('[generate-quiz] Repeated template NOT dropped (tope de descartes por plantilla):', largoParaLog(question.question))
+    }
+
+    const noApta = opciones?.descartarAntesDeVerificar?.(question as Record<string, unknown>)
+    if (noApta) {
+      console.log(`[generate-quiz] Dropped before verifying (${noApta}):`, largoParaLog(question.question))
+      // Que el pedido siguiente no la traiga de vuelta.
+      askedTexts.push(contenido)
+      return descartar(`no-apta:${noApta}`)
     }
 
     previousQuestionFingerprints.add(fingerprint)
@@ -1975,7 +2003,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     // AS0: las preguntas que salen sin que el verificador alcanzara a mirarlas.
     const sinVerificar = new WeakSet<object>()
     /** BE1: las que el verificador no miró y el alumno no ve (salvo que no quede otra). */
-    const retenidas: { parte: Parte; q: GeneratedQuestion }[] = []
+    const retenidas: { parte: Parte; q: GeneratedQuestion; vencida: boolean }[] = []
     const verif = opciones?.verificador
     let modeloVerificador: LanguageModel | undefined = verif?.modelo
     const hayVerificador = (() => {
@@ -2024,10 +2052,16 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return Promise.resolve(enVivo.alPregunta({ id: idDePregunta(), indice, pregunta, ...(sinVerificar.has(q) ? { sinVerificar: true } : {}) })).catch(() => {})
     }
 
+    // L13.3: lo que se generó (y quizá se verificó) y no se entrega.
+    const tirada = (q: GeneratedQuestion, motivo: MotivoDeDescarte) => {
+      if (contarLoTirado) observar?.descarte?.(q as Record<string, unknown>, motivo)
+      return null
+    }
+
     /** Entra al cuestionario, o queda de reserva (tope por tipo, o lugar guardado para un tipo que falta). */
     const aceptar = (parte: Parte, q: GeneratedQuestion, lote: Lote): Promise<void> | null => {
-      if (parte.emitidas.length >= parte.total) return null
-      if (!lote.lugares.some((k) => !parte.usados.has(k)) && lugaresLibres(parte).length === 0) return null
+      if (parte.emitidas.length >= parte.total) return tirada(q, 'sobrante')
+      if (!lote.lugares.some((k) => !parte.usados.has(k)) && lugaresLibres(parte).length === 0) return tirada(q, 'sobrante')
       const faltan = tiposFaltantes(garantizar, todas)
       if (!faltan.includes(q.type)) {
         if (parte.tipos.length > 1 && excedeElTope(parte.cuenta, q.type, parte.maximo)) {
@@ -2129,7 +2163,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
      * verificador: sale igual, marcada. Nunca lanza.
      */
     const verificarYAceptar = async (parte: Parte, q: GeneratedQuestion, lote: Lote, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<void> => {
-      if (parte.emitidas.length >= parte.total || cortado()) return
+      if (cortado()) return
+      if (parte.emitidas.length >= parte.total) return void tirada(q, 'sobrante')
       let actual = q
       let veredicto = await verificarUna(actual, false)
       if (veredicto.estado === 'mal') {
@@ -2138,6 +2173,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           observar?.descarte?.(actual as Record<string, unknown>, 'clave_dudosa')
           return
         }
+        tirada(actual, 'clave_dudosa') // L13.3: la original también se pagó
         actual = nueva
         veredicto = await verificarUna(actual, true)
         if (veredicto.estado === 'mal') {
@@ -2147,7 +2183,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       }
       if (veredicto.estado === 'sin_verificar') {
         if (verif?.soloVerificadas) {
-          retenidas.push({ parte, q: actual })
+          retenidas.push({ parte, q: actual, vencida: veredicto.causa === 'vencido' })
           return
         }
         sinVerificar.add(actual)
@@ -2314,6 +2350,10 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         await emitir(parte, q)
       }
     }
+
+    // L13.3: lo que quedó de reserva sobró; lo retenido que no se entregó se cuenta según por qué no tuvo veredicto.
+    for (const parte of partes) for (const q of parte.reserva) tirada(q, 'sobrante')
+    for (const { q, vencida } of retenidas) if (!todas.includes(q)) tirada(q, vencida ? 'vencida' : 'sin-veredicto')
 
     if (todas.length === 0) {
       return {

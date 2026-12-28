@@ -6,15 +6,16 @@ import type { Subject } from '@/lib/types'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const { tienda, revision, vivo } = vi.hoisted(() => ({
+  // L14-a: null = el tema de siempre ya elegido.
   vivo: { generar: vi.fn(async () => {}), agregar: vi.fn(), cancelar: vi.fn(), reemplazar: vi.fn(), quitar: vi.fn(), completarFaltantes: vi.fn(), estado: 'inactivo', total: 0, preguntas: [], avisos: [], error: null, bloqueo: null },
-  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn(), oyentes: new Set<(estado: { activeView: string }) => void>() },
+  tienda: { temas: null as null | { id: string; name: string }[], query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', para: null as null | { userId: string; nombre: string; materiaId: number }, startQuiz: vi.fn(), setActiveView: vi.fn(), oyentes: new Set<(estado: { activeView: string }) => void>() },
   revision: vi.fn(),
 }))
 
 vi.mock('@/lib/store', () => ({
   // EQC1.6: la espera del cuestionario también lee el store por fuera del hook.
   useAppStore: Object.assign(() => ({
-    selectedTopics: [{ id: 't1', name: 'Tema 1' }],
+    selectedTopics: tienda.temas ?? [{ id: 't1', name: 'Tema 1' }],
     toggleTopic: vi.fn(),
     setActiveView: tienda.setActiveView,
     startQuiz: tienda.startQuiz,
@@ -34,7 +35,7 @@ vi.mock('@/lib/store', () => ({
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 vi.mock('./quiz-mode-dialog-perezoso', () => ({
-  QuizModeDialog: ({ open, onSelectMode, repasoLlegaron, questionCountValue, minQuestionCount, isQuestionCountValid, onQuestionCountValueChange }: { open: boolean; repasoLlegaron?: number; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void; questionCountValue?: string; minQuestionCount?: number; isQuestionCountValid?: boolean; onQuestionCountValueChange?: (v: string) => void }) =>
+  QuizModeDialog: ({ open, onSelectMode, repasoLlegaron, questionCountValue, minQuestionCount, isQuestionCountValid, onQuestionCountValueChange, onOpenChange, fuente }: { onOpenChange: (v: boolean) => void; fuente?: { bloque: import('react').ReactNode; sinEnfoque?: boolean; textoDelBoton?: string; motivo?: string; motivoYaAnunciado?: boolean; tituloDelEnfoque?: string }; open: boolean; repasoLlegaron?: number; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void; questionCountValue?: string; minQuestionCount?: number; isQuestionCountValid?: boolean; onQuestionCountValueChange?: (v: string) => void }) =>
     open ? (
       <div>
         <output data-repaso-llegaron={repasoLlegaron ?? ''} data-cantidad data-minimo={minQuestionCount} data-valida={String(isQuestionCountValid)}>{questionCountValue}</output>
@@ -42,6 +43,13 @@ vi.mock('./quiz-mode-dialog-perezoso', () => ({
         <button onClick={() => onQuestionCountValueChange?.('3')}>cantidad 3</button>
         <button onClick={() => onSelectMode('teorico')}>modo teórico</button>
         <button onClick={() => onSelectMode('mixto')}>modo mixto</button>
+        <button onClick={() => onQuestionCountValueChange?.('6')}>cantidad 6</button>
+        <button onClick={() => onOpenChange(false)}>cerrar</button>
+        {fuente && (
+          <div data-fuente data-sin-enfoque={String(Boolean(fuente.sinEnfoque))} data-boton={fuente.textoDelBoton ?? ''} data-motivo={fuente.motivo ?? ''} data-anunciado={String(Boolean(fuente.motivoYaAnunciado))} data-titulo={fuente.tituloDelEnfoque ?? ''}>
+            {fuente.bloque}
+          </div>
+        )}
       </div>
     ) : null,
 }))
@@ -56,6 +64,7 @@ vi.mock('@/components/docente/banco-de-preguntas', () => ({
     <>
       <button data-sumar-del-banco>{elegidas.size === 0 ? 'Sumar del banco' : `Del banco: ${elegidas.size}`}</button>
       <button onClick={() => onCambiar(new Map([...elegidas].slice(1)))}>destildar una</button>
+      <button onClick={() => onCambiar(new Map([['huecos', { clave: 'huecos', pregunta: { type: 'cloze', question: 'Completá.', text: 'El [[1]] ' + 'x'.repeat(6000) } }]]))}>tildar con huecos</button>
       <button onClick={() => onCambiar(new Map([...elegidas, ['a-mano', { clave: 'a-mano', pregunta: { type: 'multiple_choice', question: 'x', options: ['a', 'b'], correctAnswer: 0 } }]]))}>tildar a mano</button>
     </>
   ),
@@ -66,6 +75,7 @@ vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: () 
 
 import { SubjectContent } from './subject-content'
 import { olvidarLectura } from '@/lib/pedir-json'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const subject = {
   id: 'fisica',
@@ -461,8 +471,8 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] }) })
     render(<SubjectContent subject={subject} />)
-    const aviso = await screen.findByText(/^Cargamos las 2 preguntas que Bruno erró\./)
-    expect(aviso.textContent).toBe('Cargamos las 2 preguntas que Bruno erró. Se pueden mandar así.\nSi querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.')
+    const aviso = await screen.findByText(/^Cargamos las 2 preguntas que erró Bruno\./)
+    expect(aviso.textContent).toBe('Cargamos las 2 preguntas que erró Bruno. Se pueden mandar así.\nSi querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.')
     expect(aviso.textContent).not.toMatch(/grupo/)
   })
   it('CO6b · del repaso de un alumno con una sola: singular', async () => {
@@ -470,7 +480,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0'
     fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una')] }) })
     render(<SubjectContent subject={subject} />)
-    expect(await screen.findByText(/^Cargamos la pregunta que Bruno erró\. Se puede mandar así\./)).toBeTruthy()
+    expect(await screen.findByText(/^Cargamos la pregunta que erró Bruno\. Se puede mandar así\./)).toBeTruthy()
   })
   it('CM6a · del repaso con 5 o más: no dice que falte nada, dice que se puede sumar más', async () => {
     const claves = ['1:0', '1:1', '1:2', '1:3', '1:4']
@@ -672,5 +682,322 @@ describe('SubjectContent · CE2: el cartel «Para <alumno>»', () => {
     tienda.para = { userId: 'u1', nombre: 'Bruno', materiaId: 99 }
     render(<SubjectContent subject={subject} />)
     expect(document.querySelector('[data-tarea-para-alumno]')).toBeNull()
+  })
+})
+
+describe('SubjectContent · L11-2, el banco del programa al armar', () => {
+  const delPrograma = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `q${i + 1}`, type: 'multiple_choice', question: `Del programa ${i + 1}`, options: ['a', 'b'], correctAnswer: 0 }))
+  function conBanco(cuantas: number | 'falla' | 'apagado') {
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url !== '/api/teacher/banco-del-programa') return { ok: true, status: 200, json: async () => ({ questions: [] }) }
+      if (cuantas === 'falla') return { ok: false, status: 503, json: async () => ({ error: 'x' }) }
+      if (cuantas === 'apagado') return { ok: true, status: 200, json: async () => ({ disponible: false }) }
+      const pedidas = (JSON.parse(String(init?.body)) as { cantidad: number }).cantidad
+      const preguntas = delPrograma(Math.min(cuantas, pedidas))
+      return { ok: true, status: 200, json: async () => ({ disponible: true, preguntas, cuantas: preguntas.length }) }
+    })
+  }
+  const abrir = () => fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+  const fuente = () => document.querySelector('[data-fuente]') as HTMLElement | null
+  const esperarLaCuenta = () => waitFor(() => expect(fuente()?.querySelector('[role="status"]')?.textContent).toMatch(/del banco|La IA|leer|tiene/))
+  const elegir = (nombre: RegExp) => fireEvent.click(screen.getByRole('radio', { name: nombre }))
+  const revisionAbierta = () => waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+  const fuenteDeLaRevision = () => (revision.mock.calls[0][0] as { fuente: { cuerpo: Record<string, unknown> | null; delBanco: { id?: string; question: string }[] } }).fuente
+  const enunciados = (n: number) => delPrograma(n).map((p) => ({ question: p.question }))
+  const llamadas = () => fetchMock.mock.calls.map((c) => String(c[0]))
+
+  beforeEach(() => {
+    tienda.query = ''
+  })
+
+  it('pide con la materia, los temas, los tipos, la cantidad y las elegidas a mano', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: 'tildar a mano' }))
+    abrir()
+    await esperarLaCuenta()
+    expect(JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body))).toEqual({
+      materiaId: 5, temas: [{ id: 't1', name: 'Tema 1' }], tipos: ['multiple_choice'], cantidad: 10, previas: [{ question: 'x' }],
+    })
+  })
+
+  it('«Mezcla» con banco que alcanza: «Generar» abre la revisión sin llamar a la generación', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    expect(screen.getByRole('radio', { name: /^Mezcla/ }).getAttribute('aria-checked')).toBe('true')
+    expect(fuente()!.dataset.sinEnfoque).toBe('true')
+    expect(fuente()!.dataset.boton).toBe('Revisar las 10 preguntas')
+    fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
+    await revisionAbierta()
+    expect(vivo.generar).not.toHaveBeenCalled()
+    expect(llamadas()).not.toContain('/api/generate-quiz')
+    expect(fuenteDeLaRevision().cuerpo).toBeNull()
+    expect(fuenteDeLaRevision().delBanco.map((q) => q.question)).toEqual(enunciados(10).map((q) => q.question))
+    // Los `q1…qN` de la respuesta no viajan: los numera la revisión.
+    expect(fuenteDeLaRevision().delBanco.every((q) => q.id === undefined)).toBe(true)
+  })
+
+  it('con faltantes: una sola generación con las que faltan y las del banco en `previousQuestions`', async () => {
+    conBanco(3)
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: 'tildar a mano' }))
+    abrir()
+    await esperarLaCuenta()
+    expect(fuente()!.dataset.sinEnfoque).toBe('false')
+    expect(fuente()!.dataset.titulo).toBe('Enfoque de las que arma la IA')
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await revisionAbierta()
+    expect(vivo.generar).toHaveBeenCalledTimes(1)
+    const { cuerpo, delBanco } = fuenteDeLaRevision()
+    expect(cuerpo).toMatchObject({ questionCount: 6, mode: 'teorico', previousQuestions: [{ question: 'x' }, ...enunciados(3)] })
+    expect(delBanco.map((q) => q.question)).toEqual(['x', ...enunciados(3).map((q) => q.question)])
+    expect(vivo.agregar).toHaveBeenCalledTimes(4)
+  })
+
+  it('«Con IA» no suma nada del banco del programa', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    elegir(/^Con IA/)
+    expect(fuente()!.dataset.sinEnfoque).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await revisionAbierta()
+    expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 10 })
+    expect(fuenteDeLaRevision().delBanco).toEqual([])
+  })
+
+  it('«Solo» sin alcanzar: motivo que bloquea; «Bajar a 6» ajusta y arma sin IA', async () => {
+    conBanco(6)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    elegir(/^Solo/)
+    expect(fuente()!.dataset.motivo).toBe('Bajá la cantidad o pasá a Mezcla para seguir')
+    fireEvent.click(screen.getByRole('button', { name: 'Bajar a 6' }))
+    expect(document.querySelector('[data-cantidad]')!.textContent).toBe('6')
+    // Mientras vuelve a leer, tampoco se puede generar.
+    expect(fuente()!.dataset.motivo).toBe('Buscando en el banco del programa…')
+    await waitFor(() => expect(fuente()!.dataset.motivo).toBe(''))
+    expect(fuente()!.dataset.boton).toBe('Revisar las 6 preguntas')
+    fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
+    await revisionAbierta()
+    expect(vivo.generar).not.toHaveBeenCalled()
+    expect(fuenteDeLaRevision().cuerpo).toBeNull()
+    expect(fuenteDeLaRevision().delBanco).toHaveLength(6)
+  })
+
+  it('L13.4 · «Solo» debajo del mínimo: el pie no manda a bajar la cantidad', async () => {
+    conBanco(2)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    elegir(/^Solo/)
+    expect(screen.queryByRole('button', { name: /^Bajar a/ })).toBeNull()
+    expect(fuente()!.dataset.motivo).toBe('Pasá a Mezcla para seguir')
+  })
+
+  it('L13.4 · con el banco conocido, si la relectura falla «Reintentar» vuelve a pedirla', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    conBanco('falla')
+    fireEvent.click(screen.getByRole('button', { name: 'cantidad 6' }))
+    const boton = await screen.findByRole('button', { name: 'Reintentar' })
+    conBanco(10)
+    fireEvent.click(boton)
+    await waitFor(() => expect(fuente()!.dataset.boton).toBe('Revisar las 6 preguntas'))
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('«Solo» sin alcanzar: «Pasar a Mezcla» desbloquea', async () => {
+    conBanco(2)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    elegir(/^Solo/)
+    fireEvent.click(screen.getByRole('button', { name: 'Pasar a Mezcla' }))
+    expect(fuente()!.dataset.motivo).toBe('')
+    expect(screen.getByRole('radio', { name: /^Mezcla/ }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('sin banco conocido, un error no muestra nada y «Mezcla» genera todo como siempre', async () => {
+    conBanco('falla')
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await act(async () => { await dejarPasar(10) })
+    expect(fuente()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await revisionAbierta()
+    expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 10 })
+  })
+
+  it('las elegidas a mano van a la ruta del banco con todo su contenido, hasta 5000 letras', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: 'tildar con huecos' }))
+    abrir()
+    await esperarLaCuenta()
+    const { previas } = JSON.parse(String((fetchMock.mock.calls.at(-1)![1] as RequestInit).body)) as { previas: { question: string }[] }
+    expect(previas[0].question.startsWith('Completá. — El [[1]] ')).toBe(true)
+    expect(previas[0].question).toHaveLength(5000)
+  })
+
+  it('al abrir ya está el bloque (se leyó antes) y el motivo lo anuncia el bloque', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await act(async () => { await dejarPasar(10) })
+    abrir()
+    expect(fuente()!.dataset.motivo).toBe('Buscando en el banco del programa…')
+    expect(fuente()!.dataset.anunciado).toBe('true')
+    await waitFor(() => expect(fuente()!.dataset.motivo).toBe(''))
+  })
+
+  it('al reabrir, hasta la respuesta nueva no se puede revisar con las de antes', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar' }))
+    abrir()
+    expect(fuente()!.dataset.motivo).toBe('Buscando en el banco del programa…')
+    await waitFor(() => expect(fuente()!.dataset.motivo).toBe(''))
+  })
+
+  it('si la lectura falla después de haber leído el banco: «Mezcla» genera todo y «Solo» queda deshabilitada', async () => {
+    conBanco(10)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    conBanco('falla')
+    fireEvent.click(screen.getByRole('button', { name: 'cantidad 6' }))
+    await waitFor(() => expect(fuente()!.textContent).toContain('No pudimos leer el banco del programa. Con Mezcla, la IA arma todas.'))
+    expect((screen.getByRole('radio', { name: /^Solo/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect(fuente()!.dataset).toMatchObject({ sinEnfoque: 'false', motivo: '', boton: '', titulo: '' })
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await revisionAbierta()
+    expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 6 })
+    expect(fuenteDeLaRevision().delBanco).toEqual([])
+  })
+
+  it('con `disponible:false` no aparece nada y se genera como siempre', async () => {
+    conBanco('apagado')
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    await act(async () => { await dejarPasar(10) })
+    expect(fuente()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await revisionAbierta()
+    expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 10 })
+  })
+
+  it('un alumno, o una materia de ejemplo, no piden el banco', async () => {
+    conBanco(10)
+    tienda.rol = 'ALUMNO'
+    const { unmount } = render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    await act(async () => { await dejarPasar(400) })
+    unmount()
+    tienda.rol = 'DOCENTE'
+    render(<SubjectContent subject={{ ...subject, source: 'core', programId: undefined } as unknown as Subject} />)
+    abrir()
+    await act(async () => { await dejarPasar(400) })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(fuente()).toBeNull()
+  })
+})
+
+describe('L14-a · el repaso sin tema elegido', () => {
+  const pregunta = (clave: string, tema: string) => ({ clave, tema, pregunta: { type: 'multiple_choice', question: clave, options: ['a', 'b'], correctAnswer: 0 } })
+  const abrir = async (extra = '') => {
+    tienda.rol = 'DOCENTE'
+    tienda.temas = []
+    tienda.query = `armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5${extra}`
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [pregunta('1:0', 'Importadas'), pregunta('g:5', 'Importadas')] }) })
+    const r = render(<SubjectContent subject={subject} />)
+    await screen.findByText('Del banco: 2')
+    return r
+  }
+  const generar = () => screen.getByRole('button', { name: /Generar la tarea/ }) as HTMLButtonElement
+  afterEach(() => {
+    cleanup()
+    tienda.temas = null
+    tienda.para = null
+    revision.mockClear()
+  })
+
+  it('lo cargado cubre la cantidad: se manda sin tema, sin IA y la tarea lleva los temas del Banco', async () => {
+    await abrir()
+    expect(generar().disabled).toBe(false)
+    expect(generar().textContent).toContain('2 preguntas cargadas del Banco')
+    fireEvent.click(generar())
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+    const { fuente, cuerpoParaAgregar } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; topics: unknown }; cuerpoParaAgregar: unknown }
+    expect(fuente.cuerpo).toBeNull()
+    expect(cuerpoParaAgregar).toBeNull()
+    expect(fuente.topics).toEqual([{ id: 'Importadas', name: 'Importadas', delBancoSinElegir: true }])
+  })
+
+  it('si la cantidad pedida no está cubierta, pide tema; al cerrar el diálogo vuelve a lo cargado', async () => {
+    await abrir()
+    fireEvent.click(generar())
+    fireEvent.click(screen.getByRole('button', { name: 'cantidad 6' }))
+    expect(generar().disabled).toBe(true)
+    expect(generar().textContent).toContain('Elegí al menos 1 tema')
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar' }))
+    expect(generar().disabled).toBe(false)
+  })
+
+  it('el alumno validado después de que llegan las preguntas igual queda nombrado', async () => {
+    const r = await abrir('&alumno=u1')
+    expect(document.querySelector('[data-aviso-del-banco]')?.textContent).not.toMatch(/grupo|erró/)
+    tienda.para = { userId: 'u1', nombre: 'Ana', materiaId: 5 }
+    r.rerender(<SubjectContent subject={subject} />)
+    expect(document.querySelector('[data-aviso-del-banco]')?.textContent).toContain('Cargamos las 2 preguntas que erró Ana. Se pueden mandar así.')
+  })
+})
+
+describe('L17-d · el repaso sin tema: la tarjeta de la materia', () => {
+  const pregunta = (clave: string) => ({ clave, tema: 'Tema 1', pregunta: { type: 'multiple_choice', question: clave, options: ['a', 'b'], correctAnswer: 0 } })
+  const abrir = async (claves: string[], temas: { id: string; name: string }[] = []) => {
+    tienda.rol = 'DOCENTE'
+    tienda.temas = temas
+    tienda.query = `armar=1&banco=1&origen=repaso&${claves.map((c) => `preguntas=${c}`).join('&')}`
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: claves.map(pregunta) }) })
+    render(<SubjectContent subject={subject} />)
+    await screen.findByText(`Del banco: ${claves.length}`)
+  }
+  afterEach(() => {
+    tienda.temas = null
+    tienda.query = ''
+  })
+
+  it('sin tema y con lo cargado alcanzando: «Con las N del Banco» y que elegir temas es opcional', async () => {
+    await abrir(['1:0', 'g:5'])
+    expect(screen.getByText('Con las 2 del Banco')).toBeTruthy()
+    expect(screen.getByText('Ya podés seguir. Elegir temas es opcional.')).toBeTruthy()
+    expect(screen.queryByText('Elegí al menos un tema')).toBeNull()
+    expect(screen.queryByText('Elegí los temas que quieras incluir.')).toBeNull()
+  })
+
+  it('con una sola pregunta, en singular', async () => {
+    await abrir(['1:0'])
+    expect(screen.getByText('Con la pregunta del Banco')).toBeTruthy()
+  })
+
+  it('con un tema elegido, la tarjeta y la bajada de siempre', async () => {
+    await abrir(['1:0', 'g:5'], [{ id: 't1', name: 'Tema 1' }])
+    expect(screen.getByText('1 tema elegido')).toBeTruthy()
+    expect(screen.getByText('Elegí los temas que quieras incluir.')).toBeTruthy()
+    expect(screen.queryByText(/opcional/)).toBeNull()
   })
 })

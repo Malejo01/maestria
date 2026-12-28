@@ -4,13 +4,16 @@
  * lib/textos.ts (INICIO_DOCENTE); acá sólo se decide qué entra y cómo se ordena.
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
-import { urlDeVerQuien } from '@/lib/revision-del-alumno'
+import { urlDeRevisionDelAlumno, urlDeVerQuien } from '@/lib/revision-del-alumno'
+import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
+import { notaConEscala } from '@/lib/nota'
+import type { TareaConNotaBaja } from '@/lib/notas-bajas'
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { diaDeSemanaLargoDeDiaAR, diaEnAR } from '@/lib/fecha-ar'
 import type { TareaVencida } from '@/lib/tareas-por-alumno'
 import { ALUMNOS_PARA_ARRANCAR } from '@/lib/arranque-docente'
 
-export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas' | 'vencida'
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas' | 'notaBaja' | 'vencida'
 
 export interface EntradaDelInicio {
   /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
@@ -41,6 +44,8 @@ export interface EntradaDelInicio {
   paraCorregir?: number
   /** BO3 · Respuestas cortas que la IA dio por malas (o no pudo corregir) y esperan la revisión de la docente. */
   cortasParaRevisar?: number
+  /** L14-d · Tareas con notas bajas de los últimos 7 días (ya recortadas a 3). */
+  notasBajas?: TareaConNotaBaja[]
   /** Lo que el arranque guiado muestra ahora (lib/arranque-docente.ts), o null si no corresponde. */
   arranque: 'lista' | 'listo' | null
 }
@@ -183,6 +188,19 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   // LS5 · Quien rinde ahora va primero, también con el arranque a la vista.
   if (e.rindiendoAhora && e.rindiendoAhora.alumnos > 0) {
     urgentes.push({ clave: 'rindiendo', tipo: 'rindiendo', texto: T.rindiendo.texto(e.rindiendoAhora.alumnos), boton: T.rindiendo.boton, etiqueta: T.rindiendo.etiqueta(e.rindiendoAhora.alumnos), href: e.rindiendoAhora.href })
+  }
+
+  // L14-d · Una nota baja es algo que atender: un alumno lleva a lo que erró; con varios, a la planilla de la tarea (las notas).
+  for (const t of e.notasBajas ?? []) {
+    const uno = t.alumnos.length === 1 ? t.alumnos[0] : null
+    urgentes.push({
+      clave: `nota-baja-${t.asignacionId}`,
+      tipo: 'notaBaja',
+      texto: uno ? T.notaBaja.uno(uno.nombre, notaConEscala(uno.nota), t.tarea) : T.notaBaja.varios(t.alumnos.length, NOTA_DE_APROBACION, t.tarea),
+      boton: uno ? T.notaBaja.botonUno : T.notaBaja.botonVarios,
+      etiqueta: uno ? T.notaBaja.etiquetaUno(uno.nombre, t.tarea) : T.notaBaja.etiquetaVarios(t.tarea),
+      href: uno ? urlDeRevisionDelAlumno(uno.id, t.asignacionId) : urlDeVerQuien(t.grupoId, t.asignacionId),
+    })
   }
 
   for (const examen of [...e.examenes].sort((a, b) => a.dias - b.dias).slice(0, MAXIMO_DE_EXAMENES_EN_EL_INICIO)) {

@@ -15,7 +15,7 @@ const { getViewer, redirect, push, replace, publicado, materiaDe, pedido, signIn
   signIn: vi.fn(() => Promise.resolve(undefined)),
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer }))
-vi.mock('next-auth/react', () => ({ signIn }))
+vi.mock('next-auth/react', () => ({ signIn, getProviders: async () => ({ google: {} }) }))
 vi.mock('next/navigation', () => ({ redirect, useRouter: () => ({ push, replace, refresh: vi.fn() }) }))
 vi.mock('@/lib/programas-compartidos-server', () => ({ obtenerPublicadoPorSlug: publicado }))
 vi.mock('@/lib/materia-del-programa-server', () => ({ materiaDelProgramaDe: materiaDe }))
@@ -111,7 +111,7 @@ describe('/preparar?programa= · BR2 · sin cuenta', () => {
     await abrir({ programa: SLUG, codigo: 'inst-2027' })
     fireEvent.click(screen.getByRole('link', { name: 'Entrá con Google' }))
     // LS439 · El `signIn` real navega a Google y jsdom avisa «Not implemented»: se cambia por un espía y se mira que se pidió con el proveedor y la vuelta.
-    expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: expect.stringContaining(`/preparar?programa=${SLUG}`) })
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith('google', { callbackUrl: expect.stringContaining(`/preparar?programa=${SLUG}`) }))
     expect(JSON.parse(localStorage.getItem('maestria:programa-del-link') as string).slug).toBe(SLUG)
     expect(sessionStorage.getItem('maestria:codigo-del-link')).toBe('INST-2027')
   })
@@ -288,14 +288,14 @@ describe('/preparar?programa= · BR2b', () => {
     localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'ajeno12', vence: Date.now() + 100000 }))
     await abrir({})
     fireEvent.click(screen.getByRole('link', { name: 'Entrá con Google' }))
-    expect(localStorage.getItem('maestria:programa-del-link')).toBeNull()
+    await waitFor(() => expect(localStorage.getItem('maestria:programa-del-link')).toBeNull())
   })
 
   it('con programa lo pisa con el del link', async () => {
     localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'ajeno12', vence: Date.now() + 100000 }))
     await abrir({ programa: SLUG })
     fireEvent.click(screen.getByRole('link', { name: 'Entrá con Google' }))
-    expect(JSON.parse(localStorage.getItem('maestria:programa-del-link') as string).slug).toBe(SLUG)
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('maestria:programa-del-link') as string).slug).toBe(SLUG))
   })
 
   it('toda la fila de la casilla mide 44 px (la etiqueta lleva min-h-11)', async () => {

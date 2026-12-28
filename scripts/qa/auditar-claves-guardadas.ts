@@ -14,6 +14,9 @@
  * cortada). Con N menor que 100 dice «sin significancia» y no saca porcentaje.
  * Las preguntas de los e2e (prefijo `E2E` o `stg-`, o «Pregunta de prueba») van
  * aparte y no entran en las tasas.
+ *
+ * Las respuestas cortas no entran en el N ni se miden acá (L13.3): así las tasas
+ * se siguen pudiendo comparar con las auditorías anteriores.
  */
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -30,6 +33,8 @@ import {
 } from '../../lib/validar-claves'
 
 const N_MINIMO = 100
+/** Sin la regla que solo mira cortas: acá no se auditan. */
+const REGLAS = REGLAS_DE_CLAVE.filter((r) => r !== 'corta_aceptadas_distintas')
 const EJEMPLOS_POR_REGLA = 10
 const LARGO_DE_CONSIGNA = 60
 const TOPE_DE_CUESTIONARIOS = 5000
@@ -108,7 +113,7 @@ async function run() {
 
     preguntas.forEach((p, i) => {
       const tipo = tipoAuditable(p)
-      if (!tipo) {
+      if (!tipo || tipo === 'short_answer') {
         sinAuditar++
         return
       }
@@ -148,17 +153,17 @@ async function run() {
   console.log(`Preguntas de prueba auditadas aparte: ${prueba.total.n} · de otros tipos, no auditadas: ${sinAuditar}\n`)
 
   console.log('Por regla (preguntas reales):')
-  for (const regla of REGLAS_DE_CLAVE) {
+  for (const regla of REGLAS) {
     console.log(`  ${regla}: ${pct(reales.total.porRegla[regla] ?? 0, N)} — ${MOTIVO_DE_CLAVE[regla]}`)
   }
 
   console.log(`\nSin repetidas (mismo enunciado y opciones, por copias de cuestionarios): N=${unicas.total.n}`)
-  for (const regla of REGLAS_DE_CLAVE) if (unicas.total.porRegla[regla]) console.log(`  ${regla}: ${pct(unicas.total.porRegla[regla], unicas.total.n)}`)
+  for (const regla of REGLAS) if (unicas.total.porRegla[regla]) console.log(`  ${regla}: ${pct(unicas.total.porRegla[regla], unicas.total.n)}`)
 
   console.log('\nPor materia:')
   const materias = [...reales.porMateria.entries()].filter(([, c]) => c.n > 0).sort((a, b) => b[1].n - a[1].n)
   for (const [materia, c] of materias) {
-    const hallazgos = REGLAS_DE_CLAVE.filter((r) => c.porRegla[r]).map((r) => `${r}=${pct(c.porRegla[r], c.n)}`)
+    const hallazgos = REGLAS.filter((r) => c.porRegla[r]).map((r) => `${r}=${pct(c.porRegla[r], c.n)}`)
     console.log(`  ${materia} (N=${c.n})${c.n < N_MINIMO ? ' sin significancia' : ''}: ${hallazgos.join(', ') || 'sin hallazgos'}`)
   }
 
@@ -171,7 +176,7 @@ async function run() {
   console.log(`Sesgo de longitud (conjunto): la correcta es la única más larga en ${longitud.masLarga} de ${longitud.n} (el azar daría ~${longitud.esperadoPorAzar.toFixed(1)})`)
 
   console.log('\nEjemplos (anonimizados):')
-  for (const regla of REGLAS_DE_CLAVE) {
+  for (const regla of REGLAS) {
     const lista = ejemplos.get(regla) ?? []
     if (!lista.length) continue
     console.log(`\n[${regla}]`)
@@ -187,7 +192,7 @@ async function run() {
     significativo: N >= N_MINIMO,
     preguntas_de_prueba: prueba.total,
     preguntas_de_otros_tipos_sin_auditar: sinAuditar,
-    por_regla: Object.fromEntries(REGLAS_DE_CLAVE.map((r) => [r, { casos: reales.total.porRegla[r] ?? 0, tasa: N >= N_MINIMO ? (reales.total.porRegla[r] ?? 0) / N : null }])),
+    por_regla: Object.fromEntries(REGLAS.map((r) => [r, { casos: reales.total.porRegla[r] ?? 0, tasa: N >= N_MINIMO ? (reales.total.porRegla[r] ?? 0) / N : null }])),
     sin_repetidas: { n: unicas.total.n, casos: unicas.total.porRegla, sesgo_de_posicion: posicionUnicas },
     por_materia: Object.fromEntries(
       materias.map(([m, c]) => [m, { n: c.n, significativo: c.n >= N_MINIMO, casos: c.porRegla }]),
@@ -195,7 +200,7 @@ async function run() {
     sesgo_de_posicion: posicion,
     sesgo_de_longitud: longitud,
     // El repo es público y staging es un clon de producción: el JSON versionado lleva dónde está cada caso, no la consigna (va solo a la consola).
-    ejemplos: Object.fromEntries(REGLAS_DE_CLAVE.map((r) => [r, (ejemplos.get(r) ?? []).map(({ consigna: _consigna, ...resto }) => resto)])),
+    ejemplos: Object.fromEntries(REGLAS.map((r) => [r, (ejemplos.get(r) ?? []).map(({ consigna: _consigna, ...resto }) => resto)])),
   }
   const carpeta = path.join(__dirname, '..', '..', 'docs', 'calidad')
   fs.mkdirSync(carpeta, { recursive: true })
