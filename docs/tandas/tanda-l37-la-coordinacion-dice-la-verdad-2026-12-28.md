@@ -112,3 +112,20 @@
 - **`lib/textos.ts`:** a, b y c tocan bloques distintos.
 - **`gestion-de-la-institucion.tsx` y `cursos-docente.tsx`:** los tocan a y c, en partes distintas.
 - **Orden de integración:** a, b, c.
+
+### L37-d · Lo que marcó el revisor (C518 y C519)
+- **C518, sin salto para la coordinación sin materias:** hoy `empiezaPorCoordinar` espera a que lleguen las materias, así que el primer pintado muestra el inicio de siempre y después salta.
+  - **Arreglo:** si es coordinación, `app/(app)/teacher/page.tsx` lee en el servidor si tiene materias, con `SELECT 1 … LIMIT 1` y el mismo criterio que la lista, y pasa `coordinaSinMaterias`.
+  - **En el panel:** `cuantasMaterias === null ? coordinaSinMaterias : cuantasMaterias === 0`.
+  - **Test:** el del primer pintado, con `materiasDelDocente: null`.
+- **C519, con la cuenta caída:** si falla la cuenta de cursos de C509, el diálogo de archivar o desasignar dice «Si hay cursos del instituto sobre este programa, se cierran para siempre.».
+  - Lugares: `app/admin/programas/[clave]/page.tsx` y `app/admin/instituciones/[id]/page.tsx`. Pasan `null` cuando la cuenta falla.
+- **Otros arreglos:**
+  - corregir el comentario viejo de `app/(app)/teacher/institucion/seguimiento/page.tsx:76`;
+  - sumar la lectura nueva de `app/admin/programas/[clave]/page.tsx` a las paralelas, si la página ya las agrupa.
+- **Archivos:** los nombrados, más `components/docente/panel-del-docente.tsx`, el editor del programa, el de la institución, sus tests y `lib/textos.ts`, en Borrador L37.
+- **Aceptación:** un test por punto.
+- **Verificación:**
+  - `npx vitest run components/docente components/admin "app/(app)/teacher" app/admin tests --maxWorkers=2`;
+  - `tsc`;
+  - eslint.
