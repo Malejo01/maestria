@@ -148,3 +148,31 @@ El recorrido de ux-ui (L27) vio esto en `components/docente/correcciones.tsx:353
   - `vistaDeCoordinacion` excluye a la dueña con `m.user_id <> c.teacher_id` / `q.user_id <> c.teacher_id` en cinco cuentas: alumnos, entregas y alumnos con entrega, más los temas de cada curso y los de la institución. Las de temas también entraban en el umbral de alumnos.
   - Mientras `tests/duenia-no-es-alumna.test.ts` no llegue a esta rama, la guardia es `tests/coordinacion-sin-la-duenia.test.ts`. Cuando se junten, sumen `['lib/instituciones-server.ts', 5]` a su lista.
   - Ajusté la guardia de privacidad de `lib/instituciones-server.test.ts`: comparar con la dueña es un filtro y se descuenta antes de buscar `m.user_id`.
+
+## 22. La barra de la alumna autodidacta antes de su primera materia (28/12)
+
+El recorrido de ux-ui de «Me preparo solo» (L30) vio esto, que es de B (la barra del alumno, `lib/navegacion.ts`):
+- **Antes de crear la primera materia:** la barra dice «Mis tareas / Practicar / Mi progreso», con «Practicar» activo.
+- **Después:** dice «Mis materias».
+- **Por qué importa:** para quien recién llega, el cambio de barra parece otro lugar.
+
+Capturas fuera del repo, en el scratchpad de A (`l29-ux/01-vacio-1280.png`, `07-materia-dia1-390.png`). A no lo toca.
+
+## 23. G3: el número de la migración y `pagos.user_id` NULL (28/12)
+
+**Número:** tomá la **086**. La 085 sigue reservada para A (la reposición del banco, L12.4), aunque todavía no tiene archivo.
+
+**Qué en `lib/pagos*` (y vecinos) supone que `user_id` nunca es NULL.** Lo revisé leyendo el código; no cambié nada.
+
+1. **El webhook acredita un pago aprobado** (`lib/pagos-server.ts`, cerca de 410–420 y de 493).
+   - `acreditarDesdePago` hace `String(fila.user_id)` y el aviso posterior hace `pagador = String(fila.user_id)`. Con NULL quedan como `"null"` y van a acreditar el plan o el pase a ese usuario, a marcar el hito `primer_pago` y a mandar el Purchase a Meta.
+   - **Cuándo pasa:** si la persona borra su cuenta con un pago `pendiente`, Mercado Pago lo aprueba después y llega el webhook.
+   - **Hace falta una guardia:** con `user_id` NULL, no se acredita, no hay hito ni Meta, el pago se marca como procesado y se avisa a Sentry para devolverlo a mano.
+   - Es de A, y lo hacemos antes de que corras la migración en producción. Avisanos cuando tengas el SQL.
+2. **El panel de admin** (`lib/pagos-server.ts` ~593 y `lib/salud-server.ts` ~57) usa `COALESCE(u.name, u.email, p.user_id) AS docente`. Con NULL da `docente: null`. Hay que revisar que la pantalla muestre «cuenta borrada» y no `null`; A lo resuelve en el mismo ítem.
+3. **Sin problema:**
+   - `lib/garantia-server.ts` usa `JOIN users`, así que esa fila queda afuera, que está bien;
+   - `lib/referidos-server.ts` y los `WHERE user_id = ${userId}`, porque NULL nunca coincide.
+4. **Otro motivo para que el borrado espere:** recomiendo no dejar que se borre quien tenga un pago `pendiente`, aunque la migración ya esté. Así el caso 1 no puede pasar.
+
+A abre el ítem de las guardias cuando tengas la migración escrita.

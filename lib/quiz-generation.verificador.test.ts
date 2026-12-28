@@ -474,3 +474,43 @@ describe('L13.3-b · descartar antes de pagar el verificador y contar lo que se 
     expect(con).toContain(BUENA.question)
   })
 })
+
+describe('L31-b · prompt de cortas y verdadero/falso, y la opción del banco', () => {
+  const corta = () => ({ id: 'c1', topic: 't1', topicName: 'Oferta y demanda', type: 'short_answer', question: '¿Cómo se llama el punto donde se cruzan las curvas?', acceptedAnswers: ['equilibrio'], explanation: 'Porque sí.' })
+
+  beforeEach(() => {
+    generateObject.mockImplementation(async () => ({ object: { questions: [corta()] }, usage: undefined }))
+  })
+
+  const pedido = (extra: Partial<QuizRequestParams>) => params({ questionCount: 1, ...extra })
+
+  it('el prompt pide de 1 a 6 aceptadas, una sola respuesta posible y las tres reglas de verdadero/falso', async () => {
+    await generateQuiz(pedido({ explicitQuestionTypes: ['short_answer', 'true_false'] }), () => {}, undefined, { enVivo: recolector().enVivo })
+    const texto = JSON.stringify(generateObject.mock.calls[0][0])
+    expect(texto).toContain('de 1 a 6 strings')
+    expect(texto).toMatch(/admite UNA sola respuesta correcta/)
+    expect(texto).toMatch(/nombrá un ejemplo/i)
+    expect(texto).toMatch(/UNA sola afirmación/)
+    expect(texto).toMatch(/doble negación/i)
+    // L31-d: los ejemplos son los que marca el validador; «no … nunca» es castellano normal.
+    expect(texto).toContain('no es falso que…')
+    expect(texto).toContain('no deja de ser…')
+    expect(texto).not.toContain('no… nunca')
+    expect(texto).toMatch(/la explicación/i)
+  })
+
+  it('las cortas se revisan solo con `paraElBanco`', async () => {
+    const llamar = vi.fn<Llamar>(async () => ({ objeto: { admite_varias: false, ambigua: false, falta_informacion: false, faltan_aceptadas: ['punto de equilibrio'], otra_respuesta: '', motivo: '' } }))
+    const sin = recolector()
+    await generateQuiz(pedido({ explicitQuestionTypes: ['short_answer'] }), () => {}, undefined, { enVivo: sin.enVivo, verificador: { llamar } })
+    expect(llamar).not.toHaveBeenCalled()
+
+    const veredictos: { estado: string; aceptadas?: string[] }[] = []
+    await generateQuiz(pedido({ explicitQuestionTypes: ['short_answer'] }), () => {}, undefined, {
+      enVivo: recolector().enVivo,
+      verificador: { llamar, paraElBanco: true, alVeredicto: (v) => void veredictos.push(v) },
+    })
+    expect(llamar).toHaveBeenCalled()
+    expect(veredictos[0]).toMatchObject({ estado: 'ok', aceptadas: ['equilibrio', 'punto de equilibrio'] })
+  })
+})

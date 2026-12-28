@@ -39,6 +39,9 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   // LS444 · Revocar una invitación no se deshace (el link deja de abrir): se confirma, con la fecha en que se creó.
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
   const [avisoDeRevocada, setAvisoDeRevocada] = useState<string | null>(null)
+  /** L29 (C454): el «Revocar» que abrió el diálogo, y si la invitación de verdad ya no está. */
+  const botonDeRevocar = useRef<HTMLButtonElement | null>(null)
+  const seRevoco = useRef(false)
 
   async function revocar(id: number) {
     setOcupado(`inv-${id}`)
@@ -47,10 +50,12 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
       const res = await fetch(`/api/teacher/institucion/invitaciones/${id}`, { method: 'DELETE' })
       if (res.status === 404) {
         // Ya no existe (la revocó otra persona o se usó): se recarga la lista.
+        seRevoco.current = true
         router.refresh()
         return
       }
       if (!res.ok) throw new Error(String(res.status))
+      seRevoco.current = true
       setAvisoDeRevocada(g.pendientes.revocarDialogo.listo)
       router.refresh()
     } catch {
@@ -105,7 +110,11 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
                   <p className="cuerpo-s font-semibold text-texto">{inv.vencida ? g.pendientes.vencida : g.pendientes.vigente}</p>
                   <p className="nota text-texto-suave">{g.pendientes.creada(inv.creada)}, {g.pendientes.vence(inv.vence)}.</p>
                 </div>
-                <Boton variante="secundario" disabled={ocupado !== null} onClick={() => setPorRevocar({ id: inv.id, creada: inv.creada })}>
+                <Boton variante="secundario" disabled={ocupado !== null} onClick={(e) => {
+                  botonDeRevocar.current = e.currentTarget
+                  seRevoco.current = false
+                  setPorRevocar({ id: inv.id, creada: inv.creada })
+                }}>
                   {ocupado === `inv-${inv.id}` ? g.pendientes.revocando : g.pendientes.revocar}
                 </Boton>
               </li>
@@ -152,6 +161,12 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
         ocupado={ocupado !== null}
         alCancelar={() => setPorRevocar(null)}
         alConfirmar={() => porRevocar && void revocar(porRevocar.id)}
+        // L29 (C454): al cancelar (o si falló) vuelve al botón; si de verdad se revocó, no se toca.
+        alCerrarFoco={(evento) => {
+          if (seRevoco.current) return
+          evento.preventDefault()
+          botonDeRevocar.current?.focus()
+        }}
       />
 
       <ConfirmarAccion

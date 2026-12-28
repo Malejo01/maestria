@@ -110,7 +110,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
   useEffect(() => {
     if (inicial?.resumen && vuelta === 0) return
     let vigente = true
-    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso?detalle=0').then((res) => {
+    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso?detalle=0&cupo=1').then((res) => {
       if (!vigente || 'error' in res || !Array.isArray(res.data?.materias)) return
       setResumen(new Map(res.data.materias.map((m) => [m.id, m])))
     })
@@ -129,6 +129,14 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
 
   const cantidadTotal = estado.materias.length + (estado.archivadas?.length ?? 0)
   const sinNinguna = estado.disponible && estado.materias.length === 0 && !(estado.archivadas?.length > 0)
+  // BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico. Un docente en vista previa no lo ve.
+  const accesoConCodigo = session?.user?.role !== 'DOCENTE' && (
+    <p className="nota">
+      <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
+        {T.tengoCodigo}
+      </Link>
+    </p>
+  )
   return (
     // BK5c: padding de abajo para que «Crear mi materia» no quede tapado por la barra de navegación.
     <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
@@ -148,41 +156,36 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
           {/* BY3: el aviso del repaso (campanita) lleva a /aulas, que para quien solo tiene materias redirige acá: el repaso tiene que estar acá. Solo cuentas: ni invitados ni docentes en vista previa. La tarjeta se oculta sola sin preguntas. */}
           {session?.user && session.user.role !== 'DOCENTE' && <RepasarHoy inicial={inicial?.repaso} />}
 
-          <section className="space-y-3" aria-labelledby={sinNinguna ? undefined : "mis-materias"}>
-            {/* L6 · Sin ninguna materia no hay lista que titular: el vacío es el formulario de abajo (un solo camino, no dos pidiendo lo mismo). */}
-            {!sinNinguna && (
+          {/* L6 · Sin ninguna materia no hay lista: el vacío es el formulario (un solo camino, no dos pidiendo lo mismo). */}
+          {!sinNinguna && (
+            <section className="space-y-3" aria-labelledby="mis-materias">
               <h2 id="mis-materias" className="titulo-m text-texto">
                 {T.misMaterias}
               </h2>
-            )}
-            {/* CQ7c · Desde la 4.ª, cuántas lleva contra el tope; las archivadas cuentan. */}
-            {cantidadTotal >= TOPE_DE_MATERIAS - 1 && (
-              <p className="cuerpo-s text-texto-suave" data-contador-de-materias="">
-                {T.contadorDeMaterias(cantidadTotal)}
-              </p>
-            )}
-            {estado.materias.length === 0 && estado.archivadas?.length > 0 ? (
-              // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
-              <p className="cuerpo-s text-texto-suave">{T.aprobadasMasAbajo}</p>
-            ) : estado.materias.length === 0 ? null : (
-              <ul role="list" className="space-y-2">
-                {estado.materias.map((m) => (
-                  <li key={m.id}>
-                    <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} empezado={empezados.get(m.id) ?? null} esAlumno={esAlumno} />
-                  </li>
-                ))}
-              </ul>
-            )}
-            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. Un docente en vista previa no lo ve. */}
-            {session?.user?.role !== 'DOCENTE' && (
-            <p className="nota">
-              <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
-                {T.tengoCodigo}
-              </Link>
-            </p>
-            )}
-          </section>
+              {/* CQ7c · Desde la 4.ª, cuántas lleva contra el tope; las archivadas cuentan. */}
+              {cantidadTotal >= TOPE_DE_MATERIAS - 1 && (
+                <p className="cuerpo-s text-texto-suave" data-contador-de-materias="">
+                  {T.contadorDeMaterias(cantidadTotal)}
+                </p>
+              )}
+              {estado.materias.length === 0 ? (
+                // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
+                <p className="cuerpo-s text-texto-suave">{T.aprobadasMasAbajo}</p>
+              ) : (
+                <ul role="list" className="space-y-2">
+                  {estado.materias.map((m) => (
+                    <li key={m.id}>
+                      <TarjetaDeMateria materia={m} datos={resumen.get(m.id)} empezado={empezados.get(m.id) ?? null} esAlumno={esAlumno} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {accesoConCodigo}
+            </section>
+          )}
           <NuevaMateria vacia={sinNinguna} puedeAgregar={inicial?.puedeAgregar !== false} />
+          {/* C463: en la lista vacía el código va después del formulario, no entre el título y él. */}
+          {sinNinguna && accesoConCodigo}
           {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
         </>
       )}

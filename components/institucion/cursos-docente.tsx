@@ -42,6 +42,9 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   const [aCerrar, setACerrar] = useState<CursoDeLaDocente | null>(null)
   const [cerrando, setCerrando] = useState(false)
   const [errorDeCerrar, setErrorDeCerrar] = useState<string | null>(null)
+  /** L29 (C454): el «Cerrar curso» que abrió el diálogo, y si de verdad se cerró (entonces la tarjeta desaparece). */
+  const botonDeCerrar = useRef<HTMLButtonElement | null>(null)
+  const seCerro = useRef(false)
   const [aviso, setAviso] = useState('')
   /** L28-c (C453): el curso con link vigente cuyo «Nuevo link» espera confirmación. */
   const [aRenovar, setARenovar] = useState<CursoDeLaDocente | null>(null)
@@ -198,6 +201,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     setCerrando(false)
     if ('error' in res) return setErrorDeCerrar(T.docente.cerrar.error)
     const cerrado = aCerrar
+    seCerro.current = true
     setCursos((previos) => previos.filter((c) => c.id !== cerrado.id))
     setACerrar(null)
     setAviso(T.docente.cerrar.listo(cerrado.nombre))
@@ -325,7 +329,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                     </Boton>
                   )}
                   {!linkUrgente && botonNuevo}
-                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} onClick={() => setACerrar(curso)}>{T.docente.cerrar.boton}</Boton>
+                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} onClick={(e) => {
+                    botonDeCerrar.current = e.currentTarget
+                    seCerro.current = false
+                    setACerrar(curso)
+                  }}>{T.docente.cerrar.boton}</Boton>
                 </div>
               </li>
             )
@@ -366,6 +374,12 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
         alCancelar={() => {
           setACerrar(null)
           setErrorDeCerrar(null)
+        }}
+        // L29 (C454): al cancelar vuelve al botón; si de verdad se cerró, no se toca.
+        alCerrarFoco={(evento) => {
+          if (seCerro.current) return
+          evento.preventDefault()
+          botonDeCerrar.current?.focus()
         }}
       />
     </div>

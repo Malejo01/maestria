@@ -233,6 +233,24 @@ describe('lecturas', () => {
     expect(await servidasDe('u1', 1)).toEqual([4])
   })
 
+  it('L31-d: stockDelPrograma no cuenta las activas que ya no son aptas, y mantiene el orden y la forma', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      if (partes.join('?').includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      return [
+        { tema_clave: 'b', tema_nombre: 'B', unidad_clave: 'u1', activas: '2', preguntas: [pregunta('¿Cuál es la capital de Bolivia?'), pregunta('¿Cuál es la palabra subrayada?')] },
+        { tema_clave: 'a', tema_nombre: 'A', unidad_clave: 'u2', activas: '1', preguntas: [pregunta('¿Cuál es la palabra subrayada?')] },
+      ]
+    })
+    expect(await stockDelPrograma(1)).toEqual([
+      { temaClave: 'b', temaNombre: 'B', unidadClave: 'u1', activas: 1 },
+      { temaClave: 'a', temaNombre: 'A', unidadClave: 'u2', activas: 0 },
+    ])
+    const q = sqlMock.mock.calls.map(texto).find((t) => t.includes('GROUP BY tema_clave')) as string
+    expect(q).toMatch(/jsonb_agg\(pregunta\) AS preguntas/)
+    expect(q).toMatch(/estado = 'activa'/)
+    expect(q).toMatch(/ORDER BY MIN\(unidad_clave\), tema_clave/)
+  })
+
   it('marcarServidas ignora ids inválidos y es idempotente (ON CONFLICT DO NOTHING)', async () => {
     sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : [{ pregunta_id: 2 }]))
     expect(await marcarServidas('u1', [])).toBe(0)

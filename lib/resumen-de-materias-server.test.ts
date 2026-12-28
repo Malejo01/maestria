@@ -2,6 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const sql = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/db', () => ({ sql }))
+const accesoEspiado = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/autodidacta-server', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./autodidacta-server')>()
+  accesoEspiado.mockImplementation(real.accesoParaGenerar)
+  return { ...real, accesoParaGenerar: accesoEspiado }
+})
 
 import { leerResumenDeMaterias, MAX_MATERIAS_EN_EL_RESUMEN, resumirMateria } from './resumen-de-materias-server'
 
@@ -9,7 +15,10 @@ const unidades = [
   { id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Límites' }, { id: 't2', name: 'Derivadas' }, { id: 't3', name: 'Integrales' }] },
 ]
 
-beforeEach(() => sql.mockReset())
+// Con llaves: si `beforeEach` devuelve el mock, vitest lo llama como limpieza.
+beforeEach(() => {
+  sql.mockReset()
+})
 
 describe('BX5 · resumirMateria', () => {
   it('cuenta Bien, a reforzar y sin datos, y trae los más flojos', () => {
@@ -126,13 +135,88 @@ describe('CI2 · practicoHoy y mañana en el resumen', () => {
     const d = resumirMateria({ id: 1, nombre: 'A', fechaExamen: '2027-02-01', unidades }, [{ tipo: 'diagnostico', por_tema: [], creado_el: '2026-12-20T13:00:00Z' }], ahora)
     expect(d.practicoHoy).toBe(false)
   })
-  it('leerResumenDeMaterias trae el tipo en la misma consulta de resultados (siguen siendo dos)', async () => {
+  it('leerResumenDeMaterias trae el tipo en la misma consulta de resultados (una sola para todas)', async () => {
     sql.mockReset()
     sql.mockResolvedValueOnce([{ id: 1, subject_name: 'A', fecha_examen: '2027-02-01', units: unidades }])
     sql.mockResolvedValueOnce([{ program_id: 1, tipo: 'simulacro', por_tema: [], creado_el: '2026-12-20T13:00:00Z' }])
     const r = await leerResumenDeMaterias('u', { detalle: false }, ahora)
-    expect(sql).toHaveBeenCalledTimes(2)
+    const deResultados = sql.mock.calls.map((c) => String(c[0].join('?'))).filter((q) => q.includes('autodidacta_resultados'))
+    expect(deResultados).toHaveLength(1)
+    expect(deResultados[0]).toContain('tipo')
     expect(r.materias[0].practicoHoy).toBe(true)
-    expect(String(sql.mock.calls[1][0].join('?'))).toContain('tipo')
+  })
+})
+
+describe('L30-a · C457 · sinCupo, con la misma regla que la página de la materia', () => {
+  const ahora = new Date('2026-12-20T15:00:00Z')
+  const materia = { id: 1, subject_name: 'A', fecha_examen: '2027-02-01', units: unidades }
+  const diagnostico = [{ program_id: 1, tipo: 'diagnostico', por_tema: [{ tema: 'Límites', correctas: 1, total: 4 }], creado_el: '2026-12-10T12:00:00Z' }]
+  function base(resultados: unknown[], usos: Record<string, unknown>[], paseHasta: string | null = null) {
+    sql.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('autodidacta_usos')) return usos.map((u) => ({ program_id: 1, ...u }))
+      if (q.includes('autodidacta_resultados')) return resultados
+      if (q.includes('SELECT user_id')) return [{ user_id: 'u', pase_hasta: paseHasta, programa_compartido_id: null }]
+      return [{ ...materia, pase_hasta: paseHasta }]
+    })
+  }
+  const leer = async () => (await leerResumenDeMaterias('u', { detalle: false, cupo: true }, ahora)).materias[0]
+  it('sin pedir el cupo (historial), ni una consulta de cupo', async () => {
+    base(diagnostico, [{ tipo: 'practica', n: 2 }])
+    accesoEspiado.mockClear()
+    const r = (await leerResumenDeMaterias('u', {}, ahora)).materias[0]
+    expect(r.sinCupo).toBeUndefined()
+    expect(accesoEspiado).not.toHaveBeenCalled()
+    expect(sql).toHaveBeenCalledTimes(2)
+  })
+  it('con varias materias, los usos se leen en una sola consulta y cada una ve los suyos', async () => {
+    const de = (id: number) => ({ ...diagnostico[0], program_id: id })
+    sql.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('autodidacta_usos')) return [{ program_id: 1, tipo: 'practica', n: 2 }, { program_id: 3, tipo: 'practica', n: 1 }].filter((u) => !q.includes('program_id = ?') || u.program_id === valores[1])
+      if (q.includes('autodidacta_resultados')) return [de(1), de(2), de(3)]
+      if (q.includes('SELECT user_id')) return [{ user_id: 'u', pase_hasta: null, programa_compartido_id: null }]
+      return [1, 2, 3].map((id) => ({ ...materia, id }))
+    })
+    const r = await leerResumenDeMaterias('u', { detalle: false, cupo: true }, ahora)
+    expect(r.materias.map((m) => m.sinCupo)).toEqual([true, undefined, undefined])
+    expect(sql.mock.calls.filter((c) => String(c[0].join('?')).includes('autodidacta_usos'))).toHaveLength(1)
+  })
+  it('las dos prácticas gratis usadas: sinCupo', async () => {
+    base(diagnostico, [{ tipo: 'practica', n: 2 }])
+    expect((await leer()).sinCupo).toBe(true)
+  })
+  it('con una práctica gratis libre, o con el pase vigente: no', async () => {
+    base(diagnostico, [{ tipo: 'practica', n: 1 }])
+    expect((await leer()).sinCupo).toBeUndefined()
+    base(diagnostico, [{ tipo: 'practica', n: 2 }], '2027-02-08')
+    expect((await leer()).sinCupo).toBeUndefined()
+  })
+  it('con lo de hoy hecho también lo consulta: la tarjeta no puede prometer la de mañana', async () => {
+    base([{ program_id: 1, tipo: 'practica', por_tema: [{ tema: 'Límites', correctas: 1, total: 4 }], creado_el: '2026-12-20T13:00:00Z' }], [{ tipo: 'practica', n: 2 }])
+    expect((await leer()).sinCupo).toBe(true)
+  })
+  it('el cupo mensual del básico del instituto se distingue', async () => {
+    base(diagnostico, [])
+    accesoEspiado.mockResolvedValueOnce({ personal: true, ajena: false, acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 }, basico: { renuevaEl: '2027-01-01', cupo: { diagnostico: 1, practica: 4 } } } })
+    expect(await leer()).toMatchObject({ sinCupo: true, cupoDelMes: true })
+    base(diagnostico, [{ tipo: 'practica', n: 2 }])
+    expect((await leer()).cupoDelMes).toBeUndefined()
+  })
+  it('si no se iba a ofrecer «Practicar hoy» (sin resultados), no consulta el cupo', async () => {
+    base([], [{ tipo: 'practica', n: 2 }])
+    expect((await leer()).sinCupo).toBeUndefined()
+    expect(sql).toHaveBeenCalledTimes(2)
+  })
+  it('si falla la lectura del cupo, la lista sale igual y queda como antes', async () => {
+    base(diagnostico, [])
+    const antes = sql.getMockImplementation()!
+    sql.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      if (partes.join('?').includes('SELECT user_id')) throw new Error('se cayó')
+      return antes(partes, ...valores)
+    })
+    const r = await leer()
+    expect(r.id).toBe(1)
+    expect(r.sinCupo).toBeUndefined()
   })
 })

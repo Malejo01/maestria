@@ -370,3 +370,108 @@ describe('tipoAuditable con las cortas (L13.3)', () => {
     expect(reglas(corta)).toEqual([])
   })
 })
+
+// ─── L31-b (C467) · Verdadero/falso. Todo inventado. ─────────────────────────
+
+describe('verdadero_falso_explicacion_contradice', () => {
+  const vf = (correctAnswer: boolean, explanation: string, question = 'El agua pura conduce muy bien la electricidad.') => ({ type: 'true_false', question, correctAnswer, explanation })
+  const REGLA = 'verdadero_falso_explicacion_contradice'
+
+  it.each([
+    [true, 'Falso. El agua pura casi no tiene iones.'],
+    [true, '**Falso**: casi no tiene iones.'],
+    [true, 'Es falsa, porque casi no tiene iones.'],
+    [true, 'La afirmación es falsa: casi no tiene iones.'],
+    [true, 'El agua pura casi no tiene iones. Por lo tanto, la afirmación es incorrecta.'],
+    [true, 'Esta afirmación no es cierta porque faltan iones.'],
+    [true, 'No es cierto. Faltan iones.'],
+    [false, 'Verdadero. Tiene iones libres.'],
+    [false, 'La afirmación es correcta, ya que hay iones.'],
+    [false, 'Hay iones libres. Entonces el enunciado es verdadero.'],
+  ] as const)('frena: clave %s con «%s»', (clave, explicacion) => {
+    expect(reglas(vf(clave, explicacion))).toContain(REGLA)
+  })
+
+  it.each([
+    [false, 'Falso. Casi no tiene iones.'],
+    [true, 'Verdadero. Tiene iones libres.'],
+    [true, 'La afirmación es verdadera: no es cierto que todo líquido aísle.'],
+    [false, 'La afirmación no es correcta porque faltan iones.'],
+    [true, 'El cartel del laboratorio dice «Falso.» en el segundo ejemplo, y acá ocurre lo contrario.'],
+    [true, 'Un alumno escribió: «la afirmación es falsa». Se equivocó, porque hay iones.'],
+    [true, 'Quien diga que la afirmación es falsa, se confunde con el agua destilada.'],
+    [true, 'La afirmación sería falsa si el agua fuera destilada.'],
+    [true, 'La idea de que los metales aíslan es falsa, y por eso se cumple lo dicho.'],
+    [true, 'No siempre pasa, y justamente eso es lo que se afirma.'],
+    [true, 'Es incorrecta la creencia contraria: hay iones.'],
+  ] as const)('no frena: clave %s con «%s»', (clave, explicacion) => {
+    expect(reglas(vf(clave, explicacion))).not.toContain(REGLA)
+  })
+
+  it('solo mira los verdadero/falso', () => {
+    expect(reglas(mc({ explanation: 'Falso.' }))).not.toContain(REGLA)
+  })
+})
+
+describe('verdadero_falso_dos_afirmaciones', () => {
+  const vf = (question: string) => ({ type: 'true_false', question, correctAnswer: true, explanation: 'Sí.' })
+  const REGLA = 'verdadero_falso_dos_afirmaciones'
+
+  it.each([
+    'El hierro es un metal y el azufre es un gas.',
+    'La célula vegetal tiene pared celular y la célula animal tiene cloroplastos.',
+    'Los hongos son heterótrofos, pero las algas producen su alimento.',
+    'El mercurio es líquido; el bromo es sólido.',
+    'La asamblea comenzó en marzo y terminó en mayo.',
+    'La planta absorbe agua y libera oxígeno.',
+  ])('frena: «%s»', (q) => {
+    expect(reglas(vf(q))).toContain(REGLA)
+  })
+
+  it.each([
+    'El hierro es un metal.',
+    'El cobre y el zinc son metales.',
+    'La suma de 3 y 4 es 7.',
+    'El número que es par y mayor que 2 no es primo.',
+    'Si a es par y b es par, la suma es par.',
+    'Cuando se calienta y se agita, el azúcar se disuelve.',
+    'La Argentina es un país de clima variado y de gran extensión.',
+    'La función es creciente entre 1 y 5.',
+    'El agua es un compuesto formado por hidrógeno y oxígeno.',
+    'La célula tiene núcleo y organelas que son específicas.',
+  ])('no frena: «%s»', (q) => {
+    expect(reglas(vf(q))).not.toContain(REGLA)
+  })
+})
+
+describe('verdadero_falso_doble_negacion', () => {
+  const vf = (question: string) => ({ type: 'true_false', question, correctAnswer: true, explanation: 'Sí.' })
+  const REGLA = 'verdadero_falso_doble_negacion'
+
+  it.each([
+    'No es falso que el sol sea una estrella.',
+    'El 2 no deja de ser un número primo por ser par.',
+    'Los gases no dejan de ser materia.',
+    'No es incorrecto afirmar que 2 es primo.',
+    'No es cierto que los virus no tengan material genético.',
+    'Los metales nunca dejan de no conducir.',
+  ])('frena: «%s»', (q) => {
+    expect(reglas(vf(q))).toContain(REGLA)
+  })
+
+  it.each([
+    'No siempre un número impar es primo.',
+    'En el desierto no llueve nunca.',
+    'Un triángulo no tiene nunca dos ángulos rectos.',
+    'La división por cero no da jamás un número real.',
+    'El conjunto vacío no contiene nada.',
+    'Un número primo mayor que 2 no lo divide nadie más que él y el 1.',
+    'Juan no dejó de estudiar.',
+    'El cero no es positivo ni negativo.',
+    'El número 1 no tiene ningún divisor primo.',
+    'La presión no cambia; la temperatura nunca baja de cero en la escala Kelvin.',
+    'No es cierto que 4 sea primo.',
+  ])('no frena: «%s»', (q) => {
+    expect(reglas(vf(q))).not.toContain(REGLA)
+  })
+})

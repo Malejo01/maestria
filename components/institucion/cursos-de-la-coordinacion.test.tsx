@@ -26,10 +26,10 @@ describe('CursosDeLaCoordinacion', () => {
     expect(screen.queryByRole('searchbox')).toBeNull()
     cleanup()
     montar(9)
-    const campo = screen.getByRole('searchbox', { name: 'Buscar un curso' })
+    const campo = screen.getByRole('searchbox', { name: 'Buscar un grupo' })
     const ayuda = document.getElementById(campo.getAttribute('aria-describedby')!)
-    expect(ayuda?.textContent).toBe('Por curso, materia o docente.')
-    expect(document.querySelector('label')?.textContent).toBe('Buscar un curso')
+    expect(ayuda?.textContent).toBe('Por grupo, materia o docente.')
+    expect(document.querySelector('label')?.textContent).toBe('Buscar un grupo')
   })
 
   it('escribir filtra las filas, avisa en el status y quita la fila de totales; sin filtro vuelve', () => {
@@ -38,7 +38,7 @@ describe('CursosDeLaCoordinacion', () => {
     expect(screen.getByRole('status').textContent).toBe('')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'algebra' } })
     expect(container.querySelectorAll('tbody tr')).toHaveLength(2)
-    expect(screen.getByRole('status').textContent).toBe('Mostrando 2 de 9 cursos')
+    expect(screen.getByRole('status').textContent).toBe('Mostrando 2 de 9 grupos')
     expect(container.querySelector('tfoot')).toBeNull()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
     expect(container.querySelectorAll('tbody tr')).toHaveLength(9)
@@ -71,7 +71,7 @@ describe('CursosDeLaCoordinacion', () => {
     const { container } = montar(9)
     const campo = screen.getByRole('searchbox')
     fireEvent.change(campo, { target: { value: 'zzz' } })
-    expect(screen.getByText('Ningún curso coincide con «zzz».')).toBeTruthy()
+    expect(screen.getByText('Ningún grupo coincide con «zzz».')).toBeTruthy()
     expect(container.querySelector('table')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Borrar la búsqueda' }))
     expect(document.activeElement).toBe(campo)
@@ -86,9 +86,17 @@ describe('CursosDeLaCoordinacion', () => {
     expect(estado.className).not.toContain('empty:sr-only')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
     expect(screen.getByRole('status')).toBe(estado)
-    expect(estado.textContent).toBe('Ningún curso coincide con «zzz».')
-    expect(container.textContent?.split('Ningún curso coincide con «zzz».').length).toBe(2)
+    expect(estado.textContent).toBe('Ningún grupo coincide con «zzz».')
+    expect(container.textContent?.split('Ningún grupo coincide con «zzz».').length).toBe(2)
     expect(container.textContent).not.toContain('Mostrando 0 de')
+  })
+
+  it('L29 (C455) · en la pantalla y en el nombre de la tabla no queda «curso»', () => {
+    const { container } = montar(9)
+    expect(screen.getByRole('table', { name: 'Grupos de la institución' })).toBeTruthy()
+    // Los datos sembrados se llaman «Curso N»: se sacan las filas y queda solo el texto de la interfaz.
+    container.querySelectorAll('tbody').forEach((cuerpo) => cuerpo.remove())
+    expect(container.textContent).not.toMatch(/curso/i)
   })
 
   it('el botón y el campo miden al menos 44 px', () => {

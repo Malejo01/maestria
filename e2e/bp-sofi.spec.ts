@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { ALUMNA, entrarComo, IA_REAL, marca, sqlDeStaging } from './ayudas'
+import { abrirElPracticar, ALUMNA, entrarComo, IA_REAL, marca, sqlDeStaging } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, segundos, vigilar } from './bp-ayudas'
 import { AUTODIDACTA, TRABAJO_PRACTICO } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
@@ -78,6 +78,7 @@ test('BP · Sofi (17): sin declarar, diagnóstico sin nota, práctica, TP y la d
   // de ESTA materia («E2E · BP …») para no chocar con «pedí el pase» (el tope gratis se prueba en autodidacta-pase.spec.ts).
   await sql`DELETE FROM autodidacta_usos WHERE user_id = ${SOFIA_ID} AND program_id = ${materia} AND tipo = 'practica'`
   const bloque = page.locator('[data-practicar-a-medida]')
+  await abrirElPracticar(page)
   await bloque.scrollIntoViewIfNeeded()
   await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
   await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()

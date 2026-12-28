@@ -4,7 +4,7 @@ const { sqlMock, generateQuizMock } = vi.hoisted(() => ({ sqlMock: vi.fn(), gene
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/quiz-generation', () => ({ generateQuiz: generateQuizMock }))
-vi.mock('@/lib/verificar-pregunta', () => ({ esVerificable: (q: { type?: string }) => q.type === 'multiple_choice' }))
+vi.mock('@/lib/verificar-pregunta', () => ({ esVerificable: (q: { type?: string }, o?: { paraElBanco?: boolean }) => q.type === 'multiple_choice' || (!!o?.paraElBanco && q.type === 'short_answer') }))
 
 import {
   armarLote,
@@ -258,5 +258,25 @@ describe('L13.3-b: reglas, vencidas y sobrantes', () => {
     olvidarLa080()
     const d = depsDelLoteDeLaRuta({ modeloPara: () => ({ proveedor: 'anthropic', id: 'claude' }), generarTema: async () => ({ preguntas: [], descartadas: 0 }) })
     expect((await d.stockDeTema(7, 'tema a')).previas).toEqual(['Vieja no apta 7 · 8'])
+  })
+})
+
+describe('L31-b: el armado prende la revisión de las cortas', () => {
+  const corta = (n: number) => ({ type: 'short_answer', question: `corta ${n}`, acceptedAnswers: ['uno'], explanation: 'x' })
+
+  it('pide `paraElBanco`, suma las formas que faltan y solo deja entrar la que salió «ok»', async () => {
+    let paraElBanco: unknown
+    generateQuizMock.mockImplementation(async (_i, _u, _o, extra) => {
+      paraElBanco = extra.verificador.paraElBanco
+      const [buena, sinMirar] = [corta(1), corta(2)]
+      extra.verificador.alVeredicto({ pregunta: buena, estado: 'ok', rehecha: false, aceptadas: ['uno', 'el uno'] })
+      extra.enVivo.alPregunta({ id: '1', indice: 0, pregunta: { ...buena } })
+      extra.enVivo.alPregunta({ id: '2', indice: 1, pregunta: sinMirar })
+    })
+    const r = await generarTemaConIA({ programa: PROGRAMA, tema: temas[0], cantidad: 2, previas: [], ctx })
+    expect(paraElBanco).toBe(true)
+    expect(r.preguntas).toHaveLength(1)
+    expect(r.preguntas[0]).toMatchObject({ verificacion: 'ok', pregunta: { acceptedAnswers: ['uno', 'el uno'] } })
+    expect(r.descartadas).toBe(1)
   })
 })

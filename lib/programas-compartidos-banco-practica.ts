@@ -167,6 +167,8 @@ export function paraReponer(ctx: ContextoDelBanco, emitidas: readonly PreguntaEm
   const salida: PreguntaParaSumar[] = []
   for (const e of emitidas) {
     if (e.sinVerificar) continue
+    // C469 · Una corta solo entra por el armado, que la revisa: acá quedaría como `no_aplica`, sin revisar.
+    if (e.pregunta.type === 'short_answer') continue
     const tema = temas.get(claveDeTema(String(e.pregunta.topicName ?? '')))
     if (!tema) continue
     const { topic: _topic, topicName: _topicName, id: _id, ...limpia } = e.pregunta

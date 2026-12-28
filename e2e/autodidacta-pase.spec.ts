@@ -64,7 +64,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   // Gratis: lo dice, y los simulacros están cerrados.
   await expect(page.getByText(/Gratis: el diagnóstico y 2 prácticas/)).toBeVisible()
   await expect(page.getByText('Los simulacros vienen con el pase.')).toBeVisible()
-  await expect(page.getByRole('button', { name: '10 preguntas en 15 minutos' })).toBeDisabled()
+  // L30 (C461): sin pase los botones del simulacro no se dibujan (antes, apagados).
+  await expect(page.getByRole('button', { name: '10 preguntas en 15 minutos' })).toHaveCount(0)
 
   // El diagnóstico, gratis.
   // LS219b: página recién abierta (viene de crear la materia): un click antes de hidratar se pierde y el cuestionario nunca arranca.
@@ -84,7 +85,9 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
 
   // La tercera práctica pide el pase.
   // La tarjeta del pase (`[data-pase]`) lo dice a la vista; el aviso de abajo y la copia para el lector de pantalla no cuentan.
-  await expect(page.locator('[data-pase="gratis"]').getByText('Ya usaste las dos prácticas gratis de esta materia.')).toBeVisible({ timeout: 30_000 })
+  await expect(contenido(page).locator('[data-pase="gratis"]')).toBeVisible({ timeout: 30_000 })
+  // L30 (C461): el motivo se dice una sola vez, en «Para hoy» (abajo): la caja del pase no lo repite.
+  await expect(contenido(page).locator('[data-pase="gratis"]')).not.toContainText('Ya usaste')
   // L18-a (C396): sin cupo no hay botón deshabilitado; «Para hoy» dice por qué y a dónde ir.
   const sinCupo = contenido(page).locator('[data-para-hoy] [data-sin-cupo-hoy]')
   await expect(sinCupo).toContainText(AUTODIDACTA.sinCupoHoy(false).trim())

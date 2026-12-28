@@ -258,12 +258,16 @@ const PROMPT_FIELD_BLOCKS: Record<QuestionType, string> = {
 - correctAnswer: number (índice 0-based de la opción correcta)`,
   short_answer: `TIPO "short_answer":
 - type: "short_answer"
-- acceptedAnswers: array de 1 a 3 strings con respuestas correctas aceptadas (variantes cortas, sin explicación)
+- acceptedAnswers: array de 1 a 6 strings: TODAS las formas en que se escribe la respuesta correcta (sinónimos, con artículo y sin artículo, abreviaturas, el número en cifras y en palabras). Cortas, sin explicación.
+- La consigna admite UNA sola respuesta correcta. NUNCA "nombrá un ejemplo", "mencioná una…", "alguno de…", "¿qué es…?" con definición abierta, ni consignas que pidan explicar, describir o justificar: eso va como otro de los tipos pedidos.
 - UNA CONSIGNA, UNA RESPUESTA: la pregunta pide exactamente un resultado. Si el tema tiene dos cálculos (por ejemplo media y mediana), hacé dos preguntas separadas.`,
   true_false: `TIPO "true_false":
 - type: "true_false"
 - correctAnswer: boolean (true o false)
-- question: una AFIRMACIÓN que se pueda juzgar, sin "¿" y sin "?" al final. Nunca una pregunta ("¿qué sucede…?", "¿cómo…?", "¿por qué…?"): no se contesta con Verdadero o Falso.`,
+- question: una AFIRMACIÓN que se pueda juzgar, sin "¿" y sin "?" al final. Nunca una pregunta ("¿qué sucede…?", "¿cómo…?", "¿por qué…?"): no se contesta con Verdadero o Falso.
+- UNA sola afirmación: nunca dos unidas con "y", "pero" o ";" (una podría ser verdadera y la otra falsa).
+- Sin doble negación ("no es falso que…", "no deja de ser…"): escribila en positivo, y que no dependa de cómo se la lea.
+- La explicación llega a la misma conclusión que correctAnswer: nunca dice que es falsa una marcada como true, ni al revés.`,
   numeric: `TIPO "numeric":
 - type: "numeric"
 - correctAnswer: number
@@ -1479,10 +1483,12 @@ export interface VerificadorDeClaves {
   plazoGlobalMs?: number
   /** Para probar sin red. */
   llamar?: Llamar
+  /** L31 (C466, C467): revisar también las cortas y admitir «depende» en verdadero/falso. Hoy sólo lo pasa el armado del banco. */
+  paraElBanco?: boolean
   /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
   alUso?: (info: { ok: boolean; usage?: AiSdkUsage }) => void
   /** Para medir: el veredicto de cada verificación (la primera y la de la rehecha). */
-  alVeredicto?: (info: { pregunta: Record<string, unknown>; estado: string; rehecha: boolean; /** CB0: qué llamada marcó «mal», o `vencido`. */ causa?: 'ciego' | 'coherencia' | 'vencido' | null }) => void
+  alVeredicto?: (info: { pregunta: Record<string, unknown>; estado: string; rehecha: boolean; /** CB0: qué llamada marcó «mal», o `vencido`. */ causa?: 'ciego' | 'coherencia' | 'vencido' | null; /** L31: las aceptadas completas de una corta a la que le faltaban formas. */ aceptadas?: string[] }) => void
 }
 
 /**
@@ -2024,10 +2030,11 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         timeoutMs: verif?.timeoutMs,
         materia: subject,
         llamar: verif?.llamar,
+        paraElBanco: verif?.paraElBanco,
         alUso: verif?.alUso,
         signal: opciones?.signal,
       }).then((r) => {
-        verif?.alVeredicto?.({ pregunta: q as Record<string, unknown>, estado: r.estado, rehecha, causa: r.causa ?? null })
+        verif?.alVeredicto?.({ pregunta: q as Record<string, unknown>, estado: r.estado, rehecha, causa: r.causa ?? null, ...(r.aceptadas ? { aceptadas: r.aceptadas } : {}) })
         return r
       })
 
@@ -2250,7 +2257,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         }
         const q = { ...crudo, id: crudo.id || `q${todas.length + 1}`, topic: crudo.topic || 'unknown', topicName: crudo.topicName || 'Unknown Topic' }
         if (shouldDrop(q, lote.tipos)) continue
-        if (hayVerificador && esVerificable(q)) {
+        if (hayVerificador && esVerificable(q, { paraElBanco: verif?.paraElBanco })) {
           // AS0: cada pregunta se verifica por su cuenta, a la vez que las demás.
           emisiones.push(verificarYAceptar(parte, q, lote, baseTanda))
           continue

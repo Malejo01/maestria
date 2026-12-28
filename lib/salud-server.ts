@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { estadoDelRespaldo } from '@/lib/respaldo-server'
 import { alertasDelSistema, MINUTOS_COLGADA, type AlertaDelSistema, type CuentaDeGeneraciones, type PagoARevisar } from '@/lib/salud'
+import { PAGAR } from '@/lib/textos'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -59,16 +60,42 @@ export async function pagosARevisar(): Promise<PagoARevisar[] | null> {
       WHERE p.estado = 'pendiente' AND (p.mp_payment_id IS NOT NULL OR p.detalle ? 'revisar')
       ORDER BY p.actualizado_el DESC
       LIMIT 20
-    `) as { id: number; monto: number; revisar: string | null; actualizado_el: string | Date; docente: string }[]
+    `) as { id: number; monto: number; revisar: string | null; actualizado_el: string | Date; docente: string | null }[]
     return filas.map((f) => ({
       id: Number(f.id),
-      docente: String(f.docente),
+      docente: String(f.docente ?? PAGAR.admin.cuentaBorrada),
       monto: Number(f.monto),
       motivo: f.revisar === 'montoDistinto' || f.revisar === 'monedaDistinta' || f.revisar === 'montoDesconocido' || f.revisar === 'falloAlAcreditar' ? f.revisar : 'pendienteEnMercadoPago',
       desde: new Date(f.actualizado_el).toISOString(),
     }))
   } catch (error) {
     if (falta(error)) return null
+    throw error
+  }
+}
+
+export interface PagoParaDevolver {
+  id: number
+  docente: string
+  monto: number
+  mpPaymentId: string | null
+}
+
+/**
+ * L32-c (C479) · Cobrados sin cuenta a la que acreditar y todavía sin devolver: el webhook de la devolución los saca de acá.
+ * `sin_persona` implica `user_id` NULL, así que no hay nombre que buscar.
+ */
+export async function pagosParaDevolver(): Promise<PagoParaDevolver[]> {
+  try {
+    const filas = (await sql`
+      SELECT id, monto, mp_payment_id FROM pagos
+      WHERE detalle ->> 'sin_persona' = 'true' AND detalle ->> 'devuelto' IS DISTINCT FROM 'true'
+      ORDER BY creado_el DESC
+      LIMIT 50
+    `) as { id: number; monto: number; mp_payment_id: string | null }[]
+    return filas.map((f) => ({ id: Number(f.id), docente: PAGAR.admin.cuentaBorrada, monto: Number(f.monto), mpPaymentId: f.mp_payment_id }))
+  } catch (error) {
+    if (falta(error)) return []
     throw error
   }
 }
@@ -121,17 +148,18 @@ async function erroresRecientes(): Promise<{ errores: ErrorReciente[] | null; li
 }
 
 export async function leerSalud() {
-  const [dia, hora, ia, pagos, sinPagar, sentry, respaldo] = await Promise.all([
+  const [dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo] = await Promise.all([
     generaciones(24),
     generaciones(1),
     gasto(),
     pagosARevisar(),
+    pagosParaDevolver(),
     pagosSinPagar(),
     erroresRecientes(),
     // Y2: el respaldo diario (configurado o no, y el último).
     estadoDelRespaldo(),
   ])
-  return { dia, hora, ia, pagos, sinPagar, sentry, respaldo }
+  return { dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo }
 }
 
 export type Salud = Awaited<ReturnType<typeof leerSalud>>

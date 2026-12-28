@@ -91,17 +91,26 @@ export interface StockDeTema {
   activas: number
 }
 
-/** Las preguntas activas por tema de un programa. */
+/**
+ * C469 · Las activas que cuentan como stock: el total menos las que dejaron de ser aptas (no se sirven, así que el lote las repone;
+ * su estado no cambia). La usan la ruta que arma y la pantalla del admin, para que estimen igual.
+ */
+function activasAptas(fila: { activas: number; preguntas?: unknown[] | null }): number {
+  return Number(fila.activas) - (fila.preguntas ?? []).filter((p) => !aptaParaElBanco(p)).length
+}
+
+/** Las preguntas activas por tema de un programa (`activasAptas`). */
 export function stockDelPrograma(programaId: number): Promise<StockDeTema[]> {
   return conValvula('stockDelPrograma', [], async () => {
     const filas = (await sql`
-      SELECT tema_clave, MIN(tema_nombre) AS tema_nombre, MIN(unidad_clave) AS unidad_clave, COUNT(*)::int AS activas
+      SELECT tema_clave, MIN(tema_nombre) AS tema_nombre, MIN(unidad_clave) AS unidad_clave, COUNT(*)::int AS activas,
+             jsonb_agg(pregunta) AS preguntas
       FROM banco_programa_preguntas
       WHERE programa_id = ${programaId} AND estado = 'activa'
       GROUP BY tema_clave
       ORDER BY MIN(unidad_clave), tema_clave
-    `) as { tema_clave: string; tema_nombre: string; unidad_clave: string; activas: number }[]
-    return filas.map((f) => ({ temaClave: f.tema_clave, temaNombre: f.tema_nombre, unidadClave: f.unidad_clave, activas: Number(f.activas) }))
+    `) as { tema_clave: string; tema_nombre: string; unidad_clave: string; activas: number; preguntas?: unknown[] }[]
+    return filas.map((f) => ({ temaClave: f.tema_clave, temaNombre: f.tema_nombre, unidadClave: f.unidad_clave, activas: activasAptas(f) }))
   })
 }
 
@@ -351,13 +360,14 @@ export function stockCompletoDelPrograma(programaId: number): Promise<StockCompl
     const filas = (await sql`
       SELECT tema_clave, MIN(tema_nombre) AS tema_nombre, MIN(unidad_clave) AS unidad_clave,
              COUNT(*) FILTER (WHERE estado = 'activa')::int AS activas,
-             COUNT(*) FILTER (WHERE estado = 'retirada')::int AS retiradas
+             COUNT(*) FILTER (WHERE estado = 'retirada')::int AS retiradas,
+             jsonb_agg(pregunta) FILTER (WHERE estado = 'activa') AS preguntas
       FROM banco_programa_preguntas
       WHERE programa_id = ${programaId}
       GROUP BY tema_clave
       ORDER BY MIN(unidad_clave), tema_clave
-    `) as { tema_clave: string; tema_nombre: string; unidad_clave: string; activas: number; retiradas: number }[]
-    return filas.map((f) => ({ temaClave: f.tema_clave, temaNombre: f.tema_nombre, unidadClave: f.unidad_clave, activas: Number(f.activas), retiradas: Number(f.retiradas) }))
+    `) as { tema_clave: string; tema_nombre: string; unidad_clave: string; activas: number; retiradas: number; preguntas?: unknown[] | null }[]
+    return filas.map((f) => ({ temaClave: f.tema_clave, temaNombre: f.tema_nombre, unidadClave: f.unidad_clave, activas: activasAptas(f), retiradas: Number(f.retiradas) }))
   })
 }
 
@@ -874,10 +884,14 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
         firmasDeLasPrevias: true,
         verificador: {
           soloVerificadas: true,
+          // L31: las cortas también pasan por el verificador, y «depende» frena un verdadero/falso.
+          paraElBanco: true,
           alUso: ({ ok, usage }) => {
             ctx.cobrar({ uso: 'verificar_pregunta', modelo: ctx.modeloDelVerificador, entrada: usage?.inputTokens ?? 0, salida: usage?.outputTokens ?? 0, ok })
           },
-          alVeredicto: ({ pregunta, estado, causa }) => {
+          alVeredicto: ({ pregunta, estado, causa, aceptadas }) => {
+            // L31: las formas que faltaban, antes de que la pregunta se emita (se copia después de este aviso).
+            if (aceptadas) pregunta.acceptedAnswers = aceptadas
             estados.set(String(pregunta.question ?? ''), { estado, causa })
             if (estado === 'ok' || estado === 'mal') conVeredicto.add(pregunta)
           },
@@ -892,7 +906,7 @@ export async function generarTemaConIA(args: { programa: ProgramaDelLote; tema: 
             }
             const veredicto = estados.get(String(q.question ?? ''))
             // Una verificable solo entra con veredicto «ok»; el resto de los tipos no tiene clave única (`no_aplica`).
-            const verificacion = esVerificable(q as { type?: string }) ? (veredicto?.estado === 'ok' ? 'ok' : null) : 'no_aplica'
+            const verificacion = esVerificable(q as { type?: string }, { paraElBanco: true }) ? (veredicto?.estado === 'ok' ? 'ok' : null) : 'no_aplica'
             if (!verificacion) {
               descartadas++
               desglose[veredicto?.causa === 'vencido' ? 'vencido' : 'verificador']++
