@@ -55,9 +55,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // COM5 · Con el tope prendido el TP no es parte del básico del invitado del portal: pide el pase, antes del guard.
       // Una cuenta sigue como hoy (hace el TP con su cupo). PARA REVISAR CON MAURO: si el TP entra o no al básico de la cuenta.
       if (esInvitado && materia.acceso.basico) {
-        return NextResponse.json({ error: AUTODIDACTA.topeDelBasico.trabajoPractico, pase: true, motivo: 'tope_basico', renuevaEl: materia.acceso.basico.renuevaEl }, { status: 402 })
+        return NextResponse.json({ error: AUTODIDACTA.topeDelBasico.trabajoPractico, codigo: 'pase', pase: true, motivo: 'tope_basico', renuevaEl: materia.acceso.basico.renuevaEl }, { status: 402 })
       }
-      if (!esInvitado && !puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
+      if (!esInvitado && !puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: AUTODIDACTA.paseNecesario, codigo: 'pase', pase: true }, { status: 402 })
       const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'rubrica_ensayo', nivel: 'Superior' })
       if (!guard.ok) return guard.response
       const usos: (AiSdkUsage | undefined)[] = []
@@ -67,9 +67,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         await guard.finish(sumUsage(...usos))
         cerrado = true
         if (!consignas) return NextResponse.json({ error: T.noSePudoArmar }, { status: 409 })
-        await registrarUso(viewer.id, id, 'practica')
         const emitidoEn = Date.now()
         const firma = await firmar(contenidoFirmado(viewer.id, id, consignas, emitidoEn))
+        // C485 · La práctica se cuenta al final, con todo armado y firmado: si algo falla antes, «Probar de nuevo» no cuenta dos.
+        await registrarUso(viewer.id, id, 'practica')
         return NextResponse.json({ consignas, firma, emitidoEn })
       } catch (error) {
         if (!cerrado) await guard.fail(sumUsage(...usos))
@@ -126,6 +127,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/trabajo-practico', operation: 'POST' })
-    return NextResponse.json({ error: T.noSePudoCorregir }, { status: 500 })
+    return NextResponse.json({ error: datos.data.accion === 'generar' ? T.noSePudoArmar : T.noSePudoCorregir }, { status: 500 })
   }
 }

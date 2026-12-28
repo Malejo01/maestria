@@ -39,6 +39,8 @@ interface Props {
   alContar?: (conteo: { hechos: number; total: number; mandada: boolean }) => void
   /** AT6b · Con modalidad particular, «Mandáselo a tu alumno». */
   modalidad?: 'particular' | 'curso' | null
+  /** C495 · Sin materia el principal de «Hoy» está arriba: acá «Mostrame dónde» va como secundario. */
+  sinMateria?: boolean
 }
 
 /**
@@ -50,7 +52,7 @@ interface Props {
  * Se puede cerrar y retomar desde el menú de la cuenta. Al completar los cinco
  * se felicita una vez y desaparece.
  */
-export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = null }: Props) {
+export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = null, sinMateria = false }: Props) {
   const router = useRouter()
   const [estado, setEstado] = useState<OnboardingDocente | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -238,7 +240,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
                       {!hecho && !esperando && (
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                           <Boton
-                            variante={actual ? 'principal' : 'secundario'}
+                            variante={actual && !sinMateria ? 'principal' : 'secundario'}
                             aria-label={`${T.mostrarDonde}: ${textosDelPaso(paso, modalidad).titulo}`}
                             onClick={() => mostrarDonde(paso)}
                           >

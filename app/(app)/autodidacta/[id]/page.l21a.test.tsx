@@ -130,12 +130,15 @@ describe('C413 · un solo botón primario', () => {
     expect(esPrimario(generar(c))).toBe(true)
   })
 
-  it.each([
-    ['con resultados', portal],
-    ['sin resultados', { ...portal, ...sinResultados }],
-  ])('en el portal %s, «Generar» es primario', async (_caso, extra) => {
-    const c = await montar(extra)
+  it('en el portal con resultados, «Generar» es primario', async () => {
+    const c = await montar(portal)
     expect(esPrimario(generar(c))).toBe(true)
+  })
+
+  // L34-a (C484): el primer día el principal es «Empezar con 5 preguntas», arriba.
+  it('en el portal sin resultados, «Generar» es secundario', async () => {
+    const c = await montar({ ...portal, ...sinResultados })
+    expect(esPrimario(generar(c))).toBe(false)
   })
 })
 

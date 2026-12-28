@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { Caparazon, type QuienEntro } from './caparazon'
 import { useAppStore } from '@/lib/store'
-import { MIS_ALUMNOS } from '@/lib/textos'
+import { MIS_ALUMNOS, MIS_GRUPOS, vocabularioDe } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/teacher',
@@ -93,6 +93,36 @@ describe('EQC8.1 · si el pedido de materias no contesta', () => {
       expect(visible(MIS_ALUMNOS.agregarCorto)).toBe(false)
       act(() => void vi.advanceTimersByTime(5000))
       expect(visible(MIS_ALUMNOS.agregarCorto)).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('C501 · sin materia, «+ Curso» no compite', () => {
+  const texto = vocabularioDe('curso')(MIS_GRUPOS.agregarCorto)
+  const boton = () => screen.getByText(texto).closest('a')!
+  const montarCurso = () => render(<Caparazon quien={{ ...docente, modalidad: 'curso' }}>x</Caparazon>)
+
+  it('sin materia va como secundario', async () => {
+    montarCurso()
+    await responder({ programs: [], hayLa051: true })
+    expect(visible(texto)).toBe(true)
+    expect(boton().classList.contains('bg-accion')).toBe(false)
+  })
+
+  it('con materia sigue siendo el principal', async () => {
+    montarCurso()
+    await responder({ programs: [{}] })
+    expect(boton().classList.contains('bg-accion')).toBe(true)
+  })
+
+  it('si el dato no llega, queda como está', () => {
+    vi.useFakeTimers()
+    try {
+      montarCurso()
+      act(() => void vi.advanceTimersByTime(5000))
+      expect(boton().classList.contains('bg-accion')).toBe(true)
     } finally {
       vi.useRealTimers()
     }

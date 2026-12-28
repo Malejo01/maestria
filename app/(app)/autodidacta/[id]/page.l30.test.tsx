@@ -80,16 +80,16 @@ describe('C458 · después del examen, ningún «Generar» primario', () => {
   it.each([
     ['con cupo', {}],
     ['con pase', conPase],
-    ['en el portal', portal],
+    // El portal no tiene «ya rindió» (C487): su caso está en page.l34.test.tsx.
     ['sin resultados y con el diagnóstico usado', { ...sinResultados, acceso: quedan(2, 0, 0) }],
   ])('%s, «Generar» es secundario', async (_caso, extra) => {
     const c = await montar({ ...vencido, ...extra })
     expect(esPrimario(generar(c))).toBe(false)
   })
 
-  it('sin resultados, el diagnóstico tampoco es primario', async () => {
+  it('sin resultados, el diagnóstico ni se ofrece (C473) y no queda ningún primario', async () => {
     const c = await montar({ ...vencido, ...sinResultados })
-    expect(esPrimario(screen.getByRole('button', { name: T.hacerDiagnostico }))).toBe(false)
+    expect(screen.queryByRole('button', { name: T.hacerDiagnostico })).toBeNull()
     expect(Array.from(c.querySelectorAll('button')).filter(esPrimario)).toHaveLength(0)
   })
 })
@@ -131,7 +131,7 @@ describe('C460 · «Elegí qué practicar» plegado', () => {
   })
 
   it('si la sugerencia del curso llega después del montaje, no se cierra', async () => {
-    const c = await montar({ fechaExamen: null, plan: [] })
+    const c = await montar({ plan: [] })
     expect(plegado(c).open).toBe(true)
     act(() => curso.avisar?.(['A']))
     expect(plegado(c).open).toBe(true)
@@ -149,7 +149,7 @@ describe('C460 · «Elegí qué practicar» plegado', () => {
 
   it('el alumno lo cierra y queda cerrado; un pedido nuevo de ahí lo vuelve a abrir', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
-    const c = await montar({ fechaExamen: null, plan: [] })
+    const c = await montar({ plan: [] })
     const tocar = () => fireEvent.click(q(c, '[data-practicar-plegado] summary'))
     tocar()
     await waitFor(() => expect(plegado(c).open).toBe(false))
@@ -167,13 +167,14 @@ describe('C460 · «Elegí qué practicar» plegado', () => {
     ['con lo de hoy hecho (queda «Practicar otra vez»)', { practicoHoy: true }],
     ['en la semana del final', { fechaExamen: enDias(5), plan: [] }],
     ['con el examen pasado', { fechaExamen: enDias(-1), plan: [] }],
+    ['sin fecha (la acción del día es ponerla, C477)', { fechaExamen: null, plan: [] }],
   ])('%s, también plegado', async (_caso, extra) => {
     const c = await montar(extra)
     expect(plegado(c).open).toBe(false)
   })
 
   it.each([
-    ['sin plan (no hay otra acción del día)', { fechaExamen: null, plan: [] }],
+    ['sin plan (no hay otra acción del día)', { plan: [] }],
     ['el día del examen sin temas para reforzar (la caja no tiene botón)', { fechaExamen: enDias(0), plan: [], estados: [] }],
   ])('%s, llega abierto', async (_caso, extra) => {
     const c = await montar(extra)

@@ -53,3 +53,15 @@ Sale de la segunda pasada de ux-ui sobre L30, a 390, 768 y 1280 px, en claro y e
   - los tests de L30 adaptados sin debilitarlos;
   - en verde las guardias de contraste (con el condicional literal), de sistema de diseño, de textos sin uso, de voseo y de títulos.
 - **Verificación:** `npx vitest run "app/(app)/autodidacta" components/autodidacta lib/autodidacta-lista tests/contraste-de-estados.test.ts tests/contraste-sobre-fondos-de-estado.test.ts tests/sistema-de-diseno.test.ts tests/textos-sin-uso.test.ts tests/voseo.test.ts tests/titulos-de-pagina.test.ts tests/copia-oculta-en-e2e.test.ts --maxWorkers=1`, más `tsc`.
+
+## L33-b · Lo que encontró la revisión de L33 (C480)
+1. Pasado el examen, el párrafo `data-sin-evaluar` no pide hacer el diagnóstico (`!yaRindio`). Si sin esa frase el párrafo queda vacío, no se dibuja.
+2. **Una sola acción principal.** Con la fecha pedida y resultados, la sugerencia de la docente no es principal, porque ya lo es el botón de la fecha.
+3. **Plegado cerrado.** Pasado el examen y sin resultados, el plegado no llega abierto solo porque el diagnóstico ya no esté disponible: `open` empieza con `!yaRindio && (…)`.
+4. **Caja sin marco de acción.** El día del examen, sin flojos y con cupo, la caja de la semana del final no tiene botón, así que no lleva marco de acción (mismo criterio que C475).
+5. **Sin «Gratis: el diagnóstico».** Pasado el examen, el texto de lo gratis no menciona el diagnóstico (`&& !yaRindio` en el segundo argumento de `T.gratis`).
+
+## L33-c · El tope del básico después del examen (C481)
+- **Qué pasa:** pasado el examen, `T.topeDelBasico.quedan(práctica, diagnóstico, …)` todavía puede decir «… y 1 diagnóstico», igual que pasaba con `T.gratis` antes de C480.
+- **Arreglo:** con `examenYaPaso(dias)`, el segundo argumento va en 0.
+- **Test:** uno en `page.l33.test.tsx`, con el básico.

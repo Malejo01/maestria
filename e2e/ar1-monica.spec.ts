@@ -55,7 +55,8 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await entrarDocente(page, DOCENTE_ID)
 
     // ── 1 · «Ver la demo»: al menos tres pasos con «Siguiente» ───────────────
-    await expect(page.locator('[data-accesos-grandes]')).toBeVisible({ timeout: 60_000 })
+    // C495 · Todavía sin materia: un solo camino, sin los accesos.
+    await expect(page.locator('[data-sin-materia]')).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: /Abrir el menú/i }).click()
     await page.getByRole('menuitem', { name: /Ver la demo/ }).click()
     const globo = page.getByRole('dialog', { name: 'Guía paso a paso' })

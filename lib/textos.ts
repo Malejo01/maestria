@@ -331,7 +331,8 @@ export const PRIMEROS_PASOS = {
   },
   pasos: {
     temario: {
-      titulo: 'Cargá tu temario',
+      /** Borrador L35 (C498) · El paso dice lo que se hace: crear la materia. */
+      titulo: 'Creá tu materia con su temario',
       detalle: 'Escribí o subí la lista de temas que das. Con eso MaestrIA sabe sobre qué hacer las preguntas.',
       globo: 'Tocá este botón para crear tu materia y cargar los temas que das.',
       sinObjetivo: 'No vemos el botón para cargar el temario en esta pantalla. Entrá a «Mis materias» y buscalo ahí.',
@@ -501,7 +502,8 @@ export const ESTA_SEMANA = {
     renglon: (nombre: string, entregaron: number, no: number, tarea: string) =>
       `${nombre}: ${entregaron} de ${entregaron + no} ${entregaron === 1 ? 'entregó' : 'entregaron'} ${tarea}.`,
   },
-  detalle: 'Los últimos 7 días en tus grupos.',
+  /** C493 · Dice lo que cuenta: las entregas de la última tarea no se filtran por fecha. Borrador (L35) */
+  detalle: 'La última tarea de cada grupo y la práctica de los últimos 7 días.',
   /** AR0 · Con alumnos solo particulares, sin grupos. */
   detalleSinGrupos: 'Los últimos 7 días de tus alumnos.',
   /** AR0 · Si nadie entró todavía: el link está en la ficha de la invitación. */
@@ -1692,6 +1694,10 @@ export const MIS_TAREAS = {
   mandarDeNuevo: 'Mandar de nuevo',
   /** AB7: el paso de revisión se llama como lo que hace. */
   revisar: 'Revisá y aprobá',
+  /** Borrador L35 · C496: una tarea ya mandada a algún grupo se edita, no se aprueba. */
+  editarPreguntas: 'Editar preguntas',
+  /** Borrador L35 · C499: «y 2 más» en el nombre que se arma solo para la tarea. */
+  masEnElNombre: (n: number) => `y ${n} más`,
   verComoAlumno: 'Ver como alumno',
   probar: 'Probarla yo',
   borrar: 'Borrar tarea',
@@ -1718,14 +1724,15 @@ export const MIS_TAREAS = {
 /** L1: las acciones de un cuestionario del diagnóstico, en la ficha y al terminar de armarlo. */
 export const ACCIONES_DE_CUESTIONARIO = {
   nombre: {
-    revisar: 'Revisar y editar',
+    /** Borrador L35 · C496: solo se ofrece sobre un cuestionario ya mandado. */
+    revisar: 'Editar preguntas',
     verComoAlumno: 'Ver como alumno',
     hacerlo: 'Hacerlo yo',
     imprimir: 'Imprimir',
     cargar: 'Cargar resultados del impreso',
   },
   aria: {
-    revisar: (titulo: string) => `Revisar y editar ${titulo}`,
+    revisar: (titulo: string) => `Editar preguntas de ${titulo}`,
     verComoAlumno: (titulo: string) => `Ver ${titulo} como alumno`,
     hacerlo: (titulo: string) => `Hacer ${titulo} vos`,
     imprimir: (titulo: string) => `Imprimir ${titulo}`,
@@ -1746,6 +1753,8 @@ export const REVISAR_TAREA = {
 /** Tanda AB · AB7: «Revisá y aprobá» en la revisión del cuestionario (lib/revisa-y-aproba.ts). */
 export const REVISA_Y_APROBA = {
   titulo: 'Revisá y aprobá',
+  /** Borrador L35 · C496: el título cuando la tarea ya se mandó. */
+  tituloMandada: 'Editar preguntas',
   aprobar: 'Aprobar',
   aprobada: 'Aprobada',
   aprobarTitulo: 'Aprobar esta pregunta: la leíste y está bien',
@@ -3430,6 +3439,8 @@ export const PLAN = {
     vencio: (fecha: string) => `tu plan venció el ${fecha}`,
     pruebaTermino: (fecha: string) => `tu prueba terminó el ${fecha}`,
     soloAlumnos: (alumnos: number) => (alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`),
+    /** C497 · Por qué está en aviso quien tiene más de los que entran en el gratis. Borrador (L35) */
+    permite: (cupo: number) => `(permite ${cupo})`,
     /** AC3: el gratis con curso (regla B1), cada cupo por separado. */
     porTipo: (particulares: number, cupo: number, curso: number, porCurso: number) =>
       `Particulares ${particulares} de ${cupo} · Curso ${curso} de ${porCurso}`,
@@ -3593,6 +3604,11 @@ export const MIS_MATERIAS = {
     detalle: 'Se borra con su temario. No se puede deshacer.',
     confirmar: 'Sí, borrarla',
     cancelar: 'No borrar',
+  },
+  /** C507 · Con un filtro puesto y la lista vacía. Borrador (L36) */
+  sinResultados: {
+    titulo: 'Ninguna materia coincide con lo que buscaste.',
+    sacar: 'Sacar los filtros',
   },
   /** LS353 · El detalle de una materia sin unidades. */
   temarioVacio: 'Esta materia todavía no tiene unidades ni temas. Editala para cargar el temario.',
@@ -3933,8 +3949,8 @@ export const AUTODIDACTA = {
   paraHoyOtraVez: 'Practicar otra vez',
   /** L18-a · El día de repaso del plan. Borrador (L18) */
   repasoDeHoy: 'Hacer el repaso de hoy',
-  /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. Borrador (L18) */
-  sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Mientras, mirá cómo vas en `,
+  /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. C475 · Borrador (L33) */
+  sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Podés mirar cómo vas en `,
   /** Borrador (L18) */
   sinCupoHoyEnlace: 'Mi progreso',
   /** L18-a · El plegado con el nombre, los temas y el calendario. Borrador (L18) */
@@ -4063,6 +4079,8 @@ export const AUTODIDACTA = {
     sinPaseTodo: 'El simulacro viene con el pase. Mientras, practicá de todo el programa.',
     /** Borrador (L16) */
     hoyEsElExamen: 'Hoy es el examen: repasá lo que tenés que reforzar',
+    /** C472 · El día del examen sin cupo: no hay botón, así que no pide repasar. Borrador (L33) */
+    hoyEsElExamenSinCupo: 'Hoy es el examen. Abajo tenés lo que conviene mirar antes de entrar. Mucha suerte.',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
     /** Borrador (L16) */
     hoyEsElExamenSinFlojos: 'Hoy es el examen. Ya repasaste lo que tenías que reforzar: mucha suerte.',
@@ -4203,6 +4221,8 @@ export const AUTODIDACTA = {
     generar: 'Generar',
     generarN: (n: number) => (n === 1 ? 'Generar 1 pregunta' : `Generar ${n} preguntas`),
     empezarTP: 'Empezar el trabajo práctico',
+    /** C484 · El primer día en el portal, el botón de arriba: genera con lo que ya está marcado. Borrador (L34) */
+    empezarYa: (n: number) => (n === 1 ? 'Empezar con 1 pregunta' : `Empezar con ${n} preguntas`),
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
     tipoDeTrabajoLegend: 'Qué tipo de trabajo',
     sugerido: 'Sugerido para tu materia',
@@ -4499,6 +4519,8 @@ export const TRABAJO_PRACTICO = {
   /** CQ3: sin la migración 078 la firma vale 24 h, y el texto no puede nombrar los 7 días. */
   consignasVencidasSinRegistro: 'Pasó demasiado tiempo desde que armaste este trabajo. Armá uno nuevo.',
   faltanRespuestas: 'Falta responder alguna consigna.',
+  /** C485 · Falló el armado: el botón principal. Borrador (L34) */
+  probarDeNuevo: 'Probar de nuevo',
   noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
   /** CQ7a (P1-1): el título de la etapa de error (con el aviso debajo). */
   errorTitulo: 'No pudimos seguir con el trabajo práctico',
@@ -5234,6 +5256,14 @@ export const INICIO_DOCENTE = {
     elPasado: (diaDeSemana: string) => `el ${diaDeSemana} pasado`,
     boton: 'Ver quién',
     etiqueta: (titulo: string) => `Ver quién no entregó «${titulo}»`,
+  },
+  /** C502 · La tarea que cerró y qué erraron. Borrador (L36) */
+  cerro: {
+    texto: (n: number, titulo: string, donde = '') => `Cerró «${titulo}»${donde}: ${n === 1 ? '1 pregunta la erró' : `${n} preguntas las erró`} la mitad o más.`,
+    boton: 'Armar un repaso',
+    etiqueta: (titulo: string, donde = '') => `Armar un repaso de «${titulo}»${donde}`,
+    /** Solo con el mismo título en dos grupos. El vocabulario va sobre la frase, nunca sobre el nombre; particular no habla de grupos. */
+    donde: (grupo: string, particular: boolean, v: Vocabulario) => (particular ? ` en ${grupo}` : ` ${v('en el grupo')} ${grupo}`),
   },
   /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
   corregir: {
@@ -9761,10 +9791,16 @@ export const GRUPO_DE_CURSO = {
   entrarComo: (nombre: string) => `Entrar al curso como ${nombre}`,
 } as const
 
-/** EQB28.3 · El contador del gratis con curso: cada cupo por cómo entró el alumno. */
+/**
+ * C497 · El contador del gratis con curso: cuántos alumnos hay y hasta cuántos entran con el link. El cupo por nombre se
+ * explica en el diálogo de importar; acá sólo se nombra cuando es el motivo del aviso. Borrador (L35)
+ */
 export const CONTADOR_DE_CURSO = {
-  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) =>
-    `${porNombre} de ${cupo} por nombre · ${porLink} de ${porCurso} por link`,
+  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) => {
+    const base = `${contar(porNombre + porLink, 'alumno', 'alumnos')} ${vocabularioDe('curso')('en tu grupo')} (entran hasta ${porCurso} con el link) · ${PLAN.contador.gratis}`
+    if (porNombre > cupo) return `${base} (cargaste ${porNombre} por nombre; el plan gratis permite ${cupo})`
+    return porLink >= porCurso ? `${base} (el link ya está completo)` : base
+  },
 } as const
 
 /**

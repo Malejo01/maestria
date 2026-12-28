@@ -63,7 +63,7 @@ describe('GET /api/teacher/quizzes · CG6 mandadas', () => {
     expect(q).not.toMatch(/GROUP BY/)
     expect(q).toMatch(/CROSS JOIN LATERAL/)
     expect(q).toMatch(/LIMIT \?/)
-    expect(valores).toEqual(['doc', 'doc', TOPE_DE_MANDADAS])
+    expect(valores).toEqual(['doc', 'doc', null, null, TOPE_DE_MANDADAS])
   })
 
   it('la consulta pide cuándo abre y ordena por lo más reciente antes del tope', async () => {

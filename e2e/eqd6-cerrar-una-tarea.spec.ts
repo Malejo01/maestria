@@ -11,7 +11,7 @@ import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion, sinViolacionesGraves } from './az-ayudas'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
-import { CORTAS_REVISADAS, CUESTIONARIO_A_PANTALLA, ENSAYO, PAGINA_DEL_GRUPO, TEXTOS_SUELTOS } from '../lib/textos'
+import { BANCO, CORTAS_REVISADAS, CUESTIONARIO_A_PANTALLA, ENSAYO, PAGINA_DEL_GRUPO, TEXTOS_SUELTOS } from '../lib/textos'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -468,7 +468,7 @@ test('7 · «Armar un repaso» desde la tarea: el curso llega elegido · 8 · el
   await expect(boton).toBeEnabled({ timeout: 90_000 })
   console.log(`[eqd6 b7] botón de abajo «${await texto(boton)}»`)
   await boton.click()
-  const dialogo = page.getByRole('dialog', { name: TEXTOS_SUELTOS.generarLaTarea })
+  const dialogo = page.getByRole('dialog', { name: new RegExp(`^(${TEXTOS_SUELTOS.generarLaTarea}|${BANCO.armarLaTarea})$`) })
   await expect(dialogo).toBeVisible({ timeout: 30_000 })
   const seguir = dialogo.getByRole('button', { name: /^Revisar/ })
   console.log(`[eqd6 b7] en el diálogo: «${await texto(seguir)}»`)

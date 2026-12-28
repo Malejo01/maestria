@@ -176,3 +176,31 @@ Capturas fuera del repo, en el scratchpad de A (`l29-ux/01-vacio-1280.png`, `07-
 4. **Otro motivo para que el borrado espere:** recomiendo no dejar que se borre quien tenga un pago `pendiente`, aunque la migración ya esté. Así el caso 1 no puede pasar.
 
 A abre el ítem de las guardias cuando tengas la migración escrita.
+
+## 24. El portal y «Me preparo solo» con cuenta (28/12)
+
+El recorrido de ux-ui del portal (L34) vio algo que es de B, la alumna dentro de la app. No es un error, pero se nota:
+- **la invitada del portal** ve primero la práctica y el diagnóstico al final;
+- **al guardar con Google,** la misma materia se ve como «Me preparo solo» completo: primero la fecha, después el diagnóstico como principal y la práctica plegada.
+
+Capturas, fuera del repo, en el scratchpad de A: `portal-ux/51-cuenta-materia-390.png`.
+
+## 25. Corregir una clave, visto por la docente (28/12, para G4)
+
+El recorrido docente de A (L35) encontró algo que es de G4:
+- **Lo que pasó:** la docente corrigió la clave de una pregunta que erraron 2 de 2. Las notas quedaron igual (4 y 8).
+- **Lo que siguen mostrando:** la planilla y las respuestas de la alumna dicen «Correcta: A)», sin marca de que hubo corrección. La hoja impresa ya dice B.
+- **Cuántos toques:** 7. Desde «Las que más erraron», que es donde se ve el error, no hay atajo.
+
+Lo que propuso ux-ui, para que lo tomen con G4:
+- **(a)** un secundario «¿La clave está mal?» en cada tarjeta de «Las que más erraron», que abra la edición en esa pregunta;
+- **(b)** un aviso «Esta es la clave con la que rindieron. La corregiste el {fecha}»;
+- **(c)** recalcular las notas, que es G4.
+
+A no toca `teacher-quiz-review.tsx` en la clave ni la planilla para esto. Las capturas están en el scratchpad de A (`docente-ux/shots/41-…`, `45-…` y `46-…`).
+
+## 26. `eqc13-reportes` f, en rojo contra staging (28/12)
+
+Lo corrimos contra el dev server de A (`loop10/pre`). La alumna con cuenta a la que sacaron del curso ve en `/aulas` «Tu docente te sacó del curso» (`lib/textos.ts:~9969`, de EQB40.3), pero el spec (línea ~341) espera «Ya no estás en el grupo de tu profe» (`~2999`).
+
+Parece que el spec quedó viejo después de EQB40.3. Es de B, así que no lo tocamos.

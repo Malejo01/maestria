@@ -717,3 +717,20 @@ describe('EQD8.2 · volver a buscar la misma tarea', () => {
     expect(window.location.search).toContain('destacar=99')
   })
 })
+
+describe('C496 · una tarea ya mandada se edita', () => {
+  it('el menú dice «Editar preguntas», no «Revisá y aprobá»', async () => {
+    const mandada = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] } as unknown as TeacherQuiz
+    render(<MisTareas panel={panel({ teacherQuizzes: [mandada] })} />)
+    await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
+    expect(await screen.findByRole('menuitem', { name: 'Editar preguntas' })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: T.revisar })).toBeNull()
+  })
+
+  it('sin mandar sigue «Revisá y aprobá»', async () => {
+    render(<MisTareas panel={panel()} />)
+    await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
+    expect(await screen.findByRole('menuitem', { name: T.revisar })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: 'Editar preguntas' })).toBeNull()
+  })
+})

@@ -13,7 +13,7 @@ const fechaCorta = (iso: string) => fechaCortaConCeroAR(iso)
  * El texto del contador, o null si no corresponde mostrar nada.
  *
  *   gratis, particular        "2 de 2 alumnos · plan gratis"
- *   gratis, curso             "1 de 2 por nombre · 18 de 35 por link"
+ *   gratis, curso             "19 alumnos en tu curso (entran hasta 35 con el link) · plan gratis"
  *   gratis, sin dato          "Particulares 1 de 2 · Curso 18 de 35"
  *                             (sin alumnos de curso: "1 de 2 alumnos · plan gratis")
  *   prueba   "6 de 10 alumnos · prueba, quedan 18 días"
@@ -43,8 +43,8 @@ export function contadorDelPlan(datos: PlanDelPanel | null): { texto: string; ll
 function contadorDelGratis(plan: NonNullable<PlanDelPanel['plan']>): { texto: string; lleno: boolean } {
   const cupo = plan.cupoGratis
   const lugares = plan.lugares
-  // B1 (curso o sin dato) con alumnos de curso: por separado.
-  if (plan.modalidad !== 'particular' && lugares && lugares.curso > 0) {
+  // Curso: siempre la frase del curso, haya entrado alguien por el link o no (C497). Sin dato, B1: con alumnos de curso, por separado.
+  if (lugares && (plan.modalidad === 'curso' || (plan.modalidad !== 'particular' && lugares.curso > 0))) {
     const porTipo = plan.modalidad === 'curso' ? CONTADOR_DE_CURSO.porTipo : T.porTipo
     return {
       texto: porTipo(lugares.particulares, cupo, lugares.curso, plan.alumnosPorCurso),
@@ -53,7 +53,7 @@ function contadorDelGratis(plan: NonNullable<PlanDelPanel['plan']>): { texto: st
   }
   const alumnos = plan.modalidad === 'particular' || !lugares ? plan.alumnos : lugares.particulares
   // Un particular que ya tenía más de los que entran los conserva: sin «3 de 2».
-  if (alumnos > cupo) return { texto: `${T.soloAlumnos(alumnos)} · ${T.gratis}`, lleno: true }
+  if (alumnos > cupo) return { texto: `${T.soloAlumnos(alumnos)} · ${T.gratis} ${T.permite(cupo)}`, lleno: true }
   return { texto: `${T.alumnos(alumnos, cupo)} · ${T.gratis}`, lleno: plan.modalidad !== 'curso' && alumnos >= cupo }
 }
 

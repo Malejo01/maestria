@@ -238,3 +238,22 @@ describe('EQD7.2 · mandada y sin nadie en el curso', () => {
     expect(empujar).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=grupos')
   })
 })
+
+describe('C495 · sin materia, «Mostrame dónde» no compite con el principal de «Hoy»', () => {
+  const boton = () => screen.findByRole('button', { name: `${T.mostrarDonde}: ${T.pasos.temario.titulo}` })
+
+  it('sin materia, el del paso 1 es secundario y sigue llevando a Mis materias', async () => {
+    red({})
+    render(<PrimerosPasos refrescarCon={0} sinMateria />)
+    const b = await boton()
+    expect(b.classList.contains('bg-accion')).toBe(false)
+    fireEvent.click(b)
+    expect(empujar).toHaveBeenCalledWith('/teacher?seccion=materias')
+  })
+
+  it('con materia, el del paso actual es el principal, como siempre', async () => {
+    red({})
+    dibujar()
+    expect((await boton()).classList.contains('bg-accion')).toBe(true)
+  })
+})
