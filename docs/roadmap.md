@@ -1,8 +1,41 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **27 de diciembre de 2026** (estado arriba; el resto del bloque es del 22/12) (loop del 19/12, de BV a COM, con `loop5`, el hotfix #584, BW, `loop6` y `loop7/pre`: arriba; el cierre del loop del 10, 11 y 12/12, con BO, BR7–BR15 y LS170–LS505, debajo; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **28 de diciembre de 2026** (estado arriba; el resto del bloque es del 22/12) (loop del 19/12, de BV a COM, con `loop5`, el hotfix #584, BW, `loop6` y `loop7/pre`: arriba; el cierre del loop del 10, 11 y 12/12, con BO, BR7–BR15 y LS170–LS505, debajo; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
 ## 👉 Lo que deja el loop del 19 al 22/12 (BV → COM) — leer primero
+
+> **Estado al 28/12:**
+> - **En `main`:**
+>   - la [#594](https://github.com/Malejo01/maestria/pull/594);
+>   - la [#595](https://github.com/Malejo01/maestria/pull/595), con `loop10/integracion`, L20 a L28 y la nota 22 de B.
+> - **[#597](https://github.com/Malejo01/maestria/pull/597) abierta, con el CI en verde:** `loop11/integracion` → `main`.
+>   - **Qué trae:**
+>     - [L29](tandas/tanda-l29-los-restos-de-l28-2026-12-27.md);
+>     - [L30](tandas/tanda-l30-me-preparo-solo-una-accion-2026-12-28.md): «Me preparo solo» con una acción por pantalla;
+>     - [L31](tandas/tanda-l31-lo-que-encontro-f8-2026-12-28.md): lo que encontró F8, con las reglas duras para la corta y para verdadero/falso;
+>     - [L32](tandas/tanda-l32-g1-retirar-las-no-aptas-2026-12-28.md): G1, retirar las no aptas, y los pagos sin persona.
+>   - **Sin migraciones ni variables.**
+>   - **Los pasos de Mauro**, que están en la PR:
+>     - retirar las 15 de F8 y las no aptas, primero en seco;
+>     - armar lotes nuevos;
+>     - volver a medir (lo corre Claude, hasta USD 2);
+>     - recién después, la 086 de B.
+> - **[#598](https://github.com/Malejo01/maestria/pull/598) abierta, con el CI en verde, después de la #597:** `loop12/integracion` → `main`.
+>   - **Qué trae:**
+>     - [L33](tandas/tanda-l33-antes-y-despues-del-examen-2026-12-28.md): antes y después del examen;
+>     - [L34](tandas/tanda-l34-el-portal-un-toque-2026-12-28.md): el portal con un toque;
+>     - [L35 y L36](tandas/tanda-l35-la-docente-un-paso-menos-2026-12-28.md): la docente con un paso menos y el inicio sin saltos.
+>   - **Sin migraciones ni variables.**
+> - **`loop10/pre`**, sin PR, sigue juntando:
+>   - [L37](tandas/tanda-l37-la-coordinacion-dice-la-verdad-2026-12-28.md): quitar a una docente y archivar un programa dicen que cierran para siempre. La coordinación empieza por lo suyo y aparecen los cursos cerrados; también entran el foco y copiar.
+>   - [L38](tandas/tanda-l38-lo-que-queda-de-la-coordinacion-2026-12-28.md): cambiar el nivel de un programa avisa.
+>   - Con L37 y L38 adentro, la suite completa da 20327 en verde.
+> - **Equipo B:** la #596 (EQE1) está abierta.
+> - **Lo que espera a Mauro** está en «Para Mauro» del [informe](informes/loop-2026-12-19.md):
+>   - el pase después del examen y el día del examen;
+>   - el vencimiento de las preferencias de Mercado Pago;
+>   - si las docentes de un instituto pagan aparte;
+>   - si la coordinación ve los totales de los cursos con link.
 
 > **Estado al 27/12 (noche):**
 > - **En producción:**
