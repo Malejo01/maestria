@@ -46,6 +46,7 @@ const BIEN = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value
 
 function responder(c: Consulta): unknown {
   const t = c.texto
+  if (t.startsWith('SELECT id FROM users WHERE id')) return [{ id: 'u' }]
   if (t.includes('SELECT q.questions')) return [{ questions: [PREGUNTA] }]
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
     return [

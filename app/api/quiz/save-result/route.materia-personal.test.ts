@@ -29,7 +29,7 @@ vi.mock('@/lib/db', () => {
         then(ok: (v: unknown) => unknown, mal: (e: unknown) => unknown) {
           ejecutadas.push(consulta)
           return Promise.resolve()
-            .then(() => responder(consulta))
+            .then(() => (consulta.texto.startsWith('SELECT id FROM users WHERE id') ? [{ id: 'alumno-1' }] : responder(consulta)))
             .then(ok, mal)
         },
       }

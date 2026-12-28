@@ -18,7 +18,7 @@ vi.mock('@/lib/db', () => {
         consulta: { texto, valores: [] },
         then(ok: (v: unknown) => unknown, mal: (e: unknown) => unknown) {
           ejecutadas.push(texto)
-          return Promise.resolve(texto.includes('nextval') ? [{ id: 9 }] : unido && texto.includes('claimed_by_user_id = ?') ? [{ uno: 1 }] : []).then(ok, mal)
+          return Promise.resolve(texto.includes('nextval') ? [{ id: 9 }] : texto.startsWith('SELECT id FROM users WHERE id') ? [{ id: 'u' }] : unido && texto.includes('claimed_by_user_id = ?') ? [{ uno: 1 }] : []).then(ok, mal)
         },
       }
     },

@@ -352,22 +352,16 @@ export async function POST(req: Request) {
       score = recalculado.nota
     }
 
-    // 1. Verificar/crear usuario en nuestra DB
-    // The user is upserted at sign-in time in auth.ts, so this is a safety net.
+    // 1. Verificar el usuario en nuestra DB
+    // La fila la crea auth.ts al entrar. EQE2.2: si no está, la cuenta se borró y esta es una sesión vieja de otro aparato:
+    // no se vuelve a crear.
     // LS493 (P3c de LS309): reservar el id del intento (más abajo se explica por qué) no depende del usuario: sale junto con la comprobación.
     const [existingUser, reservado] = (await Promise.all([
       sql`SELECT id FROM users WHERE id = ${userId}`,
       sql`SELECT nextval(pg_get_serial_sequence('quiz_attempts', 'id'))::int AS id`,
     ])) as [unknown[], { id: number }[]]
 
-    if (existingUser.length === 0) {
-      // Fallback: create minimal user row if somehow missing
-      await sql`
-        INSERT INTO users (id, email, created_at, updated_at)
-        VALUES (${userId}, '', NOW(), NOW())
-        ON CONFLICT (id) DO NOTHING
-      `
-    }
+    if (existingUser.length === 0) return respuestaSinSesion()
 
     // 2. Calcular incorrect_answers y passed
     // Las sin calificar se restan explícitamente: `total - correctas` las

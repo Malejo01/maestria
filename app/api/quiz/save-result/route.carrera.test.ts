@@ -10,6 +10,7 @@ vi.mock('@/lib/db', () => ({
   sql: Object.assign(
     vi.fn(async (partes: TemplateStringsArray) => {
       const t = partes.join('?').replace(/\s+/g, ' ')
+      if (t.startsWith('SELECT id FROM users WHERE id') || t.startsWith(' SELECT id FROM users WHERE id')) return [{ id: 'u' }]
       if (t.includes('WHERE client_attempt_id')) return m.previos.shift() ?? []
       if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
         return [{ id: 12, classroom_id: 4, opens_at: null, due_at: null, max_attempts: 1, classroom_status: 'open', solo_user_id: null, solo_invitacion_id: null }]

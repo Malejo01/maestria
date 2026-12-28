@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   preguntas: null as null | Promise<unknown[]>,
   resolver: vi.fn(),
   puertaDeUsuarios: null as null | Promise<void>,
+  sinUsuario: false,
 }))
 
 vi.mock('@/lib/db', () => {
@@ -22,6 +23,8 @@ vi.mock('@/lib/db', () => {
     if (t.includes('FROM users') && m.puertaDeUsuarios) return m.puertaDeUsuarios.then(() => [{ id: 'alumno-1' }])
     if (t.includes('FROM quiz_attempts')) return [{ used: 0, attempts_used: 0 }]
     if (t.includes("to_jsonb(q) ->> 'tipo'")) return [{ tipo: 'tarea' }]
+    if (t.startsWith('SELECT id FROM users WHERE id') && m.sinUsuario) return []
+    if (t.startsWith('SELECT id FROM users WHERE id')) return [{ id: 'alumno-1' }]
     if (t.includes('nextval')) return [{ id: 777 }]
     return []
   }
@@ -159,10 +162,13 @@ describe('LS493 · P3c: la comprobación del usuario y la reserva del id del int
     expect(await res.json()).toMatchObject({ success: true, quizAttemptId: 777 })
   })
 
-  it('si el usuario no existe, se crea antes de guardar el intento (la red de seguridad sigue igual)', async () => {
+  it('EQE2.2: si el usuario no existe (la cuenta se borró), contesta «sesión vencida» y no la vuelve a crear', async () => {
+    m.puertaDeUsuarios = null
+    m.sinUsuario = true
     const res = await entregar()
-    expect(res.status).toBe(200)
-    const usuario = m.ejecutadas.findIndex((t) => t.includes('INSERT INTO users'))
-    expect(usuario).toBeGreaterThan(-1)
+    m.sinUsuario = false
+    expect(res.status).toBe(401)
+    expect((await res.json()).codigo).toBe('sesion_vencida')
+    expect(m.ejecutadas.some((t) => t.includes('INSERT INTO'))).toBe(false)
   })
 })

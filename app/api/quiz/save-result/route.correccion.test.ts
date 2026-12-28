@@ -17,6 +17,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock('@/lib/db', () => {
   const responder = (t: string): unknown => {
+    if (t.startsWith('SELECT id FROM users WHERE id')) return [{ id: 'u' }]
     if (t.includes('client_attempt_id =')) return m.previo ? [m.previo] : []
     if (t.startsWith('SELECT score, correct_answers')) {
       if (m.romper) throw new Error('se cayó')
