@@ -50,7 +50,7 @@ Sale del recorrido de ux-ui por el lado docente particular, en :3100 a 390 y 128
   - `components/docente/banco-de-preguntas.tsx` y su test.
   - Si «Ver la consigna entera» necesita texto propio, va en `lib/textos.ts`. Si no, se reusa `ENSAYO.correcciones.verConsigna`/`plegarConsigna`.
 - **Aceptación:**
-  - Con la pestaña activa fuera de la vista, se llama `scrollIntoView({ block: 'nearest', inline: 'nearest' })` sobre `[aria-current="page"]`. En jsdom se prueba con un mock.
+  - Con la pestaña activa fuera de la vista, la tira se corre con `scrollTo` (revisión: así la página no se mueve) hasta `[aria-current="page"]`. En jsdom se prueba con un mock.
   - Con movimiento reducido no hay `smooth`.
   - La consigna del Banco tiene `whitespace-pre-line` y un recorte de 4 renglones cuando es larga, con el mismo umbral de largo que `Consigna` en correcciones. «Ver la consigna entera» va fuera del `label` de la casilla y se abre con teclado.
 - **Verificación:** `npx vitest run components/docente/pestanas-de-tareas components/docente/banco-de-preguntas tests/sistema-de-diseno.test.ts tests/textos-sin-uso.test.ts tests/region-vacia-ultimo-hijo.test.ts`
