@@ -496,7 +496,7 @@ test('e · al corregir: lo que anticipa con 5,95, 6, 4 y «Parcial» es lo que s
 
     await ir(page, '/teacher/correcciones')
     const larga = contenido(page).locator(`article[data-ensayo="${c.larga}"]`)
-    const cabeza = larga.getByRole('button', { name: new RegExp(c.nombre) })
+    const cabeza = larga.locator('button[aria-expanded]').filter({ hasText: c.nombre })
     await expect(cabeza).toBeVisible({ timeout: 90_000 })
     if ((await cabeza.getAttribute('aria-expanded')) !== 'true') await cabeza.click()
     for (const logrado of await larga.getByRole('radio', { name: 'Logrado', exact: true }).all()) await logrado.check()
