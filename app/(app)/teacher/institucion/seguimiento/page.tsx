@@ -8,14 +8,16 @@ import { SugerirAlCurso } from '@/components/institucion/seguimiento/sugerir-al-
 import { estadoDelLinkDelCurso, idsDeLosNombres } from '@/lib/cursos-institucion'
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoEjemplo } from '@/components/institucion/seguimiento/seguimiento-ejemplo'
+import { YaNoSosDocente } from '@/components/institucion/ya-no-sos-docente'
 import { getAdminViewer, getTeacherViewer } from '@/lib/auth-session'
+import { institucionDeLaQueSalio } from '@/lib/institucion-anterior-server'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { programaDelCursoParaArmar } from '@/lib/materia-del-programa-server'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { materiasDelInstitutoParaEjemplo } from '@/lib/portal-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { generarSeguimiento, MATERIAS_FICTICIAS, type MateriaDeEntrada } from '@/lib/seguimiento-ejemplo'
-import { SEGUIMIENTO_CURSO as C, SEGUIMIENTO_EJEMPLO as T, TITULOS } from '@/lib/textos'
+import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO as C, SEGUIMIENTO_EJEMPLO as T, TITULOS } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +26,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const { curso } = await searchParams
   try {
     const reales = await cursosReales(curso)
-    return { title: reales ? C.titulo : TITULOS.seguimientoEjemplo }
+    return { title: reales || (await quitadaDelInstituto()) ? C.titulo : TITULOS.seguimientoEjemplo }
   } catch (error) {
     // Un 404 (notFound) sigue siendo 404; un tropiezo de la base no tira la metadata: cae al título de ejemplo y queda registrado.
     unstable_rethrow(error)
@@ -44,6 +46,15 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
   const mia = await miInstitucion(viewer.id)
   return mia?.rol === 'coordinacion' ? { admin: false, institucionId: mia.id } : null
 }
+
+/** L37 (C516) · El instituto del que la quitaron, o null (llaves apagadas, admin, todavía integra uno o nunca integró). */
+const quitadaDelInstituto = cache(async function quitadaDelInstituto(): Promise<{ nombre: string } | null> {
+  if (!(await cursosDisponibles())) return null
+  if (await getAdminViewer()) return null
+  const viewer = await getTeacherViewer()
+  if (!viewer || (await miInstitucion(viewer.id))) return null
+  return institucionDeLaQueSalio(viewer.id)
+})
 
 /**
  * BZ3 · Los cursos reales de la docente. Solo con las llaves y la 076 (`cursosDisponibles`), solo si NO es la admin (ella sigue viendo el
@@ -100,7 +111,7 @@ async function paraArmar(docenteId: string, cursoId: number): Promise<boolean> {
 /**
  * BV6 · /teacher/institucion/seguimiento?i=<slug> — cómo se vería el seguimiento de los alumnos del instituto, con datos
  * inventados (cartel «Ejemplo» siempre a la vista). De la base solo salen los nombres de las materias y sus temas; ningún alumno.
- * 404 sin MAESTRIA_PORTAL_INSTITUCION y para quien no es admin ni coordinación.
+ * 404 sin MAESTRIA_PORTAL_INSTITUCION y para quien no es admin ni coordinación (L37, C516: la docente que quitaron ve por qué).
  */
 export default async function SeguimientoEjemploPage({ searchParams }: { searchParams: Promise<{ i?: string | string[]; curso?: string | string[] }> }) {
   const { i, curso } = await searchParams
@@ -111,6 +122,9 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
     const cursoActivo = reales.cursos.find((c) => c.id === activo)
     return (
       <div className="mx-auto w-full max-w-5xl space-y-4 px-1 pb-24 pt-2" data-seguimiento-real>
+        <Link href="/teacher/institucion/cursos" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+          {CURSOS_INSTITUTO.docente.titulo}
+        </Link>
         <header className="space-y-1">
           <h1 className="titulo-l text-texto">{C.titulo}</h1>
           <p className="cuerpo-s text-texto-suave">{C.detalle}</p>
@@ -179,6 +193,8 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
       </div>
     )
   }
+  const salio = await quitadaDelInstituto()
+  if (salio) return <YaNoSosDocente titulo={C.titulo} instituto={salio.nombre} />
   if (!portalGlobalActivo()) notFound()
   const quien = await puedeVerla()
   if (!quien) notFound()

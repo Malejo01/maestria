@@ -22,7 +22,8 @@ import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-eleg
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
 import { safeCallbackUrl } from '@/lib/safe-callback-url'
 import { textoDeErrorDeIngreso } from '@/lib/ingreso-error'
-import { ENTRADA, INGRESO } from '@/lib/textos'
+import { esLinkDeInvitacionDeInstituto } from '@/lib/ruta-de-invitacion'
+import { ENTRADA, INGRESO, INSTITUCION } from '@/lib/textos'
 
 /**
  * El paso 2 de la entrada: el método de ingreso, DESPUÉS de haber elegido rol.
@@ -101,11 +102,13 @@ function Ingreso({
 
   const textos = rol ? INGRESO[rol] : INGRESO.sinRol
   const bajada = !rol && conEmail ? INGRESO.sinRol.bajadaConEmail : textos.bajada
+  // L37 (C516): quien llega desde el link de un instituto sabe a qué vino y con qué cuenta entrar.
+  const porInvitacion = esLinkDeInvitacionDeInstituto(callbackUrl)
 
   return (
     <TarjetaEntrada key={rol ?? 'sin-rol'}>
       <TituloEntrada>{textos.titulo}</TituloEntrada>
-      <BajadaEntrada>{callbackUrl === '/practicar' ? INGRESO.paraPracticar : bajada}</BajadaEntrada>
+      <BajadaEntrada>{porInvitacion ? INSTITUCION.unirse.sinSesion : callbackUrl === '/practicar' ? INGRESO.paraPracticar : bajada}</BajadaEntrada>
 
       {errorDeAuth && (
         <p ref={avisoDeError} tabIndex={-1} role="alert" data-error-de-ingreso className="cuerpo-s mb-4 outline-none rounded-lg border border-flojo bg-flojo-fondo p-3 text-texto">

@@ -9,7 +9,7 @@ const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 
 import { CursosDocente } from './cursos-docente'
-import { CURSOS_INSTITUTO as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO as T, INSTITUCION } from '@/lib/textos'
 
 const TOKEN = 'T'.repeat(43)
 const programas = [{ id: 5, nombre: 'Análisis Matemático I', carrera: 'Profesorado' }]
@@ -563,15 +563,40 @@ describe('CursosDocente · L29 (C454) el foco de «Cerrar curso»', () => {
     await screen.findByRole('alert')
     await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.cancelar }))
     await waitFor(() => expect(document.activeElement).toBe(boton))
+  })})
+
+describe('CursosDocente · L37 (C514) copiar y el foco al cerrar', () => {
+  it('si copiar falla, se ve el aviso; al copiar bien, se va', async () => {
+    pedirJson.mockResolvedValue({ data: { token: 'A'.repeat(43), slug: 'demo', venceEl: '2027-01-25T12:00:00.000Z' } })
+    render(<CursosDocente cursosIniciales={[{ ...curso, linkVigente: false, venceEl: '2020-01-01T12:00:00.000Z' }]} programas={programas} />)
+    await userEvent.click(screen.getByRole('button', { name: T.docente.link.nuevo }))
+    const copiar = await screen.findByRole('button', { name: T.docente.link.copiar })
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } })
+    await userEvent.click(copiar)
+    expect((await screen.findByRole('alert')).textContent).toBe(INSTITUCION.noPudimosCopiar)
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    await userEvent.click(copiar)
+    await waitFor(() => expect(screen.queryByText(INSTITUCION.noPudimosCopiar)).toBeNull())
   })
 
-  it('si de verdad se cerró, el foco queda donde iba antes', async () => {
+  const cerrarElCurso = async (id: number) => {
+    await userEvent.click(within(document.querySelector(`[data-curso="${id}"]`) as HTMLElement).getByRole('button', { name: T.docente.cerrar.boton }))
+    await userEvent.click(await screen.findByRole('button', { name: T.docente.cerrar.confirmar }))
+    await waitFor(() => expect(document.querySelector(`[data-curso="${id}"]`)).toBeNull())
+  }
+
+  it('al cerrar un curso, el foco va al título del que sigue', async () => {
     pedirJson.mockResolvedValue({ data: { ok: true } })
-    await abrir()
-    await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.confirmar }))
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    await act(() => new Promise((listo) => setTimeout(listo, 0)))
-    expect(document.activeElement).toBe(document.body)
+    render(<CursosDocente cursosIniciales={[curso, { ...curso, id: 7, nombre: 'Álgebra' }]} programas={programas} />)
+    await cerrarElCurso(4)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Álgebra' })))
+  })
+
+  it('al cerrar el único curso, el foco va a «Crear un curso»', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    await cerrarElCurso(4)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: T.docente.crear.titulo })))
   })
 })
 

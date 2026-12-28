@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const refresh = vi.fn()
@@ -79,13 +79,22 @@ describe('GestionDeLaInstitucion · L29 (C454) el foco de «Revocar»', () => {
     await waitFor(() => expect(document.activeElement).toBe(boton))
   })
 
-  it.each([200, 404])('si ya no está (%i), el foco queda donde iba antes', async (status) => {
+  const pendientes = () => screen.getByRole('heading', { name: g.pendientes.titulo })
+
+  it.each([200, 404])('L37 (C514) · si ya no está (%i), el foco va a «Invitaciones sin usar»', async (status) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status })))
     await abrirRevocar()
     await userEvent.click(screen.getByRole('button', { name: d.si }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    await act(() => new Promise((listo) => setTimeout(listo, 0)))
-    expect(document.activeElement).toBe(document.body)
+    await waitFor(() => expect(document.activeElement).toBe(pendientes()))
+  })
+
+  it('L37 (C514) · al revocar, «Listo, revocaste la invitación» se ve (no solo para lectores)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    await abrirRevocar()
+    await userEvent.click(screen.getByRole('button', { name: d.si }))
+    await waitFor(() => expect(screen.getAllByText(d.listo).filter((e) => !e.classList.contains('sr-only'))).toHaveLength(1))
+    expect(screen.getByRole('status').textContent).toBe(d.listo)
   })
 })
 

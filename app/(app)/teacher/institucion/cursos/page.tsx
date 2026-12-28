@@ -2,8 +2,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CursosDocente } from '@/components/institucion/cursos-docente'
+import { YaNoSosDocente } from '@/components/institucion/ya-no-sos-docente'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { cursosCerradosDeLaDocente, cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { institucionDeLaQueSalio } from '@/lib/institucion-anterior-server'
 import { programasConPuenteAArmar } from '@/lib/materia-del-programa-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { puedeDarCursos } from '@/lib/instituciones'
@@ -15,14 +17,19 @@ export const metadata: Metadata = { title: T.docente.titulo }
 
 /**
  * BZ2 · /teacher/institucion/cursos — la docente de un instituto arma sus cursos y su link. Un 404 (como si no existiera) sin las dos
- * variables o sin la 076, para quien no es docente y para quien no integra un instituto. E11: la coordinación que da clases también arma cursos.
+ * variables o sin la 076, para quien no es docente y para quien nunca integró un instituto (L37, C516: la que quitaron ve por qué). E11: la coordinación que da clases también arma cursos.
  */
 export default async function CursosDelInstitutoPage() {
   if (!(await cursosDisponibles())) notFound()
   const viewer = await getTeacherViewer()
   if (!viewer) notFound()
   const mia = await miInstitucion(viewer.id)
-  if (!mia || !puedeDarCursos(mia.rol)) notFound()
+  if (!mia) {
+    const antes = await institucionDeLaQueSalio(viewer.id)
+    if (!antes) notFound()
+    return <YaNoSosDocente titulo={T.docente.titulo} instituto={antes.nombre} />
+  }
+  if (!puedeDarCursos(mia.rol)) notFound()
   // CR2: la sugerencia de temas de cada curso; si la lectura falla, la lista sale sin esa línea.
   const [cursos, cerrados, programas, sugerencias, programasParaArmar] = await Promise.all([
     cursosDeLaDocente(viewer.id),
