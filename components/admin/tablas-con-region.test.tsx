@@ -25,7 +25,8 @@ describe('LS199 · tablas del panel de admin con región con nombre', () => {
     )
     const r = regiones(html)
     expect(r).toHaveLength(1)
-    expect(r[0]).toContain(`aria-label="${GASTO_IA.tope.titulo}"`)
+    // L42 · C546: no se llama como su sección.
+    expect(r[0]).toContain(`aria-label="${etiquetaDeTabla(GASTO_IA.tope.titulo)}"`)
     expect(r[0]).toContain('tabindex="0"')
   })
   it('topes por plan: una región por ventana', () => {

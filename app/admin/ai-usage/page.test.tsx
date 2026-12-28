@@ -40,7 +40,7 @@ afterEach(cleanup)
 describe('/admin/ai-usage · LS195: tablas que scrollean de costado', () => {
   it('cada tabla va en una región con nombre que se alcanza con el teclado', async () => {
     render(await AiUsagePage())
-    for (const titulo of ['Por endpoint', 'Por modelo']) {
+    for (const titulo of ['Por función', 'Por modelo']) {
       const region = screen.getByRole('region', { name: `Tabla: ${titulo}` })
       expect(region.getAttribute('tabindex')).toBe('0')
       expect(region.className).toContain('overflow-x-auto')

@@ -2152,6 +2152,32 @@ export const COSTO_DE_IA_TABLAS = {
   region: (titulo: string) => `Tabla: ${titulo}`,
 } as const
 
+/** Borrador L42 · /admin/ai-usage (C544, C545 y C552). */
+export const USO_DE_IA = {
+  detalle: 'Gasto estimado de los últimos 30 días, calculado con la tarifa de cada modelo. Es una estimación: la factura de cada proveedor puede diferir.',
+  topeAlcanzado: (variable: string) => `Se alcanzó el tope de hoy: la IA no responde hasta que pasen 24 h desde el gasto. Para subirlo, cambiá ${variable}.`,
+  sinCosto: (n: number) => (n === 1 ? '1 llamada sin costo medido' : `${n.toLocaleString('es-AR')} llamadas sin costo medido`),
+  porFuncion: 'Por función',
+  porModelo: 'Por modelo',
+  funcion: 'Función',
+  modelo: 'Modelo',
+  /** Lo que se guarda en `ai_usage_log.endpoint`. Uno sin nombre acá se muestra con su id. */
+  funciones: {
+    quiz_generation: 'Generar preguntas',
+    verificar_pregunta: 'Verificar preguntas',
+    feedback: 'Devoluciones',
+    grading: 'Corrección',
+    hint: 'Pistas',
+    autodidacta: 'Me preparo solo',
+    program_extraction: 'Leer programas',
+    program_upload: 'Subir programas',
+    ayuda: 'Ayuda',
+    extraccion_examen: 'Leer exámenes viejos',
+    importar_banco: 'Importar preguntas al banco',
+    banco_programa: 'Banco de preguntas',
+  } as Record<string, string>,
+} as const
+
 /** CC3 · La región de una tabla que scrollea no puede llamarse igual que la sección que la contiene (axe `landmark-unique`). */
 export const etiquetaDeTabla = COSTO_DE_IA_TABLAS.region
 
@@ -3725,6 +3751,9 @@ export const ADMIN = {
     nunca: 'Nunca',
     vacio: 'Todavía no hay docentes.',
     volver: 'Todos los docentes',
+    /** Borrador L42 (C549) */
+    porAtender: (vencidos: number, enPrueba: number) => `${contar(vencidos, 'vencido', 'vencidos')} · ${enPrueba} en prueba`,
+    verEnPlanes: 'Ver en Planes',
     sinNombre: 'Sin nombre',
     materias: 'Materias',
     grupos: 'Grupos',
@@ -5177,7 +5206,11 @@ export const CODIGOS_ADMIN = {
   marcaFundadora: 'marca Fundadora',
   usadoPor: 'Lo usaron:',
   aplica: { particular: 'Plan Particular', aula: 'Plan Aula', pase_alumno: 'Pase de alumno', todos: 'Todos los planes' },
-  forma: { mensual: 'mensual', pase: 'pase', ambos: 'mensual o pase' },
+  /** Borrador L42 (C550) · Con la misma mayúscula que «Para». */
+  forma: { mensual: 'Mensual', pase: 'Pase', ambos: 'Mensual o pase' },
+  /** Borrador L42 (C550) */
+  noSePudoCambiar: 'No se pudo cambiar el código. Probá de nuevo.',
+  accionDe: (accion: string, codigo: string) => `${accion} ${codigo}`,
   meses: (n: number) => (n === 1 ? 'por 1 mes' : `por ${n} meses`),
   sinLimiteDeMeses: 'sin límite de meses',
   usos: (hechos: number, maximos: number) => `${hechos} de ${maximos} ${maximos === 1 ? 'uso' : 'usos'}`,
@@ -8229,8 +8262,9 @@ export const EMBUDO_ANGULOS = {
 /** AW2 · Las cohortes del embudo por semana de registro y canal, y el gasto en anuncios. */
 export const EMBUDO_HITOS = {
   titulo: 'Cohortes por semana y canal',
+  /** Borrador L42 (C547). */
   detalle:
-    'Docentes agrupados por la semana en que se registraron (de lunes a domingo) y el canal de su primer link. En cada hito: cuántos llegaron y, entre paréntesis, qué parte de los que llegaron al hito anterior. No cuentan admins, invitados ni datos de ejemplo.',
+    'Docentes agrupados por la semana en que se registraron (de lunes a domingo) y el canal de su primer link. En cada hito: cuántos llegaron y, entre paréntesis, qué parte de los que se registraron esa semana. No cuentan admins, invitados ni datos de ejemplo.',
   sinLa064:
     'Todavía no hay hitos guardados: falta correr la migración 064. Mientras tanto la página muestra lo de siempre.',
   vacio: 'Todavía no hay docentes registrados para armar cohortes.',
@@ -8799,6 +8833,8 @@ export const OPINIONES_ADMIN = {
   totalRecomendaria: (n: number) => (n === 1 ? 'En total: 1 respuesta' : `En total: ${n} respuestas`),
   comentarios: 'Comentarios',
   sinComentarios: 'Nadie dejó comentarios todavía.',
+  /** Borrador L42 (C551): de a 20. */
+  verMas: 'Ver más comentarios',
   anonimo: 'Sin nombre',
   cerradas: (n: number) => (n === 1 ? '1 persona cerró la tarjeta sin contestar' : `${n} personas cerraron la tarjeta sin contestar`),
   momento: { segunda_practica: 'Después de la 2.ª práctica', post_examen: 'Después del examen' },
