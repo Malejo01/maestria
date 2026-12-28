@@ -49,9 +49,8 @@ async function leerEsquema(): Promise<Esquema> {
       EXISTS (SELECT 1 FROM information_schema.columns
               WHERE table_schema = current_schema() AND table_name = 'student_misconceptions' AND column_name = 'resolved_by') AS resuelto_por,
       to_regclass('correcciones_ensayo') IS NOT NULL AS ensayos,
-      to_regclass('cuentas_borradas') IS NOT NULL
-        AND EXISTS (SELECT 1 FROM information_schema.columns
-                    WHERE table_schema = current_schema() AND table_name = 'ai_usage_log' AND column_name = 'cuenta_borrada') AS consumo_se_conserva
+      -- La 087 crea esta tabla al final: si está, las columnas y las claves también.
+      to_regclass('cuentas_borradas') IS NOT NULL AS consumo_se_conserva
   `) as Fila[]
   const f = filas[0] ?? {}
   return {

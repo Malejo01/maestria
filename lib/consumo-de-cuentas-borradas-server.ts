@@ -77,8 +77,9 @@ export function consultasAlVolver(userId: string, marca: string) {
       FROM cuentas_borradas c
       WHERE c.marca = ${marca} AND c.prueba_iniciada_el IS NOT NULL AND u.id = ${userId} AND u.prueba_iniciada_el IS NULL AND u.plan_nivel = 0 AND u.plan_vence_el IS NULL
     `,
-    // La fila entera se va en la limpieza de abajo si no quedan usos del básico.
-    sql`UPDATE cuentas_borradas SET prueba_iniciada_el = NULL, prueba_vence_el = NULL WHERE marca = ${marca}`,
+    // La fecha se olvida solo si la cuenta ya tiene la suya (no si hoy no se le pudo pasar). La fila entera se va en la limpieza de abajo si no quedan usos del básico.
+    sql`UPDATE cuentas_borradas SET prueba_iniciada_el = NULL, prueba_vence_el = NULL
+      WHERE marca = ${marca} AND EXISTS (SELECT 1 FROM users WHERE id = ${userId} AND prueba_iniciada_el IS NOT NULL)`,
     ...consultasDeLimpieza(),
   ]
 }

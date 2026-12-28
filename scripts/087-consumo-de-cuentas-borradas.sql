@@ -33,14 +33,6 @@ ALTER TABLE ai_usage_log
   DROP CONSTRAINT IF EXISTS ai_usage_log_user_id_fkey,
   ADD CONSTRAINT ai_usage_log_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
 
-CREATE TABLE IF NOT EXISTS cuentas_borradas (
-  marca              TEXT        PRIMARY KEY,
-  prueba_iniciada_el TIMESTAMPTZ NULL,
-  prueba_vence_el    TIMESTAMPTZ NULL,
-  usos_del_basico    JSONB       NOT NULL DEFAULT '[]'::jsonb,
-  borrada_el         TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 ALTER TABLE ai_usage_log ADD COLUMN IF NOT EXISTS cuenta_borrada TEXT NULL;
 
 ALTER TABLE practicas_extra ALTER COLUMN user_id DROP NOT NULL;
@@ -54,3 +46,12 @@ ALTER TABLE practicas_extra ADD COLUMN IF NOT EXISTS cuenta_borrada TEXT NULL;
 CREATE INDEX IF NOT EXISTS idx_practicas_extra_cuenta_borrada ON practicas_extra (cuenta_borrada) WHERE cuenta_borrada IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_ai_usage_log_cuenta_borrada ON ai_usage_log (cuenta_borrada) WHERE cuenta_borrada IS NOT NULL;
+
+-- Va ultima a proposito: la app conserva el consumo recien cuando existe esta tabla, o sea con todo lo de arriba ya hecho.
+CREATE TABLE IF NOT EXISTS cuentas_borradas (
+  marca              TEXT        PRIMARY KEY,
+  prueba_iniciada_el TIMESTAMPTZ NULL,
+  prueba_vence_el    TIMESTAMPTZ NULL,
+  usos_del_basico    JSONB       NOT NULL DEFAULT '[]'::jsonb,
+  borrada_el         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

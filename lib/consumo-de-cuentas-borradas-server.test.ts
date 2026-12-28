@@ -50,6 +50,12 @@ describe('al borrar', () => {
     expect(guarda.valores).toContain(JSON.stringify([uso]))
     expect(guarda.valores).toContain(true)
   })
+  it('la 087 crea `cuentas_borradas` al final: a medias, la app sigue borrando como antes y no falla', () => {
+    const ddl = readFileSync('scripts/087-consumo-de-cuentas-borradas.sql', 'utf8').replace(/--.*$/gm, '')
+    const tabla = ddl.indexOf('CREATE TABLE IF NOT EXISTS cuentas_borradas')
+    expect(tabla).toBeGreaterThan(0)
+    expect(ddl.slice(tabla)).not.toMatch(/ALTER TABLE|CREATE INDEX/)
+  })
   it('sin email no hay marca ni se guarda la prueba, y el consumo queda igual', () => {
     const consultas = conservar(null)
     expect(consultas.some((c) => c.texto.includes('INSERT INTO cuentas_borradas'))).toBe(false)
