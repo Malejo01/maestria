@@ -262,3 +262,34 @@ describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
     await vi.waitFor(() => expect(m.tareas).toHaveBeenCalledTimes(1))
   })
 })
+
+describe('/teacher · coordinación y curso del instituto en «Hoy» (L28-b, C448 y C449)', () => {
+  const leer = async (q: Record<string, string> = {}) => (await Pagina({ searchParams: Promise.resolve(q) })).props
+  const curso = { id: 1, nombre: 'Curso 1', programaId: 5, programa: 'P', linkVigente: true, venceEl: null, creadoEl: '2026-12-01T00:00:00.000Z' }
+  it('la coordinación lo recibe; la docente y quien no integra, no', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect((await leer()).coordinacion).toBe(true)
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
+    expect((await leer()).coordinacion).toBe(false)
+    m.mia.mockResolvedValue(null)
+    expect((await leer()).coordinacion).toBe(false)
+  })
+  it('como en Mi cuenta, la coordinación no depende de que los cursos estén disponibles', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    m.disponibles.mockResolvedValue(false)
+    expect(await leer()).toMatchObject({ coordinacion: true, cursosDelInstituto: false, conCursoDelInstituto: false })
+    m.disponibles.mockRejectedValue(new Error('x'))
+    expect(await leer()).toMatchObject({ coordinacion: true, cursosDelInstituto: false })
+  })
+  it('con al menos un curso abierto lo avisa; sin cursos o si la lectura falla, no', async () => {
+    expect((await leer()).conCursoDelInstituto).toBe(false)
+    m.cursos.mockResolvedValue([curso])
+    expect((await leer()).conCursoDelInstituto).toBe(true)
+    m.cursos.mockRejectedValue(new Error('x'))
+    expect((await leer()).conCursoDelInstituto).toBe(false)
+  })
+  it('fuera de «Hoy» no se pasa nada', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect(await leer({ seccion: 'tareas' })).toMatchObject({ coordinacion: false, conCursoDelInstituto: false })
+  })
+})

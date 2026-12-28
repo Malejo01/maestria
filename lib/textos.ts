@@ -7787,6 +7787,8 @@ export const IA_NO_DISPONIBLE = {
 export const INSTITUCION = {
   /** El renglón de «Mi cuenta», solo para quien integra una institución. */
   enCuenta: { titulo: 'Mi institución', detalle: 'Los cursos de tu escuela o instituto, en conjunto.' },
+  /** Borrador (L28), C448: la tarjeta de «Hoy» que lleva a la coordinación. */
+  enHoy: { titulo: 'Coordinación de tu instituto', detalle: 'Las invitaciones a tus docentes y los totales de sus grupos.' },
   coordinacion: {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
     detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
