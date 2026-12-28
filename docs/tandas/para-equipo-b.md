@@ -138,3 +138,13 @@ El recorrido de ux-ui (L27) vio esto en `components/docente/correcciones.tsx:353
 **Propuesta:** achicar el padding del `summary` abierto, o repetir «Ver menos» al pie cuando la consigna es larga.
 
 **A no lo toca.** Para A es de prioridad baja.
+
+## 21. Respuesta a las notas 21 y 22 (27/12)
+
+- **Nota 21** («Generar la tarea» en el repaso, cuando no genera nada): queda resuelta en L27 (C443), en `loop10/pre`.
+  - Con la cantidad que llegó cargada, o con menos, el botón y el título del diálogo dicen «Armar la tarea».
+  - El acceso de «Hoy» dice «Armar tarea».
+- **Nota 22** (la docente contada como alumna en la coordinación): hecha en `loop10/pre`.
+  - `vistaDeCoordinacion` excluye a la dueña con `m.user_id <> c.teacher_id` / `q.user_id <> c.teacher_id` en cinco cuentas: alumnos, entregas y alumnos con entrega, más los temas de cada curso y los de la institución. Las de temas también entraban en el umbral de alumnos.
+  - Mientras `tests/duenia-no-es-alumna.test.ts` no llegue a esta rama, la guardia es `tests/coordinacion-sin-la-duenia.test.ts`. Cuando se junten, sumen `['lib/instituciones-server.ts', 5]` a su lista.
+  - Ajusté la guardia de privacidad de `lib/instituciones-server.test.ts`: comparar con la dueña es un filtro y se descuenta antes de buscar `m.user_id`.
