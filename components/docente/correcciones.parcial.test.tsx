@@ -98,16 +98,20 @@ describe('L17-a · homónimos y cortas en espera', () => {
     await waitFor(() => expect(aviso()).toBe('Guardada. Todavía falta 1 respuesta de Ana en esta tarea: la nota puede cambiar.'))
   })
 
-  it('con el filtro, si la corta se revisó antes ya no cuenta', async () => {
+  it('con el filtro, si la corta se revisó antes ya no cuenta, aunque quede una de otra tarea', async () => {
     responder()
     render(
-      <PendientesDelAlumno largas={1} cortas={1}>
-        <Correcciones inicial={[ensayo(1, { cortasEnEspera: 1 })]} />
-        <CortasParaRevisar inicial={[corta]} />
-      </PendientesDelAlumno>,
+      <CuentasDeCorrecciones>
+        <PendientesDelAlumno largas={1} cortas={2}>
+          <Correcciones inicial={[ensayo(1, { cortasEnEspera: 1 })]} />
+          <CortasParaRevisar inicial={[{ ...corta, alumnoId: 'ana-1', assignmentId: 7 }, { ...corta, respuestaId: 52, consigna: '¿Dónde?', tarea: 'Otra', alumnoId: 'ana-1', assignmentId: 8 }]} />
+        </PendientesDelAlumno>
+      </CuentasDeCorrecciones>,
     )
-    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana') }))
+    fireEvent.click(screen.getAllByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana') })[0])
     await waitFor(() => expect(screen.getByText(/Ya revisadas/)).toBeTruthy())
+    // La larga de esa tarea sigue sin corregir: se avisa.
+    expect(screen.getByText(new RegExp(CORTAS_REVISADAS.faltanLargas(1)))).toBeTruthy()
     await act(async () => {})
     confirmarLaPrimera()
     await waitFor(() => expect(aviso()).toBe(ENSAYO.correcciones.confirmadaConNota('Ana', notaEnPantalla(8))))

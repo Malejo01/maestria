@@ -6018,6 +6018,8 @@ export const CORTAS_REVISADAS = {
   yaRevisada: (v: string) => `Revisada por vos: ${v}`,
   sumaHoy: (puntaje: number) => `Hoy suma ${parteDeLaPregunta(puntaje)}.`,
   guardada: (alumno: string, nota: string) => `Listo: el intento de ${alumno} quedó en ${nota}.`,
+  /** EQE3 · Del mismo alumno quedan largas en esa tarea: esa nota no es la final. */
+  faltanLargas: (n: number) => `Todavía ${n === 1 ? 'falta' : 'faltan'} ${contar(n, 'respuesta larga', 'respuestas largas')} en esta tarea: la nota puede cambiar.`,
   noSePudo: 'No se pudo guardar la revisión. Probá de nuevo.',
   elegiUna: 'Elegí Bien, Mal o Parcial.',
 } as const

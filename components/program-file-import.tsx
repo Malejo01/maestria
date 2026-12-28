@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast'
 import { Check, Landmark, PenLine, Upload } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
+  ESPERA_DE_LA_PRIMERA_NOVEDAD_MS,
   ESPERA_SIN_NOVEDADES_MS,
   ESPERA_PARA_YA_CASI_MS,
   NO_SE_PUDO_LEER,
@@ -270,15 +271,15 @@ export function ProgramFileImport({
     corteDeLaLectura.current = controlador
     let lector: ReadableStreamDefaultReader<Uint8Array> | null = null
     let agotado = false
-    const rearmar = () => {
+    const rearmar = (espera: number = ESPERA_SIN_NOVEDADES_MS) => {
       if (vigia.current) clearTimeout(vigia.current)
       vigia.current = setTimeout(() => {
         agotado = true
         controlador.abort()
         void lector?.cancel().catch(() => {})
-      }, ESPERA_SIN_NOVEDADES_MS)
+      }, espera)
     }
-    rearmar()
+    rearmar(ESPERA_DE_LA_PRIMERA_NOVEDAD_MS)
 
     try {
       const formData = new FormData()

@@ -70,8 +70,8 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         onCloseAutoFocus={(evento) => {
-          onCloseAutoFocus?.(evento)
-          if (evento.defaultPrevented) return
+          // Quien pasa el suyo se ocupa del foco (a veces, a propósito, de no devolverlo).
+          if (onCloseAutoFocus) return onCloseAutoFocus(evento)
           const el = quienAbrio?.current
           if (el && el.isConnected) {
             evento.preventDefault()

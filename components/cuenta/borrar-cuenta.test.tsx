@@ -53,7 +53,7 @@ describe('EQE2.2 · borrar la cuenta', () => {
     await usuario.click(screen.getByRole('button', { name: 'Borrar para siempre' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Escribí BORRAR para confirmar.')
     const campo = screen.getByLabelText('Para confirmar, escribí BORRAR')
-    expect(document.activeElement).toBe(campo)
+    await waitFor(() => expect(document.activeElement).toBe(campo))
     expect(document.getElementById(campo.getAttribute('aria-describedby')!)?.textContent).toBe('Escribí BORRAR para confirmar.')
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([])
   })

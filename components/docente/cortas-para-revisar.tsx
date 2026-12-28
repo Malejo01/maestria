@@ -368,18 +368,20 @@ export function CortasParaRevisar({ inicial, disponible = true, tareaInicial }: 
   useInformarPendientes('cortas', disponible ? pendientes.length : null)
   useContarALaVista('cortas', pendientes.length)
   // EQE3 · Las que esperaban al cargar y ya no: la larga del mismo alumno, al confirmarse, no las cuenta como pendientes.
-  const anotarResueltas = useCuentasDeCorrecciones()?.anotarResueltas
+  const cuentas = useCuentasDeCorrecciones()
+  const anotarResueltas = cuentas?.anotarResueltas
+  const [alCargar] = useState(inicial)
   useEffect(() => {
     if (!anotarResueltas) return
     const esperan = new Set(cortas.filter(esperaRevision).map((c) => c.respuestaId))
     const porAlumno = new Map<string, number>()
-    for (const c of inicial) {
+    for (const c of alCargar) {
       if (!esperaRevision(c) || esperan.has(c.respuestaId)) continue
       const clave = claveDelPendiente(c.alumnoId, c.assignmentId)
       porAlumno.set(clave, (porAlumno.get(clave) ?? 0) + 1)
     }
     anotarResueltas(porAlumno)
-  }, [anotarResueltas, cortas, inicial])
+  }, [anotarResueltas, cortas, alCargar])
   // Siempre lo último: el cierre de `alConfirmarVarias` vive todo el lote.
   const cortasRef = useRef(cortas)
   useEffect(() => {
@@ -412,7 +414,8 @@ export function CortasParaRevisar({ inicial, disponible = true, tareaInicial }: 
       const vecina = orden[k + 1] ?? orden[k - 1]
       foco.current = { id: vecina ? vecina.respuestaId : null }
     }
-    setAviso(mensaje)
+    const largas = cuentas?.largas.current.get(claveDelPendiente(corta.alumnoId, corta.assignmentId)) ?? 0
+    setAviso(largas > 0 ? `${mensaje} ${T.faltanLargas(largas)}` : mensaje)
     setCortas((prev) =>
       prev.map((c) =>
         c.respuestaId === corta.respuestaId

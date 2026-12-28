@@ -44,6 +44,9 @@ interface Cuentas {
   /** Por `alumno|tarea`: cuántas cortas se resolvieron desde que se cargó la página. */
   resueltas: { current: ReadonlyMap<string, number> }
   anotarResueltas: (porAlumno: ReadonlyMap<string, number>) => void
+  /** Las largas sin corregir, por `alumno|tarea`: la corta que se guarda avisa que la nota puede cambiar. */
+  largas: { current: ReadonlyMap<string, number> }
+  anotarLargas: (porAlumno: ReadonlyMap<string, number>) => void
 }
 
 const CuentasDeLaPagina = createContext<Cuentas | null>(null)
@@ -57,7 +60,11 @@ export function CuentasDeCorrecciones({ children }: { children: ReactNode }) {
   const anotarResueltas = useCallback((porAlumno: ReadonlyMap<string, number>) => {
     resueltas.current = porAlumno
   }, [])
-  const valor = useMemo(() => ({ aLaVista, verse, resueltas, anotarResueltas }), [aLaVista, verse, anotarResueltas])
+  const largas = useRef<ReadonlyMap<string, number>>(new Map())
+  const anotarLargas = useCallback((porAlumno: ReadonlyMap<string, number>) => {
+    largas.current = porAlumno
+  }, [])
+  const valor = useMemo(() => ({ aLaVista, verse, resueltas, anotarResueltas, largas, anotarLargas }), [aLaVista, verse, anotarResueltas, anotarLargas])
   return <CuentasDeLaPagina.Provider value={valor}>{children}</CuentasDeLaPagina.Provider>
 }
 

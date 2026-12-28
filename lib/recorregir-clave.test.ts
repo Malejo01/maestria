@@ -103,6 +103,8 @@ describe('recorregirFila', () => {
     })
     it('la que estaba bien solo por una aceptada que se sacó vuelve a esperar a la docente, sin IA', () => {
       expect(recorregirFila(f({ selectedText: 'Lyon' }, true), corta(['París']))).toMatchObject({ isCorrect: null, payload: { gradingStatus: 'ungraded' } })
+      // EQE3 · De parcial a entera también movió su nota: lleva la marca.
+      expect(recorregirFila(f({ selectedText: 'París', correccionIa: { isCorrect: true, feedback: null, parcial: true }, puntaje: 0.5 }, true), corta(['París']))).toMatchObject({ isCorrect: true, payload: { claveCorregida: true } })
     })
     it('agregar una aceptada no toca la que la IA había dado por buena, aunque no haya quedado su marca', () => {
       expect(recorregirFila(f({ selectedText: 'la ciudad luz' }, true), corta(['Lyon', 'París']))).toMatchObject({ isCorrect: true })

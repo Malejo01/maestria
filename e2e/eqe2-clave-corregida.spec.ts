@@ -136,7 +136,7 @@ test('corregir la correcta rehace las notas, avisa cuántas cambiaron y la alumn
   await expect(dialogo).toContainText(REVISION_DEL_CUESTIONARIO.seRecalculan, { timeout: 60_000 })
   await dialogo.getByRole('button', { name: REVISION_DEL_CUESTIONARIO.guardarComoCopia, exact: true }).click()
   await expect(page.getByText(/2 notas cambiaron: 1 subió y 1 bajó\./).first()).toBeVisible({ timeout: 60_000 })
-  await expect(page.locator('[data-notas-recalculadas]')).toContainText('2 notas cambiaron')
+  await expect(contenido(page).locator('[data-notas-recalculadas]')).toContainText('2 notas cambiaron')
   expect(await notas()).toEqual({ [sabe.id]: [5, 2, false], [copio.id]: [7.5, 3, true] })
 
   // Las otras dos, por la API: verdadero o falso y ordenar.

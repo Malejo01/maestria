@@ -168,8 +168,8 @@ export function recorregirFila(f: FilaPorRecorregir, q: Question): FilaRecorregi
     }
   }
   if (!nueva) return OTRA_VERSION
-  // EQE3 · Cambió si está bien o mal: el alumno lee por qué se movió su nota.
-  if (nueva.isCorrect !== null && nueva.isCorrect !== f.is_correct) nueva = { ...nueva, payload: { ...nueva.payload, claveCorregida: true } }
+  // EQE3 · Cambió si está bien o mal, o cuánto suma: el alumno lee por qué se movió su nota.
+  if (nueva.isCorrect !== f.is_correct || nueva.payload?.puntaje !== p.puntaje) nueva = { ...nueva, payload: { ...nueva.payload, claveCorregida: true } }
   const igual =
     nueva.isCorrect === f.is_correct &&
     (q.type !== 'multiple_choice' || nueva.correctAnswer === f.correct_answer) &&
