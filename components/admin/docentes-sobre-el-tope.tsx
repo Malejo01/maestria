@@ -1,4 +1,5 @@
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
+import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import { formatearUsd, type GastoDeUnDocenteEnUnDia } from '@/lib/gasto-ia'
 import { GASTO_IA as T } from '@/lib/textos'
 
@@ -27,7 +28,7 @@ export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEn
               {filas.map((f) => (
                 <tr key={`${f.id}-${f.dia}`} className="cuerpo-s border-t border-borde text-texto">
                   <th scope="row" className="py-2 pr-3 font-normal">{f.nombre?.trim() || T.tope.sinNombre}</th>
-                  <td className="py-2 pr-3 tabular-nums">{f.dia}</td>
+                  <td className="py-2 pr-3 tabular-nums">{fechaCompletaDeDiaAR(f.dia)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">{formatearUsd(f.usd)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">{f.llamadas}</td>
                   <td className="py-2">{T.tope.plan(f.planNivel)}</td>

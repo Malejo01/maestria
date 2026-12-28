@@ -1,6 +1,17 @@
 import { sql } from '@/lib/db'
 import { estadoDelRespaldo } from '@/lib/respaldo-server'
-import { alertasDelSistema, MINUTOS_COLGADA, type AlertaDelSistema, type CuentaDeGeneraciones, type PagoARevisar } from '@/lib/salud'
+import { MINUTOS_PARA_RESCATAR_UN_LOTE } from '@/lib/programas-compartidos-banco-server'
+import { faltaParaRespaldar } from '@/lib/respaldo'
+import {
+  alertasDelSistema,
+  MINUTOS_COLGADA,
+  type AlertaDelSistema,
+  type CuentaDeGeneraciones,
+  type LotesSinTerminar,
+  type PagoARevisar,
+  type PagoParaDevolver,
+  type ParaAtender,
+} from '@/lib/salud'
 import { PAGAR } from '@/lib/textos'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
@@ -31,7 +42,7 @@ async function generaciones(horas: number): Promise<CuentaDeGeneraciones> {
       FROM ai_usage_log
       WHERE endpoint = ANY(${ENDPOINTS_DE_GENERACION}) AND created_at > NOW() - make_interval(hours => ${horas})
     `) as { total: number; fallidas: number }[]
-    return { total: f.total, fallidas: f.fallidas, crudas: null, descartadas: null }
+    return { total: f.total, fallidas: f.fallidas, crudas: null, descartadas: null, sin049: true }
   }
 }
 
@@ -74,12 +85,7 @@ export async function pagosARevisar(): Promise<PagoARevisar[] | null> {
   }
 }
 
-export interface PagoParaDevolver {
-  id: number
-  docente: string
-  monto: number
-  mpPaymentId: string | null
-}
+export type { PagoParaDevolver }
 
 /**
  * L32-c (C479) · Cobrados sin cuenta a la que acreditar y todavía sin devolver: el webhook de la devolución los saca de acá.
@@ -88,12 +94,18 @@ export interface PagoParaDevolver {
 export async function pagosParaDevolver(): Promise<PagoParaDevolver[]> {
   try {
     const filas = (await sql`
-      SELECT id, monto, mp_payment_id FROM pagos
+      SELECT id, monto, mp_payment_id, creado_el FROM pagos
       WHERE detalle ->> 'sin_persona' = 'true' AND detalle ->> 'devuelto' IS DISTINCT FROM 'true'
       ORDER BY creado_el DESC
       LIMIT 50
-    `) as { id: number; monto: number; mp_payment_id: string | null }[]
-    return filas.map((f) => ({ id: Number(f.id), docente: PAGAR.admin.cuentaBorrada, monto: Number(f.monto), mpPaymentId: f.mp_payment_id }))
+    `) as { id: number; monto: number; mp_payment_id: string | null; creado_el?: string | Date }[]
+    return filas.map((f) => ({
+      id: Number(f.id),
+      docente: PAGAR.admin.cuentaBorrada,
+      monto: Number(f.monto),
+      mpPaymentId: f.mp_payment_id,
+      desde: f.creado_el ? new Date(f.creado_el).toISOString() : undefined,
+    }))
   } catch (error) {
     if (falta(error)) return []
     throw error
@@ -108,6 +120,44 @@ async function pagosSinPagar(): Promise<number | null> {
     return f.n
   } catch (error) {
     if (falta(error)) return null
+    throw error
+  }
+}
+
+/**
+ * C525 · Los lotes del banco de los últimos 7 días que no terminaron: fallidos, cortados o `corriendo` hace demasiado
+ * (lo que haría el rescate). Sin la 080, ninguno.
+ */
+export async function lotesSinTerminar(): Promise<LotesSinTerminar> {
+  try {
+    const filas = (await sql`
+      SELECT l.programa_id, p.slug, p.nombre
+      FROM banco_programa_lotes l JOIN programas_compartidos p ON p.id = l.programa_id
+      WHERE l.empezado_el > NOW() - INTERVAL '7 days'
+        AND (l.estado IN ('fallido', 'cortado')
+          OR (l.estado = 'corriendo' AND l.empezado_el < NOW() - make_interval(mins => ${MINUTOS_PARA_RESCATAR_UN_LOTE})))
+      ORDER BY l.empezado_el DESC
+      LIMIT 50
+    `) as { programa_id: number; slug: string | null; nombre: string }[]
+    const programas = new Map<string, string>()
+    for (const f of filas) programas.set(f.slug ?? String(f.programa_id), f.nombre)
+    return { cuantos: filas.length, programas: [...programas].map(([clave, nombre]) => ({ clave, nombre })) }
+  } catch (error) {
+    if (falta(error)) return { cuantos: 0, programas: [] }
+    throw error
+  }
+}
+
+/** C524 · Los borradores que pidió un alumno (sin la 071, ninguno). */
+async function pedidosSinPublicar(): Promise<number> {
+  try {
+    const [f] = (await sql`
+      SELECT COUNT(*)::int AS n FROM programas_compartidos
+      WHERE estado = 'borrador' AND jsonb_typeof(perfil -> 'pedidoDeAlumno') = 'object'
+    `) as { n: number }[]
+    return f.n
+  } catch (error) {
+    if (falta(error)) return 0
     throw error
   }
 }
@@ -148,7 +198,7 @@ async function erroresRecientes(): Promise<{ errores: ErrorReciente[] | null; li
 }
 
 export async function leerSalud() {
-  const [dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo] = await Promise.all([
+  const [dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo, lotes] = await Promise.all([
     generaciones(24),
     generaciones(1),
     gasto(),
@@ -158,14 +208,32 @@ export async function leerSalud() {
     erroresRecientes(),
     // Y2: el respaldo diario (configurado o no, y el último).
     estadoDelRespaldo(),
+    lotesSinTerminar().catch(() => null),
   ])
-  return { dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo }
+  return { dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo, lotes }
 }
 
 export type Salud = Awaited<ReturnType<typeof leerSalud>>
 
 /** Las alertas de ahora (para la portada del admin y su campanita). */
 export async function alertasActuales(ahora = new Date()): Promise<AlertaDelSistema[]> {
-  const [ultimaHora, pagos] = await Promise.all([generaciones(1), pagosARevisar()])
-  return alertasDelSistema({ ultimaHora, pagos: pagos ?? [], ahora })
+  const [ultimaHora, pagos, paraDevolver] = await Promise.all([generaciones(1), pagosARevisar(), pagosParaDevolver()])
+  return alertasDelSistema({ ultimaHora, pagos: pagos ?? [], paraDevolver, ahora })
+}
+
+/** C524 · Lo de «Para atender» de la portada. Cada lectura falla por su lado (`null`). */
+export async function leerParaAtender(): Promise<ParaAtender> {
+  const sinRomper = <T>(lectura: Promise<T>): Promise<T | null> =>
+    lectura.catch((error) => {
+      console.error('[admin/para-atender]', error instanceof Error ? error.message : error)
+      return null
+    })
+  const [devolver, revisar, pedidos, lotes] = await Promise.all([
+    sinRomper(pagosParaDevolver().then((p) => p.length)),
+    sinRomper(pagosARevisar().then((p) => p?.length ?? 0)),
+    sinRomper(pedidosSinPublicar()),
+    sinRomper(lotesSinTerminar()),
+  ])
+  // Solo las variables: la portada no lista los archivos del respaldo.
+  return { devolver, revisar, pedidos, lotes, respaldoSinConfigurar: faltaParaRespaldar(process.env).length > 0 }
 }

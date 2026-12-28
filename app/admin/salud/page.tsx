@@ -1,5 +1,6 @@
 import { formatearPesos } from '@/lib/numeros'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { leerSalud } from '@/lib/salud-server'
@@ -49,16 +50,45 @@ export default async function SaludPage() {
         <h2 id="salud-generaciones" className="titulo-m text-texto">
           {T.generaciones.titulo}
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Dato etiqueta={T.generaciones.total} valor={s.dia.total.toLocaleString('es-AR')} />
-          <Dato etiqueta={T.generaciones.fallidas} valor={s.dia.fallidas.toLocaleString('es-AR')} />
-          <Dato etiqueta={T.generaciones.tasaDeFallas} valor={porcentaje(dia.tasaDeFallas) ?? ADMIN.sinDato} />
-          <Dato etiqueta={T.generaciones.tasaDeDescarte} valor={porcentaje(dia.tasaDeDescarte) ?? ADMIN.sinDato} />
+        {s.dia.total === 0 ? (
+          <p className="cuerpo-s text-texto-suave">{T.generaciones.sinGeneraciones}</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Dato etiqueta={T.generaciones.total} valor={s.dia.total.toLocaleString('es-AR')} />
+            <Dato etiqueta={T.generaciones.fallidas} valor={s.dia.fallidas.toLocaleString('es-AR')} />
+            <Dato etiqueta={T.generaciones.tasaDeFallas} valor={porcentaje(dia.tasaDeFallas) ?? ADMIN.sinDato} />
+            <Dato etiqueta={T.generaciones.tasaDeDescarte} valor={porcentaje(dia.tasaDeDescarte) ?? ADMIN.sinDato} />
+          </div>
+        )}
+        {s.dia.sin049 && <p className="nota text-texto-suave">{T.generaciones.sinDescarte}</p>}
+        {s.dia.total > 0 && (
+          <p className={cn('cuerpo-s', alertaHora ? 'font-semibold text-flojo' : 'text-texto-suave')} data-alerta-hora={alertaHora}>
+            {T.generaciones.ultimaHora(s.hora.fallidas, s.hora.total)}
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="salud-lotes" className="space-y-3" data-lotes-sin-terminar={s.lotes ? s.lotes.cuantos : 'sin-dato'}>
+        <h2 id="salud-lotes" className="titulo-m text-texto">
+          {T.lotes.titulo}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Dato etiqueta={T.lotes.etiqueta} valor={s.lotes ? s.lotes.cuantos.toLocaleString('es-AR') : ADMIN.sinDato} atencion={Boolean(s.lotes?.cuantos)} />
         </div>
-        {s.dia.crudas === null && <p className="nota text-texto-suave">{T.generaciones.sinDescarte}</p>}
-        <p className={cn('cuerpo-s', alertaHora ? 'font-semibold text-flojo' : 'text-texto-suave')} data-alerta-hora={alertaHora}>
-          {T.generaciones.ultimaHora(s.hora.fallidas, s.hora.total)}
-        </p>
+        {s.lotes && s.lotes.cuantos > 0 && (
+          <>
+            <p className="cuerpo-s text-texto-suave">{T.lotes.ayuda}</p>
+            <ul role="list" className="flex flex-wrap gap-x-4">
+              {s.lotes.programas.map((p) => (
+                <li key={p.clave}>
+                  <Link href={`/admin/programas/${p.clave}`} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion [overflow-wrap:anywhere]">
+                    {T.lotes.ver(p.nombre)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section aria-labelledby="salud-ia" className="space-y-3">

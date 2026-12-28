@@ -14,7 +14,7 @@ import PlanesAdminPage from './page'
 import { PAGAR } from '@/lib/textos'
 
 const pago = { id: 41, monto: 10000, estado: 'aprobado', codigo: null, creado_el: '2026-12-28T10:00:00Z', acreditado_el: '2026-12-28T10:00:00Z' }
-const dibujar = async () => renderToStaticMarkup(await PlanesAdminPage())
+const dibujar = async () => renderToStaticMarkup(await PlanesAdminPage({}))
 
 beforeEach(() => vi.clearAllMocks())
 
