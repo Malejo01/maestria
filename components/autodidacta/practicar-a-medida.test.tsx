@@ -591,11 +591,30 @@ describe('L34-a · C484: empezar con un toque el primer día', () => {
     expect(screen.queryByRole('button', { name: /^Empezar con/ })).toBeNull()
   })
 
-  it('con «Trabajo práctico» elegido no está, y el de abajo vuelve a principal', () => {
-    montar({ ...primerDia, alTrabajoPractico: vi.fn() })
+  it('C490 · con «Trabajo práctico» el de arriba se queda, arma el trabajo como el de abajo y es el único principal', () => {
+    const alTrabajoPractico = vi.fn()
+    const onEmpezar = montar({ ...primerDia, alTrabajoPractico })
     fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
     expect(screen.queryByRole('button', { name: /^Empezar con/ })).toBeNull()
-    expect(esPrimario(boton(T.empezarTP))).toBe(true)
+    const [arriba, abajo] = screen.getAllByRole('button', { name: T.empezarTP })
+    expect(arriba.closest('[data-empezar-ya]')).not.toBeNull()
+    expect(esPrimario(arriba)).toBe(true)
+    expect(esPrimario(abajo)).toBe(false)
+    fireEvent.click(arriba)
+    fireEvent.click(abajo)
+    expect(onEmpezar).not.toHaveBeenCalled()
+    expect(alTrabajoPractico).toHaveBeenCalledTimes(2)
+    expect(alTrabajoPractico.mock.calls[0]).toEqual(alTrabajoPractico.mock.calls[1])
+  })
+
+  it('C490 · cambiar de tipo devuelve la espera y el error a «abajo»', () => {
+    const props = { unidades, estados, onEmpezar: vi.fn(), alTrabajoPractico: vi.fn(), idEstado: 'estado', ...primerDia }
+    const { rerender } = render(<PracticarAMedida {...props} />)
+    fireEvent.click(boton('Empezar con 5 preguntas'))
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    rerender(<PracticarAMedida {...props} error="No se pudo armar." />)
+    const error = document.querySelector('[data-error-de-generacion]') as HTMLElement
+    expect(document.querySelector('[data-empezar-ya]')?.contains(error)).toBe(false)
   })
 
   it('la espera y el error salen junto al botón que se apretó', () => {

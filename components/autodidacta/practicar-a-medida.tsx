@@ -159,7 +159,8 @@ export function PracticarAMedida({
   }
 
   // C484 · El primer día en el portal, empezar está a un toque: el principal sube y «Generar» le deja el lugar.
-  const hayBotonArriba = conTema && !conDatos && !esTP && !secundario
+  // C490 · También con «Trabajo práctico»: si se fuera al cambiar de tipo, el formulario saltaría.
+  const hayBotonArriba = conTema && !conDatos && !secundario
   const salioDeArriba = hayBotonArriba && desdeArriba
   const noSePuede = deshabilitado || !hayAlgo || sinTipos || cantidadMala
   const descritoPor = (conEspera: boolean) =>
@@ -175,6 +176,12 @@ export function PracticarAMedida({
       {error && !esperando && <ErrorDeGeneracion texto={error} />}
     </>
   )
+
+  function elegirTipo(nuevo: Tipo) {
+    // C490 · Con otro tipo, lo que se pidió antes desde arriba ya no le corresponde a ese botón.
+    if (nuevo !== tipo) setDesdeArriba(false)
+    setTipo(nuevo)
+  }
 
   function empezar() {
     if (!hayAlgo) return
@@ -221,7 +228,7 @@ export function PracticarAMedida({
               empezar()
             }}
           >
-            {T.empezarYa(cantidad ?? 5)}
+            {esTP ? T.empezarTP : T.empezarYa(cantidad ?? 5)}
           </Boton>
           {salioDeArriba && elAviso}
           {salioDeArriba && loQuePaso}
@@ -278,7 +285,7 @@ export function PracticarAMedida({
           <legend className="etiqueta mb-1 text-texto-suave">{T.tipoLegend}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Opcion activa={tipo === 'cuestionario'} aria-describedby={`${base}-d-cuestionario`} onClick={() => setTipo('cuestionario')}>
+              <Opcion activa={tipo === 'cuestionario'} aria-describedby={`${base}-d-cuestionario`} onClick={() => elegirTipo('cuestionario')}>
                 {T.cuestionario}
               </Opcion>
               <p id={`${base}-d-cuestionario`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>
@@ -286,7 +293,7 @@ export function PracticarAMedida({
               </p>
             </div>
             <div className="space-y-1">
-              <Opcion activa={tipo === 'trabajo_practico'} aria-describedby={`${base}-d-trabajo`} onClick={() => setTipo('trabajo_practico')}>
+              <Opcion activa={tipo === 'trabajo_practico'} aria-describedby={`${base}-d-trabajo`} onClick={() => elegirTipo('trabajo_practico')}>
                 {T.trabajoPractico}
               </Opcion>
               <p id={`${base}-d-trabajo`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>

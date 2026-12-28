@@ -25,7 +25,11 @@ afterEach(() => {
   cleanup()
   window.localStorage.clear()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
+
+/** C489 · El dispositivo sin conexión al pedir: el pedido no sale. */
+const sinConexionAlPedir = () => vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
 
 function simular(corregir: () => Response | Promise<Response> = () => Response.json({ correcciones, porTema: [] })) {
   const f = vi.fn(async (_url: string, init?: RequestInit) => {
@@ -102,11 +106,11 @@ describe('BI3 · TrabajoPractico', () => {
   })
 
   it('si no se pueden armar las consignas (por ejemplo, sin pase), muestra el motivo y deja volver', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Ya usaste lo gratis de esta materia.' }, { status: 402 })))
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Ya usaste lo gratis de esta materia.', codigo: 'pase' }, { status: 402 })))
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
     expect((await screen.findByRole('alert')).textContent).toContain('Ya usaste lo gratis')
-    // C485 · Un solo «Volver a la materia» (el de arriba); el principal es «Probar de nuevo».
-    expect(screen.getByRole('button', { name: T.probarDeNuevo })).toBeTruthy()
+    // C485 · Un solo «Volver a la materia» (el de arriba). C489 · Con un 402 no hay reintento.
+    expect(screen.queryByRole('button', { name: T.probarDeNuevo })).toBeNull()
     const volver = screen.getByRole('button', { name: T.volverALaMateria }) as HTMLButtonElement
     await waitFor(() => expect(volver.disabled).toBe(false))
     fireEvent.click(volver)
@@ -118,6 +122,7 @@ describe('C485 · reintentar cuando falló el armado', () => {
   const generaciones = (f: ReturnType<typeof vi.fn>) => f.mock.calls.filter((c) => JSON.parse(String((c[1] as RequestInit).body)).accion === 'generar')
 
   it('«Probar de nuevo» vuelve a pedir las consignas con los mismos temas y abre el trabajo, con el foco en el título', async () => {
+    sinConexionAlPedir()
     const f = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(Response.json({ consignas, firma: 'f1', emitidoEn: 123 }))
     vi.stubGlobal('fetch', f)
     render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} tipoDeTrabajo="caso" alTerminar={alTerminar} />)
@@ -138,6 +143,65 @@ describe('C485 · reintentar cuando falló el armado', () => {
     const alerta = await screen.findByRole('alert')
     await waitFor(() => expect(document.activeElement).toBe(alerta))
     expect(screen.getAllByRole('button', { name: T.volverALaMateria })).toHaveLength(1)
+  })
+})
+
+describe('C489 · «Probar de nuevo» solo cuando seguro que no se cobró', () => {
+  async function fallaAlArmar(respuesta: () => Promise<Response>) {
+    const f = vi.fn(respuesta)
+    vi.stubGlobal('fetch', f)
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    await screen.findByRole('heading', { name: T.errorTitulo })
+    return f
+  }
+  const reintentar = () => screen.queryByRole('button', { name: T.probarDeNuevo })
+  const cortada = () => Promise.reject(new TypeError('Failed to fetch'))
+  const contesta = (cuerpo: object, status: number) => () => Promise.resolve(Response.json(cuerpo, { status }))
+
+  it('el pedido no salió (sin conexión al empezar): se ofrece', async () => {
+    sinConexionAlPedir()
+    await fallaAlArmar(cortada)
+    expect(reintentar()).toBeTruthy()
+  })
+
+  it.each([
+    [409, { error: T.noSePudoArmar }],
+    [429, { error: 'Llegaste al tope de hoy.' }],
+    [500, { error: T.noSePudoArmar }],
+    [504, {}],
+  ])('el servidor contestó %i: se ofrece', async (status, cuerpo) => {
+    await fallaAlArmar(contesta(cuerpo, status))
+    expect(reintentar()).toBeTruthy()
+  })
+
+  it('la red se cortó con el pedido en vuelo: solo el aviso y «Volver a la materia»', async () => {
+    await fallaAlArmar(cortada)
+    expect(screen.getByRole('alert').textContent).toBe(AUTODIDACTA.sinRed)
+    expect(reintentar()).toBeNull()
+    expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: T.volverALaMateria })])
+  })
+
+  it('llegó el 200 pero el cuerpo se cortó (ya se contó): no se ofrece', async () => {
+    await fallaAlArmar(() => Promise.resolve(new Response('{"consig', { status: 200 })))
+    expect(reintentar()).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe(T.noSePudoArmar)
+  })
+
+  it.each([
+    ['el pase', { error: AUTODIDACTA.paseNecesario, codigo: 'pase', pase: true }],
+    ['el tope del básico', { error: AUTODIDACTA.topeDelBasico.trabajoPractico, codigo: 'pase', motivo: 'tope_basico' }],
+  ])('402 por %s: sin reintento', async (_n, cuerpo) => {
+    await fallaAlArmar(contesta(cuerpo, 402))
+    expect(screen.getByRole('alert').textContent).toBe(cuerpo.error)
+    expect(reintentar()).toBeNull()
+  })
+
+  it.each([
+    ['la sesión vencida', { error: 'sesion_vencida' }],
+    ['el pedido sin nadie adentro', { error: T.necesitasEntrar }],
+  ])('401 por %s: sin reintento', async (_n, cuerpo) => {
+    await fallaAlArmar(contesta(cuerpo, 401))
+    expect(reintentar()).toBeNull()
   })
 })
 

@@ -19,7 +19,7 @@ import { armarBorradorDelTP, descartarBorradorDelTP, guardarBorradorDelTP, marca
 import { AUTODIDACTA, CARGANDO, ERRORES, TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { CODIGO_SESION_VENCIDA, errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * Tanda BI · BI3 — El trabajo práctico de una materia personal.
@@ -46,6 +46,16 @@ type Etapa = 'armando' | 'respondiendo' | 'corrigiendo' | 'devolucion' | 'error'
 
 /** C488 · Sin red se dice la misma frase que en el cuestionario. */
 const enUnaSolaFrase = (error: string | null) => (error === ERRORES.sinConexion ? AUTODIDACTA.sinRed : error)
+
+/**
+ * C489 · «Probar de nuevo» solo cuando seguro que no se cobró. `pedirJson` no expone el status: sin respuesta del servidor el error
+ * es el de «sin conexión», y ahí solo es seguro si el dispositivo ya estaba sin red al pedir (con el pedido en vuelo, el servidor
+ * pudo terminar y contar la práctica). Si contestó, se reintenta salvo el 402 (`pase`) y el 401 (sesión vencida o nadie adentro).
+ */
+function sePuedeReintentarElArmado(falla: { error: string; codigo?: string }, sinRedAlPedir: boolean): boolean {
+  if (falla.error === ERRORES.sinConexion) return sinRedAlPedir
+  return falla.codigo !== 'pase' && falla.codigo !== CODIGO_SESION_VENCIDA && falla.error !== T.necesitasEntrar
+}
 
 const comoPregunta = (c: Consigna): EssayQuestion => ({
   id: c.id,
@@ -109,20 +119,23 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   const encabezado = useRef<HTMLHeadingElement>(null)
   const aviso = useRef<HTMLParagraphElement>(null)
   // C485: «Probar de nuevo» es solo para un armado que falló (con la firma ya entregada, volver a armar contaría otra práctica).
-  const [falloElArmado, setFalloElArmado] = useState(false)
+  const [sePuedeReintentar, setSePuedeReintentar] = useState(false)
   const reintento = useRef(false)
   const armandoAviso = useRef<HTMLDivElement>(null)
 
   const url = `/api/autodidacta/${materia.id}/trabajo-practico`
   const post = (cuerpo: object) => pedirJson<{ consignas?: Consigna[]; firma?: string; emitidoEn?: number; correcciones?: CorreccionDeConsigna[] }>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
 
-  // La ruta cuenta la práctica recién con las consignas armadas: pedirlas de nuevo después de una falla no cuenta dos.
+  // La ruta cuenta la práctica recién con las consignas armadas, así que una falla que contesta el servidor no contó ninguna. No cubre
+  // la respuesta perdida (contó y no llegó): ahí no se ofrece reintentar (C489).
   function armar() {
+    const sinRedAlPedir = navigator.onLine === false
     void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
       if ('error' in res || !res.data.consignas) {
         // '' = la sesión venció: lo dice la franja global y acá no se pinta un segundo alerta.
         setError('error' in res ? (enUnaSolaFrase(errorParaMostrar(res)) ?? '') : T.noSePudoArmar)
-        setFalloElArmado(true)
+        // Un 200 sin consignas (cuerpo cortado) ya se contó.
+        setSePuedeReintentar('error' in res && sePuedeReintentarElArmado(res, sinRedAlPedir))
         setEtapa('error')
         return
       }
@@ -135,7 +148,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   function probarDeNuevo() {
     reintento.current = true
     setError(null)
-    setFalloElArmado(false)
+    setSePuedeReintentar(false)
     setEtapa('armando')
     armar()
   }
@@ -297,7 +310,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
             CQ7a (P1-1): `scroll-mt-24` para que la cabecera fija no tape el aviso cuando recibe el foco. */}
         {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo scroll-mt-24 text-texto">{error ?? T.noSePudoArmar}</p>}
         {/* C485 · Para volver está el botón de arriba. */}
-        {falloElArmado && <Boton onClick={probarDeNuevo}>{T.probarDeNuevo}</Boton>}
+        {sePuedeReintentar && <Boton onClick={probarDeNuevo}>{T.probarDeNuevo}</Boton>}
       </div>
     )
   }
