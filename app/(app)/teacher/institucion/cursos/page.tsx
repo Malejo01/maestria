@@ -10,7 +10,7 @@ import { programasConPuenteAArmar } from '@/lib/materia-del-programa-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { puedeDarCursos } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
-import { CURSOS_INSTITUTO as T, MI_CUENTA } from '@/lib/textos'
+import { CURSOS_INSTITUTO as T, NAVEGACION } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.docente.titulo }
@@ -50,8 +50,8 @@ export default async function CursosDelInstitutoPage() {
   const ahoraDelServidor = new Date().toISOString()
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 py-6" data-cursos-del-instituto>
-      <Link href="/cuenta" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
-        {MI_CUENTA.titulo}
+      <Link href="/teacher" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+        {NAVEGACION.docente.hoy}
       </Link>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.docente.titulo}</h1>

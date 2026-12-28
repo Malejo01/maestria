@@ -173,3 +173,13 @@ describe('EQB29.2 · el vacío de «Mis cursos»', () => {
     expect(await screen.findByRole('link', { name: MIS_GRUPOS.vacio.agregar })).toBeTruthy()
   })
 })
+
+describe('C556 · dos grupos de la misma materia se distinguen', () => {
+  it('muestra el nombre del grupo solo donde la materia se repite', async () => {
+    simular([fila(1, 'Lunes de prueba'), fila(2, 'Jueves de prueba'), fila(3, 'Único de prueba', { teacher_program_id: 2, subject_name: 'Química de Prueba' })])
+    render(<MisGrupos materias={[]} modalidad="particular" />)
+    expect(await screen.findByText('Lunes de prueba')).toBeTruthy()
+    expect(screen.getByText('Jueves de prueba')).toBeTruthy()
+    expect(screen.queryByText('Único de prueba')).toBeNull()
+  })
+})

@@ -7,13 +7,16 @@ const m = vi.hoisted(() => ({
   rol: vi.fn(),
   invitacion: vi.fn(),
   captura: vi.fn(),
+  mia: vi.fn(),
+  cursos: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/instituciones', () => ({ institucionesActivas: m.activas }))
-vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede, rolDeLaCuenta: m.rol }))
+vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede, rolDeLaCuenta: m.rol, miInstitucion: m.mia }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.cursos }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/institucion/aceptar-invitacion', () => ({
@@ -33,6 +36,8 @@ beforeEach(() => {
   m.puede.mockResolvedValue(true)
   m.rol.mockResolvedValue(null)
   m.invitacion.mockResolvedValue({ nombre: 'Instituto Ejemplo' })
+  m.mia.mockResolvedValue(null)
+  m.cursos.mockResolvedValue(true)
 })
 
 describe('/teacher/institucion/unirse/[token] (CW2)', () => {
@@ -98,5 +103,28 @@ describe('/teacher/institucion/unirse/[token] (CW2)', () => {
     expect(html).toContain(T.unirse.invalida.titulo)
     expect(m.captura).toHaveBeenCalledTimes(1)
     expect(m.captura).toHaveBeenCalledWith(error, expect.objectContaining({ operation: 'invitacion' }))
+  })
+})
+
+describe('L46 · C582 · la invitación usada, cuando la docente ya es miembro', () => {
+  beforeEach(() => m.invitacion.mockResolvedValue(null))
+
+  it('ve lo mismo que después de «Sumarme»', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'Instituto Ejemplo', rol: 'docente' })
+    const html = renderToStaticMarkup(await Pagina({ params }))
+    expect(html).toContain(T.unirse.listo('Instituto Ejemplo'))
+    expect(html).toContain('href="/teacher/institucion/cursos"')
+    expect(html).not.toContain(T.unirse.invalida.titulo)
+  })
+
+  it('quien coordina (no es docente del instituto) sigue viendo «ya no sirve»', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'Instituto Ejemplo', rol: 'coordinacion' })
+    expect(renderToStaticMarkup(await Pagina({ params }))).toContain(T.unirse.invalida.titulo)
+  })
+
+  it('si la base falla al mirar la membresía: «ya no sirve», registrado, sin lanzar', async () => {
+    m.mia.mockRejectedValue(new Error('base caída'))
+    expect(renderToStaticMarkup(await Pagina({ params }))).toContain(T.unirse.invalida.titulo)
+    expect(m.captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'membresia' }))
   })
 })

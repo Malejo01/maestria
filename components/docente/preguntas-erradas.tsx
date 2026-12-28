@@ -52,13 +52,13 @@ export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErr
       )}
       <ul role="list" className="flex flex-col gap-3">
         {tarjetas.map((p) => (
-          <li key={p.id} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-pregunta-errada={p.id}>
+          <li key={p.id} className="flex min-w-0 flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 [overflow-wrap:anywhere]" data-pregunta-errada={p.id}>
             <p className="cuerpo-s whitespace-pre-line font-semibold text-texto">
               <LaTeXRenderer content={p.consigna} />
             </p>
             {p.tema && <p className="nota text-texto-suave">{T.tema(p.tema)}</p>}
             {p.veces > 1 && <p className="nota font-semibold text-texto">{T.veces(p.veces)}</p>}
-            <dl className="grid gap-2 sm:grid-cols-2">
+            <dl className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
               <div
                 className={`flex flex-col gap-0.5 rounded-md border p-3 ${p.sinDato ? CAJA_SIN_DATO : CAJA_COMUN}`}
                 data-sin-dato={p.sinDato ? '' : undefined}

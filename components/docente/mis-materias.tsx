@@ -33,6 +33,7 @@ import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
 import { useToast } from '@/hooks/use-toast'
+import { useDetalleDelBorrado } from '@/components/docente/use-detalle-del-borrado'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -100,6 +101,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
 
   // Ronda T · A3: cambiar el área o el carácter de una unidad, sin abrir la edición.
   const { toast } = useToast()
+  // L43 · C553: la cuenta se pide recién al abrir el diálogo.
+  const detalleDelBorrado = useDetalleDelBorrado(showDeleteDialog ? (activeTeacherProgram?.id ?? null) : null)
   const [guardandoArea, setGuardandoArea] = useState(false)
   // El botón de la tarjeta que abrió un diálogo: al cerrarlo, el foco vuelve ahí y no al principio de la página.
   const disparador = useRef<HTMLElement | null>(null)
@@ -794,7 +797,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
       <ConfirmarAccion
         abierto={showDeleteDialog}
         titulo={MIS_MATERIAS.borrarDialogo.titulo(activeTeacherProgram?.subjectName ?? '')}
-        detalle={MIS_MATERIAS.borrarDialogo.detalle}
+        detalle={detalleDelBorrado}
         textoConfirmar={MIS_MATERIAS.borrarDialogo.confirmar}
         textoCancelar={MIS_MATERIAS.borrarDialogo.cancelar}
         alCancelar={() => setShowDeleteDialog(false)}

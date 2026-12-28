@@ -71,12 +71,12 @@ describe('PaginaDelGrupo — «Quién hizo» primero (EQB24.1)', () => {
     expect(screen.getAllByText(/\/aula\/ABC123/)).toHaveLength(1)
   })
 
-  it('particular sin `tarea`: «Tu link para alumnos» sigue arriba de todo', async () => {
+  it('particular sin `tarea` y con alumnos: «Tu link para alumnos» va debajo de las pestañas (C555)', async () => {
     consulta = 'pestaña=tareas'
     simularRed('particular')
     dibujar()
     const titulo = await screen.findByText(MIS_GRUPOS.particular.titulo)
-    expect(antes(titulo, screen.getByRole('heading', { level: 1 }))).toBe(true)
+    expect(antes(screen.getByRole('navigation', { name: /Secciones/ }), titulo)).toBe(true)
   })
 
   it('sin nota todavía, la tarjeta del promedio no aparece (ni ningún «—»)', async () => {
@@ -127,10 +127,10 @@ describe.each([
 })
 
 describe('PaginaDelGrupo — sin `tarea` (EQB26.1)', () => {
-  it('«Armar diagnóstico» sigue principal', async () => {
+  it('sin tareas mandadas, «Armar diagnóstico» sigue principal', async () => {
     consulta = 'pestaña=tareas'
     diag.datos = conDiagnosticos
-    simularRed('particular')
+    simularRed('particular', [])
     dibujar()
     expect(esPrincipal(await armar())).toBe(true)
   })

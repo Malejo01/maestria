@@ -8,6 +8,7 @@ import { PrimerosPasos } from '@/components/docente/primeros-pasos'
 import { AccionesDeLaDemo, DemoGuiada, useDemo } from '@/components/docente/demo-guiada'
 import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { EstaSemana } from '@/components/docente/esta-semana'
 import { EntroDeNuevo } from '@/components/docente/entro-de-nuevo'
@@ -20,7 +21,7 @@ import { Building2, ChevronRight, Flag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { CURSOS_INSTITUTO, DEMO, INSTITUCION, MIS_GRUPOS, NAVEGACION, PRIMEROS_PASOS, vocabularioDe } from '@/lib/textos'
+import { CURSOS_INSTITUTO, DEMO, ESTA_SEMANA, INSTITUCION, MIS_GRUPOS, NAVEGACION, PRIMEROS_PASOS, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { useAppStore } from '@/lib/store'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
@@ -96,7 +97,7 @@ export interface LinkPorVencer {
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, coordinacion = false, coordinaSinMaterias = false, conCursoDelInstituto = false, sugerenciasVencidas = [], linksPorVencer = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** C448: coordina un instituto: la tarjeta que lleva a su coordinación. */ coordinacion?: boolean; /** C518: coordina y el servidor no le encontró materias propias; vale hasta que llega la cuenta del navegador. */ coordinaSinMaterias?: boolean; /** C449: tiene al menos un curso abierto del instituto: las tarjetas van primeras y la guía, plegada. */ conCursoDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia (C423: con las dos se muestran las dos). */ linksPorVencer?: readonly LinkPorVencer[] }) {
+export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, coordinacion = false, coordinaSinMaterias = false, conCursoDelInstituto = false, soloCursosDelInstituto = false, sugerenciasVencidas = [], linksPorVencer = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** C448: coordina un instituto: la tarjeta que lleva a su coordinación. */ coordinacion?: boolean; /** C518: coordina y el servidor no le encontró materias propias; vale hasta que llega la cuenta del navegador. */ coordinaSinMaterias?: boolean; /** C449: tiene al menos un curso abierto del instituto: las tarjetas van primeras y la guía, plegada. */ conCursoDelInstituto?: boolean; /** C579: tiene un curso abierto del instituto y ninguna materia propia (lo decide el servidor): sin línea del plan ni primeros pasos. */ soloCursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia (C423: con las dos se muestran las dos). */ linksPorVencer?: readonly LinkPorVencer[] }) {
   const panel = usePanelDocente({ tareasIniciales, ahoraDelServidor })
   const enHoy = CURSOS_INSTITUTO.docente.enHoy
   const [link] = linksPorVencer
@@ -281,7 +282,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
     <div className={cn('space-y-4', anchoDeLaSeccion)}>
       <AvisoDePrueba plan={planDatos?.plan} onArranco={recargarPlan} />
       {/* EQB26.1 · N5: en Tareas el contador ocupa los 24 px de arriba que las otras pestañas tienen de padding, esté o no. */}
-      {empiezaPorCoordinar ? null : seccionDeLaBarra === 'tareas' ? (
+      {empiezaPorCoordinar || (soloCursosDelInstituto && seccionDeLaBarra === 'hoy') ? null : seccionDeLaBarra === 'tareas' ? (
         <div className="mb-0 min-h-6">
           <ContadorDelPlan datos={planDatos} />
         </div>
@@ -333,55 +334,59 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
               )}
               {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
               {!conCursoDelInstituto && tarjetasDelInstituto}
-              {/* AN3 · «Tus primeros pasos», plegada. */}
-              {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
-              {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}
-              {arranqueMostrado === 'lista' && (
-                <button
-                  type="button"
-                  aria-expanded={primerosPasosAbiertos}
-                  aria-controls="primeros-pasos-plegable"
-                  onClick={alternarPrimerosPasos}
-                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue px-4 py-2 text-left"
-                >
-                  <span className="cuerpo font-bold text-texto">
-                    {conteoDePasos
-                      ? ACCESOS_GRANDES.primerosPasos.conteo(conteoDePasos.hechos, conteoDePasos.total)
-                      : ACCESOS_GRANDES.primerosPasos.mostrar}
-                  </span>
-                  <span className="nota text-texto-suave">
-                    {primerosPasosAbiertos ? ACCESOS_GRANDES.primerosPasos.ocultar : ACCESOS_GRANDES.primerosPasos.detalle}
-                  </span>
-                </button>
+              {!soloCursosDelInstituto && (
+                <>
+                  {/* AN3 · «Tus primeros pasos», plegada. */}
+                  {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
+                  {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}
+                  {arranqueMostrado === 'lista' && (
+                    <button
+                      type="button"
+                      aria-expanded={primerosPasosAbiertos}
+                      aria-controls="primeros-pasos-plegable"
+                      onClick={alternarPrimerosPasos}
+                      className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue px-4 py-2 text-left"
+                    >
+                      <span className="cuerpo font-bold text-texto">
+                        {conteoDePasos
+                          ? ACCESOS_GRANDES.primerosPasos.conteo(conteoDePasos.hechos, conteoDePasos.total)
+                          : ACCESOS_GRANDES.primerosPasos.mostrar}
+                      </span>
+                      <span className="nota text-texto-suave">
+                        {primerosPasosAbiertos ? ACCESOS_GRANDES.primerosPasos.ocultar : ACCESOS_GRANDES.primerosPasos.detalle}
+                      </span>
+                    </button>
+                  )}
+                  {/* Sigue montada aunque esté plegada: es la que avisa qué mostrar y se relee sola. */}
+                  <div
+                    id="primeros-pasos-plegable"
+                    // BF5 · Mientras llega el conteo (y sin elección guardada) se reserva el alto de la lista desplegada: no corre lo de abajo.
+                    className={reservaDePasos ? 'min-h-72' : undefined}
+                    hidden={arranqueMostrado === 'lista' && !primerosPasosAbiertos && !reservaDePasos}
+                  >
+                    {/* AM7: «Tus primeros pasos», una sola lista que se tilda sola. */}
+                    <PrimerosPasos
+                      refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
+                      alMostrar={setArranqueMostrado}
+                      alContar={setConteoDePasos}
+                      modalidad={modalidad}
+                      sinMateria={sinMateria}
+                    />
+                  </div>
+                </>
               )}
-              {/* Sigue montada aunque esté plegada: es la que avisa qué mostrar y se relee sola. */}
-              <div
-                id="primeros-pasos-plegable"
-                // BF5 · Mientras llega el conteo (y sin elección guardada) se reserva el alto de la lista desplegada: no corre lo de abajo.
-                className={reservaDePasos ? 'min-h-72' : undefined}
-                hidden={arranqueMostrado === 'lista' && !primerosPasosAbiertos && !reservaDePasos}
-              >
-                {/* AM7: «Tus primeros pasos», una sola lista que se tilda sola. */}
-                <PrimerosPasos
-                  refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
-                  alMostrar={setArranqueMostrado}
-                  alContar={setConteoDePasos}
-                  modalidad={modalidad}
-                  sinMateria={sinMateria}
-                />
-              </div>
             </>
           )}
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
           {/* C495 · Sin materia la demo ya está arriba; acá queda sólo su aviso de error. */}
-          <DemoGuiada pasosHechos={conteoDePasos?.hechos} esperandoPasos={empiezaPorCoordinar || sinMateria || arranqueMostrado === undefined} />
+          <DemoGuiada pasosHechos={conteoDePasos?.hechos} esperandoPasos={empiezaPorCoordinar || soloCursosDelInstituto || sinMateria || arranqueMostrado === undefined} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente
             tareas={teacherQuizzes}
             lectura={lecturaDeLaSemana}
             // C512 · Sin la lista de primeros pasos no hay arranque que esperar.
-            arranque={empiezaPorCoordinar ? null : arranqueMostrado}
+            arranque={empiezaPorCoordinar || soloCursosDelInstituto ? null : arranqueMostrado}
           />
           {/* AG2: la guía de esta pantalla, a la vista (el título «Hoy» es sólo para el lector de pantalla). */}
           <div className="flex justify-end">
@@ -390,10 +395,24 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
           </div>
           {/* BD4: mientras la semana no llegó se reserva su lugar: «Recomendar» y el pie no bajan al llegar. */}
           {/* C522 · Quien empieza por coordinar casi nunca tiene semana: no se reserva un lugar que se va a cerrar. */}
-          {!empiezaPorCoordinar && !lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
+          {!empiezaPorCoordinar && !soloCursosDelInstituto && !lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
           {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» de todos sus grupos (nada si no hay pares o falta la 075). */}
           <EntroDeNuevo />
-          {!sinSemanaPropia && <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />}
+          {soloCursosDelInstituto ? (
+            // C579 · No tiene semana propia: lo de sus cursos está en el seguimiento.
+            <EstadoVacio
+              data-esta-semana-vacia="cursos-del-instituto"
+              titulo={ESTA_SEMANA.titulo}
+              detalle={CURSOS_INSTITUTO.docente.enHoy.avanceEnSeguimiento}
+              accion={
+                <Boton asChild variante="secundario">
+                  <Link href="/teacher/institucion/seguimiento">{CURSOS_INSTITUTO.docente.enHoy.verSeguimiento}</Link>
+                </Boton>
+              }
+            />
+          ) : (
+            !sinSemanaPropia && <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
+          )}
           <Recomendar />
         </div>
       )}

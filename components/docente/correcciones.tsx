@@ -17,7 +17,7 @@ import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, redondearNota, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
-import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+import { CODIGO_SESION_VENCIDA, errorParaMostrar } from '@/lib/sesion-vencida'
 import { aprueba } from '@/lib/answer-grading'
 import { CUENTA_EN_LA_NOTA as CUENTA, ENSAYO, ETIQUETAS_ACCESIBLES, SESION_VENCIDA } from '@/lib/textos'
 
@@ -146,6 +146,15 @@ function TarjetaDeEnsayo({
     else botonSugerir.current?.focus()
   }, [estado, idNota])
 
+  // C564 · «Confirmar» se deshabilita mientras guarda y el navegador le saca el foco: si falla, vuelve a él.
+  const botonConfirmar = useRef<HTMLButtonElement>(null)
+  const volverAConfirmar = useRef(false)
+  useEffect(() => {
+    if (estado !== 'quieto' || !volverAConfirmar.current) return
+    volverAConfirmar.current = false
+    if (document.activeElement === document.body) botonConfirmar.current?.focus()
+  }, [estado])
+
   async function sugerir(conTeclado: boolean) {
     setEstado('sugiriendo')
     setError(null)
@@ -154,7 +163,8 @@ function TarjetaDeEnsayo({
     setEstado('quieto')
     if ('error' in r || !haySugerencia(r.data.sugerencia)) {
       if (conTeclado) focoTrasSugerir.current = 'boton'
-      return setErrorSugerir(T.noSePudoSugerir)
+      // C567 · Con la sesión vencida ya habla el aviso global.
+      return setErrorSugerir('error' in r && errorParaMostrar(r) === null ? null : T.noSePudoSugerir)
     }
     if (conTeclado) focoTrasSugerir.current = 'nota'
     setB(borradorDe(ensayo, r.data.sugerencia))
@@ -176,7 +186,10 @@ function TarjetaDeEnsayo({
     })
     setEstado('quieto')
     // LS479 · Con la sesión vencida la nota y las devoluciones siguen en pantalla (el borrador es estado de esta tarjeta): se dice y no se borra.
-    if ('error' in r) return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
+    if ('error' in r) {
+      volverAConfirmar.current = true
+      return setError(r.codigo === CODIGO_SESION_VENCIDA ? SESION_VENCIDA.sinGuardar : T.noSePudoConfirmar)
+    }
     const nota = typeof r.data?.nota === 'number' ? r.data.nota : null
     if (r.data?.yaCorregida && r.data.correccion) return setQuedo({ correccion: r.data.correccion, nota })
     terminar(nota)
@@ -189,7 +202,7 @@ function TarjetaDeEnsayo({
   }
 
   return (
-    <article className="rounded-lg border border-borde bg-superficie-tarjeta [overflow-wrap:anywhere]" data-ensayo={ensayo.respuestaId}>
+    <article className="min-w-0 rounded-lg border border-borde bg-superficie-tarjeta [overflow-wrap:anywhere]" data-ensayo={ensayo.respuestaId}>
       <TituloDeAlumno className="m-0">
         <button
           type="button"
@@ -200,7 +213,7 @@ function TarjetaDeEnsayo({
         >
           <span className="min-w-0 space-y-0.5">
             <span className="cuerpo-l block text-texto [overflow-wrap:anywhere]">{ensayo.alumno}</span>
-            {!abierta && <span className="nota block max-h-[1lh] overflow-hidden truncate text-texto-suave" title={ensayo.respuesta}><TextoConFormulas texto={ensayo.respuesta} /></span>}
+            {!abierta && <span className="nota line-clamp-1 max-h-[1lh] text-texto-suave [overflow-wrap:anywhere] [&>span]:!inline" title={ensayo.respuesta}><TextoConFormulas texto={ensayo.respuesta} /></span>}
           </span>
           <ChevronDown className={`size-4 shrink-0 ${abierta ? 'rotate-180' : ''}`} aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </button>
@@ -329,7 +342,7 @@ function TarjetaDeEnsayo({
           </Boton>
         </div>
       ) : (
-      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[motivo && `${idNota}-falta`, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
+      <Boton ref={botonConfirmar} onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[motivo && `${idNota}-falta`, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
       )}

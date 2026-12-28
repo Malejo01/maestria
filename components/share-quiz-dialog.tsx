@@ -59,6 +59,8 @@ interface ShareQuizDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onExportMoodle: (formato: FormatoMoodle) => void
+  /** L43 · C560: quien exporta desde acá no lo tiene en su plan. */
+  moodleConPlanPago?: boolean
   isExporting?: boolean
   /** La tarea que se manda. */
   quiz?: TeacherQuiz | null
@@ -86,6 +88,7 @@ function ShareQuizDialogConEstado({
   open,
   onOpenChange,
   onExportMoodle,
+  moodleConPlanPago = false,
   isExporting = false,
   quiz = null,
   grupoInicial = null,
@@ -788,7 +791,7 @@ function ShareQuizDialogConEstado({
             )}
 
             <div className="border-t border-borde pt-2">
-              <ExportarMoodle como="enlace" onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
+              <ExportarMoodle como="enlace" conPlanPago={moodleConPlanPago} onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
             </div>
           </div>
         )}

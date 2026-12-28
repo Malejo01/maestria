@@ -112,3 +112,44 @@ describe('GestionDeLaInstitucion · L37-a (C508) quitar dice lo que pasa', () =>
     expect(dialogo.textContent).not.toContain('no se borra nada')
   })
 })
+
+describe('GestionDeLaInstitucion · L46 (C580) el aviso al quitar', () => {
+  const invitaciones = [{ id: 7, creada: '1 de diciembre', vence: '8 de diciembre', vencida: false }]
+
+  it('borra el aviso anterior y dice a quién se quitó, a la vista y para el lector', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    render(<GestionDeLaInstitucion invitaciones={invitaciones} docentes={docentes} />)
+    await userEvent.click(screen.getByRole('button', { name: g.pendientes.revocar }))
+    await userEvent.click(await screen.findByRole('button', { name: g.pendientes.revocarDialogo.si }))
+    await screen.findAllByText(g.pendientes.revocarDialogo.listo)
+    await abrir()
+    await userEvent.click(screen.getByRole('button', { name: g.confirmar.confirmar }))
+    await waitFor(() => expect(screen.getAllByText('Listo, quitaste a Ana del instituto.')).toHaveLength(2))
+    expect(screen.queryByText(g.pendientes.revocarDialogo.listo)).toBeNull()
+  })
+
+  it('si falla, no anuncia nada y el aviso anterior igual se va', async () => {
+    const fetch = vi.fn(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetch)
+    render(<GestionDeLaInstitucion invitaciones={invitaciones} docentes={docentes} />)
+    await userEvent.click(screen.getByRole('button', { name: g.pendientes.revocar }))
+    await userEvent.click(await screen.findByRole('button', { name: g.pendientes.revocarDialogo.si }))
+    await screen.findAllByText(g.pendientes.revocarDialogo.listo)
+    fetch.mockImplementation(async () => new Response('{}', { status: 500 }))
+    await abrir()
+    await userEvent.click(screen.getByRole('button', { name: g.confirmar.confirmar }))
+    await screen.findByRole('alert')
+    expect(screen.queryByText(/quitaste a Ana/)).toBeNull()
+    expect(screen.queryByText(g.pendientes.revocarDialogo.listo)).toBeNull()
+  })
+})
+
+describe('GestionDeLaInstitucion · L46 (C586) la lista vacía', () => {
+  it('sin invitaciones no habla del link que no se muestra', () => {
+    const { rerender } = render(<GestionDeLaInstitucion invitaciones={[]} docentes={docentes} />)
+    expect(screen.queryByText(new RegExp('No se muestra el link'))).toBeNull()
+    expect(screen.getByText(g.pendientes.vacio)).toBeTruthy()
+    rerender(<GestionDeLaInstitucion invitaciones={[{ id: 7, creada: 'x', vence: 'y', vencida: false }]} docentes={docentes} />)
+    expect(screen.getByText(new RegExp('No se muestra el link'))).toBeTruthy()
+  })
+})

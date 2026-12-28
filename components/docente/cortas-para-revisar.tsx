@@ -14,6 +14,7 @@ import { CODIGO_ALUMNO_QUITADO, LARGO_NOTA, agruparPorPregunta, confirmablesDelG
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
 import { CORTAS_REVISADAS as T, ENSAYO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -53,6 +54,15 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const opciones = useRef<HTMLFieldSetElement>(null)
+  // C564 · El botón se deshabilita mientras guarda y el navegador le saca el foco: si falla, vuelve a él.
+  const volverA = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    const boton = volverA.current
+    if (guardando || !boton) return
+    volverA.current = null
+    // Si mientras tanto se fue a otro lado, no se le saca.
+    if (document.activeElement === document.body) boton.focus()
+  }, [guardando])
   const idDelNombre = useId()
   const idDelAvisoDeAcuerdo = useId()
   const pendiente = esperaRevision(corta)
@@ -60,7 +70,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
   const propuestaDeLaIa = pendiente ? valoracionDeLaIa(corta.ia) : null
 
   /** Un solo camino al servidor: «Guardar revisión» y «Estoy de acuerdo con la IA» mandan el mismo cuerpo. */
-  async function enviar(v: Valoracion) {
+  async function enviar(v: Valoracion, boton: HTMLElement) {
     setGuardando(true)
     setError('')
     const r = await pedirJson<{ nota: number }>('/api/teacher/correcciones/cortas', {
@@ -70,7 +80,11 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
     })
     setGuardando(false)
     if ('error' in r) {
-      if (r.codigo !== CODIGO_ALUMNO_QUITADO) return setError(T.noSePudo)
+      if (r.codigo !== CODIGO_ALUMNO_QUITADO) {
+        volverA.current = boton
+        // C567 · Con la sesión vencida ya habla el aviso global.
+        return setError(errorParaMostrar(r, T.noSePudo) === null ? '' : T.noSePudo)
+      }
       avisarQueCambioLoPendiente()
       return alQuitar(corta, r.error)
     }
@@ -79,14 +93,14 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
     alGuardar(corta, v, nota.trim() || null, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
   }
 
-  function guardar() {
+  function guardar(boton: HTMLElement) {
     if (!valoracion) {
       setError(T.elegiUna)
       // El error habla de las opciones: el foco va a ellas.
       opciones.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus()
       return
     }
-    void enviar(valoracion)
+    void enviar(valoracion, boton)
   }
 
   const cambiarValoracion = (v: Valoracion) => {
@@ -100,7 +114,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
   const nombreDelGrupo = `corta-${corta.respuestaId}`
 
   return (
-    <article ref={tarjetaRef} aria-labelledby={idDelNombre} className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-corta={corta.respuestaId} data-estado={corta.estado}>
+    <article ref={tarjetaRef} aria-labelledby={idDelNombre} className="flex min-w-0 flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 [overflow-wrap:anywhere]" data-corta={corta.respuestaId} data-estado={corta.estado}>
       <header className="flex flex-col gap-0.5">
         <h4 id={idDelNombre} className="cuerpo-l text-texto">
           {corta.alumno}
@@ -118,7 +132,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
         <QueDijoLaIa corta={corta} />
       </section>
 
-      <fieldset ref={opciones} className="flex flex-col gap-2">
+      <fieldset ref={opciones} className="flex min-w-0 flex-col gap-2">
         <legend className="nota font-semibold text-texto">{T.tuCorreccion}</legend>
         <div className="flex flex-wrap gap-2">
           {OPCIONES.map((v) => (
@@ -149,7 +163,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
       <div className="flex flex-wrap gap-2">
         {propuestaDeLaIa && (
           <Boton
-            onClick={() => void enviar(propuestaDeLaIa)}
+            onClick={(e) => void enviar(propuestaDeLaIa, e.currentTarget)}
             disabled={guardando || otraOpcion || bloqueada}
             aria-label={T.deAcuerdoDe(corta.alumno)}
             aria-describedby={otraOpcion ? idDelAvisoDeAcuerdo : undefined}
@@ -158,7 +172,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
             {T.deAcuerdo}
           </Boton>
         )}
-        <Boton variante={propuestaDeLaIa ? 'secundario' : 'principal'} onClick={guardar} disabled={guardando || bloqueada} aria-label={T.guardarDe(corta.alumno)} data-guardar-revision="">
+        <Boton variante={propuestaDeLaIa ? 'secundario' : 'principal'} onClick={(e) => guardar(e.currentTarget)} disabled={guardando || bloqueada} aria-label={T.guardarDe(corta.alumno)} data-guardar-revision="">
           {guardando ? T.guardando : T.guardar}
         </Boton>
       </div>
@@ -235,8 +249,9 @@ function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, al
         setProgreso(null)
         loteEnCurso.current = false
         if (hechas + quitadas > 0) avisarQueCambioLoPendiente()
-        const motivo = r.error || T.noSePudoConfirmar
-        setAviso(hechas === 0 ? motivo : `${T.confirmadasEnParte(hechas, lote.length)}${r.error ? ` ${r.error}` : ''}`)
+        // C567 · Con la sesión vencida el motivo lo dice el aviso global; lo que sí se confirmó, acá.
+        const motivo = errorParaMostrar(r, T.noSePudoConfirmar) === null ? '' : r.error || T.noSePudoConfirmar
+        setAviso(hechas === 0 ? motivo : `${T.confirmadasEnParte(hechas, lote.length)}${motivo && r.error ? ` ${r.error}` : ''}`)
         alTerminarLote?.()
         setPedirFocoAviso((k) => k + 1)
         return
@@ -253,7 +268,7 @@ function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, al
   }
 
   return (
-    <section aria-labelledby={idDelTitulo} className="flex flex-col gap-3" data-pregunta="">
+    <section aria-labelledby={idDelTitulo} className="flex min-w-0 flex-col gap-3 [overflow-wrap:anywhere]" data-pregunta="">
       <header className="flex flex-col gap-0.5">
         <h3 id={idDelTitulo} className="cuerpo-l whitespace-pre-line text-texto">
           {grupo.consigna}

@@ -95,6 +95,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   let coordinacion = false
   let coordinaSinMaterias = false
   let conCursoDelInstituto = false
+  let soloCursosDelInstituto = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let linksPorVencer: LinkPorVencer[] = []
   let viewer: Awaited<ReturnType<typeof getViewer>> = null
@@ -119,14 +120,15 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
     // C422: el acceso solo se dibuja en «Hoy» y cambiar de sección vuelve a pasar por acá: en las otras no se consulta nada.
     // C448: la coordinación depende solo del rol (como en Mi cuenta), no de que los cursos estén disponibles.
-    const leerInstituto = async (): Promise<{ coordina: boolean; sinMaterias: boolean; cursos: boolean; conCurso: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
+    const leerInstituto = async (): Promise<{ coordina: boolean; sinMaterias: boolean; cursos: boolean; conCurso: boolean; soloCursos: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
       let coordina = false
       let sinMaterias: Promise<boolean | undefined> = Promise.resolve(false)
       let cursos = false
       let conCurso = false
+      let soloCursos = false
       let vencidas: { cursoId: number; curso: string }[] = []
       let links: LinkPorVencer[] = []
-      const nada = async () => ({ coordina, sinMaterias: (await sinMaterias) === true, cursos, conCurso, vencidas, links })
+      const nada = async () => ({ coordina, sinMaterias: (await sinMaterias) === true, cursos, conCurso, soloCursos, vencidas, links })
       if (!hoy) return nada()
       let rol: Parameters<typeof puedeDarCursos>[0] = null
       try {
@@ -170,6 +172,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
             }
           }
           await Promise.all([leerVencidas(), leerLinks()])
+          // L46 · C579: con un curso abierto y sin materias propias (la misma lectura de C518). La coordinación ya va por C512.
+          if (conCurso && !coordina) soloCursos = (await conTope(async () => ((await getTeacherViewer()) ? sinMateriasPropias(docente.id) : false), 'cursos-sin-materias')) === true
         }
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
@@ -184,8 +188,9 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     coordinacion = leidoInstituto.coordina
     coordinaSinMaterias = leidoInstituto.sinMaterias
     conCursoDelInstituto = leidoInstituto.conCurso
+    soloCursosDelInstituto = leidoInstituto.soloCursos
     sugerenciasVencidas = leidoInstituto.vencidas
     linksPorVencer = leidoInstituto.links
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
 }

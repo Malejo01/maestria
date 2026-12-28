@@ -16,6 +16,7 @@ import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { filtrosDentroDeLasFacetas } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
+import { CargaFallida } from '@/components/carga-fallida'
 import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
 import { BANCO as T, BANCO_GUARDADAS as G, ENSAYO, EXAMEN_VIEJO as EV } from '@/lib/textos'
@@ -139,6 +140,8 @@ export function ListaDelBanco({
   const [aviso, setAviso] = useState('')
   const [datos, setDatos] = useState<RespuestaDelBanco | null>(null)
   const [cargando, setCargando] = useState(true)
+  // C563: la última carga falló (lo que hubiera en pantalla es de otro filtro: no se muestra).
+  const [fallo, setFallo] = useState(false)
   const consulta = useMemo(() => {
     const q = new URLSearchParams()
     const todos = { ...f, ...fijos }
@@ -155,11 +158,13 @@ export function ListaDelBanco({
   const cargar = useCallback(
     async ({ vigente }: Required<Vigencia>) => {
       setCargando(true)
+      setFallo(false)
       await new Promise((resolver) => setTimeout(resolver, 250))
       if (!vigente()) return
       const res = await pedirJson<RespuestaDelBanco>(`/api/teacher/banco?${consulta}`)
       if (!vigente()) return
       setCargando(false)
+      setFallo('error' in res)
       if (!('error' in res)) {
         setDatos(res.data)
         alCargarRef.current?.(res.data.preguntas)
@@ -261,10 +266,12 @@ export function ListaDelBanco({
       )}
 
       <p className="nota text-texto-suave" role="status">
-        {cargando ? T.cargando : aviso || (datos ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : '')}
+        {cargando ? T.cargando : aviso || (datos && !fallo ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : '')}
       </p>
 
-      {!cargando && datos && visibles.length === 0 && (datos.facetas.materias.length === 0 ? (
+      {fallo && <CargaFallida que={T.queCargamos} aSalvo={T.aSalvo} onReintentar={() => setRecarga((n) => n + 1)} compacta={!conAcciones} />}
+
+      {!cargando && !fallo && datos && visibles.length === 0 && (datos.facetas.materias.length === 0 ? (
         <EstadoVacio
           titulo={T.sinPreguntas.titulo}
           detalle={T.sinPreguntas.detalle}
@@ -293,7 +300,7 @@ export function ListaDelBanco({
       ))}
 
       <ul role="list" className="space-y-2">
-        {visibles.map((p) => {
+        {(fallo ? [] : visibles).map((p) => {
           const elegida = elegidas?.has(p.clave) ?? false
           const larga = esLarga(String(p.pregunta.question))
           const entera = enteras.has(p.clave)

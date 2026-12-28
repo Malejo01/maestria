@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { MisAlumnos } from './mis-alumnos'
 import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
@@ -493,4 +495,37 @@ describe('MisAlumnos · EQB18.3, quitar un alumno según la modalidad', () => {
       if (!esParticular) expect(screen.getByRole('dialog').textContent).toContain('Última actividad en tus cursos')
     })
   }
+})
+
+describe('MisAlumnos · L43 · C554 · el foco al cerrar «Agregar alumno»', () => {
+  const alumno = {
+    clave: 'alumno-a', userId: 'a', pendiente: null, nombre: 'Ana Ruiz', contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }], chips: [], temaMasFlojo: null, ultimaVez: null,
+    intentos: 0, tareasEntregadas: 0, correctas: 0, calificadas: 0,
+  }
+  function Pantalla({ abiertoDeEntrada = false }: { abiertoDeEntrada?: boolean }) {
+    const [abierto, setAbierto] = useState(abiertoDeEntrada)
+    return <MisAlumnos agregarAbierto={abierto} onAgregarCambia={setAbierto} onArmarTarea={() => {}} />
+  }
+
+  it('abierto desde Hoy (por la URL, sin botón que lo haya abierto): va a «Agregar otro alumno»', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => respuesta({ ...conMateria, alumnos: [alumno], quitados: [] })))
+    const usuario = userEvent.setup({ delay: null })
+    render(<Pantalla abiertoDeEntrada />)
+    await screen.findByRole('dialog')
+    await screen.findByText('Ana Ruiz')
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: MIS_ALUMNOS.agregarOtro })))
+  })
+
+  it('abierto desde el botón del vacío y cancelado: vuelve a ese botón', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => respuesta(conMateria)))
+    const usuario = userEvent.setup({ delay: null })
+    render(<Pantalla />)
+    const boton = await screen.findByRole('button', { name: MIS_ALUMNOS.agregar })
+    await usuario.click(boton)
+    await screen.findByRole('dialog')
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
 })

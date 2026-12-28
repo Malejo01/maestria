@@ -734,3 +734,30 @@ describe('C496 · una tarea ya mandada se edita', () => {
     expect(screen.queryByRole('menuitem', { name: 'Editar preguntas' })).toBeNull()
   })
 })
+
+describe('«Mis tareas» · L43 · C554 · el foco al cerrar «Borrar tarea»', () => {
+  async function abrirDesdeMas() {
+    const usuario = userEvent.setup({ delay: null })
+    await usuario.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
+    await usuario.click(await screen.findByRole('menuitem', { name: T.borrar }))
+    await screen.findByRole('alertdialog')
+    return usuario
+  }
+
+  it('con «No borrar» o Escape, vuelve al botón «Más»', async () => {
+    render(<MisTareas panel={panel()} />)
+    let usuario = await abrirDesdeMas()
+    await usuario.click(screen.getByRole('button', { name: T.noBorrar }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.masAria('Primer parcial') })))
+    usuario = await abrirDesdeMas()
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.masAria('Primer parcial') })))
+  })
+
+  it('al confirmar, la tarjeta se va: el foco queda en «Las que armé»', async () => {
+    render(<MisTareas panel={panel()} />)
+    const usuario = await abrirDesdeMas()
+    await usuario.click(screen.getByRole('button', { name: T.confirmarBorrado }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tab', { name: T.guardadas(1) })))
+  })
+})

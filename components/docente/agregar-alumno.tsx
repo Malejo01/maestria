@@ -63,6 +63,7 @@ export function AgregarAlumno({
   onCambiar,
   materias,
   alAgregar,
+  alCerrarFoco,
   hayLa051 = false,
   cursos = SIN_CURSOS,
 }: {
@@ -72,6 +73,8 @@ export function AgregarAlumno({
   materias: { id: number; nombre: string; nivel?: string | null; grado?: string | null }[]
   /** Se llama cuando el alumno quedó agregado, para releer el listado. */
   alAgregar: () => void
+  /** C554 · A dónde va el foco al cerrar: el diálogo se abre controlado (a veces por la URL) y Radix lo dejaría en `body`. */
+  alCerrarFoco?: (evento: Event) => void
   /** La válvula de la 051: sin ella no hay «Otra materia» ni «Qué prepara». */
   hayLa051?: boolean
   /** EQB28.1: los cursos abiertos (vacío para la particular). Con dos o más en la materia elegida, hay que elegir uno. */
@@ -360,6 +363,7 @@ export function AgregarAlumno({
     <SubirPrograma {...subirPrograma.dialogoProps} alSubir={alAgregar} />
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent
+        onCloseAutoFocus={alCerrarFoco}
         className={`max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
       >
         {bloqueo ? (

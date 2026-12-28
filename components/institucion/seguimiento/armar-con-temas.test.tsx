@@ -29,7 +29,7 @@ describe('ArmarConTemas', () => {
 
   it('L28: debajo del botón dice que no les llega sola, y el botón lo describe', () => {
     montar()
-    const nota = screen.getByText('No les llega sola a las alumnas del curso.')
+    const nota = screen.getByText('No les llega sola a los alumnos del curso.')
     expect(boton().compareDocumentPosition(nota) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(boton().getAttribute('aria-describedby')?.split(' ')).toContain(nota.id)
   })
