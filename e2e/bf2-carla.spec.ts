@@ -242,7 +242,8 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     }
     await page.evaluate(() => localStorage.setItem('maestria-rol-elegido', 'docente'))
     await entrarDocente(page, DOCENTE_ID)
-    await expect(page.locator('[data-accesos-grandes]')).toBeVisible({ timeout: 60_000 })
+    // C495 · Todavía sin materia: un solo camino, sin los accesos.
+    await expect(page.locator('[data-sin-materia]')).toBeVisible({ timeout: 60_000 })
 
     // ── 3 · «Tus primeros pasos» ────────────────────────────────────────────
     abrirPaso(3, 'primeros-pasos')
@@ -325,15 +326,16 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     abrirPaso(5, 'agrega-2-alumnos')
     await page.goto('/teacher')
     for (const [i, alumno] of ALUMNOS.entries()) {
-      if (i === 0) await clic(page.locator('[data-accesos-grandes]').getByRole('link', { name: 'Agregar alumno' }), 'Agregar alumno (acceso grande)')
+      // EQB29.2 · Carla es de curso: en «Hoy» el segundo acceso es «Crear curso», no «Agregar alumno». Se entra por «Mis alumnos».
+      const agregarPorLaRuta = '/teacher?seccion=alumnos&vista=alumnos&agregar=1'
+      if (i === 0) await page.goto(agregarPorLaRuta)
       else {
         // CA2 · «Volver al listado» deja a Carla en Alumnos, con «Agregar otro alumno» a la vista.
         const otro = page.getByRole('button', { name: 'Agregar otro alumno', exact: true })
         if (await otro.isVisible({ timeout: 3_000 }).catch(() => false)) await clic(otro, 'Agregar otro alumno')
         else {
-          duda('Después de agregar al primer alumno, el segundo no tiene un botón a la vista en el listado: hubo que volver a «Hoy» y usar el acceso grande.')
-          await page.goto('/teacher')
-          await clic(page.locator('[data-accesos-grandes]').getByRole('link', { name: 'Agregar alumno' }), 'Agregar alumno (acceso grande)')
+          duda('Después de agregar al primer alumno, el segundo no tiene un botón a la vista en el listado: hubo que abrir «Agregar alumno» por la dirección.')
+          await page.goto(agregarPorLaRuta)
         }
       }
       const agregar = page.getByRole('dialog')
@@ -475,8 +477,14 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await pa.screenshot({ path: `${DIR}/08c-alumno-termino.png` })
     await page.goto('/teacher')
     // EQB4.1/EQB9.5: «Hoy» cuenta las entregas por tarea («1 de 1 entregó «Tarea»») y nombra a quien no practicó.
-    await expect(page.locator('main')).toContainText('1 de 1 entregó «', { timeout: 60_000 })
-    await expect(page.getByRole('button', { name: 'Ver quién entregó la tarea esta semana' }).or(page.getByRole('link', { name: 'Ver quién entregó la tarea esta semana' })).first()).toBeVisible()
+    // C494 · Los lunes (Argentina) las entregas las dice «El resumen del lunes» y «Para hoy» no las repite.
+    if (new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()) === 'Mon') {
+      await expect(page.locator('[data-resumen-lunes]')).toContainText('1 entregó la tarea', { timeout: 60_000 })
+      await expect(page.locator('[data-urgente="entregaron"]')).toHaveCount(0)
+    } else {
+      await expect(page.locator('main')).toContainText('1 de 1 entregó «', { timeout: 60_000 })
+      await expect(page.getByRole('button', { name: 'Ver quién entregó la tarea esta semana' }).or(page.getByRole('link', { name: 'Ver quién entregó la tarea esta semana' })).first()).toBeVisible()
+    }
     const hoy = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
     nota(`«Hoy» con la tarea hecha: «${hoy.slice(0, 500)}»`)
     await page.screenshot({ path: `${DIR}/08d-hoy-con-la-tarea-hecha.png` })

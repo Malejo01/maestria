@@ -18,17 +18,26 @@ test.use({ viewport: { width: 390, height: 844 } })
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 let sql: Sql
 
+async function limpiar() {
+  await sql`DELETE FROM teacher_programs WHERE user_id = ${DOCENTE_ID}`
+  await sql`DELETE FROM users WHERE id = ${DOCENTE_ID}`
+}
+
 test.beforeAll(async () => {
   sql = await sqlDeStaging()
-  await sql`DELETE FROM users WHERE id = ${DOCENTE_ID}`
+  await limpiar()
   await sql`
     INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
     VALUES (${DOCENTE_ID}, ${`${DOCENTE_ID}@staging.invalid`}, 'Docente Prueba AN3', 'DOCENTE', true, 'curso', NOW(), NOW())
   `
+  // C495 · Los accesos solo están con una materia: sin ninguna va un solo camino (e2e/l35-la-docente.spec.ts).
+  await sql`
+    INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units, nivel, grado)
+    VALUES (${DOCENTE_ID}, 'Materia Prueba AN3', '{}'::jsonb,
+            ${JSON.stringify([{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Tema de prueba' }] }])}::jsonb, 'Secundario', '3er Año')
+  `
 })
-test.afterAll(async () => {
-  await sql`DELETE FROM users WHERE id = ${DOCENTE_ID}`
-})
+test.afterAll(limpiar)
 
 test('AN3 · cuatro accesos sin scroll a 390 × 844 y «Armar tarea» lleva a armar una tarea', async ({ page }) => {
   // Si algo dispara la generación, no gasta: responde vacío y el spec no la espera.
@@ -64,8 +73,8 @@ test('AN3 · cuatro accesos sin scroll a 390 × 844 y «Armar tarea» lleva a ar
 
   await generar.click()
   await expect(page).toHaveURL(/seccion=tareas/)
-  // Es la pestaña «Armar» de Tareas: sin materias pide elegir una (el docente de la prueba no tiene).
+  // Es la pestaña «Armar» de Tareas: con una sola materia ya viene elegida.
   await expect(page.getByRole('navigation', { name: 'Tareas' }).getByRole('button', { name: 'Armar' })).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByRole('heading', { name: 'Elegí una materia', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Armar la tarea', level: 1 })).toBeVisible()
   expect(generaciones, 'llegar a armar no genera').toBe(0)
 })
