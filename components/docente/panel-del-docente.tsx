@@ -22,6 +22,7 @@ import { fechaLargaAR } from '@/lib/fecha-ar'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { CURSOS_INSTITUTO, DEMO, INSTITUCION, MIS_GRUPOS, NAVEGACION, PRIMEROS_PASOS, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
+import { useAppStore } from '@/lib/store'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
 import { EstadoDelPlan } from '@/components/docente/estado-del-plan'
@@ -212,7 +213,10 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   const vista: 'alumnos' | 'grupos' =
     vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad))
   // C495 · Sólo cuando ya se sabe que no hay ninguna. Con un curso del instituto no hace falta temario propio.
-  const sinMateria = materiasLeidas && !materiasConError && teacherPrograms.length === 0 && !conCursoDelInstituto
+  // C504 · La cuenta sin filtros, como la barra: `teacherPrograms` viene filtrado por «Mis materias». Sin ella todavía, se está leyendo.
+  const cuantasMaterias = useAppStore((s) => s.materiasDelDocente)
+  const sinMateria = cuantasMaterias === 0 && !materiasConError && !conCursoDelInstituto
+  const leyendoMaterias = cuantasMaterias === null && !materiasConError && !conCursoDelInstituto
   // AN3: «Tus primeros pasos» plegada o abierta; se recuerda en este navegador para no replegarla en cada visita.
   // BF5 · Sin elección guardada, arranca desplegada mientras haya pasos sin hacer y no haya mandado ninguna tarea.
   const [eleccionDePasos, setEleccionDePasos] = useState<boolean | null>(null)
@@ -312,7 +316,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
           {sinMateria ? (
             <SinMateria />
           ) : (
-            <AccesosGrandes leyendo={!materiasLeidas && !conCursoDelInstituto} vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
+            <AccesosGrandes leyendo={leyendoMaterias} vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
           )}
           {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
           {!conCursoDelInstituto && tarjetasDelInstituto}

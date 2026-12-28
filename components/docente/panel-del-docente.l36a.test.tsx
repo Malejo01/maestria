@@ -71,6 +71,10 @@ vi.mock('@/components/docente/use-panel-docente', () => ({
 
 import { PanelDelDocente } from './panel-del-docente'
 import { PRIMEROS_PASOS } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
+
+/** C504 · La cuenta sin filtros del store: la que habría dejado la lectura que simula `estado`. */
+const contarMaterias = () => useAppStore.setState({ materiasDelDocente: estado.leidas && !estado.conError ? estado.materias.length : null })
 
 beforeEach(() => {
   Object.assign(estado, { materias: [], leidas: false, conError: false })
@@ -79,12 +83,16 @@ afterEach(() => {
   cleanup()
   window.localStorage.clear()
 })
+const renderPanel = () => {
+  contarMaterias()
+  return render(<PanelDelDocente />)
+}
 const lugar = () => document.querySelector('[data-accesos-grandes]')
 const esqueleto = () => document.querySelector('[data-accesos-leyendo]')
 
 describe('C500 · sin materia, nada que después desaparezca', () => {
   it('antes de leer las materias no hay ningún botón de acceso', () => {
-    render(<PanelDelDocente />)
+    renderPanel()
     expect(esqueleto()!.getAttribute('aria-busy')).toBe('true')
     expect(esqueleto()!.querySelectorAll('a, button')).toHaveLength(0)
     expect(lugar()).toBeNull()
@@ -92,8 +100,9 @@ describe('C500 · sin materia, nada que después desaparezca', () => {
   })
 
   it('leídas y sin ninguna, aparece el camino de la materia y no los accesos', () => {
-    const { rerender } = render(<PanelDelDocente />)
+    const { rerender } = renderPanel()
     estado.leidas = true
+    contarMaterias()
     rerender(<PanelDelDocente />)
     expect(screen.getByRole('link', { name: PRIMEROS_PASOS.pasos.temario.titulo })).toBeTruthy()
     expect(lugar()).toBeNull()
@@ -105,8 +114,26 @@ describe('C500 · sin materia, nada que después desaparezca', () => {
     ['si la lectura falló', { conError: true }],
   ])('%s, aparecen los accesos', (_n, cambios) => {
     Object.assign(estado, { leidas: true }, cambios)
-    render(<PanelDelDocente />)
+    renderPanel()
     expect(esqueleto()).toBeNull()
     expect(lugar()!.querySelectorAll('a')).toHaveLength(4)
+  })
+})
+
+describe('C504 · un filtro en «Mis materias» no deja a «Hoy» sin materia', () => {
+  it('con un filtro y la lista vacía, «Hoy» sigue con los accesos', () => {
+    Object.assign(estado, { leidas: true })
+    useAppStore.setState({ materiasDelDocente: 2 })
+    render(<PanelDelDocente />)
+    expect(lugar()!.querySelectorAll('a')).toHaveLength(4)
+    expect(document.querySelector('[data-sin-materia]')).toBeNull()
+  })
+
+  it('sin la cuenta sin filtros todavía, es «leyendo»', () => {
+    Object.assign(estado, { leidas: true })
+    useAppStore.setState({ materiasDelDocente: null })
+    render(<PanelDelDocente />)
+    expect(esqueleto()).toBeTruthy()
+    expect(document.querySelector('[data-sin-materia]')).toBeNull()
   })
 })

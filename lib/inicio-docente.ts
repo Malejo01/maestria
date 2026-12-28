@@ -263,10 +263,12 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   // C494 · Lo mismo con las que ya cuenta el resumen del lunes; sin el detalle por tarea, no se sabe cuál nombraría la frase: se calla.
   const delResumen = e.tareasDelResumen ?? []
   const dichas = new Set(vencida ? [...delResumen, vencida.id] : delResumen)
-  const otras = dichas.size > 0 ? e.entregasPorTarea?.filter((t) => !dichas.has(t.id)) : e.entregasPorTarea
-  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 ? otras?.length === 0 : delResumen.length > 0
   // C502 · El mismo camino de repaso que «Las que más erraron», con este grupo ya elegido al mandar.
   const queCerraron = cerradasParaDecir(e.cerradas ?? [], dichas, e.ahora ?? new Date())
+  // C505 · Las que salen en «Cerró» tampoco se vuelven a nombrar en «entregaron».
+  for (const t of queCerraron) dichas.add(t.id)
+  const otras = dichas.size > 0 ? e.entregasPorTarea?.filter((t) => !dichas.has(t.id)) : e.entregasPorTarea
+  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 ? otras?.length === 0 : delResumen.length > 0
   for (const t of queCerraron) {
     const repetido = queCerraron.filter((o) => o.titulo === t.titulo).length > 1
     const donde = repetido ? T.cerro.donde(t.grupo, t.modalidad === 'particular', vocabularioDe(t.modalidad)) : ''

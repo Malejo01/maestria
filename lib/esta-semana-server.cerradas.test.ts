@@ -101,4 +101,34 @@ describe('C502 · leerEstaSemana · cerradas', () => {
     expect(r.cerradas?.map((c) => c.id)).toEqual([8])
     expect(m.captura).toHaveBeenCalled()
   })
+
+  it('C506 · si no terminan en 1,5 s, «Esta semana» sale igual, sin cerradas, y se avisa', async () => {
+    vi.useFakeTimers()
+    try {
+      m.masErradas.mockReturnValue(new Promise(() => {}))
+      let r: Awaited<ReturnType<typeof leer>> | undefined
+      void leer().then((x) => (r = x))
+      await vi.advanceTimersByTimeAsync(1499)
+      expect(r).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(r).toBeDefined()
+      expect(r!.cerradas).toBeUndefined()
+      expect(r!.resumen).toBeDefined()
+      expect(m.captura).toHaveBeenCalledOnce()
+      expect(m.captura.mock.calls[0][1]).toEqual({ endpoint: 'lib/esta-semana-server', operation: 'cerradas-tope' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('C506 · si terminan a tiempo, no queda reloj ni aviso', async () => {
+    vi.useFakeTimers()
+    try {
+      expect((await leer()).cerradas).toHaveLength(1)
+      expect(vi.getTimerCount()).toBe(0)
+      expect(m.captura).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
