@@ -548,7 +548,8 @@ function ShareQuizDialogConEstado({
                 {grupos === null
                   ? null
                   : cursoDelInstituto
-                    ? T.mandar.cursoDelInstituto
+                    ? // L29 (C456): sin link no se ofrece «un grupo aparte, con otro link»; abajo va el aviso de siempre.
+                      sinLink ? T.mandar.cursoDelInstitutoSinLink : T.mandar.cursoDelInstituto
                     : sinLink
                       ? CURSO_POR_LINK.sinAlumnosAlMandar(v)
                       : porCrear || quien.vacio

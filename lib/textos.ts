@@ -1509,6 +1509,8 @@ export const COMPARTIR_TAREA = {
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     /** Borrador (L28), C447: la materia es de un curso del instituto: la tarea no llega ahí, y las dos salidas. */
     cursoDelInstituto: 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.',
+    /** Borrador (L29), C456: cuando el grupo no recibiría por link. */
+    cursoDelInstitutoSinLink: 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle.',
     preparando: 'Preparando el grupo…',
     /** EQB28.1 · Con dos o más abiertos no se elige solo: el botón espera. */
     elegirGrupo: 'Elegí el grupo',
@@ -7794,19 +7796,20 @@ export const INSTITUCION = {
   enHoy: { titulo: 'Coordinación de tu instituto', detalle: 'Las invitaciones a tus docentes y los totales de sus grupos.' },
   coordinacion: {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
-    detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
+    /** Borrador (L29), C455: en esta pantalla se dice «grupo». */
+    detalle: 'Los grupos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
-    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un curso con menos de 5 alumnos se muestra en rangos, no en números exactos.',
+    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un grupo con menos de 5 alumnos se muestra en rangos, no en números exactos.',
     /** Borrador (L28), C450 */
     cursosTitulo: 'Grupos de la institución',
     /** Borrador (L28), C452: sin otros docentes, arriba de «Invitar». */
     empezaPorInvitar: 'Empezá por invitar a tus docentes.',
-    // CP2 · Buscar un curso cuando son muchos.
+    // CP2 · Buscar un grupo cuando son muchos. Borrador (L29), C455.
     buscar: {
-      etiqueta: 'Buscar un curso',
-      ayuda: 'Por curso, materia o docente.',
-      mostrando: (n: number, total: number) => `Mostrando ${n} de ${contar(total, 'curso', 'cursos')}`,
-      ninguno: (texto: string) => `Ningún curso coincide con «${texto}».`,
+      etiqueta: 'Buscar un grupo',
+      ayuda: 'Por grupo, materia o docente.',
+      mostrando: (n: number, total: number) => `Mostrando ${n} de ${contar(total, 'grupo', 'grupos')}`,
+      ninguno: (texto: string) => `Ningún grupo coincide con «${texto}».`,
       borrar: 'Borrar la búsqueda',
     },
     /** Borrador (L28), C450 */
@@ -7823,17 +7826,17 @@ export const INSTITUCION = {
       hasta === null ? `${desde} o más` : conTope ? `menos de ${hasta + 1}` : `de ${desde} a ${hasta}`,
     rangoAccesible: (desde: number, hasta: number | null, conTope = false) =>
       `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
-    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el curso sea más grande. Así nadie puede deducir el número exacto.' },
-    porQueOcultosSinTemas: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el curso sea más grande. Así nadie puede deducir el número exacto.' },
-    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
+    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
+    porQueOcultosSinTemas: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
+    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los grupos con 5 alumnos o más.',
     irATemas: 'Ver los temas de toda la institución',
-    columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
+    columnasAgregadas: { curso: 'Grupo', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
     totalVisible: 'Total visible',
     /** CG7c · La ayuda del total, en un desplegable. */
-    totalVisibleAyuda: 'Suma de los números exactos: no incluye los cursos que se muestran en rango ni es el total de la institución',
+    totalVisibleAyuda: 'Suma de los números exactos: no incluye los grupos que se muestran en rango ni es el total de la institución',
     temasTitulo: 'Temas que más cuestan en toda la institución',
-    temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los cursos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.',
+    temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los grupos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
     aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${contar(alumnos, 'alumno', 'alumnos')}`,
   },
