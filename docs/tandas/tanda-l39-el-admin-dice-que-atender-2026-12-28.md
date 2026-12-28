@@ -74,3 +74,20 @@
 ## Archivos en común
 - **`lib/textos.ts`:** lo tocan los tres ítems, cada uno en su bloque.
 - **Orden de integración:** a, b, c.
+
+### L39-d · Lo que marcó el revisor (C532)
+1. **`e2e/com2g-banco-en-admin.spec.ts:178`:** «Retirar» elige un motivo antes de confirmar, por C527.
+2. **`lib/salud-server.ts`:** la alerta de un pago para devolver se fecha con `actualizado_el`, como en `pagosARevisar`.
+3. **`lib/salud-server.ts`:** en `alertasActuales`, `pagosParaDevolver().catch(() => [])`, para que una falla no apague las demás alertas.
+4. **«Para atender»:** cuando la lectura llega al tope (20 pagos para revisar, 50 para devolver, 50 lotes) dice «20 o más …». Sin `COUNT` nuevo.
+5. **C532, el buscador de Planes:** pasa a filtrar en el navegador, en un client component, sin `?q=`. Así el nombre o el mail no quedan en la URL ni en los logs.
+6. **`'Sin nombre'`:** pasa a `PLANES_ADMIN.sinNombre`.
+7. **Sugerencias que entran:**
+   - un `aria-label` con el nombre del docente en «Acreditar un pago»;
+   - el enlace de Salud a un programa lleva `#banco-de-preguntas`;
+   - «Apagar», en instituciones, con `textoOcupado`;
+   - en `app/admin/salud/page.tsx`, cada lectura con su `.catch` y su «Sin dato», para que la página no se caiga entera.
+
+- **Archivos:** los nombrados, sus tests y `lib/textos.ts`, como Borrador L39.
+- **Aceptación:** un test por punto, salvo el 1, que es el arreglo del e2e.
+- **Verificación:** `npx vitest run app/admin components/admin lib/salud tests --maxWorkers=2`, `tsc` y eslint.
