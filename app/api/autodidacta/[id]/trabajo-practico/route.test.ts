@@ -150,7 +150,7 @@ describe('generar', () => {
     m.quedan.actual = 0
     const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
     expect(res.status).toBe(402)
-    expect((await res.json()).pase).toBe(true)
+    expect(await res.json()).toMatchObject({ pase: true, codigo: 'pase' })
     expect(m.generarConsignas).not.toHaveBeenCalled()
   })
   it('temas que no son del programa, 400', async () => {
@@ -378,7 +378,7 @@ describe('COM5 · el trabajo práctico y el tope del básico', () => {
     m.delPortal.actual = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
     const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
     expect(res.status).toBe(402)
-    expect(await res.json()).toMatchObject({ motivo: 'tope_basico', renuevaEl: '2027-02-01' })
+    expect(await res.json()).toMatchObject({ codigo: 'pase', motivo: 'tope_basico', renuevaEl: '2027-02-01' })
     expect(m.guardAiCall).not.toHaveBeenCalled()
     expect(m.registrarUso).not.toHaveBeenCalled()
   })
