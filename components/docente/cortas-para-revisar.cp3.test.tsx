@@ -105,7 +105,7 @@ describe('CP3 · «Estoy de acuerdo con la IA en las N de esta pregunta»', () =
     const { pedidos } = servidorEnSerie()
     render(<CortasParaRevisar inicial={tres} />)
     const tarjeta = screen.getAllByRole('article')[0]
-    fireEvent.click(within(tarjeta).getByRole('radio', { name: 'Parcial (cuenta como bien)' }))
+    fireEvent.click(within(tarjeta).getByRole('radio', { name: 'Parcial (suma una parte)' }))
     expect(screen.getByRole('button', { name: 'Estoy de acuerdo con la IA en las 2 de esta pregunta' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: BOTON }))
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, confirmar las 2' }))

@@ -11,6 +11,8 @@ export interface IntentoConPendientes {
   correctas: number
   calificadas: number
   sinCalificar?: number
+  /** EQE2.1: la nota guardada del intento (`score`). Con puntajes parciales no sale de los aciertos. */
+  nota?: number
 }
 
 /** Cuántas respuestas faltan corregir en los intentos de UNA tarea, o 0 si ya no pueden cambiar la nota. */
@@ -20,11 +22,13 @@ export function pendientesQueCambian(intentos: readonly IntentoConPendientes[]):
   let pendientes = 0
   for (const i of intentos) {
     const sin = i.sinCalificar ?? 0
+    // Los puntos de lo corregido: con `nota`, los que dice la nota; sin ella, los aciertos.
+    const puntos = i.nota === undefined ? i.correctas : (i.nota * i.calificadas) / 10
     if (sin > 0) {
       pendientes += sin
-      tope = Math.max(tope, (10 * (i.correctas + sin)) / (i.calificadas + sin))
+      tope = Math.max(tope, (10 * (puntos + sin)) / (i.calificadas + sin))
     } else if (i.calificadas > 0) {
-      mejorCompleto = Math.max(mejorCompleto ?? 0, (10 * i.correctas) / i.calificadas)
+      mejorCompleto = Math.max(mejorCompleto ?? 0, i.nota ?? (10 * i.correctas) / i.calificadas)
     }
   }
   return mejorCompleto !== null && mejorCompleto >= tope - TOLERANCIA ? 0 : pendientes

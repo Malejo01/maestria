@@ -42,7 +42,11 @@ describe('recalcularIntentoEnTransaccion', () => {
     // EQB1.1 (revisor): lo sin responder no tiene fila; cuenta porque el total sale de total_questions y las filas se suman con LEFT JOIN.
     expect(lote[2]).toContain('LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id')
     expect(lote[2]).toMatch(/GREATEST\(total - bien - sin, 0\) AS mal/)
+    // EQE2.1: la nota sale de la suma de puntajes, con el mismo tope que los aciertos; un `puntaje` que no es número no cuenta.
     expect(lote[2]).toMatch(/ROUND\(puntos \/ \(total - sin\) \* 10, 2\)/)
+    expect(lote[2]).toContain('LEAST(puntos, total - sin) AS puntos')
+    expect(lote[2]).toContain("jsonb_typeof(x.answer_payload->'puntaje') = 'number' THEN LEAST(GREATEST((x.answer_payload->>'puntaje')::numeric, 0), 1)")
+    expect(lote[2]).toContain('ELSE x.is_correct::int END')
     expect(lote[2]).toContain('c.teacher_id =')
     expect(registro.consultas.at(-1)!.valores).toContain('doc-1')
     expect(r).toEqual({ score: 3, passed: false })
@@ -78,6 +82,8 @@ describe('confirmarCorreccion y revisarCorta comparten el recálculo', () => {
     // EQB1.1 (revisor): la respuesta del ensayo solo se toca si es de ese intento y de un grupo de la docente.
     expect(deEnsayo[2]).toContain('quiz_attempt_id = ?')
     expect(deEnsayo[2]).toContain('c.teacher_id = ?')
+    // EQE2.1: el ensayo con 8 suma 0,8 de la pregunta.
+    expect(registro.consultas.find((c) => c.texto.startsWith('UPDATE quiz_answers SET is_correct = ?, answer_payload = COALESCE'))!.valores[1]).toContain('"puntaje":0.8')
     expect(deCorta).toHaveLength(3)
     expect(deEnsayo.at(-1)).toBe(deCorta.at(-1))
     expect(deEnsayo[0]).toBe(deCorta[0])

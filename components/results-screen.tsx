@@ -172,6 +172,8 @@ export function ResultsScreen() {
       passed: graded > 0 && aprueba(correccion.nota),
     }
   }, [correccion, locales, answers, questions])
+  // EQE2.1: las que suman una parte (la IA las dio por parciales).
+  const parciales = results.correctAnswers.concat(results.incorrectAnswers).filter((a) => a.puntaje !== undefined && a.puntaje > 0 && a.puntaje < 1).length
   // EQB39.2: en una tarea, con algo sin corregir la nota todavía puede cambiar.
   const notaParcialPendiente = Boolean(config?.assignmentId) && results.sinCalificar > 0
   /** La corrigió el servidor: el navegador no tiene la respuesta correcta, así que no se muestra ni se explica. */
@@ -932,6 +934,7 @@ export function ResultsScreen() {
                 )}
               </>
             )}
+            {!sinNota && parciales > 0 && <p className="cuerpo-s text-texto" data-parciales-en-la-nota="">{PR.parcialesEnLaNota(parciales)}</p>}
             {sinNota && avisoDeCortas && <p className="cuerpo-s text-texto">{avisoDeCortas}</p>}
             {/* W5: las respuestas largas las corrige el docente; no cuentan hasta entonces. */}
             {results.ungradedAnswers.some((a) => a.type === 'essay') && (
@@ -1048,6 +1051,7 @@ export function ResultsScreen() {
                     <p className="cuerpo-s text-logrado font-semibold">
                       <RespuestaDibujada partes={answerRecapParts(answer, sinClave(answer) ? 'selected' : 'correct')} />
                     </p>
+                    {!sinNota && answer.puntaje !== undefined && answer.puntaje < 1 && <p className="nota text-texto">{PR.parcialEnLaNota(answer.puntaje)}</p>}
                   </div>
                 </div>
               </Card>

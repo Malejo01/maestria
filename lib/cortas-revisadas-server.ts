@@ -41,6 +41,8 @@ export interface CortaParaRevisar {
   /** Lo que vale hoy en la nota: `null` si quedó sin calificar. */
   correcta: boolean | null
   marca: MarcaDelDocente | null
+  /** EQE2.1: lo que suma cuando no es entero o nada. */
+  puntaje?: number
   respondidaEl: string
 }
 
@@ -88,7 +90,7 @@ const COLUMNAS = `SELECT a.id AS respuesta_id, a.question_text, a.answer_payload
        COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo, q.title`
 
 function armar(f: Fila): CortaParaRevisar | null {
-  const payload = (f.answer_payload ?? {}) as { selectedText?: unknown; acceptedAnswers?: unknown }
+  const payload = (f.answer_payload ?? {}) as { selectedText?: unknown; acceptedAnswers?: unknown; puntaje?: unknown }
   const correcta = typeof f.is_correct === 'boolean' ? f.is_correct : null
   const estado = estadoDeLaCorta(payload, correcta)
   if (estado === 'sola') return null
@@ -106,6 +108,7 @@ function armar(f: Fila): CortaParaRevisar | null {
     ia: leerCorreccionIa(payload),
     correcta,
     marca: leerMarcaDelDocente(payload),
+    ...(typeof payload.puntaje === 'number' ? { puntaje: payload.puntaje } : {}),
     respondidaEl: new Date(f.created_at as string).toISOString(),
   }
 }
@@ -176,6 +179,8 @@ export async function revisarCorta(
   valoracion: Valoracion,
   nota: string | null,
   ahora: Date = new Date(),
+  /** EQE2.1: cuánto vale un «Parcial» (sin dato, la mitad). */
+  puntaje?: number,
 ): Promise<{ correcta: boolean; nota: number; aprobado: boolean }> {
   const [actual] = (await sql`
     SELECT a.answer_payload
@@ -188,7 +193,7 @@ export async function revisarCorta(
   // Defensa en profundidad: aunque quien llama ya verificó, no se escribe nada de una respuesta que no es de la docente.
   if (!actual) throw new Error('La respuesta no es de un grupo de esta docente')
   const correcta = valeComoAcierto(valoracion)
-  const payload = payloadRevisado(actual.answer_payload, valoracion, nota, ahora)
+  const payload = payloadRevisado(actual.answer_payload, valoracion, nota, ahora, puntaje)
   const intento = await recalcularIntentoEnTransaccion(teacherId, corta.intentoId, () => [
     sql`
       UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = ${JSON.stringify(payload)}::jsonb

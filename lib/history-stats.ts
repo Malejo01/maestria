@@ -71,7 +71,7 @@ export function computeHistoryStats(
     total: sum((t) => t.attempts, deTareas),
     practicas: sum((t) => t.attempts, dePractica),
     temasAReforzar,
-    notaDeTareas: mejores.length === 0 ? null : (mejores.reduce((n, t) => n + t.correct / t.graded, 0) / mejores.length) * 10,
+    notaDeTareas: mejores.length === 0 ? null : (mejores.reduce((n, t) => n + (t.nota === undefined ? t.correct / t.graded : t.nota / 10), 0) / mejores.length) * 10,
   }
 }
 
