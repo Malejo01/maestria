@@ -56,6 +56,7 @@ export function InicioDelDocente({
         entregasPorTarea: datos?.entregasPorTarea,
         tareasDelResumen,
         vencidas: datos?.vencidas,
+        cerradas: datos?.cerradas,
         rindiendoAhora: datos?.rindiendoAhora ?? null,
         paraCorregir: datos?.paraCorregir ?? 0,
         cortasParaRevisar: datos?.cortasParaRevisar ?? 0,
