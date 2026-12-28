@@ -4,7 +4,7 @@ Documento vivo. Última actualización: **27 de diciembre de 2026** (estado arri
 
 ## 👉 Lo que deja el loop del 19 al 22/12 (BV → COM) — leer primero
 
-> **Estado al 27/12 (tarde):**
+> **Estado al 27/12 (noche):**
 > - **En producción:**
 >   - `loop7` (la [#588](https://github.com/Malejo01/maestria/pull/588), con la 080 → 083);
 >   - el hotfix #589;
@@ -19,6 +19,10 @@ Documento vivo. Última actualización: **27 de diciembre de 2026** (estado arri
 >   - [L22](tandas/tanda-l22-cortas-y-primario-2026-12-27.md): la tercera vía de las cortas, medida en staging; la sugerencia de la docente como primario; el link en el seguimiento;
 >   - [L23](tandas/tanda-l23-el-link-y-la-fecha-2026-12-27.md): el aviso del link nuevo y «Agendar» dentro de la fecha;
 >   - [L24](tandas/tanda-l24-un-tema-un-lugar-2026-12-27.md): un tema en un solo lugar.
+  - [L25](tandas/tanda-l25-lo-que-se-lee-2026-12-27.md): lo que se lee en «Me preparo solo» y en la primera devolución del portal;
+  - [L26](tandas/tanda-l26-topes-del-pdf-2026-12-27.md): los topes del PDF (EQC14.5) en los caminos de A, con el 422 antes del cupo;
+  - [L27](tandas/tanda-l27-la-docente-se-ubica-2026-12-27.md): la docente se ubica (la pestaña a la vista, la consigna del Banco, un solo verbo «Armar», «Ver lo que erró» desde la ficha);
+  - la nota 22 de B: la coordinación no cuenta a la docente sumada a su propio curso.
 >
 >   Sin migraciones. El detalle y lo que espera a Mauro (las cortas, (a), (b) o (c), y C429 sobre el consentimiento) están en «Retomar desde:» y «Para Mauro» del [informe](informes/loop-2026-12-19.md).
 > - **Números libres para migraciones:** la **085** es de A (la reposición del banco, L12.4, escrita y apagada).
