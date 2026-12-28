@@ -63,7 +63,7 @@ export function DatosDeLaCuenta({ nombre, email, esDocente }: { nombre: string; 
             setGuardado(false)
           }}
         />
-        <Boton type="submit" disabled={ocupado} aria-busy={ocupado || undefined}>
+        <Boton type="submit" aria-busy={ocupado || undefined}>
           {ocupado && <Cargando />}
           {ocupado ? T.guardando : T.guardar}
         </Boton>

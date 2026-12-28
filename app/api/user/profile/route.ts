@@ -94,7 +94,7 @@ export async function PATCH(req: Request) {
       const leido = leerNombreDeCuenta(name)
       if (!leido.ok) return NextResponse.json({ error: leido.error }, { status: 400 })
       const fila = await guardarNombre(userId, leido.nombre)
-      if (!fila) return NextResponse.json({ error: ERRORES_API.usuarioNoEncontrado }, { status: 404 })
+      if (!fila) return NextResponse.json({ error: ERRORES_API.cuentaYaNoExiste }, { status: 404 })
       if (!role && nivel === undefined && grado === undefined && !modalidad) return NextResponse.json({ profile: perfilDeFila(fila) })
     }
 

@@ -42,7 +42,7 @@ describe('EQE2.2 · borrar la cuenta', () => {
     render(<BorrarCuenta userId="u1" email={null} />)
     expect(await screen.findByText('2 materias')).toBeTruthy()
     expect(screen.getByText('5 tareas guardadas')).toBeTruthy()
-    expect(screen.getByText('12 alumnos se quedan sin esos cursos')).toBeTruthy()
+    expect(screen.getByText('12 alumnos se quedan sin tus cursos')).toBeTruthy()
     expect(screen.queryByText('Lo que hiciste como alumno')).toBeNull()
   })
 
@@ -52,6 +52,9 @@ describe('EQE2.2 · borrar la cuenta', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quedarme con mi cuenta' }))
     await usuario.click(screen.getByRole('button', { name: 'Borrar para siempre' }))
     expect((await screen.findByRole('alert')).textContent).toBe('Escribí BORRAR para confirmar.')
+    const campo = screen.getByLabelText('Para confirmar, escribí BORRAR')
+    expect(document.activeElement).toBe(campo)
+    expect(document.getElementById(campo.getAttribute('aria-describedby')!)?.textContent).toBe('Escribí BORRAR para confirmar.')
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([])
   })
 
@@ -64,6 +67,20 @@ describe('EQE2.2 · borrar la cuenta', () => {
     expect(limpiar).toHaveBeenCalledWith('u1')
     const [, pedido] = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')!
     expect(JSON.parse(pedido.body)).toEqual({ confirmacion: 'BORRAR' })
+  })
+
+  it('EQE3 · Escape cierra la confirmación y el foco vuelve al botón que la abrió', async () => {
+    responder([])
+    const usuario = await abrir()
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Borrar mi cuenta' })))
+  })
+
+  it('EQE3 · con un pago pendiente no suma «tiene pagos»: pedía dos cosas distintas', async () => {
+    responder(['pago_pendiente', 'tiene_pagos'])
+    render(<BorrarCuenta userId="u1" email={null} />)
+    expect(await screen.findByText(/Tenés un pago pendiente/)).toBeTruthy()
+    expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 
   it('frenada: dice el motivo, ofrece escribir a soporte y no muestra el botón', async () => {

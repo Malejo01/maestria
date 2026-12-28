@@ -3118,6 +3118,10 @@ export const MI_PROGRESO = {
   esperaATuDocente: 'Falta que la corrija tu docente',
   quedoSinCalificar: 'Quedó sin calificar',
   /** EQB35.2 · La fila de una tarea con cortas pendientes: los aciertos son solo sobre las calificadas. */
+  /** EQE3 · En lugar de «2/2» cuando alguna respuesta sumó solo una parte. */
+  conPuntosParciales: 'con puntos parciales',
+  /** EQE3 (G4) · Su respuesta se volvió a corregir porque la correcta estaba mal cargada. */
+  claveCorregida: 'Tu profe corrigió la respuesta correcta de esta pregunta y se volvió a calcular tu nota.',
   sobreCalificadas: (aciertos: number, calificadas: number) => `${aciertos}/${calificadas} ${calificadas === 1 ? 'calificada' : 'calificadas'}`,
   titulo: 'Mi progreso',
   /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
@@ -6776,6 +6780,8 @@ export const ERRORES_API = {
   repartoNoEsTuyo: 'Ese reparto no es tuyo',
   noReconocemosLaTareaDeLaLista: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.',
   usuarioNoEncontrado: 'No encontramos tu usuario.',
+  /** EQE3 · Una pestaña que quedó abierta después de borrar la cuenta. */
+  cuentaYaNoExiste: 'Esta cuenta ya no existe. Cerrá la sesión y volvé a entrar.',
   // LS494 · Los textos que las rutas tenían escritos en el código (misma redacción que antes; los que nombran detalles técnicos están anotados en docs/calidad/ls494-errores-de-api.md).
   noEncontrado: 'No encontrado',
   noSePudoLeerElUso: 'No se pudo leer el uso de IA',
@@ -7503,10 +7509,10 @@ export const MI_CUENTA = {
   volver: 'Volver a mi panel',
   /** El renglón de arriba del menú, que lleva a la página. */
   enMenu: 'Mi cuenta',
-  enMenuDetalle: 'Cómo das clases, mails, novedades',
-  enMenuDetalleAlumno: 'Tu nombre y tu cuenta',
+  enMenuDetalle: 'Tu nombre, mails, cómo das clases, borrar la cuenta',
+  enMenuDetalleAlumno: 'Tu nombre, borrar la cuenta',
   detalle: 'Lo que cambiás pocas veces, todo junto.',
-  comoDasClases: { titulo: 'Cómo das clases', detalle: 'Cambia cómo cuentan los alumnos en tu plan gratis.' },
+  comoDasClases: { titulo: 'Cómo das clases', detalle: 'Cambia cómo cuentan los alumnos en tu plan.' },
   mails: { titulo: 'Mails que recibís', detalle: 'Elegí cuáles te llegan.' },
   novedades: { titulo: 'Novedades', detalle: 'Lo que sumamos a MaestrIA.' },
   admin: { titulo: 'Administración', detalle: 'El panel de administrador.' },
@@ -7551,14 +7557,14 @@ export const BAJA_DE_CUENTA = {
   tareas: (n: number) => contar(n, 'tarea guardada', 'tareas guardadas'),
   grupos: (n: number) => contar(n, 'curso o grupo', 'cursos y grupos'),
   cursosDelInstituto: (n: number) => `${contar(n, 'curso del instituto', 'cursos del instituto')}: deja de tener docente`,
-  alumnos: (n: number) => contar(n, 'alumno se queda sin esos cursos', 'alumnos se quedan sin esos cursos'),
+  alumnos: (n: number) => contar(n, 'alumno se queda sin tus cursos', 'alumnos se quedan sin tus cursos'),
   notasDeAlumnos: (n: number) =>
-    `Vos dejás de ver sus entregas. Los que tienen cuenta conservan en su historial ${contar(n, 'intento', 'intentos')}, con cuántas respuestas tuvieron bien. La nota, el grupo y la tarea no se ven más.`,
+    `No vas a ver más sus entregas. Quienes tienen cuenta siguen viendo cuántas respuestas tuvieron bien (${contar(n, 'intento', 'intentos')}), pero sin la nota, el curso ni la tarea.`,
   /** Quien entró sin cuenta ve sus notas solo desde el grupo. */
   notasDeInvitados: (n: number) => `Quienes entraron sin cuenta dejan de ver sus notas: ${contar(n, 'intento', 'intentos')}.`,
   devoluciones: 'Nadie va a poder volver a hacer tus tareas. Lo que ya les escribiste al corregir les queda en su historial.',
   tareasEntregadas: (n: number) => contar(n, 'tarea entregada, con su nota', 'tareas entregadas, con sus notas'),
-  intentos: (n: number) => `${contar(n, 'intento en tu historial', 'intentos en tu historial')}, y tu progreso`,
+  intentos: (n: number) => `Todo tu historial (${contar(n, 'intento', 'intentos')}, con las tareas incluidas) y tu progreso`,
   materiasPersonales: (n: number) => `${contar(n, 'materia', 'materias')} de «Me preparo solo»`,
   cursosDeAlumno: (n: number) => `Salís de ${contar(n, 'curso o grupo', 'cursos y grupos')} y tu docente deja de ver tus entregas.`,
   nada: 'Todavía no tenés materias, tareas ni resultados guardados. Se borran tu nombre, tu email y tu acceso.',

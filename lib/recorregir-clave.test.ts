@@ -38,11 +38,12 @@ describe('recorregirFila', () => {
   const guardada = (selected: number, ok: boolean) => fila({ options: ['3', '4', '5', '6'], selected_answer: selected, correct_answer: 0, is_correct: ok })
 
   it('opción múltiple: sube quien había elegido la buena y baja quien había elegido la vieja', () => {
-    expect(recorregirFila(guardada(1, false), mc(1))).toMatchObject({ isCorrect: true, correctAnswer: 1, payload: null })
-    expect(recorregirFila(guardada(0, true), mc(1))).toMatchObject({ isCorrect: false, correctAnswer: 1 })
+    expect(recorregirFila(guardada(1, false), mc(1))).toMatchObject({ isCorrect: true, correctAnswer: 1, payload: { claveCorregida: true } })
+    expect(recorregirFila(guardada(0, true), mc(1))).toMatchObject({ isCorrect: false, correctAnswer: 1, payload: { claveCorregida: true } })
   })
   it('quien sigue mal igual pasa a ver la correcta nueva', () => {
-    expect(recorregirFila(guardada(2, false), mc(1))).toMatchObject({ isCorrect: false, correctAnswer: 1 })
+    // Su nota no se movió: no lleva la marca.
+    expect(recorregirFila(guardada(2, false), mc(1))).toMatchObject({ isCorrect: false, correctAnswer: 1, payload: null })
   })
   it('repetirlo no cambia nada', () => {
     expect(recorregirFila({ ...guardada(1, true), correct_answer: 1 }, mc(1))).toBeNull()

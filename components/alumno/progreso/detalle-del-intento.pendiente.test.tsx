@@ -66,9 +66,14 @@ describe('la fila del intento cuenta los aciertos sobre las calificadas', () => 
     expect(screen.getByText('2/3 calificadas')).toBeTruthy()
   })
   it('EQB35.2 · sin pendientes, la fila queda como siempre', () => {
-    fila({ ...tarea, incorrect_answers: 3 })
+    fila({ ...tarea, incorrect_answers: 3, score: 4 })
     expect(screen.getByText('2/5')).toBeTruthy()
     expect(screen.queryByText(/calificadas/)).toBeNull()
+  })
+  it('EQE3 · si alguna sumó una parte, no dice «2/2» al lado de un 5', () => {
+    fila({ ...tarea, correct_answers: 2, incorrect_answers: 0, total_questions: 2, score: 5 })
+    expect(screen.getByText(MI_PROGRESO.conPuntosParciales)).toBeTruthy()
+    expect(screen.queryByText(/2\/2/)).toBeNull()
   })
   it('práctica con dos en espera', () => {
     fila(practica)
@@ -77,5 +82,18 @@ describe('la fila del intento cuenta los aciertos sobre las calificadas', () => 
   it('sin el dato de las erradas, sobre el total', () => {
     fila({ ...tarea, incorrect_answers: undefined })
     expect(screen.getByText('2/5')).toBeTruthy()
+  })
+})
+
+describe('EQE3 · lo que sumó una parte y la clave corregida', () => {
+  it.each(QUIENES)('%s: una corta parcial dice «Parcial», no «Bien»', (_quien, mostrar) => {
+    mostrar({ ...pendiente, is_correct: true, answer_payload: { selectedText: 'luna', puntaje: 0.25, corregidaPorDocente: { valoracion: 'parcial', nota: null } } } as AttemptAnswer, tarea)
+    expect(screen.getByRole('img', { name: 'Parcial' })).toBeTruthy()
+    expect(screen.queryByRole('img', { name: MI_PROGRESO.bien })).toBeNull()
+  })
+  it.each(QUIENES)('%s: lee por qué se movió su nota, aunque la correcta siga guardada', (_quien, mostrar) => {
+    const fila = { ...pendiente, question_type: 'true_false', is_correct: false, answer_payload: { selectedAnswer: true, correctAnswer: false, claveCorregida: true } } as unknown as AttemptAnswer
+    mostrar(respuestaSinClave(fila), tarea)
+    expect(screen.getByText(MI_PROGRESO.claveCorregida)).toBeTruthy()
   })
 })

@@ -51,6 +51,8 @@ export function respuestaSinClave<T extends object>(fila: T): T {
     const partes = partesDeLoElegido(String(f.question_type ?? ''), p)
     // EQE2.1 · Cuánto sumó no delata nada, y sin eso un ensayo de 7,5 decía que sumaba entero.
     if (typeof p.puntaje === 'number') pasan.puntaje = p.puntaje
+    // EQE3 · Que la docente corrigió la clave se dice; cuál es, no.
+    if (p.claveCorregida === true) pasan.claveCorregida = true
     const conPartes = partes ? { ...pasan, partesElegidas: partes } : pasan
     f.answer_payload = marca ? { ...conPartes, [CAMPO_REVISADA]: { valoracion: marca.valoracion, nota: marca.nota } } : conPartes
   }

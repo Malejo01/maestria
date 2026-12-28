@@ -89,6 +89,8 @@ export function IntentoDelHistorial({
   const sinCorregir = !sinNota && calificadas === 0 && intento.total_questions > 0
   // EQB39.2 · Con algo calificado y algo pendiente la nota es por ahora: ni «Aprobado» ni «Para repasar».
   const pendientes = sinNota || sinCorregir ? 0 : Math.max(0, intento.total_questions - calificadas)
+  // EQE3 · La nota no sale de «correctas sobre calificadas»: alguna respuesta sumó una parte.
+  const conParciales = !sinNota && intento.incorrect_answers !== undefined && calificadas > 0 && Math.abs(Number(intento.score) - (aciertos / calificadas) * 10) > 0.05
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 
   return (
@@ -140,7 +142,8 @@ export function IntentoDelHistorial({
                 </span>
                 {/* EQB35.2 · Con cortas pendientes, el «2/3» dice de qué es. */}
                 <span className="nota whitespace-nowrap text-texto-suave">
-                  {calificadas > 0 && calificadas < intento.total_questions
+                  {/* EQE3 · Con respuestas que sumaron una parte, «2/2» al lado de un 5 se contradice. */}
+                  {conParciales ? MI_PROGRESO.conPuntosParciales : calificadas > 0 && calificadas < intento.total_questions
                     ? MI_PROGRESO.sobreCalificadas(aciertos, calificadas)
                     : `${intento.correct_answers}/${calificadas}`}
                 </span>

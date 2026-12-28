@@ -86,11 +86,12 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
   }
 
   function borrar() {
+    if (escrito.trim().toUpperCase() !== PALABRA_DE_BAJA) {
+      setError(T.dialogo.falta(PALABRA_DE_BAJA))
+      document.getElementById(`${id}-confirmacion`)?.focus()
+      return
+    }
     void enviar(async () => {
-      if (escrito.trim().toUpperCase() !== PALABRA_DE_BAJA) {
-        setError(T.dialogo.falta(PALABRA_DE_BAJA))
-        return
-      }
       setError(null)
       const resultado = await pedirJson<{ ok: true }>(RUTA, {
         method: 'DELETE',
@@ -152,10 +153,11 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
           <h2 id={`${id}-bloqueo`} className="cuerpo-l text-texto">
             {T.bloqueado}
           </h2>
-          {bloqueos.map((motivo) => (
+          {/* EQE3 · «Esperá a que se resuelva» y «escribí a soporte» juntos se contradicen: primero, el que se resuelve solo. */}
+          {bloqueos.filter((motivo) => motivo !== 'tiene_pagos' || !bloqueos.includes('pago_pendiente')).map((motivo) => (
             <p key={motivo} className="cuerpo-s text-texto">
               {T.bloqueos[motivo]}{' '}
-              <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="break-all font-semibold text-accion underline underline-offset-2">
+              <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="block w-fit max-w-full font-semibold [overflow-wrap:anywhere] text-accion underline underline-offset-2">
                 {LEGAL_CONTACT_EMAIL}
               </a>
             </p>
@@ -175,7 +177,6 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
         textoCancelar={T.dialogo.cancelar}
         textoOcupado={T.dialogo.borrando}
         ocupado={ocupado || borrada}
-        error={error}
         alConfirmar={borrar}
         alCancelar={cerrar}
       >
@@ -190,7 +191,7 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
             etiqueta={T.dialogo.etiqueta(PALABRA_DE_BAJA)}
             value={escrito}
             aria-required="true"
-            aria-invalid={error ? true : undefined}
+            error={error ?? undefined}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}

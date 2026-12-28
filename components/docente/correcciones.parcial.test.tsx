@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { Correcciones } from './correcciones'
 import { FiltroDeAlumno } from './filtro-de-revision'
 import { CortasParaRevisar } from './cortas-para-revisar'
-import { PendientesDelAlumno } from './pendientes-del-alumno'
+import { AnclasDeCorrecciones } from './anclas-de-correcciones'
+import { CuentasDeCorrecciones, PendientesDelAlumno } from './pendientes-del-alumno'
 import { notaEnPantalla } from '@/lib/nota'
 import { CORTAS_REVISADAS, ENSAYO, REVISION_DEL_ALUMNO } from '@/lib/textos'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
@@ -107,8 +108,42 @@ describe('L17-a · homónimos y cortas en espera', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana') }))
     await waitFor(() => expect(screen.getByText(/Ya revisadas/)).toBeTruthy())
+    await act(async () => {})
     confirmarLaPrimera()
     await waitFor(() => expect(aviso()).toBe(ENSAYO.correcciones.confirmadaConNota('Ana', notaEnPantalla(8))))
+  })
+
+  it('EQE3 · sin filtro tampoco cuenta la corta que se revisó acá, y los saltos de arriba se ponen al día', async () => {
+    responder()
+    render(
+      <CuentasDeCorrecciones>
+        <AnclasDeCorrecciones largas={1} cortas={2} />
+        <Correcciones inicial={[ensayo(1, { cortasEnEspera: 1 })]} />
+        <CortasParaRevisar inicial={[{ ...corta, alumnoId: 'ana-1', assignmentId: 7 }, { ...corta, respuestaId: 51, alumno: 'Beto', alumnoId: 'beto-1', assignmentId: 7 }]} />
+      </CuentasDeCorrecciones>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana') }))
+    await waitFor(() => expect(screen.getByText(/Ya revisadas/)).toBeTruthy())
+    await act(async () => {})
+    expect(screen.getByRole('link', { name: '1 corta' })).toBeTruthy()
+    confirmarLaPrimera()
+    await waitFor(() => expect(aviso()).toBe(ENSAYO.correcciones.confirmadaConNota('Ana', notaEnPantalla(8))))
+    await waitFor(() => expect(screen.queryByRole('link', { name: /larga/ })).toBeNull())
+  })
+
+  it('EQE3 · la corta de otro alumno en la misma tarea no descuenta la suya', async () => {
+    responder()
+    render(
+      <CuentasDeCorrecciones>
+        <Correcciones inicial={[ensayo(1, { cortasEnEspera: 1 })]} />
+        <CortasParaRevisar inicial={[{ ...corta, alumno: 'Beto', alumnoId: 'beto-1', assignmentId: 7 }]} />
+      </CuentasDeCorrecciones>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Beto') }))
+    await waitFor(() => expect(screen.getByText(/Ya revisadas/)).toBeTruthy())
+    await act(async () => {})
+    confirmarLaPrimera()
+    await waitFor(() => expect(aviso()).toMatch(/Todavía falta 1/))
   })
 })
 

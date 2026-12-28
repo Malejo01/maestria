@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertCircle, CheckCircle, Clock, Lightbulb, XCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle, CircleMinus, Clock, Lightbulb, XCircle } from 'lucide-react'
 import { EnsayoEnHistorial, esEnsayoGuardado } from '@/components/alumno/ensayo-en-historial'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -69,6 +69,8 @@ export function DetalleDelIntento({
         // EQB34.2 · Mismo criterio que el resultado (EQB33.1): la corta que nadie calificó no está bien ni mal.
         const pendiente = respuesta.question_type === 'short_answer' && estadoDeLaCorta(respuesta.answer_payload, respuesta.is_correct) === 'sin-calificar'
         const textoPendiente = esPractica ? MI_PROGRESO.quedoSinCalificar : MI_PROGRESO.esperaATuDocente
+        // EQE3 · La que suma una parte no va en verde con «Bien».
+        const parcial = !pendiente && respuesta.is_correct === true && esPuntajeParcial(respuesta.answer_payload?.puntaje)
         const correcta = pendiente || esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? '' : formatAttemptAnswerText(respuesta, 'correct')
         return (
           <li key={respuesta.id}>
@@ -79,12 +81,14 @@ export function DetalleDelIntento({
               <div
                 className={cn(
                   'rounded-md border p-3',
-                  pendiente ? 'border-borde bg-superficie-tarjeta' : respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
+                  pendiente || parcial ? 'border-borde bg-superficie-tarjeta' : respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
                 )}
               >
                 <div className="flex items-start gap-2">
                   {pendiente ? (
                     <Clock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+                  ) : parcial ? (
+                    <CircleMinus role="img" aria-label={MI_PROGRESO.revisadaValoracion.parcial} className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
                   ) : respuesta.is_correct ? (
                     <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
                   ) : (
@@ -95,6 +99,7 @@ export function DetalleDelIntento({
                       <span className="shrink-0">{i + 1}.</span> <LaTeXRenderer content={respuesta.question_text} className="min-w-0 break-words" />
                     </p>
                     <RevisadaPorTuProfe payload={respuesta.answer_payload} />
+                    {respuesta.answer_payload?.claveCorregida === true && <p className="nota text-texto">{MI_PROGRESO.claveCorregida}</p>}
                     {pendiente && <p className="nota font-semibold text-texto">{textoPendiente}</p>}
                     {!respuesta.is_correct && (
                       <>

@@ -13,7 +13,7 @@ import { esperaRevision } from '@/lib/cortas-revisadas'
 import { esDeUnaTarea, filtroDeRevision, filtrarPorIntentos, urlDeLaFicha } from '@/lib/revision-del-alumno'
 import { intentosDelAlumnoEnLaTarea, nombreDelAlumno, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
 import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
-import { PendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
+import { CuentasDeCorrecciones, PendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { agruparErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
 import { ANCLAS_DE_CORRECCIONES, ENSAYO, TITULOS as TIT } from '@/lib/textos'
 
@@ -126,6 +126,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
       <PestanasDeTareas activa="corregir" />
+      <CuentasDeCorrecciones key={`cuentas-${claveDelFiltro}`}>
       {/* L17-a · Con el filtro, el encabezado y las listas comparten cuántas quedan. */}
       {filtro ? (
         <PendientesDelAlumno key={claveDelFiltro} largas={ensayos.length} cortas={cortasEnEspera} ficha={ficha}>
@@ -134,6 +135,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
       ) : (
         contenido
       )}
+      </CuentasDeCorrecciones>
     </div>
   )
 }

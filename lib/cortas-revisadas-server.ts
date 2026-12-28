@@ -29,6 +29,8 @@ export interface CortaParaRevisar {
   intentoId: number
   /** CE3 · La tarea (`classroom_assignments.id`): dos tareas con el mismo título y la misma consigna no se mezclan. */
   assignmentId: number
+  /** Para no mezclar homónimos al contar lo que le falta a cada uno. */
+  alumnoId?: string
   alumno: string
   grupo: string
   tarea: string
@@ -98,6 +100,7 @@ function armar(f: Fila): CortaParaRevisar | null {
     respuestaId: Number(f.respuesta_id),
     intentoId: Number(f.intento_id),
     assignmentId: Number(f.asignacion_id),
+    alumnoId: String(f.user_id),
     alumno: String(f.alumno),
     grupo: String(f.grupo),
     tarea: String(f.title),

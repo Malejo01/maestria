@@ -209,7 +209,7 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
     expect(item('Novedades')).toBeNull()
     // EQE2.2: el renglón de su nombre lleva a su «Mi cuenta», sin lo del docente.
     expect(item(/^Irina Ejemplo/)?.getAttribute('href')).toBe('/cuenta')
-    expect(item(/^Irina Ejemplo/)?.textContent).toContain('Tu nombre y tu cuenta')
+    expect(item(/^Irina Ejemplo/)?.textContent).toContain('Tu nombre, borrar la cuenta')
     expect(item('Cambiar mi cuenta a docente')).toBeTruthy()
   })
 

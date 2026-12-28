@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 /**
  * L17-a · Con el filtro por alumno: cuántas respuestas le quedan en pantalla en cada lista, para que el encabezado
@@ -32,4 +32,38 @@ export function useInformarPendientes(lista: Lista, n: number | null): void {
   useEffect(() => {
     if (n !== null) informar?.(lista, n)
   }, [informar, lista, n])
+}
+
+/**
+ * EQE3 · Lo mismo para toda la página, con filtro o sin él: cuántas largas y cortas se ven ahora (los saltos de arriba) y qué
+ * cortas ya se resolvieron acá. Sin esto, tras guardar la corta y confirmar la larga del mismo alumno decía «todavía falta 1».
+ */
+interface Cuentas {
+  aLaVista: Partial<Record<Lista, number>>
+  verse: (lista: Lista, n: number) => void
+  /** Por `alumno|tarea`: cuántas cortas se resolvieron desde que se cargó la página. */
+  resueltas: { current: ReadonlyMap<string, number> }
+  anotarResueltas: (porAlumno: ReadonlyMap<string, number>) => void
+}
+
+const CuentasDeLaPagina = createContext<Cuentas | null>(null)
+
+export const claveDelPendiente = (alumnoId: string | undefined, tareaId: number) => `${alumnoId ?? ''}|${tareaId}`
+
+export function CuentasDeCorrecciones({ children }: { children: ReactNode }) {
+  const [aLaVista, setALaVista] = useState<Cuentas['aLaVista']>({})
+  const resueltas = useRef<ReadonlyMap<string, number>>(new Map())
+  const verse = useCallback((lista: Lista, n: number) => setALaVista((prev) => (prev[lista] === n ? prev : { ...prev, [lista]: n })), [])
+  const anotarResueltas = useCallback((porAlumno: ReadonlyMap<string, number>) => {
+    resueltas.current = porAlumno
+  }, [])
+  const valor = useMemo(() => ({ aLaVista, verse, resueltas, anotarResueltas }), [aLaVista, verse, anotarResueltas])
+  return <CuentasDeLaPagina.Provider value={valor}>{children}</CuentasDeLaPagina.Provider>
+}
+
+export const useCuentasDeCorrecciones = () => useContext(CuentasDeLaPagina)
+
+export function useContarALaVista(lista: Lista, n: number): void {
+  const verse = useContext(CuentasDeLaPagina)?.verse
+  useEffect(() => verse?.(lista, n), [verse, lista, n])
 }

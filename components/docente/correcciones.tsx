@@ -10,7 +10,7 @@ import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
-import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
+import { claveDelPendiente, useContarALaVista, useCuentasDeCorrecciones, useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
@@ -329,7 +329,7 @@ function TarjetaDeEnsayo({
           </Boton>
         </div>
       ) : (
-      <Boton onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[motivo && `${idNota}-falta`, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
+      <Boton className="h-auto max-w-full shrink whitespace-normal text-center" onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[motivo && `${idNota}-falta`, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
       )}
@@ -459,6 +459,7 @@ export function Correcciones({
   // L17-a · Las ya confirmadas: con dos confirmaciones en vuelo, la lista que ve la segunda todavía trae la primera.
   const confirmadas = useRef(new Set<number>())
   const delAlumno = usePendientesDelAlumno()
+  const cuentas = useCuentasDeCorrecciones()
   useInformarPendientes('largas', ensayos.length)
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
@@ -486,6 +487,7 @@ export function Correcciones({
   const tareaElegida = lasTareas.some(([v]) => v === elegidaTarea) ? elegidaTarea : ''
   const seVe = (e: EnsayoParaCorregir) => (!grupoElegido || String(e.grupoId) === grupoElegido) && (!tareaElegida || String(e.tareaId) === tareaElegida)
   const afuera = ensayos.filter((e) => !seVe(e)).length
+  useContarALaVista('largas', ensayos.length - afuera)
   const hayParaElegirTarea = opcionesDe(ensayos, (e) => [String(e.tareaId), e.tarea]).length > 1
 
   const grupos: Grupo[] = []
@@ -535,7 +537,9 @@ export function Correcciones({
     confirmadas.current.add(e.respuestaId)
     const largas = ensayos.filter((x) => !confirmadas.current.has(x.respuestaId) && x.tareaId === e.tareaId && x.alumnoId === e.alumnoId).length
     // Las cortas se cuentan al cargar; con el filtro, si ya no queda ninguna en pantalla, tampoco de esta tarea.
-    const faltan = largas + (delAlumno ? Math.min(e.cortasEnEspera, delAlumno.cortas) : e.cortasEnEspera)
+    // EQE3: y sin él, se descuentan las que se resolvieron en esta misma pantalla.
+    const resueltas = cuentas?.resueltas.current.get(claveDelPendiente(e.alumnoId, e.tareaId)) ?? 0
+    const faltan = largas + (delAlumno ? Math.min(e.cortasEnEspera, delAlumno.cortas) : Math.max(0, e.cortasEnEspera - resueltas))
     if (faltan > 0) return setAviso(T.faltanDelAlumno(faltan, e.alumno))
     // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
     setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))

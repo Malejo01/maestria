@@ -3,7 +3,7 @@
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useEffect, useId, useRef, useState } from 'react'
 import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
-import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
+import { claveDelPendiente, useContarALaVista, useCuentasDeCorrecciones, useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { ChevronDown } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
@@ -366,6 +366,20 @@ export function CortasParaRevisar({ inicial, disponible = true, tareaInicial }: 
   // L17-a · Con el filtro por alumno: cuántas quedan (para el encabezado) y a dónde volver.
   const ficha = usePendientesDelAlumno()?.ficha
   useInformarPendientes('cortas', disponible ? pendientes.length : null)
+  useContarALaVista('cortas', pendientes.length)
+  // EQE3 · Las que esperaban al cargar y ya no: la larga del mismo alumno, al confirmarse, no las cuenta como pendientes.
+  const anotarResueltas = useCuentasDeCorrecciones()?.anotarResueltas
+  useEffect(() => {
+    if (!anotarResueltas) return
+    const esperan = new Set(cortas.filter(esperaRevision).map((c) => c.respuestaId))
+    const porAlumno = new Map<string, number>()
+    for (const c of inicial) {
+      if (!esperaRevision(c) || esperan.has(c.respuestaId)) continue
+      const clave = claveDelPendiente(c.alumnoId, c.assignmentId)
+      porAlumno.set(clave, (porAlumno.get(clave) ?? 0) + 1)
+    }
+    anotarResueltas(porAlumno)
+  }, [anotarResueltas, cortas, inicial])
   // Siempre lo último: el cierre de `alConfirmarVarias` vive todo el lote.
   const cortasRef = useRef(cortas)
   useEffect(() => {

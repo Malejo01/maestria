@@ -27,7 +27,7 @@ import {
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Boton } from '@/components/sistema/boton'
+import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -228,6 +228,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   /** EQB11.2 · Al aplicar, el aviso y su botón se van: el foco pasa a «Guardar», que queda activo. */
   const botonGuardar = useRef<HTMLButtonElement>(null)
   const focoPendiente = useRef(false)
+  /** EQE3 · Cuántas notas cambiaron con el último guardado: el aviso emergente se va, esto queda. */
+  const [notasRecalculadas, setNotasRecalculadas] = useState('')
   /** Radix devuelve el foco al cerrar (tras la animación de salida): si Aplicar lo pidió, va a «Guardar» y no al botón «Corregir». */
   const alCerrarFoco = (e: Event) => {
     if (!focoPendiente.current) return
@@ -485,10 +487,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           ...(data.original ? { original: data.original as { id: number; title: string } } : {}),
         })
 
+        const notas = data.copiado && cambiaronClaves && data.recalculo ? AVISOS_DE_EXITO.tareaGuardadaComoCopia.notas(data.recalculo as ResumenDelRecalculo) : ''
+        setNotasRecalculadas(notas)
         toast({
+          ...(notas ? { duration: 15_000 } : {}),
           title: data.copiado ? AVISOS_DE_EXITO.tareaGuardadaComoCopia.titulo : AVISOS_DE_EXITO.tareaGuardada.titulo,
           description: data.copiado
-            ? `${AVISOS_DE_EXITO.tareaGuardadaComoCopia.detalle(Number(data.reasignadas ?? 0))}${cambiaronClaves && data.recalculo ? ` ${AVISOS_DE_EXITO.tareaGuardadaComoCopia.notas(data.recalculo as ResumenDelRecalculo)}` : ''}`
+            ? `${AVISOS_DE_EXITO.tareaGuardadaComoCopia.detalle(Number(data.reasignadas ?? 0))}${notas ? ` ${notas}` : ''}`
             : AVISOS_DE_EXITO.tareaGuardada.detalle(normalizado.questions.length),
         })
         return normalizado
@@ -553,6 +558,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
         {!sucio && accionFija !== 'guardar' && botonDeGuardar}
       </div>
+      {notasRecalculadas && (
+        <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" data-notas-recalculadas="">
+          {notasRecalculadas}
+        </p>
+      )}
 
       {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
           además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
@@ -911,8 +921,16 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
       {/* ─── Conflicto: ya hay alumnos que rindieron ───────────────────────── */}
       <Dialog open={conflicto !== null} onOpenChange={(open) => !open && setConflicto(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
+        <DialogContent
+          className="max-w-lg"
+          onCloseAutoFocus={(e) => {
+            // EQE3 · Al pedir el guardado «Guardar» queda apagado y pierde el foco: al cancelar se le devuelve.
+            if (!botonGuardar.current || botonGuardar.current.disabled) return
+            e.preventDefault()
+            botonGuardar.current.focus()
+          }}
+        >
+          <DialogHeader className="min-w-0 [overflow-wrap:anywhere]">
             <DialogTitle>{RC.yaFueRendido}</DialogTitle>
             <DialogDescription>
               {conflicto && (
@@ -923,6 +941,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   {RC.yaLoRindieron(conflicto.totalStudents)} {RC.intentos(conflicto.totalAttempts)} {RC.enTotal}
                 </>
               )}
+              {/* EQE2.3 (G4) · Corregir una clave rehace las notas ya puestas. EQE3: en la descripción, para que un lector lo diga al abrir. */}
+              {cambiadas && cambiadas.recorregibles.size > 0 && <span className="mt-2 block font-semibold text-texto">{RC.seRecalculan}</span>}
+              {cambiadas && cambiadas.distintas > 0 && <span className="mt-2 block font-semibold text-texto">{RC.noSeRecalculan(cambiadas.distintas)}</span>}
             </DialogDescription>
           </DialogHeader>
 
@@ -940,11 +961,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           )}
 
           <DetalleDeLaCopia conNotasQuietas={cambiadas === null || cambiadas.recorregibles.size + cambiadas.distintas === 0} />
-          {/* EQE2.3 (G4) · Corregir una clave rehace las notas ya puestas. */}
-          {cambiadas && cambiadas.recorregibles.size > 0 && <p className="cuerpo-s font-semibold text-texto">{RC.seRecalculan}</p>}
-          {cambiadas && cambiadas.distintas > 0 && <p className="cuerpo-s font-semibold text-texto">{RC.noSeRecalculan(cambiadas.distintas)}</p>}
 
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className={cn('flex min-w-0 flex-wrap justify-end gap-2 [&_button]:h-auto', BOTONES_QUE_PARTEN)}>
             <Button variant="outline" onClick={() => setConflicto(null)}>
               {RC.cancelar}
             </Button>
