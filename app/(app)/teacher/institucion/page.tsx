@@ -4,9 +4,12 @@ import { notFound } from 'next/navigation'
 import { GestionDeLaInstitucion } from '@/components/institucion/gestion-de-la-institucion'
 import { CursosDeLaCoordinacion } from '@/components/institucion/cursos-de-la-coordinacion'
 import { InvitarYRefrescar } from '@/components/institucion/invitar-y-refrescar'
+import { TotalesDeLink } from '@/components/institucion/totales-de-link'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
+import { totalesDeLink, type TotalesDeLosLinks } from '@/lib/instituciones-totales-link-server'
 import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { docentesDeLaInstitucion, invitacionesPendientes, vistaDeCoordinacion } from '@/lib/instituciones-server'
 import { INSTITUCION as T, MI_CUENTA } from '@/lib/textos'
@@ -29,6 +32,17 @@ async function tieneCursosPropios(docenteId: string): Promise<boolean> {
   }
 }
 
+/** L40-d · Los totales de los cursos con link. Apagada la variable no se lee nada; si la lectura falla, la pantalla se ve igual. */
+async function leerTotales(userId: string): Promise<TotalesDeLosLinks | null> {
+  if (!totalesDeLinkActivos()) return null
+  try {
+    return await totalesDeLink(userId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/institucion', operation: 'totales-de-link' })
+    return null
+  }
+}
+
 /**
  * BC2 · /teacher/institucion — la coordinación de una escuela o instituto. De solo lectura:
  * cursos, entregas y temas flojos de los docentes que se sumaron, con el umbral de 5 alumnos.
@@ -45,6 +59,7 @@ export default async function InstitucionPage() {
   const fecha = (d: Date) => fechaLargaAR(d)
   // LS489: después de comprobar que es coordinadora, las listas se leen juntas.
   const [pendientesLeidas, docentesLeidos, conCursosPropios] = await Promise.all([invitacionesPendientes(viewer.id), docentesDeLaInstitucion(viewer.id), tieneCursosPropios(viewer.id)])
+  const totales = await leerTotales(viewer.id)
   const pendientes = pendientesLeidas ?? []
   const docentes = docentesLeidos ?? []
 
@@ -89,11 +104,13 @@ export default async function InstitucionPage() {
       <section aria-labelledby="coordinacion-cursos" className="space-y-3">
         <h2 id="coordinacion-cursos" className="titulo-m text-texto">{c.cursosTitulo}</h2>
         {vista.cursos.length === 0 ? (
-          <EstadoVacio titulo={c.cursosVacio.titulo} detalle={c.cursosVacio.detalle} nivel="h3" />
+          <EstadoVacio titulo={c.cursosVacio.titulo} detalle={totales ? c.cursosVacioConTotales : c.cursosVacio.detalle} nivel="h3" />
         ) : (
           <CursosDeLaCoordinacion vista={vista} sinTemas={sinOtrosDocentes} />
         )}
       </section>
+
+      {totales && <TotalesDeLink totales={totales} />}
 
       {!sinOtrosDocentes && (
         <section aria-labelledby="coordinacion-temas" className="space-y-3">

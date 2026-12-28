@@ -22,15 +22,15 @@ export default async function GraciasPage({ searchParams }: { searchParams: Prom
   const viewer = await getViewer()
   const pago = viewer && id !== null ? await leerPago(viewer.id, id).catch(() => null) : null
 
-  const titulo = !pago ? T.gracias.noEncontrado : pago.estado === 'aprobado' ? T.gracias.aprobado : pago.estado === 'pendiente' ? T.gracias.pendiente : T.gracias.rechazado
+  const titulo = !pago ? T.gracias.noEncontrado : pago.vencido ? T.gracias.vencido : pago.estado === 'aprobado' ? T.gracias.aprobado : pago.estado === 'pendiente' ? T.gracias.pendiente : T.gracias.rechazado
   const esPase = pago?.plan === 'pase_alumno' && pago.materia
-  const detalle = !pago ? null : pago.estado === 'aprobado' ? (esPase ? T.gracias.aprobadoPase : T.gracias.aprobadoDetalle) : pago.estado === 'pendiente' ? T.gracias.pendienteDetalle : T.gracias.rechazadoDetalle
+  const detalle = !pago ? null : pago.vencido ? T.gracias.vencidoDetalle : pago.estado === 'aprobado' ? (esPase ? T.gracias.aprobadoPase : T.gracias.aprobadoDetalle) : pago.estado === 'pendiente' ? T.gracias.pendienteDetalle : T.gracias.rechazadoDetalle
   const tono = pago?.estado === 'aprobado' ? 'text-logrado' : pago?.estado === 'pendiente' ? 'text-texto' : 'text-flojo'
 
   return (
     <div className="w-full max-w-md space-y-6 text-center">
       <Logo className="mx-auto [[data-con-barra]_&]:hidden" />
-      <div className="space-y-2" data-estado-del-pago={pago?.estado ?? 'no_encontrado'}>
+      <div className="space-y-2" data-estado-del-pago={pago?.vencido ? 'vencido' : (pago?.estado ?? 'no_encontrado')}>
         <h1 className={`titulo-l ${tono}`}>{titulo}</h1>
         {pago && (
           <p className="cuerpo text-texto">

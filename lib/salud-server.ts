@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { pagoVencido } from '@/lib/pagos'
 import { estadoDelRespaldo } from '@/lib/respaldo-server'
 import { MINUTOS_PARA_RESCATAR_UN_LOTE } from '@/lib/programas-compartidos-banco-server'
 import { faltaParaRespaldar } from '@/lib/respaldo'
@@ -65,21 +66,21 @@ async function gasto(): Promise<{ hoyUsd: number; mesUsd: number; porEndpoint: {
 }
 
 /** Los pagos para revisar (sin la 039, ninguno). */
-export async function pagosARevisar(): Promise<PagoARevisar[] | null> {
+export async function pagosARevisar(ahora: Date = new Date()): Promise<PagoARevisar[] | null> {
   try {
     const filas = (await sql`
-      SELECT p.id, p.monto, p.mp_payment_id, p.detalle ->> 'revisar' AS revisar, p.actualizado_el,
+      SELECT p.id, p.monto, p.mp_payment_id, p.detalle ->> 'revisar' AS revisar, p.actualizado_el, p.creado_el,
              COALESCE(u.name, u.email, p.user_id) AS docente
       FROM pagos p LEFT JOIN users u ON u.id = p.user_id
       WHERE p.estado = 'pendiente' AND (p.mp_payment_id IS NOT NULL OR p.detalle ? 'revisar')
       ORDER BY p.actualizado_el DESC
       LIMIT ${TOPE_PAGOS_A_REVISAR}
-    `) as { id: number; monto: number; revisar: string | null; actualizado_el: string | Date; docente: string | null }[]
+    `) as { id: number; monto: number; revisar: string | null; actualizado_el: string | Date; creado_el?: string | Date; docente: string | null }[]
     return filas.map((f) => ({
       id: Number(f.id),
       docente: String(f.docente ?? PAGAR.admin.cuentaBorrada),
       monto: Number(f.monto),
-      motivo: f.revisar === 'montoDistinto' || f.revisar === 'monedaDistinta' || f.revisar === 'montoDesconocido' || f.revisar === 'falloAlAcreditar' ? f.revisar : 'pendienteEnMercadoPago',
+      motivo: f.revisar === 'montoDistinto' || f.revisar === 'monedaDistinta' || f.revisar === 'montoDesconocido' || f.revisar === 'falloAlAcreditar' ? f.revisar : pagoVencido({ estado: 'pendiente', creadoEl: f.creado_el, revisar: f.revisar }, ahora) ? 'vencido' : 'pendienteEnMercadoPago',
       desde: new Date(f.actualizado_el).toISOString(),
     }))
   } catch (error) {

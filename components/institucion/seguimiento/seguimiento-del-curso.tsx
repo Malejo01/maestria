@@ -239,7 +239,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
         <h2 id={idCurso} className="titulo-m break-words text-texto">{vista.curso}</h2>
         <p className="cuerpo-s break-words text-texto-suave">{vista.programa}</p>
         <p className="cuerpo-s font-semibold text-texto" data-comparten>{T.comparten(alumnos.length)}</p>
-        <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : T.noEsAnonimo}</p>
+        <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : vista.coordinacionVeTotales ? T.noEsAnonimoConTotales : T.noEsAnonimo}</p>
       </header>
 
       {link?.delEncabezado && bloqueDelLink}

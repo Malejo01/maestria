@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
-import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, estadoDeLaSugerencia, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type EstadoDeLaSugerencia, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
+import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION, CONSENTIMIENTO_CURSO_VERSION_TOTALES, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, estadoDeLaSugerencia, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type EstadoDeLaSugerencia, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma, venceElDe } from '@/lib/instituciones'
 import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076, tieneLa077 } from '@/lib/valvulas-institucion'
 import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
@@ -373,7 +374,7 @@ export async function cambiarConsentimientoDelCurso(userId: string, materiaId: n
       retirado_en = CASE WHEN ${compartir} THEN retirado_en WHEN compartir_con_profe THEN NOW() ELSE retirado_en END,
       consentimiento_version = CASE WHEN NOT ${compartir} THEN consentimiento_version
         WHEN EXISTS (SELECT 1 FROM cursos_institucion k JOIN miembros_institucion m ON m.user_id = k.docente_id AND m.institucion_id = k.institucion_id AND m.rol = 'coordinacion' WHERE teacher_programs.curso_id = k.id)
-          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${CONSENTIMIENTO_CURSO_VERSION} END
+          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${totalesDeLinkActivos() ? CONSENTIMIENTO_CURSO_VERSION_TOTALES : CONSENTIMIENTO_CURSO_VERSION} END
     WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
       AND EXISTS (SELECT 1 FROM cursos_institucion c WHERE teacher_programs.curso_id = c.id AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL)
     RETURNING compartir_con_profe, compartido_en, retirado_en, curso_id
@@ -466,6 +467,8 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
   // E11 · Quien coordina y da el curso muestra otro texto: vale el «sí» dado sobre ESE texto.
   const coordina = curso.rol === 'coordinacion'
   const version = coordina ? CONSENTIMIENTO_CURSO_VERSION_COORDINACION : CONSENTIMIENTO_CURSO_VERSION
+  // L40-d · Para la docente vale también el «sí» dado sobre el texto con totales.
+  const otraVersion = coordina ? version : CONSENTIMIENTO_CURSO_VERSION_TOTALES
   const filas = (await sql`
     SELECT t.id AS materia_id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version,
            COUNT(r.id) FILTER (WHERE r.tipo = 'practica')::int AS practicas,
@@ -482,13 +485,15 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
     LEFT JOIN autodidacta_resultados r ON r.program_id = t.id
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
       AND t.compartir_con_profe = TRUE AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en)
-      AND t.consentimiento_version = ${version}
+      AND (t.consentimiento_version = ${version} OR t.consentimiento_version = ${otraVersion})
     GROUP BY t.id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version
     LIMIT ${MAX_MATERIAS_POR_CURSO}
   `) as Record<string, unknown>[]
   const unidades = unidadesDelTemario(curso.temario)
   const crudos: AlumnoDelCursoCrudo[] = filas.map(crudoDeLaFila)
-  return armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, unidades, crudos, coordina)
+  const vista = armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, unidades, crudos, coordina)
+  if (!coordina && totalesDeLinkActivos()) vista.coordinacionVeTotales = true
+  return vista
 }
 
 /**

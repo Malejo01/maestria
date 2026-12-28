@@ -34,6 +34,7 @@ import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { temaDelPrograma } from '@/lib/a-reforzar'
 import { captureRouteFailure } from '@/lib/observability'
+import { marcaDeCuentaBorrada } from '@/lib/marca-de-cuenta-borrada'
 import { portalDeLaMateria, institutoDeLaMateria } from '@/lib/portal-institucion-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { leerCalendarioDeLaMateria, tieneLa081 } from '@/lib/instituciones-calendario-server'
@@ -528,6 +529,8 @@ async function conElBasico(userId: string, programId: number, acceso: Acceso, ah
       GROUP BY tipo
     `) as { tipo: TipoDeResultado; n: number }[]
     const usosDelMes = Object.fromEntries(filas.map((r) => [r.tipo, Number(r.n)])) as Partial<Record<TipoDeResultado, number>>
+    // L40-f: más lo que usó este mes en la misma materia del instituto con una cuenta que borró.
+    for (const tipo of await tiposConservadosDelMes(userId, programId, ahora)) usosDelMes[tipo] = (usosDelMes[tipo] ?? 0) + 1
     const cupo = cupoDelBasico(process.env)
     const quedan = accesoDelBasico({ usosDelMes, cupo })
     // El simulacro sigue siendo del pase: se conserva lo que ya decía el acceso.
@@ -535,6 +538,78 @@ async function conElBasico(userId: string, programId: number, acceso: Acceso, ah
   } catch (error) {
     if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'autodidacta-basico', operation: 'usos-del-mes' })
     return acceso
+  }
+}
+
+/** L40-f (H6) · Un uso del básico que sobrevive al borrado de la cuenta: sin la persona y sin su materia. */
+export interface UsoDelBasico {
+  programa_compartido_id: number
+  tipo: TipoDeResultado
+  /** ISO 8601. */
+  creado_el: string
+}
+
+/** El mes más largo, que es lo único que mira el cupo. */
+const DIAS_DE_USOS_QUE_SE_CONSERVAN = 31
+const TOPE_DE_USOS_CONSERVADOS = 500
+const TIPOS_DE_USO: readonly string[] = ['diagnostico', 'practica', 'simulacro']
+
+/**
+ * L40-f · Lo que se guarda en `cuentas_borradas.usos_del_basico` (087). Se llama ANTES de borrar la cuenta. No lanza: sin la 041 o
+ * la 048 no hay nada que conservar, y ninguna falla puede impedir el borrado.
+ */
+export async function usosDelBasicoParaConservar(userId: string): Promise<UsoDelBasico[]> {
+  try {
+    const filas = (await sql`
+      SELECT to_jsonb(p) ->> 'programa_compartido_id' AS programa_compartido_id, u.tipo, u.creado_el
+      FROM autodidacta_usos u
+      JOIN teacher_programs p ON p.id = u.program_id AND p.user_id = u.user_id
+      WHERE u.user_id = ${userId} AND to_jsonb(p) ->> 'programa_compartido_id' IS NOT NULL
+        AND u.creado_el > NOW() - make_interval(days => ${DIAS_DE_USOS_QUE_SE_CONSERVAN})
+      ORDER BY u.creado_el DESC
+      LIMIT ${TOPE_DE_USOS_CONSERVADOS}
+    `) as { programa_compartido_id: string | number; tipo: TipoDeResultado; creado_el: string | Date }[]
+    return filas.map((f) => ({ programa_compartido_id: Number(f.programa_compartido_id), tipo: f.tipo, creado_el: new Date(f.creado_el).toISOString() }))
+  } catch (error) {
+    if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'autodidacta-basico', operation: 'usos-para-conservar' })
+    return []
+  }
+}
+
+/** L40-f · La lista conservada de esa marca. [] sin la 087, sin fila o si la lectura falla. No lanza. */
+export async function usosDelBasicoConservados(marca: string): Promise<UsoDelBasico[]> {
+  try {
+    const filas = (await sql`SELECT usos_del_basico FROM cuentas_borradas WHERE marca = ${marca} LIMIT 1`) as { usos_del_basico: unknown }[]
+    const lista = filas[0]?.usos_del_basico
+    if (!Array.isArray(lista)) return []
+    return (lista as (Partial<UsoDelBasico> | null)[]).filter(
+      (u): u is UsoDelBasico =>
+        Number.isInteger(u?.programa_compartido_id) && TIPOS_DE_USO.includes(String(u?.tipo)) && !Number.isNaN(Date.parse(String(u?.creado_el))),
+    )
+  } catch (error) {
+    if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'autodidacta-basico', operation: 'usos-conservados' })
+    return []
+  }
+}
+
+/** Los tipos de los usos conservados de este mes en la materia del instituto de `programId`, uno por uso. Ante cualquier falla, []. */
+async function tiposConservadosDelMes(userId: string, programId: number, ahora: Date): Promise<TipoDeResultado[]> {
+  try {
+    const [persona] = (await sql`SELECT email FROM users WHERE id = ${userId} LIMIT 1`) as { email: string | null }[]
+    if (!persona?.email) return []
+    const conservados = await usosDelBasicoConservados(marcaDeCuentaBorrada(persona.email))
+    if (conservados.length === 0) return []
+    const [materia] = (await sql`
+      SELECT to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id
+      FROM teacher_programs WHERE id = ${programId} LIMIT 1
+    `) as { programa_compartido_id: string | null }[]
+    const desde = Date.parse(inicioDelMesAR(ahora))
+    return conservados
+      .filter((u) => u.programa_compartido_id === Number(materia?.programa_compartido_id) && Date.parse(u.creado_el) >= desde)
+      .map((u) => u.tipo)
+  } catch (error) {
+    if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'autodidacta-basico', operation: 'usos-conservados' })
+    return []
   }
 }
 

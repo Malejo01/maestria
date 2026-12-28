@@ -47,7 +47,7 @@ export interface PagoARevisar {
   id: number
   docente: string
   monto: number
-  motivo: 'montoDistinto' | 'monedaDistinta' | 'montoDesconocido' | 'falloAlAcreditar' | 'pendienteEnMercadoPago'
+  motivo: 'montoDistinto' | 'monedaDistinta' | 'montoDesconocido' | 'falloAlAcreditar' | 'pendienteEnMercadoPago' | 'vencido'
   /** Desde cuándo está así (ISO). */
   desde: string
 }

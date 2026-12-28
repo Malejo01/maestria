@@ -3414,6 +3414,8 @@ export const PLAN = {
     verPlanes: 'Ver planes',
     planesTitulo: 'Elegí cómo seguir',
     tituloPrueba: 'Terminó tu prueba',
+    /** Borrador L40 (H4). */
+    cursosDelInstituto: 'Esto no alcanza a tus cursos del instituto: ahí podés seguir generando, mandando y corrigiendo.',
     tituloPlan: 'Tu plan venció',
     detalle: (fecha: string) => `Venció el ${fecha}. Nada se borró.`,
     /** H7: por qué está en solo lectura y cómo volver al gratis sin pagar. */
@@ -4044,6 +4046,9 @@ export const AUTODIDACTA = {
       `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. El ${renueva} tenés ${cupo} más, o seguí ahora con un pase.`,
     diagnostico: (cupo: number, renueva: string) =>
       `Ya hiciste ${cupo === 1 ? '1 diagnóstico gratis' : `${cupo} diagnósticos gratis`} de este mes en esta materia. El ${renueva} tenés ${cupo} más, o seguí ahora con un pase.`,
+    /** Borrador L40 (H1) · Pasado el examen no se ofrece el pase. */
+    practicaSinPase: (cupo: number, renueva: string) =>
+      `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. El ${renueva} tenés ${cupo} más.`,
     /** El TP no es parte del básico para el invitado del portal; para la cuenta sigue como hoy. */
     trabajoPractico: 'El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.',
     /** En la pantalla de la materia, con cupo todavía: cuánto queda este mes (sin nombrar lo que está en 0). */
@@ -4067,8 +4072,6 @@ export const AUTODIDACTA = {
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
-  /** BR12 · Con el examen ya vencido no se promete «hasta tu examen»: redacción neutra. */
-  paseExplicadoExamenVencido: 'El pase habilita todo: el plan completo y los simulacros.',
   /** BI4 · El código del instituto en el pase de la materia. */
   codigoDelInstituto: {
     regalado: 'Tu instituto te regala el pase de esta materia.',
@@ -4772,6 +4775,9 @@ export const PAGAR = {
     pendienteDetalle: 'Apenas Mercado Pago lo confirme, se acredita solo. No hace falta que hagas nada.',
     rechazado: 'El pago no se pudo hacer',
     rechazadoDetalle: 'Mercado Pago lo rechazó. Podés probar otra vez con otro medio de pago.',
+    /** Borrador L40 · Pendiente hace más de 7 días. */
+    vencido: 'Este pago venció',
+    vencidoDetalle: 'Pasaron más de 7 días desde que lo iniciaste. Si no lo pagaste, armá el pago de nuevo. Si ya lo pagaste, se acredita solo cuando Mercado Pago lo confirme.',
     noEncontrado: 'No encontramos ese pago',
     volverAlPanel: 'Volver a mi panel',
     volverAPrecios: 'Volver a Precios',
@@ -4790,6 +4796,8 @@ export const PAGAR = {
     sinAcreditar: 'Sin acreditar · hay que devolverlo',
     /** Borrador L32 · El pago sin persona cuya devolución ya llegó de Mercado Pago. */
     devuelto: 'Devuelto',
+    /** Borrador L40 · Pendiente hace más de 7 días. */
+    vencido: 'Vencido sin acreditar',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
   },
 } as const
@@ -6263,6 +6271,8 @@ export const SALUD = {
       montoDesconocido: 'Mercado Pago no informó el monto o la moneda',
       falloAlAcreditar: 'Mercado Pago cobró pero no se pudo acreditar; el próximo aviso lo reintenta',
       pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
+      /** Borrador L40 */
+      vencido: 'Pendiente en Mercado Pago hace más de 7 días: venció',
       /** Borrador L39 (C523) */
       paraDevolver: 'Se cobró y la cuenta ya no existe: hay que devolverlo',
     },
@@ -8025,6 +8035,18 @@ export const INSTITUCION = {
     },
     /** Borrador (L28), C450 */
     cursosVacio: { titulo: 'Todavía no hay grupos', detalle: 'Acá se cuentan los grupos donde tus docentes mandan tareas. Los cursos con link del programa todavía no aparecen.' },
+    /** Borrador L40 (H5, espera el OK de Mauro): en lugar de `cursosVacio.detalle`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
+    cursosVacioConTotales: 'Acá se cuentan los grupos donde tus docentes mandan tareas. Los cursos con link se cuentan aparte, solo en totales.',
+    /** Borrador L40 (H5, espera el OK de Mauro): los totales de los cursos con link. Solo con la variable prendida. */
+    totalesDeLink: {
+      titulo: 'Totales de los cursos con link',
+      detalle: 'Sin nombres ni mails de alumnos. Cuenta a quienes eligieron compartir su avance, en cursos donde comparten 5 o más.',
+      vacio: 'Todavía no hay un curso con link donde compartan 5 alumnos o más.',
+      alumnos: 'Alumnos que comparten',
+      practicas: 'Prácticas hechas',
+      promedio: 'Nota promedio',
+      sinDato: 'Todavía no hay datos suficientes',
+    },
     oculto: 'Oculto',
     ocultoAccesible: 'Oculto por privacidad',
     sinTotal: '—',
@@ -9421,6 +9443,8 @@ export const CURSOS_INSTITUTO = {
     texto: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} La coordinación del instituto no ve nada.`,
     /** Borrador (E11): texto de privacidad, lo aprueba Mauro. Cuando la docente del curso además coordina el instituto. */
     textoSiCoordina: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} Tu docente además coordina el instituto: fuera de tu docente, nadie del instituto ve esto.`,
+    /** Borrador L40 (H5, espera el OK de Mauro): en lugar de `texto`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
+    textoConTotales: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} La coordinación del instituto ve solo totales de los cursos con link, sin nombres ni mails de alumnos.`,
     casilla: 'Compartir mi avance con mi docente',
     estaCompartiendo: 'Estás compartiendo tu avance con tu docente.',
     noEstaCompartiendo: 'No estás compartiendo nada: tu docente no ve que estás en el curso.',
@@ -9501,6 +9525,8 @@ export const SEGUIMIENTO_CURSO = {
   noEsAnonimo: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto no ve nada de esto.',
   /** Borrador (E11): texto de privacidad, lo aprueba Mauro. Cuando quien mira es la coordinación, que además es la docente del curso. */
   noEsAnonimoSiCoordina: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos como su docente. Fuera de vos, nadie del instituto ve esto.',
+  /** Borrador L40 (H5, espera el OK de Mauro): en lugar de `noEsAnonimo`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
+  noEsAnonimoConTotales: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto ve solo totales de los cursos con link, sin nombres ni mails de alumnos.',
   tablaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
   columnas: { alumno: 'Alumno', practicas: 'Prácticas', actividad: 'Actividad', temas: 'Temas', acciones: 'Acciones' },
   sinNombre: 'Alumno sin nombre',

@@ -13,7 +13,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { abrirStream, esRespuestaDeStream, type AperturaDeStream } from '@/lib/generacion-alumno'
 import { TIPO_NDJSON } from '@/lib/stream-generacion'
-import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar, seOfreceElPase } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuestionType, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PASES_DEL_INSTITUTO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
@@ -342,7 +342,10 @@ export default function MateriaAutodidactaPage() {
     )
     setEspera(null)
     if ('error' in res || ('data' in res && !res.data.questions?.length)) {
-      const texto = 'error' in res ? res.error : T.noSePudo
+      // L40-a (H1): el texto del tope que manda el servidor nombra el pase; sin oferta, se dice sin él.
+      const sinOferta = !materia.ofertas?.length && !seOfreceElPase({ acceso: materia.acceso, fechaExamen: materia.fechaExamen, hoy: new Date() })
+      const { basico } = materia.acceso
+      const texto = !('error' in res) ? T.noSePudo : res.topeBasico && basico && sinOferta && !materia.portal ? T.topeDelBasico.practicaSinPase(basico.cupo.practica, fechaLargaDeDiaAR(basico.renuevaEl)) : res.error
       // COM5: el 402 del tope mensual del básico además muestra cómo seguir ahora (pase o, sin cuenta, entrar con Google).
       setErrorDeGen({ donde, texto, ...('error' in res && res.topeBasico ? { topeBasico: true as const } : {}) })
       if ('error' in res && res.sinSalida) setTope({ donde, texto, hasta: Date.now() + (res.segundos ?? ESPERA_SIN_DATO_S) * 1000 })
@@ -428,12 +431,21 @@ export default function MateriaAutodidactaPage() {
   const ofertas = materia.ofertas ?? []
   // Las ofertas son por turno del calendario, no por la fecha del examen: con ofertas la caja se ve aunque el examen haya pasado. Sin ofertas, el pase de siempre (falla hacia lo que ya funciona).
   const sinPaseDeSiempre = ofertas.length > 0
-  const hayCajaDelPase = !materia.pilotoGratis && Boolean(acceso.pase || sinPaseDeSiempre || !examenYaPaso(dias))
+  // L40-a (H1, H2): la oferta del pase de la materia, la misma regla en toda la pantalla.
+  const ofreceElPase = seOfreceElPase({ acceso, fechaExamen: materia.fechaExamen, hoy: new Date() })
+  const hayCajaDelPase = !materia.pilotoGratis && Boolean(acceso.pase || sinPaseDeSiempre || ofreceElPase)
   const cajaDelPaseVisible = !portal && hayCajaDelPase
   const delInstituto = materia.paseDelInstituto && acceso.pase && String(acceso.pase).slice(0, 10) === materia.paseDelInstituto.hasta ? materia.paseDelInstituto : null
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
   // COM5 + COM4d: con el tope agotado (o su 402) la caja la muestra el bloque del tope: acá no se repite, ni en el portal.
   const conElTope = topeAgotado || Boolean(errorDeGen?.topeBasico)
+  // L40-a (H1): pasado el examen y sin ofertas del instituto, el tope del básico solo dice cuándo se renueva.
+  const hayPaseEnElTope = ofertas.length > 0 || ofreceElPase
+  const textoDelTope = errorDeGen?.topeBasico && portal
+    ? errorDeGen.texto
+    : !acceso.basico || (errorDeGen?.topeBasico && hayPaseEnElTope)
+      ? undefined
+      : (hayPaseEnElTope ? T.topeDelBasico.practica : T.topeDelBasico.practicaSinPase)(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))
   // C461 · Sin cupo de prácticas no hay formulario, y el motivo se dice una sola vez: si lo dice «Para hoy» (o el tope del básico), la caja del pase no lo repite.
   const sinCupo = !puedeGenerar(acceso, 'practica')
   const paraHoyALaVista = !portal && conResultados && Boolean(hoy) && !juntoAlAviso && !paraHoyVacio
@@ -455,7 +467,7 @@ export default function MateriaAutodidactaPage() {
               <>
                 {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
                 {!motivoEnParaHoy && <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, examenYaPaso(dias) ? 0 : acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado && !examenYaPaso(dias))}</p>}
-                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
+                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />}
               </>
             )}
           </section>
@@ -507,7 +519,7 @@ export default function MateriaAutodidactaPage() {
   const motivoSinFormulario = !cajaDelPaseVisible && !conElTope && !acceso.basico && (
     <div className="cuerpo-s space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">
       <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-      {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={yaRindio} />}
+      {!sinPaseDeSiempre && ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />}
     </div>
   )
   // C460 · El formulario llega plegado si hay otra acción del día: «¿Cómo te fue?», poner la fecha (C477), el botón de «Para hoy», el de la semana del final o la sugerencia.
@@ -640,16 +652,16 @@ export default function MateriaAutodidactaPage() {
       />
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
           La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
-      {(errorDeGen?.topeBasico || topeAgotado) && !generando && (
+      {(errorDeGen?.topeBasico || topeAgotado) && !generando && (portal || textoDelTope || hayPaseEnElTope) && (
         <TopeDelBasico
           invitado={Boolean(portal)}
           volverA={portal ? `/i/${portal.slug}` : undefined}
-          texto={errorDeGen?.topeBasico ? (portal ? errorDeGen.texto : undefined) : !acceso.basico ? undefined : T.topeDelBasico.practica(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))}
+          texto={textoDelTope}
           cajaDePases={
             ofertas.length > 0 ? (
               <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
             ) : (
-              <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />
+              ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
             )
           }
         />

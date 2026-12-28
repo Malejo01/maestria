@@ -141,7 +141,7 @@ export default async function PlanesAdminPage() {
                   {p.codigo ? ` · ${p.codigo}` : ''}
                 </span>
                 <span className="nota text-texto-suave">
-                  {formatearPesos(p.monto)} · <span className={p.devuelto ? 'text-texto-suave' : p.sinPersona ? 'text-flojo' : p.estado === 'aprobado' ? 'text-logrado' : p.estado === 'pendiente' ? 'text-texto' : 'text-flojo'}>{p.devuelto ? PAGAR.admin.devuelto : p.sinPersona ? PAGAR.admin.sinAcreditar : PAGAR.admin.estado[p.estado]}</span> · {fecha(p.creadoEl)}
+                  {formatearPesos(p.monto)} · <span className={p.devuelto ? 'text-texto-suave' : p.sinPersona ? 'text-flojo' : p.vencido ? 'text-texto-suave' : p.estado === 'aprobado' ? 'text-logrado' : p.estado === 'pendiente' ? 'text-texto' : 'text-flojo'}>{p.devuelto ? PAGAR.admin.devuelto : p.sinPersona ? PAGAR.admin.sinAcreditar : p.vencido ? PAGAR.admin.vencido : PAGAR.admin.estado[p.estado]}</span> · {fecha(p.creadoEl)}
                 </span>
               </li>
             ))}

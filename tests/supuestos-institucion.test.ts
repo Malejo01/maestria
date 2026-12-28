@@ -349,3 +349,23 @@ describe('C344 · del seguimiento del curso no sale ninguna URL con una alumna',
     for (const a of lista) expect(codigo(a), a).not.toMatch(URL_CON_ALUMNO)
   })
 })
+
+describe('pregunta 5 · la excepción de L40-d (H5): totales de los cursos con link, detrás de una variable', () => {
+  const RUTA = 'lib/instituciones-totales-link-server.ts'
+
+  it('sin la variable no consulta nada, exige Superior, solo cuenta a quien aceptó el texto que lo avisa y no selecciona personas', () => {
+    const fuente = leer(RUTA)
+    expect(fuente).toMatch(/if \(!totalesDeLinkActivos\(\) \|\| [^\n]*\) return null/)
+    const [q, ...otras] = consultas(fuente)
+    expect(otras).toEqual([])
+    expect(q.sql).toContain("p.nivel = 'Superior'")
+    expect(q.sql).toContain('t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION_TOTALES}')
+    expect(q.sql.slice(0, q.sql.indexOf('FROM ('))).not.toMatch(/user_id|name|email|nombre|\bc\.id\b/)
+  })
+
+  it('es la única lectura sobre los cursos que importa la página de la coordinación', () => {
+    const pagina = leer('app/(app)/teacher/institucion/page.tsx')
+    expect(pagina).toMatch(/if \(!totalesDeLinkActivos\(\)\) return null/)
+    expect(pagina.match(/totalesDeLink\(userId\)/g)).toHaveLength(1)
+  })
+})
