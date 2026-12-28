@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
-import { cobroDelPedido, entrarConId, sqlDeStaging } from './ayudas'
+import { abrirElPracticar, contenido, cobroDelPedido, entrarConId, sqlDeStaging } from './ayudas'
 import { abrirNuevaMateria, alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, sinViolacionesGraves, type Grupo } from './az-ayudas'
 import { AUTODIDACTA, MI_PROGRESO, NAVEGACION } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
@@ -194,8 +194,9 @@ test('LS33 · las casillas de «Elegí qué practicar» miden al menos 44 px', a
   const page = await agus.newPage()
   await page.goto(`/autodidacta/${materiaId}`)
   const bloque = page.locator('[data-practicar-a-medida]')
+  await abrirElPracticar(page)
   await bloque.scrollIntoViewIfNeeded()
-  await expect(bloque.getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible({ timeout: 60_000 })
+  await expect(contenido(page).locator('[data-practicar-plegado] > summary').getByRole('heading', { name: 'Elegí qué practicar' })).toBeVisible()
   const casillas = bloque.getByRole('checkbox')
   const cuantas = await casillas.count()
   expect(cuantas).toBeGreaterThan(0)

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging, capturaCompleta } from './ayudas'
+import { abrirElPracticar, entrarConId, IA_REAL, simularGeneracion, sqlDeStaging, capturaCompleta } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, segundos, vigilar } from './bp-ayudas'
 import { ALUMNOS_DEL_PROGRAMA, AUTODIDACTA, COMPARTIR_PROGRESO, ENCUESTA, PREPARAR, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
 import { BASE } from './base'
@@ -92,6 +92,23 @@ async function hacerElDiagnostico(page: Page, medidas: Record<string, unknown>, 
   if (conFecha) await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
   // Quien no marcó nada no «contestó»: ve el control completo, con «No» elegido.
   else await expect(page.getByRole('heading', { name: COMPARTIR_PROGRESO.titulo })).toBeVisible({ timeout: 60_000 })
+}
+
+/** Sin IA real: el TP por consignas también va simulado. Al corregir guarda el resultado, como el servidor real (es la 2.ª práctica de la encuesta). */
+async function simularElTrabajoPractico(page: Page) {
+  await page.route('**/api/autodidacta/*/trabajo-practico', async (ruta) => {
+    const pedido = ruta.request().postDataJSON() as { accion?: string; temas?: string[]; consignas?: { id: string; tema: string }[] }
+    if (pedido.accion === 'generar') {
+      const consignas = (pedido.temas ?? []).slice(0, 3).map((tema, i) => ({ id: `c${i + 1}`, tema, tipo: 'explicar', enunciado: `Consigna ficticia ${i + 1}: explicá «${tema}».`, guia: 'Guía ficticia.', criterios: ['Nombra el concepto', 'Da un ejemplo'] }))
+      return ruta.fulfill({ json: { consignas, firma: 'firma-ficticia-br5', emitidoEn: Date.now() } })
+    }
+    const correcciones = (pedido.consignas ?? []).map((c) => ({ consignaId: c.id, tema: c.tema, nivel: 'logrado', bien: 'Bien ficticio.', falto: 'Faltó ficticio.', sugerencia: 'Sugerencia ficticia.' }))
+    const porTema = correcciones.map((c) => ({ tema: c.tema, correctas: 2, total: 2 }))
+    const materia = new URL(ruta.request().url()).pathname.split('/')[3]
+    const guardado = await page.request.post(`/api/autodidacta/${materia}/resultados`, { data: { tipo: 'practica', porTema, nota: null } })
+    expect(guardado.ok(), 'no se pudo guardar el resultado del TP simulado').toBe(true)
+    await ruta.fulfill({ json: { correcciones, porTema } })
+  })
 }
 
 test.beforeAll(async () => {
@@ -246,7 +263,8 @@ test.describe('BR5 · Agus (390 × 844)', () => {
   test('BR2/BR3/BR4 · el link → Google → «¿Cuándo rendís?» → compartir → diagnóstico → práctica y TP → encuesta → reabre el link', async ({ page }) => {
     test.setTimeout(900_000)
     expect(linkPublicado, 'el tramo de Mauro tiene que haber publicado el link').toBeTruthy()
-    await simularGeneracion(page)
+    await simularGeneracion(page, { diagnostico: { userId: AGUS_ID } }) // CS2: el diagnóstico trae el cobro firmado (CQ1)
+    if (!IA_REAL) await simularElTrabajoPractico(page)
     await contarClics(page)
     const { consola, cincoXX } = vigilar(page)
     const medidas: Record<string, unknown> = { persona: 'Agus', ancho: MOVIL.width, iaReal: IA_REAL }
@@ -294,6 +312,7 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
     await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
     const bloque = page.locator('[data-practicar-a-medida]')
+    await abrirElPracticar(page)
     await bloque.scrollIntoViewIfNeeded()
     // El servidor de desarrollo puede recompilar y reiniciar el estado del bloque: se vuelve a elegir hasta que «Empezar» aparezca.
     await expect(async () => {
@@ -306,9 +325,14 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 1 })).toBeVisible({ timeout: 180_000 })
     medidas.segundosHastaLasConsignas = segundos(t2)
     const consignas = page.getByRole('textbox', { name: /^Consigna \d+ de \d+/ })
-    const cuantas = await consignas.count()
-    expect(cuantas).toBeGreaterThan(0)
-    for (let i = 0; i < cuantas; i++) await consignas.nth(i).fill('Es lo que se enseña primero con situaciones concretas y después se escribe y se generaliza.')
+    // BW5: las consignas van de a una, con su pestaña.
+    const pestanas = page.getByRole('navigation', { name: TRABAJO_PRACTICO.navegacion }).getByRole('button')
+    await expect(pestanas.first()).toBeVisible()
+    const cuantas = await pestanas.count()
+    for (let i = 0; i < cuantas; i++) {
+      await pestanas.nth(i).click()
+      await consignas.fill('Es lo que se enseña primero con situaciones concretas y después se escribe y se generaliza.')
+    }
     t2 = Date.now()
     await page.getByRole('button', { name: TRABAJO_PRACTICO.entregar }).click()
     await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.devolucionTitulo })).toBeVisible({ timeout: 180_000 })
@@ -348,7 +372,7 @@ test.describe('BR5 · Agus (390 × 844)', () => {
   test('BR3 · la segunda alumna no marca «Compartir»: entra y hace el diagnóstico igual', async ({ page }) => {
     test.setTimeout(600_000)
     expect(linkPublicado).toBeTruthy()
-    await simularGeneracion(page)
+    await simularGeneracion(page, { diagnostico: { userId: OTRA_ID } })
     const medidas: Record<string, unknown> = { persona: 'Segunda alumna', ancho: MOVIL.width, iaReal: IA_REAL }
     await entrarConId(page, OTRA_ID)
     await page.goto(linkPublicado)

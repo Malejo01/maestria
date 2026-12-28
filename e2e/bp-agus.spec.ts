@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrarConId, IA_REAL, marca, sqlDeStaging } from './ayudas'
+import { abrirElPracticar, entrarConId, IA_REAL, marca, sqlDeStaging } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
 import { AUTODIDACTA, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
 import { BASE } from './base'
@@ -82,6 +82,7 @@ test('BP · Agus (20): del link con código a «¿Cómo te fue?», con la IA rea
 
     // 5 · Trabajo práctico de la Unidad 1 (comentario de un texto o fuente).
     const bloque = page.locator('[data-practicar-a-medida]')
+    await abrirElPracticar(page)
     await bloque.scrollIntoViewIfNeeded()
     await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
