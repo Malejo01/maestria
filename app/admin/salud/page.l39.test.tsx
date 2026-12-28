@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { SALUD as T } from '@/lib/textos'
 
 /** L39-a · /admin/salud: sin generaciones (C526) y los lotes que no terminaron (C525). */
-const m = vi.hoisted(() => ({ dia: {} as Record<string, unknown>, lotes: { cuantos: 0, programas: [] as { clave: string; nombre: string }[] } as unknown }))
+const m = vi.hoisted(() => ({ roto: {} as Record<string, unknown>, dia: {} as Record<string, unknown>, lotes: { cuantos: 0, programas: [] as { clave: string; nombre: string }[] } as unknown }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => ({ email: 'a@x' }) }))
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND') } }))
 vi.mock('@/lib/salud-server', () => ({
@@ -17,6 +17,7 @@ vi.mock('@/lib/salud-server', () => ({
     sentry: { errores: null, link: 'https://sentry.io/issues/' },
     respaldo: { faltan: [], ultimo: null, cantidad: 0 },
     lotes: m.lotes,
+    ...m.roto,
   }),
 }))
 
@@ -25,6 +26,7 @@ import SaludPage from './page'
 const dibujar = async () => renderToStaticMarkup(await SaludPage())
 
 beforeEach(() => {
+  m.roto = {}
   m.dia = { total: 0, fallidas: 0, crudas: null, descartadas: null }
   m.lotes = { cuantos: 0, programas: [] }
 })
@@ -55,7 +57,7 @@ describe('C525 · lotes del banco que no terminaron', () => {
     const html = await dibujar()
     expect(html).toContain(T.lotes.titulo)
     expect(html).toContain('data-lotes-sin-terminar="2"')
-    expect(html).toContain('href="/admin/programas/abc"')
+    expect(html).toContain('href="/admin/programas/abc#banco-de-preguntas"')
     expect(html).toContain(T.lotes.ayuda)
   })
 
@@ -63,5 +65,24 @@ describe('C525 · lotes del banco que no terminaron', () => {
     expect(await dibujar()).not.toContain(T.lotes.ayuda)
     m.lotes = null
     expect(await dibujar()).toContain('data-lotes-sin-terminar="sin-dato"')
+  })
+})
+
+describe('L39-d · una lectura que falla no tira la página', () => {
+  it.each([
+    ['dia', T.sinDato],
+    ['hora', T.generaciones.sinUltimaHora],
+    ['ia', T.sinDato],
+    ['pagos', T.sinDato],
+    ['paraDevolver', T.pagos.paraDevolverFallo],
+    ['sinPagar', T.pagos.sinPagarSinDato],
+    ['sentry', T.sinDato],
+    ['respaldo', T.sinDato],
+  ])('sin «%s» lo dice y sigue', async (cual, texto) => {
+    m.dia = { total: 3, fallidas: 0, crudas: null, descartadas: null }
+    m.roto = { [cual]: undefined }
+    const html = await dibujar()
+    expect(html).toContain(texto)
+    expect(html).toContain(T.errores.titulo)
   })
 })

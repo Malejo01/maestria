@@ -17,7 +17,7 @@ const docente = (id: string, nombre: string, email: string) => ({
   id, nombre, email, alumnos: 0, notas: null,
   resumen: { estado: 'gratis', cupo: null, nivel: null, venceEl: null, avisoDePruebaPendiente: false, fundadoraDesde: null, tipo: 'particular', aulaCursos: 0 },
 })
-const dibujar = async (q?: string) => renderToStaticMarkup(await PlanesAdminPage(q === undefined ? {} : { searchParams: Promise.resolve({ q }) }))
+const dibujar = async () => renderToStaticMarkup(await PlanesAdminPage())
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -44,20 +44,19 @@ describe('C523 · «Para devolver» arriba de todo', () => {
   })
 })
 
-describe('C531 · el buscador', () => {
-  it('filtra por nombre, sin importar acentos ni mayúsculas, o por mail', async () => {
-    expect(await dibujar()).toContain(PLANES_ADMIN.buscar)
-    let html = await dibujar('gomez')
+describe('C532 · el buscador filtra en el navegador', () => {
+  it('la lista llega entera y el nombre no viaja en la URL', async () => {
+    const html = await dibujar()
+    expect(html).toContain(PLANES_ADMIN.buscar)
     expect(html).toContain('María Gómez')
-    expect(html).not.toContain('Juan Pérez')
-    html = await dibujar('JP@')
     expect(html).toContain('Juan Pérez')
-    expect(html).not.toContain('María Gómez')
+    expect(html).not.toContain('name="q"')
+    expect(html).not.toContain('method="get"')
   })
 
-  it('sin coincidencias lo dice y ofrece ver todos', async () => {
-    const html = await dibujar('zzz')
-    expect(html).toContain(PLANES_ADMIN.sinResultados('zzz'))
-    expect(html).toContain(PLANES_ADMIN.verTodos)
+  it('sin nombre usa el texto de Planes', async () => {
+    m.docentes.mockResolvedValue([docente('c', '', 'c@ejemplo.test')])
+    expect(PLANES_ADMIN.sinNombre).toBe('Sin nombre')
+    expect(await dibujar()).toContain(PLANES_ADMIN.sinNombre)
   })
 })

@@ -89,7 +89,7 @@ export function AcreditarPlan({
 
   return (
     <div className="space-y-2">
-      <Boton variante="secundario" aria-expanded={abierto} aria-controls={abierto ? idDelFormulario : undefined} onClick={() => setAbierto((v) => !v)}>
+      <Boton variante="secundario" aria-label={T.abrirFormularioDe(docenteNombre)} aria-expanded={abierto} aria-controls={abierto ? idDelFormulario : undefined} onClick={() => setAbierto((v) => !v)}>
         {T.abrirFormulario}
       </Boton>
       {abierto && (

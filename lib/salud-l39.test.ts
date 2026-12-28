@@ -111,7 +111,7 @@ describe('C524/C525 · las lecturas', () => {
 describe('C526 · el aviso de la 049', () => {
   it('con 0 generaciones y las columnas puestas, no falta nada', async () => {
     const s = await leerSalud()
-    expect(s.dia.sin049).toBeFalsy()
+    expect(s.dia?.sin049).toBeFalsy()
   })
 
   it('si la consulta falla porque faltan las columnas, sí', async () => {
@@ -120,6 +120,49 @@ describe('C526 · el aviso de la 049', () => {
       if (consulta(partes).includes('preguntas_crudas')) throw Object.assign(new Error('x'), { code: '42703' })
       return normal(partes)
     })
-    expect((await leerSalud()).dia.sin049).toBe(true)
+    expect((await leerSalud()).dia?.sin049).toBe(true)
+  })
+})
+
+describe('L39-d · C532', () => {
+  const cero = { devolver: 0, revisar: 0, pedidos: 0, lotes: { cuantos: 0, programas: [] }, respaldoSinConfigurar: false }
+  const falla = (cual: (q: string) => boolean) => {
+    const normal = m.sql.getMockImplementation()!
+    m.sql.mockImplementation(async (partes: unknown) => {
+      if (cual(consulta(partes))) throw new Error('base caída')
+      return normal(partes)
+    })
+  }
+  const revisar = { id: 5, monto: 100, mp_payment_id: '1', revisar: null, actualizado_el: '2026-12-20T10:00:00.000Z', docente: 'Docente ficticia' }
+
+  it('2 · la alerta de un pago para devolver se fecha con actualizado_el', async () => {
+    base({ devolver: [{ ...devolver, actualizado_el: '2026-12-27T10:00:00.000Z' }] })
+    expect((await alertasActuales())[0].fecha).toBe('2026-12-27T10:00:00.000Z')
+    expect(consulta(m.sql.mock.calls.find((c) => consulta(c[0]).includes('sin_persona'))![0])).toContain('actualizado_el')
+  })
+
+  it('3 · si los pagos para devolver fallan, las demás alertas siguen', async () => {
+    base({ revisar: [revisar] })
+    falla((q) => q.includes("'sin_persona' = 'true'"))
+    expect((await alertasActuales()).map((a) => a.clave)).toEqual(['alerta-pago|5'])
+  })
+
+  it('4 · al llegar al tope de la lectura dice «o más»', () => {
+    const textos = (devolver: number, revisar: number, lotes: number) =>
+      cosasParaAtender({ ...cero, devolver, revisar, lotes: { cuantos: lotes, programas: [] } }).cosas.map((c) => c.texto)
+    expect(textos(50, 20, 50)).toEqual(['50 o más pagos para devolver', '20 o más pagos para revisar', '50 o más lotes del banco no terminaron en los últimos 7 días'])
+    for (const texto of textos(49, 19, 49)) expect(texto).not.toContain('o más')
+  })
+
+  it('7 · en Salud, cada lectura falla por su lado', async () => {
+    falla((q) => q.includes('AS hoy') || q.includes("'sin_persona' = 'true'") || q.includes("detalle ->> 'revisar'"))
+    const s = await leerSalud()
+    expect(s.ia).toBeUndefined()
+    expect(s.paraDevolver).toBeUndefined()
+    expect(s.pagos).toBeUndefined()
+    expect(s.dia).toBeTruthy()
+    expect(s.sinPagar).toBe(0)
+    m.sql.mockRejectedValue(new Error('base caída'))
+    expect(await leerSalud()).toMatchObject({ dia: undefined, hora: undefined, ia: undefined, sinPagar: undefined, lotes: null })
   })
 })
