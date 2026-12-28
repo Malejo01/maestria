@@ -13,6 +13,23 @@
  * cada carga de página para todos los usuarios logueados.
  */
 
+/** EQE1.1 · Lo que decide a qué mitad de la app entra una cuenta. */
+export interface RolGuardado {
+  role?: string | null
+  isOnboarded?: boolean | null
+}
+
+/**
+ * EQE1.1 · El rol que la base tiene y la sesión no, o `null` si no hay nada que corregir.
+ *
+ * Pasa cuando un pedido que salió antes de cambiar el rol responde después: el proxy vuelve a firmar la cookie en cada
+ * respuesta, y repone la vieja. Sin rol en la base (o sin la bienvenida hecha) no hay a dónde llevar a la persona.
+ */
+export function rolQueFaltaEnLaSesion(deLaBase: RolGuardado | null | undefined, deLaSesion: RolGuardado | null | undefined): 'ALUMNO' | 'DOCENTE' | null {
+  if (!deLaBase?.isOnboarded || (deLaBase.role !== 'ALUMNO' && deLaBase.role !== 'DOCENTE')) return null
+  return deLaSesion?.isOnboarded && deLaSesion.role === deLaBase.role ? null : deLaBase.role
+}
+
 export interface ProfileSnapshot {
   nivel?: string | null
   grado?: string | null

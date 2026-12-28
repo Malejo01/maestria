@@ -1,7 +1,7 @@
 'use client'
 
 import { nombreDeTemaParaAlumno } from '@/lib/tema-corto'
-import { ChevronDown, TrendingUp } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useMemo, useState, type ElementType } from 'react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notaConEscala } from '@/lib/nota'
@@ -88,10 +88,8 @@ export function DominioPorTema({
                     <li key={`${tema.subject}-${tema.topic_id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-borde p-3 last:border-b-0">
                       <span className="cuerpo-s min-w-0 flex-1 basis-32 break-words text-texto">{nombreDeTemaParaAlumno(tema.topic_name)}</span>
                       <span className="ml-auto shrink-0 text-right">
-                        <span className="flex items-center justify-end gap-1 font-bold text-accion">
-                          <TrendingUp aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-                          <span className="cuerpo-s">{MI_PROGRESO.tuMejorVez(notaConEscala(tema.max_score))}</span>
-                        </span>
+                        {/* EQE1.4 · Sin flecha: una que sube al lado de «0 de 10» decía lo contrario. */}
+                        <span className="cuerpo-s block font-bold text-accion">{MI_PROGRESO.tuMejorVez(notaConEscala(tema.max_score))}</span>
                         <span className="nota text-texto-suave">{MI_PROGRESO.intentos(Number(tema.attempts_count))}</span>
                       </span>
                     </li>

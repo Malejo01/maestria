@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { useAppStore } from '@/lib/store'
+import { recuperarRol } from '@/lib/recuperar-rol'
 import { isSessionProfileStale } from '@/lib/session-profile-sync'
 
 /**
@@ -21,6 +22,11 @@ export function SesionAlDia() {
   const isSignedIn = status === 'authenticated'
   /** Candado del refresco de sesión por perfil desactualizado. Ver el efecto que lo usa. */
   const hasSyncedSessionProfile = useRef(false)
+  /** La sesión al momento de la respuesta, no la de cuando salió el pedido. */
+  const usuario = useRef(session?.user)
+  useEffect(() => {
+    usuario.current = session?.user
+  }, [session?.user])
 
   useEffect(() => {
     if (!isSignedIn) return
@@ -32,6 +38,9 @@ export function SesionAlDia() {
         const response = await fetch('/api/user/profile')
         const data = await response.json()
         if (!response.ok || !isMounted) return
+        // EQE1.1 · Con lo recién leído, nunca con el perfil del store: ese puede ser de antes del cambio.
+        if (await recuperarRol(data.profile, usuario.current, updateSession)) return
+        if (!isMounted) return
         setUserProfile(data.profile)
       } catch {
         // El perfil es un complemento: sin él las pantallas usan la sesión.
@@ -43,7 +52,7 @@ export function SesionAlDia() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, setUserProfile])
+  }, [isSignedIn, setUserProfile, updateSession])
 
   /**
    * Pone al día el JWT cuando el perfil de la sesión quedó viejo.
