@@ -208,9 +208,16 @@ describe('pregunta 5 · la coordinación no lee los cursos del instituto', () =>
   })
 
   it('la coordinación (página y tabla) no importa nada de cursos-institucion', () => {
-    for (const a of ['app/(app)/teacher/institucion/page.tsx', 'components/institucion/tabla-de-cursos.tsx', 'lib/instituciones.ts']) {
+    for (const a of ['components/institucion/tabla-de-cursos.tsx', 'lib/instituciones.ts']) {
       expect(leer(a), a).not.toMatch(/cursos-institucion|vista-del-curso/)
     }
+    // C515 (L37) · Única excepción de la página: saber si QUIEN MIRA tiene cursos propios, para enlazarlos. Nunca los de otra persona.
+    const pagina = leer('app/(app)/teacher/institucion/page.tsx')
+    const permitido = "import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'"
+    expect(pagina).toContain(permitido)
+    expect(pagina.replace(permitido, '')).not.toMatch(/cursos-institucion|vista-del-curso/)
+    expect(pagina.match(/cursosDeLaDocente\([^)]*\)/g)).toEqual(['cursosDeLaDocente(docenteId)'])
+    expect(pagina.match(/tieneCursosPropios\([^)]*\)/g)).toEqual(['tieneCursosPropios(docenteId: string)', 'tieneCursosPropios(viewer.id)'])
   })
 })
 
