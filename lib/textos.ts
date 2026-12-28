@@ -5009,6 +5009,19 @@ export const PROGRAMAS_ADMIN = {
     archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
     /** Borrador L37 (C519): no se pudieron contar los cursos. */
     archivarCursosSinCuenta: 'Si hay cursos del instituto sobre este programa, se cierran para siempre.',
+    /** Borrador L38 (C521): guardar un publicado que deja de ser Superior cierra sus cursos del instituto. */
+    cambiarNivelTitulo: (nombre: string, nivel: string) => `¿Guardar «${nombre}» con nivel ${nivel}?`,
+    /** Borrador L38 (C521). `null`: no se pudieron contar los cursos. */
+    cambiarNivelCursos: (n: number | null) =>
+      n === null
+        ? 'Si hay cursos del instituto armados sobre este programa, se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no los reabre.'
+        : n === 1
+          ? 'El curso del instituto armado sobre este programa se cierra para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no lo reabre.'
+          : `Los ${n} cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no los reabre.`,
+    /** Borrador L38 (C521) */
+    cambiarNivelConfirmar: 'Guardar y cerrar',
+    /** Borrador L38 (C521) */
+    cambiarNivelCancelar: 'Cancelar',
     /** Borrador (L37), C509: solo con cursos del instituto abiertos sobre el programa. */
     archivarCursos: (n: number) =>
       n === 1

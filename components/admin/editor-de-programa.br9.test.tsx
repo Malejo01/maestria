@@ -6,6 +6,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), replac
 
 import { EditorDePrograma, type ProgramaParaEditar } from './editor-de-programa'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 afterEach(() => {
   cleanup()
@@ -184,5 +185,101 @@ describe('L37-a · C509: archivar avisa qué cursos cierra', () => {
 
   it.each([0, undefined])('con %s no suma nada', (n) => {
     expect(abrir(n)).not.toContain('se cierra')
+  })
+})
+
+describe('L38-a · C521: cambiar el nivel avisa antes de cerrar los cursos', () => {
+  const montar = (cursosAbiertos?: number | null, programa: Partial<ProgramaParaEditar> = {}) => {
+    const fetchMock = respuestaOk(programa.estado ?? 'publicado')
+    vi.stubGlobal('fetch', fetchMock)
+    const vista = render(<EditorDePrograma programa={{ ...PROGRAMA, ...programa }} base="https://ejemplo.test" cursosAbiertos={cursosAbiertos} />)
+    return { fetchMock, ...vista }
+  }
+  const nivel = (valor: string) => fireEvent.change(screen.getByLabelText(T.editor.nivel), { target: { value: valor } })
+  const guardar = () => screen.getByRole('button', { name: T.editor.guardar })
+
+  it('de Superior a Secundario con cursos abiertos pide confirmar, con la cuenta; al cancelar no guarda y el foco vuelve a «Guardar»', async () => {
+    const { fetchMock } = montar(3)
+    nivel('Secundario')
+    fireEvent.click(guardar())
+    const dialogo = await screen.findByRole('alertdialog')
+    expect(within(dialogo).getByText('¿Guardar «Materia ficticia» con nivel Secundario?')).toBeTruthy()
+    expect(dialogo.textContent).toContain('Los 3 cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no los reabre.')
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialogo).getByRole('button', { name: T.estado.cambiarNivelCancelar }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(guardar()))
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('al confirmar guarda con el nivel nuevo, el foco no queda en el body y guardar otra vez no vuelve a preguntar', async () => {
+    const { fetchMock, container } = montar(3)
+    nivel('Secundario')
+    fireEvent.click(guardar())
+    const dialogo = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialogo).getByRole('button', { name: T.estado.cambiarNivelConfirmar }))
+    await waitFor(() => expect(container.querySelector('[data-aviso-de-guardar]')?.textContent).toBe(T.editor.guardado))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const cuerpo = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body)
+    expect(cuerpo).toMatchObject({ nivel: 'Secundario', version: 'v1' })
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+
+    fireEvent.click(guardar())
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    await vaciarPromesas()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('con uno, en singular', async () => {
+    montar(1)
+    nivel('Secundario')
+    fireEvent.click(guardar())
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('El curso del instituto armado sobre este programa se cierra para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no lo reabre.')
+  })
+
+  it('si la cuenta falló (null), pregunta sin número', async () => {
+    montar(null)
+    nivel('Secundario')
+    fireEvent.click(guardar())
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('Si hay cursos del instituto armados sobre este programa, se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no los reabre.')
+  })
+
+  it.each([
+    ['sin cursos abiertos', 0, {}, 'Secundario'],
+    ['sin cambio de nivel', 3, {}, 'Superior'],
+    ['sin cambio de nivel y la cuenta fallida', null, {}, 'Superior'],
+    ['si no está publicado', 3, { estado: 'borrador', slug: null }, 'Secundario'],
+    ['si el nivel guardado no era Superior', 3, { nivel: 'Secundario' }, 'Primario'],
+  ] as const)('%s, guarda sin preguntar', async (_caso, n, programa, valor) => {
+    const { fetchMock } = montar(n, programa)
+    nivel(valor)
+    fireEvent.click(guardar())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('L38-a · el foco al cerrar el diálogo de «Archivar»', () => {
+  const abrir = async () => {
+    fireEvent.click(screen.getByRole('button', { name: T.estado.archivar }))
+    return screen.findByRole('alertdialog')
+  }
+
+  it('al cancelar vuelve a «Archivar»', async () => {
+    render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+    const dialogo = await abrir()
+    fireEvent.click(within(dialogo).getByRole('button', { name: T.estado.archivarCancelar }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.estado.archivar })))
+  })
+
+  it('al confirmar, como «Archivar» desaparece, va al título del estado', async () => {
+    vi.stubGlobal('fetch', respuestaOk('archivado'))
+    render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+    const dialogo = await abrir()
+    fireEvent.click(within(dialogo).getByRole('button', { name: T.estado.archivarConfirmar }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: T.estado.archivar })).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: new RegExp(T.estado.titulo) })))
   })
 })
