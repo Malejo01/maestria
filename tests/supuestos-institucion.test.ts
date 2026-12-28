@@ -132,6 +132,8 @@ describe('pregunta 4 · se asume que hay menores', () => {
   /** Funciones que tocan `cursos_institucion` sin exigir Superior en su propia consulta, cada una con su motivo. */
   const SIN_SUPERIOR: Record<string, string> = {
     cerrarCurso: 'cerrar: protege al alumno',
+    cursosCerradosDeLaDocente: 'L37-a (C510) · solo nombre, programa y fecha de cursos propios ya cerrados; ningún dato de alumnas',
+    cursosAbiertosPorPrograma: 'L37-a (C509) · solo cuenta cursos abiertos, para avisar al admin antes de cerrarlos',
     cerrarCursosDelDocente: 'cerrar',
     cerrarCursosDeInstitucion: 'cerrar',
     quitarDocente: 'quitar: cierra los cursos de la docente',

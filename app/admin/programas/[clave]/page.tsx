@@ -7,6 +7,7 @@ import { EditorDePrograma } from '@/components/admin/editor-de-programa'
 import type { CodigoDeDescuento } from '@/lib/codigos-descuento'
 import { getAdminViewer } from '@/lib/auth-session'
 import { listarCodigos } from '@/lib/codigos-descuento-server'
+import { cursosAbiertosPorPrograma } from '@/lib/cerrar-cursos-server'
 import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { headers } from 'next/headers'
 import { urlDelPedido } from '@/lib/sitio'
@@ -123,6 +124,11 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
     captureRouteFailure(error, { endpoint: '/admin/programas/[clave]', operation: 'portal-del-programa' })
     return null
   })
+  // L37-a (C509): para avisar al archivar. Si la lectura falla, el diálogo va sin la línea y se registra.
+  const abiertos = await cursosAbiertosPorPrograma([programa.id]).catch((error: unknown): Record<number, number> => {
+    captureRouteFailure(error, { endpoint: '/admin/programas/[clave]', operation: 'cursos-abiertos' })
+    return {}
+  })
   const instituto = asignacion?.instituto ?? null
   const portal = instituto ? { nombre: instituto.nombre, visible: instituto.portalActivo && portalGlobalActivo() } : null
 
@@ -162,6 +168,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
         base={base}
         codigos={codigos}
         portal={portal}
+        cursosAbiertos={abiertos[programa.id] ?? 0}
         programa={{
           id: programa.id,
           slug: programa.slug,

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CursosDocente } from '@/components/institucion/cursos-docente'
 import { getTeacherViewer } from '@/lib/auth-session'
-import { cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { cursosCerradosDeLaDocente, cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
 import { programasConPuenteAArmar } from '@/lib/materia-del-programa-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { puedeDarCursos } from '@/lib/instituciones'
@@ -24,8 +24,13 @@ export default async function CursosDelInstitutoPage() {
   const mia = await miInstitucion(viewer.id)
   if (!mia || !puedeDarCursos(mia.rol)) notFound()
   // CR2: la sugerencia de temas de cada curso; si la lectura falla, la lista sale sin esa línea.
-  const [cursos, programas, sugerencias, programasParaArmar] = await Promise.all([
+  const [cursos, cerrados, programas, sugerencias, programasParaArmar] = await Promise.all([
     cursosDeLaDocente(viewer.id),
+    // L37-a (C510): si falla, la pantalla sale sin la lista de cerrados.
+    cursosCerradosDeLaDocente(viewer.id).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/teacher/institucion/cursos', operation: 'cerrados' })
+      return []
+    }),
     programasParaCurso(viewer.id),
     sugerenciasDeMisCursos(viewer.id).catch((error) => {
       captureRouteFailure(error, { endpoint: '/teacher/institucion/cursos', operation: 'sugerencias' })
@@ -47,7 +52,7 @@ export default async function CursosDelInstitutoPage() {
         <p className="cuerpo-s text-texto-suave">{T.docente.detalle}</p>
         <p className="nota text-texto-suave">{T.docente.nota}</p>
       </header>
-      <CursosDocente cursosIniciales={cursos} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} ahoraDelServidor={ahoraDelServidor} />
+      <CursosDocente cursosIniciales={cursos} cerradosIniciales={cerrados} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} ahoraDelServidor={ahoraDelServidor} />
     </div>
   )
 }

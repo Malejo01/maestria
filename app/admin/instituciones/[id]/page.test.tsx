@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   docentesProps: vi.fn(),
   editorProps: vi.fn(),
   comoVa: vi.fn(),
+  cursosAbiertos: vi.fn(),
   calendarioProps: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
@@ -26,6 +27,7 @@ vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: () => true }))
 vi.mock('@/lib/portal-institucion-server', () => ({ obtenerInstitucion: m.obtener, institutoDeLosProgramas: m.duenos }))
 vi.mock('@/lib/programas-compartidos-server', () => ({ listarProgramas: m.programas }))
 vi.mock('@/lib/como-va-el-instituto-server', () => ({ comoVaElInstituto: m.comoVa }))
+vi.mock('@/lib/cerrar-cursos-server', () => ({ cursosAbiertosPorPrograma: m.cursosAbiertos }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 vi.mock('@/components/admin/instituciones/editor-de-institucion', () => ({ EditorDeInstitucion: (p: { antesDeProgramas?: React.ReactNode }) => {
     m.editorProps(p)
@@ -53,6 +55,7 @@ const params = Promise.resolve({ id: '7' })
 beforeEach(() => {
   vi.clearAllMocks()
   m.admin.mockResolvedValue({ id: 'admin' })
+  m.cursosAbiertos.mockResolvedValue({ 1: 2 })
   m.obtener.mockResolvedValue({ id: 7, nombre: 'Instituto Ejemplo', slug: 'ejemplo' })
   m.programas.mockResolvedValue([])
   m.duenos.mockResolvedValue({})
@@ -251,5 +254,19 @@ describe('/admin/instituciones/[id] (CY2)', () => {
     m.admin.mockResolvedValue(null)
     await expect(Pagina({ params })).rejects.toThrow('NEXT_NOT_FOUND')
     expect(m.cursos).not.toHaveBeenCalled()
+  })
+})
+
+describe('L37-a · C509: el editor del instituto recibe los cursos abiertos por programa', () => {
+  it('la cuenta por programa', async () => {
+    renderToStaticMarkup(await Pagina({ params }))
+    expect(m.editorProps.mock.calls[0][0]).toMatchObject({ cursosAbiertos: { 1: 2 } })
+  })
+
+  it('si la lectura falla, la página sale igual y se registra', async () => {
+    m.cursosAbiertos.mockRejectedValue(new Error('x'))
+    renderToStaticMarkup(await Pagina({ params }))
+    expect(m.editorProps.mock.calls[0][0]).toMatchObject({ cursosAbiertos: {} })
+    expect(m.captura).toHaveBeenCalled()
   })
 })

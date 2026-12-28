@@ -13,8 +13,10 @@ const m = vi.hoisted(() => ({
   estado: 'publicado' as 'borrador' | 'publicado' | 'archivado',
   portal: vi.fn(),
   editor: vi.fn(),
+  cursosAbiertos: vi.fn(),
   capturar: vi.fn(),
 }))
+vi.mock('@/lib/cerrar-cursos-server', () => ({ cursosAbiertosPorPrograma: m.cursosAbiertos }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn() }),
@@ -67,6 +69,7 @@ beforeEach(() => {
   m.gasto.mockResolvedValue({ totalUsd: 1.25, guestUsd: 0 })
   m.lotes.mockResolvedValue([])
   m.estado = 'publicado'
+  m.cursosAbiertos.mockResolvedValue({})
   m.portal.mockResolvedValue({ instituto: null })
 })
 afterEach(() => {
@@ -211,5 +214,21 @@ describe('/admin/programas/[clave]: en qué portal está (L19-d)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Materia ficticia' })).toBeTruthy()
     expect(linea()).toBeNull()
     expect(portalDelEditor()).toBeNull()
+  })
+})
+
+describe('L37-a · C509: la página le pasa al editor los cursos abiertos del programa', () => {
+  it('la cuenta del programa', async () => {
+    m.cursosAbiertos.mockResolvedValue({ 7: 4 })
+    await pagina()
+    expect(m.cursosAbiertos).toHaveBeenCalledWith([7])
+    expect(m.editor.mock.calls[0][0]).toMatchObject({ cursosAbiertos: 4 })
+  })
+
+  it('si la lectura falla, la página sale igual y se registra', async () => {
+    m.cursosAbiertos.mockRejectedValue(new Error('x'))
+    await pagina()
+    expect(m.editor.mock.calls[0][0]).toMatchObject({ cursosAbiertos: 0 })
+    expect(m.capturar).toHaveBeenCalled()
   })
 })
