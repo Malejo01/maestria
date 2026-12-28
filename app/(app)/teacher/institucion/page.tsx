@@ -7,13 +7,27 @@ import { InvitarYRefrescar } from '@/components/institucion/invitar-y-refrescar'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
+import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { docentesDeLaInstitucion, invitacionesPendientes, vistaDeCoordinacion } from '@/lib/instituciones-server'
-import { INSTITUCION as T, MI_CUENTA, SEGUIMIENTO_EJEMPLO } from '@/lib/textos'
+import { INSTITUCION as T, MI_CUENTA } from '@/lib/textos'
 import { fechaLargaAR } from '@/lib/fecha-ar'
-import { portalGlobalActivo } from '@/lib/portal-institucion'
+import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.enCuenta.titulo }
+
+const ID_INVITAR = 'invitar-a-un-docente'
+const ENLACE = 'cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline'
+
+/** C515 · ¿La coordinación además tiene cursos del instituto? Si la lectura falla, la pantalla se ve igual, sin el enlace. */
+async function tieneCursosPropios(docenteId: string): Promise<boolean> {
+  try {
+    return (await cursosDisponibles()) && (await cursosDeLaDocente(docenteId)).length > 0
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/institucion', operation: 'cursos-propios' })
+    return false
+  }
+}
 
 /**
  * BC2 · /teacher/institucion — la coordinación de una escuela o instituto. De solo lectura:
@@ -29,8 +43,8 @@ export default async function InstitucionPage() {
   const vista = await vistaDeCoordinacion(viewer.id)
   if (!vista) notFound()
   const fecha = (d: Date) => fechaLargaAR(d)
-  // LS489: después de comprobar que es coordinadora, las dos listas se leen juntas.
-  const [pendientesLeidas, docentesLeidos] = await Promise.all([invitacionesPendientes(viewer.id), docentesDeLaInstitucion(viewer.id)])
+  // LS489: después de comprobar que es coordinadora, las listas se leen juntas.
+  const [pendientesLeidas, docentesLeidos, conCursosPropios] = await Promise.all([invitacionesPendientes(viewer.id), docentesDeLaInstitucion(viewer.id), tieneCursosPropios(viewer.id)])
   const pendientes = pendientesLeidas ?? []
   const docentes = docentesLeidos ?? []
 
@@ -46,16 +60,31 @@ export default async function InstitucionPage() {
         <h1 className="titulo-l text-texto">{c.titulo(vista.institucion.nombre)}</h1>
         <p className="cuerpo-s text-texto-suave">{c.detalle}</p>
         <p className="nota text-texto-suave">{c.soloLectura}</p>
-        {portalGlobalActivo() && (
-          <Link href="/teacher/institucion/seguimiento" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
-            {SEGUIMIENTO_EJEMPLO.enlace}
-          </Link>
+        <p className="nota text-texto-suave">{c.quienHaceQue}</p>
+        {(!sinOtrosDocentes || conCursosPropios) && (
+          <div className="flex flex-wrap gap-x-4">
+            {/* Sin otros docentes «Invitar» ya es lo primero de la pantalla: no hace falta bajar. */}
+            {!sinOtrosDocentes && (
+              <a href={`#${ID_INVITAR}`} className={ENLACE}>
+                {T.invitar.titulo}
+              </a>
+            )}
+            {conCursosPropios && (
+              <Link href="/teacher/institucion/cursos" className={ENLACE}>
+                {c.misCursos}
+              </Link>
+            )}
+          </div>
         )}
       </header>
 
       {sinOtrosDocentes && <p key="empeza" className="cuerpo-l text-texto">{c.empezaPorInvitar}</p>}
       {/* Con `key`: si cambia de lugar (alguien se sumó mientras tanto), el link recién generado no se pierde. */}
-      {sinOtrosDocentes && <InvitarYRefrescar key="invitar" />}
+      {sinOtrosDocentes && (
+        <div key="invitar" id={ID_INVITAR}>
+          <InvitarYRefrescar />
+        </div>
+      )}
 
       <section aria-labelledby="coordinacion-cursos" className="space-y-3">
         <h2 id="coordinacion-cursos" className="titulo-m text-texto">{c.cursosTitulo}</h2>
@@ -85,7 +114,11 @@ export default async function InstitucionPage() {
         </section>
       )}
 
-      {!sinOtrosDocentes && <InvitarYRefrescar key="invitar" />}
+      {!sinOtrosDocentes && (
+        <div key="invitar" id={ID_INVITAR} className="scroll-mt-20">
+          <InvitarYRefrescar />
+        </div>
+      )}
 
       <GestionDeLaInstitucion
         invitaciones={pendientes.map((i) => ({ id: i.id, creada: fecha(i.creadaEl), vence: fecha(i.venceEl), vencida: i.estado === 'vencida' }))}

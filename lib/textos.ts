@@ -3726,7 +3726,7 @@ export const REGIONES = {
   aciertosPorTipo: (unidad: string) => `Aciertos por tipo de pregunta: ${unidad}`,
   intentosDelAlumno: 'Cuestionarios que resolvió',
   /** Borrador (L28), C450 */
-  cursosDeLaInstitucion: 'Grupos de la institución',
+  cursosDeLaInstitucion: 'Grupos del instituto',
   codigoDeLaExplicacion: 'Código',
   formulaDeLaExplicacion: 'Fórmula',
 } as const
@@ -7889,17 +7889,20 @@ export const IA_NO_DISPONIBLE = {
  */
 export const INSTITUCION = {
   /** El renglón de «Mi cuenta», solo para quien integra una institución. */
-  enCuenta: { titulo: 'Mi institución', detalle: 'Los cursos de tu escuela o instituto, en conjunto.' },
+  enCuenta: { titulo: 'Mi instituto', detalle: 'Los grupos de tu escuela o instituto, en conjunto.' },
   /** Borrador (L28), C448: la tarjeta de «Hoy» que lleva a la coordinación. */
-  enHoy: { titulo: 'Coordinación de tu instituto', detalle: 'Las invitaciones a tus docentes y los totales de sus grupos.' },
+  enHoy: { titulo: 'Coordinación de tu instituto', detalle: 'Las invitaciones a tus docentes y los totales de sus grupos.', /** Borrador (L37), C512: quien coordina y no tiene materias. */ darClases: 'Dar clases también: creá tu materia' },
   coordinacion: {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
     /** Borrador (L29), C455: en esta pantalla se dice «grupo». */
     detalle: 'Los grupos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
     soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un grupo con menos de 5 alumnos se muestra en rangos, no en números exactos.',
-    /** Borrador (L28), C450 */
-    cursosTitulo: 'Grupos de la institución',
+    /** Borrador (L37), C515 */
+    quienHaceQue: 'Los cursos con link los arma cada docente; los programas y el portal los maneja MaestrIA.',
+    misCursos: 'Mis cursos del instituto',
+    /** Borrador (L37), C513 */
+    cursosTitulo: 'Grupos del instituto',
     /** Borrador (L28), C452: sin otros docentes, arriba de «Invitar». */
     empezaPorInvitar: 'Empezá por invitar a tus docentes.',
     // CP2 · Buscar un grupo cuando son muchos. Borrador (L29), C455.
@@ -7926,14 +7929,14 @@ export const INSTITUCION = {
       `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
     porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
     porQueOcultosSinTemas: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
-    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los grupos con 5 alumnos o más.',
-    irATemas: 'Ver los temas de toda la institución',
-    columnasAgregadas: { curso: 'Grupo', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
+    casiTodoOculto: 'Casi todo está oculto. Los temas de todo el instituto, más abajo, sí cuentan los grupos con 5 alumnos o más.',
+    irATemas: 'Ver los temas de todo el instituto',
+    columnasAgregadas: { curso: 'Grupo', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos', tareas: 'Tareas', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
     totalVisible: 'Total visible',
     /** CG7c · La ayuda del total, en un desplegable. */
-    totalVisibleAyuda: 'Suma de los números exactos: no incluye los grupos que se muestran en rango ni es el total de la institución',
-    temasTitulo: 'Temas que más cuestan en toda la institución',
+    totalVisibleAyuda: 'Suma de los números exactos: no incluye los grupos que se muestran en rango ni es el total del instituto',
+    temasTitulo: 'Temas que más cuestan en todo el instituto',
     temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los grupos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
     aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${contar(alumnos, 'alumno', 'alumnos')}`,
@@ -7974,7 +7977,7 @@ export const INSTITUCION = {
       error: 'No pudimos revocarla. Probá de nuevo en un rato.',
     },
     docentes: {
-      titulo: 'Docentes de la institución',
+      titulo: 'Docentes del instituto',
       detalle: 'Si quitás a un docente, conserva sus cursos y sus alumnos: deja de aparecer acá y de sumar a los totales.',
       coordinacion: 'Coordinación',
       quitar: 'Quitar',
@@ -7992,7 +7995,7 @@ export const INSTITUCION = {
   },
   unirse: {
     titulo: (nombre: string) => `Te invitaron a ${nombre}`,
-    detalle: 'Quien administra el instituto en MaestrIA va a ver el conjunto de tus cursos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus cursos siguen siendo tuyos.',
+    detalle: 'Quien administra el instituto en MaestrIA va a ver el conjunto de tus grupos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus grupos siguen siendo tuyos.',
     boton: 'Sumarme',
     sumando: 'Sumándote…',
     listo: (nombre: string) => `Ya integrás ${nombre}.`,
@@ -8000,7 +8003,7 @@ export const INSTITUCION = {
     // Borrador (CX2): para que Mauro lo apruebe. Para revisar con Mauro.
     comoAlumno: (accion: string) => `Tu cuenta está como alumno. Para sumarte, cambiala a docente desde el menú de tu cuenta («${accion}») y volvé a abrir este link.`,
     invalida: { titulo: 'Este link ya no sirve', detalle: 'Pudo haberse usado o vencido. Pedile a quien te invitó que te mande otro link.' },
-    yaIntegra: 'Ya integrás una institución. Para sumarte a otra, primero hablá con quien administra la tuya.',
+    yaIntegra: 'Ya integrás un instituto. Para sumarte a otra, primero hablá con quien administra el tuyo.',
     error: 'No pudimos sumarte. Probá de nuevo en un rato.',
   },
   /** Los errores de las rutas de la API (BC2). Los códigos `ya_integra` e `invalida` los lee la pantalla y no cambian. */
@@ -8341,7 +8344,6 @@ export const SEGUIMIENTO_EJEMPLO = {
   cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
   notaDeOrden: 'Primero, quienes más necesitan ayuda. Tocá una columna para ordenar.',
   institutoNoEncontrado: 'No encontramos ese instituto. Estás viendo materias de ejemplo.',
-  enlace: 'Ver el seguimiento de ejemplo',
   titulo: 'Seguimiento de tus alumnos',
   detalle: (instituto: string) => `Cómo se ve el seguimiento en ${instituto}.`,
   detalleFicticio: 'Cómo se ve el seguimiento, con materias de ejemplo.',
@@ -8396,7 +8398,7 @@ export const TITULOS = {
   grupo: 'Grupo',
   /** LS469 · La ficha de un alumno que el docente agregó y todavía no entró. */
   invitacion: 'Alumno invitado',
-  unirseAUnaInstitucion: 'Unirte a una institución',
+  unirseAUnaInstitucion: 'Unirte a un instituto',
   seguimientoEjemplo: 'Seguimiento de ejemplo',
   progreso: 'Mi progreso',
   practicar: 'Practicar',
