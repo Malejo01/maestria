@@ -242,3 +242,7 @@ Son de la entrada del alumno, así que los dejamos para ustedes. Si no los toman
 2. **C566:** con el link de un curso cerrado aparece «Ese curso está cerrado por el docente.» y nada sobre qué hacer.
    - **Propuesta:** la misma línea secundaria que tienen los otros dos errores de código: «Pedile a tu profe que lo reabra o que te pase otro link.»
    - **Texto:** `lib/textos.ts`, alrededor de la línea 7033.
+
+## §32 · 28/12 · Link de un curso cerrado (recorrido de ux-ui de A, L46)
+
+Con el curso cerrado, el link le dice al alumno «Pedile a tu docente un link nuevo». Pero un curso cerrado ya no puede tener link nuevo. Va junto con C566 de la §31. Propuesta: «Este curso ya terminó. Si te falta algo, hablá con tu docente.»
