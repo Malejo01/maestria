@@ -40,6 +40,7 @@ export function TablaDeCursos({
   vista,
   conTemasPorCurso = TEMAS_POR_CURSO_EN_LA_COORDINACION,
   filas,
+  sinTemas = false,
 }: {
   vista: Pick<VistaDeCoordinacion, 'cursos' | 'totales'>
   /** CG3 · Sin la columna «Temas flojos» (pregunta 9 del corte 3). */
@@ -49,6 +50,8 @@ export function TablaDeCursos({
    * entera, y con `filas` la fila «Total visible» no se dibuja (es la suma de toda la institución).
    */
   filas?: CursoVisible[]
+  /** L28-c (C452): la pantalla no muestra los temas de la institución: no se manda a leerlos. */
+  sinTemas?: boolean
 }) {
   const resumen = resumenDeOcultos(vista.cursos, conTemasPorCurso)
   const porQue = conTemasPorCurso ? c.porQueOcultos : c.porQueOcultosSinTemas
@@ -58,7 +61,7 @@ export function TablaDeCursos({
         <div className="space-y-2">
           {resumen.enRango > 0 && <p className="cuerpo-s text-texto-suave" data-en-rango-conteo>{c.enRangoConteo(resumen.enRango, resumen.total)}</p>}
           {resumen.ocultos > 0 && <p className="cuerpo-s text-texto-suave" data-ocultos-conteo>{c.ocultosConteo(resumen.ocultos, resumen.total)}</p>}
-          {resumen.masDeLaMitad && (
+          {resumen.masDeLaMitad && !sinTemas && (
             <p className="cuerpo-s text-texto" data-casi-todo-oculto>
               {c.casiTodoOculto}{' '}
               <a href="#coordinacion-temas" className="font-semibold text-accion underline-offset-2 hover:underline">{c.irATemas}</a>

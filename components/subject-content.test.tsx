@@ -44,6 +44,8 @@ vi.mock('./quiz-mode-dialog-perezoso', () => ({
         <button onClick={() => onSelectMode('teorico')}>modo teórico</button>
         <button onClick={() => onSelectMode('mixto')}>modo mixto</button>
         <button onClick={() => onQuestionCountValueChange?.('6')}>cantidad 6</button>
+        <button onClick={() => onQuestionCountValueChange?.('20')}>cantidad 20</button>
+        <button onClick={() => onQuestionCountValueChange?.('')}>borrar cantidad</button>
         <button onClick={() => onOpenChange(false)}>cerrar</button>
         {fuente && (
           <div data-fuente data-sin-enfoque={String(Boolean(fuente.sinEnfoque))} data-boton={fuente.textoDelBoton ?? ''} data-motivo={fuente.motivo ?? ''} data-anunciado={String(Boolean(fuente.motivoYaAnunciado))} data-titulo={fuente.tituloDelEnfoque ?? ''}>
@@ -505,8 +507,8 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
       render(<SubjectContent subject={subject} />)
       await screen.findByText('Del banco: 2')
     }
-    const generar = () => {
-      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    const generar = (boton = /Armar la tarea/) => {
+      fireEvent.click(screen.getByRole('button', { name: boton }))
       fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     }
 
@@ -526,7 +528,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
       // EQB19.1b · El texto entra cuando llega el plan (la modalidad).
       await waitFor(() => expect(aviso.textContent?.split('\n')).toHaveLength(2))
       expect(aviso.className).toContain('whitespace-pre-line')
-      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
       expect((document.querySelector('[data-cantidad]') as HTMLElement).getAttribute('data-repaso-llegaron')).toBe('2')
     })
 
@@ -570,7 +572,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
 
     it('la cantidad arranca en lo que llegó (2), el mínimo del diálogo es 1 y es válida', async () => {
       await abrir(repaso(2))
-      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
       const cantidad = document.querySelector('[data-cantidad]') as HTMLElement
       expect(cantidad.textContent).toBe('2')
       expect(cantidad.getAttribute('data-minimo')).toBe('1')
@@ -579,7 +581,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
 
     it('si la docente sube la cantidad a 4, la IA completa las 2 que faltan (su elección explícita)', async () => {
       await abrir(repaso(2))
-      fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
       fireEvent.click(screen.getByRole('button', { name: 'cantidad 4' }))
       fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
       await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
@@ -601,7 +603,7 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
 
     it('del Banco con faltantes, no se mandan solas: la IA completa hasta 5', async () => {
       await abrirConFaltantes()
-      generar()
+      generar(/Generar la tarea/)
       await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
       expect(vivo.generar).toHaveBeenCalledTimes(1)
       expect((vivo.generar.mock.calls[0] as unknown as [{ questionCount: number }])[0].questionCount).toBe(3)
@@ -612,9 +614,41 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
       fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ preguntas: [delBanco('1:0', 'Una'), delBanco('1:1', 'Otra')] }) })
       render(<SubjectContent subject={subject} />)
       await screen.findByText('Del banco: 2')
-      generar()
+      generar(/Generar la tarea/)
       await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
       expect(vivo.generar).toHaveBeenCalledTimes(1)
+    })
+
+    it('L27 (C443) · con lo que llegó dice «Armar la tarea»; si la cantidad sube, «Generar la tarea», y al cerrar vuelve', async () => {
+      await abrir(repaso(2))
+      expect(screen.queryByRole('button', { name: /Generar la tarea/ })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 4' }))
+      expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
+      expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
+    })
+
+    it('L27 (C443) · con el campo de cantidad vacío no dice «Armar la tarea» mientras se tipea', async () => {
+      await abrir(repaso(2))
+      fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'borrar cantidad' }))
+      expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
+      expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
+    })
+
+    it('L27 (C443) · si destilda una y la cantidad queda arriba de lo elegido, va a hacer falta IA: «Generar la tarea»', async () => {
+      await abrir(repaso(3))
+      fireEvent.click(screen.getByRole('button', { name: 'destildar una' }))
+      expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
+    })
+
+    it('L27 (C443) · si suma una a mano sin subir la cantidad, no hace falta IA: sigue «Armar la tarea»', async () => {
+      await abrir(repaso(2))
+      fireEvent.click(screen.getByRole('button', { name: 'tildar a mano' }))
+      expect(screen.getByRole('button', { name: /Armar la tarea/ })).toBeTruthy()
     })
   })
   it('BO5b · la URL con más de 50: pide sólo 50 y lo dice (no «Cargamos 60»)', async () => {
@@ -789,6 +823,37 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     expect(fuenteDeLaRevision().delBanco).toHaveLength(6)
   })
 
+  it('L27 (C446) · «Solo» con 8 en el banco y 20 pedidas: el botón dice las 8 que va a haber', async () => {
+    conBanco(8)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    fireEvent.click(screen.getByRole('button', { name: 'cantidad 20' }))
+    await waitFor(() => expect(fuente()!.dataset.motivo).toBe(''))
+    elegir(/^Solo/)
+    expect(fuente()!.dataset.motivo).toBe('Bajá la cantidad o pasá a Mezcla para seguir')
+    expect(fuente()!.dataset.boton).toBe('Revisar las 8 preguntas')
+  })
+
+  it('L27 (C446) · las elegidas a mano cuentan: 1 a mano y 6 del banco son 7', async () => {
+    conBanco(6)
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: 'tildar a mano' }))
+    abrir()
+    await esperarLaCuenta()
+    elegir(/^Solo/)
+    expect(fuente()!.dataset.boton).toBe('Revisar las 7 preguntas')
+  })
+
+  it('L27 (C446) · «Solo» sin ninguna en el banco no dice «las 0» ni la cantidad pedida', async () => {
+    conBanco(0)
+    render(<SubjectContent subject={subject} />)
+    abrir()
+    await esperarLaCuenta()
+    elegir(/^Solo/)
+    expect(fuente()!.dataset.boton).toBe('Revisar las preguntas')
+  })
+
   it('L13.4 · «Solo» debajo del mínimo: el pie no manda a bajar la cantidad', async () => {
     conBanco(2)
     render(<SubjectContent subject={subject} />)
@@ -925,7 +990,8 @@ describe('L14-a · el repaso sin tema elegido', () => {
     await screen.findByText('Del banco: 2')
     return r
   }
-  const generar = () => screen.getByRole('button', { name: /Generar la tarea/ }) as HTMLButtonElement
+  // L27 (C443): con lo que llegó dice «Armar la tarea»; con más, «Generar la tarea».
+  const principal = () => screen.getByRole('button', { name: /(Armar|Generar) la tarea/ }) as HTMLButtonElement
   afterEach(() => {
     cleanup()
     tienda.temas = null
@@ -935,9 +1001,10 @@ describe('L14-a · el repaso sin tema elegido', () => {
 
   it('lo cargado cubre la cantidad: se manda sin tema, sin IA y la tarea lleva los temas del Banco', async () => {
     await abrir()
-    expect(generar().disabled).toBe(false)
-    expect(generar().textContent).toContain('2 preguntas cargadas del Banco')
-    fireEvent.click(generar())
+    expect(principal().disabled).toBe(false)
+    expect(principal().textContent).toContain('Armar la tarea')
+    expect(principal().textContent).toContain('2 preguntas cargadas del Banco')
+    fireEvent.click(principal())
     fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
     const { fuente, cuerpoParaAgregar } = revision.mock.calls[0][0] as { fuente: { cuerpo: unknown; topics: unknown }; cuerpoParaAgregar: unknown }
@@ -948,12 +1015,14 @@ describe('L14-a · el repaso sin tema elegido', () => {
 
   it('si la cantidad pedida no está cubierta, pide tema; al cerrar el diálogo vuelve a lo cargado', async () => {
     await abrir()
-    fireEvent.click(generar())
+    fireEvent.click(principal())
     fireEvent.click(screen.getByRole('button', { name: 'cantidad 6' }))
-    expect(generar().disabled).toBe(true)
-    expect(generar().textContent).toContain('Elegí al menos 1 tema')
+    expect(principal().disabled).toBe(true)
+    expect(principal().textContent).toContain('Generar la tarea')
+    expect(principal().textContent).toContain('Elegí al menos 1 tema')
     fireEvent.click(screen.getByRole('button', { name: 'cerrar' }))
-    expect(generar().disabled).toBe(false)
+    expect(principal().disabled).toBe(false)
+    expect(principal().textContent).toContain('Armar la tarea')
   })
 
   it('el alumno validado después de que llegan las preguntas igual queda nombrado', async () => {

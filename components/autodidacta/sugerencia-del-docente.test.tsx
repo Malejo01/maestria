@@ -42,6 +42,12 @@ describe('SugerenciaDelDocente (CI3)', () => {
     expect(sec).not.toContain('bg-accion ')
     expect(sec).toContain('border-borde-control')
   })
+  it('L22-b (C421) · con `secundario`, «Practicar estos temas» es secundario aunque haya diagnóstico', () => {
+    render(<SugerenciaDelDocente docente="Ana" temas={['Límites']} alPracticar={vi.fn()} hizoDiagnostico secundario />)
+    const boton = screen.getByRole('button', { name: 'Practicar estos temas' })
+    expect(boton.className).not.toContain('bg-accion ')
+    expect(boton.className).toContain('border-borde-control')
+  })
   it('CI6b · sin pase dice que cuenta como una gratis; con pase, o sin poder practicar, no', () => {
     const { rerender } = render(<SugerenciaDelDocente docente="Ana" temas={['Límites']} alPracticar={vi.fn()} tienePase={false} />)
     expect(screen.getByText('Cuenta como una de tus prácticas gratis.')).toBeTruthy()

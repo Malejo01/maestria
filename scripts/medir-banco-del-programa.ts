@@ -145,7 +145,7 @@ export interface Deps {
   produccion: boolean
 }
 
-interface Fila {
+export interface Fila {
   id: number
   programa_id: number
   programa_slug?: string | null
@@ -175,7 +175,7 @@ function promptDe(f: Fila): string {
   return `Nivel: ${f.nivel} · Carrera: ${f.carrera || '—'} · Materia: ${f.programa_nombre} · Tema: ${f.tema_nombre}\n\n${JSON.stringify(itemParaElJuez(f.tipo, f.pregunta))}`
 }
 
-async function leerBanco(sql: Sql, programa: string | null): Promise<Fila[]> {
+export async function leerBanco(sql: Sql, programa: string | null): Promise<Fila[]> {
   const filas = (await sql`
     SELECT b.id, b.programa_id, p.slug AS programa_slug, p.nombre AS programa_nombre, p.carrera, p.nivel, b.tema_nombre, b.tipo, b.pregunta
     FROM banco_programa_preguntas b

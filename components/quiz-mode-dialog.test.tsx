@@ -245,6 +245,17 @@ describe('CQ7b · el repaso de las erradas con lo que ya llegó', () => {
     expect(alElegir).toHaveBeenCalledTimes(1)
   })
 
+  it('L27 (C443) · con menos que lo cargado tampoco hace falta IA: abajo «Revisar las 2 preguntas», no «Generar»', () => {
+    const alElegir = vi.fn()
+    render(<Repaso llegaron={3} inicial="2" alElegir={alElegir} />)
+    expect(screen.queryByRole('button', { name: /^Generar/ })).toBeNull()
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+    expect(screen.getByText('Son las preguntas que ya cargamos: no se usa IA.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Revisar las 2 preguntas' }))
+    expect(alElegir).toHaveBeenCalledTimes(1)
+    expect(alElegir.mock.calls[0][1]).toBe(2)
+  })
+
   it('con una sola cargada, el botón va en singular', () => {
     render(<Repaso llegaron={1} inicial="1" alElegir={() => {}} />)
     expect(screen.getByRole('button', { name: 'Revisar la pregunta' })).toBeTruthy()

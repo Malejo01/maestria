@@ -33,6 +33,12 @@ describe('AccesosGrandes (AN3)', () => {
     expect(screen.getAllByRole('link')).toHaveLength(4)
   })
 
+  it('L27 (C443) · el acceso principal dice «Armar tarea», no «Generar»', () => {
+    render(<AccesosGrandes vista="alumnos" />)
+    expect(screen.getByRole('link', { name: 'Armar tarea' }).getAttribute('data-recorrido')).toBe('acceso-generar')
+    expect(screen.queryByRole('link', { name: 'Generar' })).toBeNull()
+  })
+
   it('con el perfil de cursos, el cuarto es «Mis cursos»', () => {
     render(<AccesosGrandes vista="grupos" />)
     expect(screen.getByRole('link', { name: T.misCursos }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos')

@@ -229,6 +229,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     minimo: minQuestionCount,
   })
   const sinEnfoque = fuente === 'solo' || (fuente === 'mezcla' && isQuestionCountValid && reparto.sinIA)
+  // L27 (C446): si el banco ya respondió y no llega, el botón (apagado) dice las que va a haber, no las pedidas.
+  const cuantasVaAHaber = banco.estado === 'listo' && !reparto.alcanza ? manuales + reparto.delPrograma : parsedQuestionCount
   const fuenteDelDialogo = hayBanco
     ? {
         bloque: (
@@ -237,6 +239,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
             onFuente={setFuenteElegida}
             estado={banco.estado}
             cuantas={delBancoDelPrograma.length}
+            usadas={(banco.estado === 'listo' || banco.estado === 'cargando') && banco.usadas}
             cantidad={isQuestionCountValid ? parsedQuestionCount : null}
             manuales={manuales}
             reparto={reparto}
@@ -247,7 +250,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           />
         ),
         sinEnfoque,
-        textoDelBoton: sinEnfoque && isQuestionCountValid ? BANCO_EN_ARMAR.revisar(parsedQuestionCount) : undefined,
+        textoDelBoton: sinEnfoque && isQuestionCountValid ? BANCO_EN_ARMAR.revisar(cuantasVaAHaber) : undefined,
         motivo:
           fuente === 'ia'
             ? undefined
@@ -330,6 +333,9 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   const listaParaGenerar = selectedTopics.length > 0 || sePuedeSinTema
   // L17-d · Sin tema y con lo cargado alcanzando, la tarjeta no puede seguir pidiendo uno.
   const sinTemaYAlcanza = sePuedeSinTema && selectedTopics.length === 0
+  // L27 (C443): con lo que llegó cargado no hace falta IA («armar»); si la cantidad lo pasa, sí («generar»).
+  const armaConLoCargado = bancoEnteroSinIA || (repasoLlegaron !== undefined && isQuestionCountValid && parsedQuestionCount <= repasoLlegaron)
+  const tituloDeArmar = armaConLoCargado ? BANCO_T.armarLaTarea : esDocente ? TEXTOS_SUELTOS.generarLaTarea : TEXTOS_SUELTOS.generarCuestionario
   /** Los temas de la tarea: los elegidos; sin ninguno, los propios de las preguntas cargadas, tal como están en el Banco (C380). */
   const temasDeLaTarea = (cantidad: number) => {
     if (selectedTopics.length > 0) return selectedTopics
@@ -541,7 +547,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       setShowModeDialog(false)
 
       if (esDocente) {
-        const soloLoCargado = repasoLlegaron !== undefined && parsedQuestionCount === repasoLlegaron
+        const soloLoCargado = repasoLlegaron !== undefined && parsedQuestionCount <= repasoLlegaron
         // L11-2: «Solo del banco» nunca llama a la IA.
         empezarRevision(mode, parsedQuestionCount, soloLoCargado || (hayBanco && fuente === 'solo'), hayBanco ? delBancoDelPrograma.slice(0, reparto.delPrograma) : [])
         return
@@ -1085,7 +1091,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           >
             <Play className="w-5 h-5 fill-current" />
             <span className="flex flex-col items-start leading-tight">
-              <span>{bancoEnteroSinIA ? BANCO_T.armarLaTarea : esDocente ? TEXTOS_SUELTOS.generarLaTarea : TEXTOS_SUELTOS.generarCuestionario}</span>
+              <span>{tituloDeArmar}</span>
               <span className="nota font-medium opacity-90">
                 {sinTemaYAlcanza
                   ? BANCO_T.listasSinTema(bancoElegidas.size)
@@ -1109,7 +1115,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         rol={esDocente ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
-        title={esDocente ? TEXTOS_SUELTOS.generarLaTarea : TEXTOS_SUELTOS.generarCuestionario}
+        title={tituloDeArmar}
         description="Elegí cuántas preguntas querés y sobre qué."
         questionCountValue={questionCountValue}
         onQuestionCountValueChange={setQuestionCountValue}

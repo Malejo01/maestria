@@ -118,7 +118,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             base={base}
             portalGlobal={portalGlobalActivo()}
             antesDeProgramas={comoVa ? <ComoVaElInstituto filas={comoVa} /> : null}
-            programas={programas.map((p) => ({ id: p.id, nombre: p.nombre, carrera: p.carrera, anio: p.anio, nivel: p.nivel, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
+            programas={programas.map((p) => ({ id: p.id, clave: p.slug ?? String(p.id), nombre: p.nombre, carrera: p.carrera, anio: p.anio, nivel: p.nivel, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />
           {/* COM4b · Las mesas y los cuatrimestres. Sin la 081 la sección avisa que falta; el calendario ficticio de un test llega por `inst`. */}
           <CalendarioDelInstituto institucionId={inst.id} calendario={inst.calendario ?? []} conCalendario={inst.conCalendario !== false} />

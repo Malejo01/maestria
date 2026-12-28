@@ -368,8 +368,10 @@ describe('P3-16 · «Todo el programa» como estado propio (C298)', () => {
     fireEvent.click(todo())
     expect(screen.getByText(T.detallePortal)).toBeTruthy()
     cleanup()
-    // En la cuenta, también con «Todo» tildado a mano, la de siempre.
+    // L20-a (C408): en la cuenta el texto también sigue a «Todo»; destildado a mano, la de siempre.
     montar()
+    fireEvent.click(todo())
+    expect(screen.getByText(T.detallePortal)).toBeTruthy()
     fireEvent.click(todo())
     expect(screen.getByText(T.detalle)).toBeTruthy()
     cleanup()
@@ -503,5 +505,46 @@ describe('COM9c · «Respuesta corta» (la corrige la IA) en el portal', () => {
   it('fuera del portal sigue como estaba (tildada por defecto)', () => {
     montar()
     expect(corta().getAttribute('aria-pressed')).toBe('true')
+  })
+})
+
+describe('L20-a (C408) · «Todo el programa» elegido de entrada', () => {
+  it('con `todoTildado` llega marcado y «Generar» habilitado, con la cantidad de siempre', () => {
+    montar({ todoTildado: true })
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(false)
+  })
+  it('sin la prop, como siempre: nada marcado', () => {
+    montar()
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
+  })
+})
+
+describe('L20-a · el texto sigue a «Todo el programa»', () => {
+  it('con `todoTildado`, el detalle es el de «Viene todo el programa»', () => {
+    montar({ todoTildado: true })
+    expect(screen.getByText(T.detallePortal)).toBeTruthy()
+  })
+})
+
+describe('L21-a (C413) · «Generar» secundario', () => {
+  it.each([
+    ['sin la prop, es primario', {}, true],
+    ['con `secundario`, no', { secundario: true }, false],
+  ])('%s', (_caso, extra, primario) => {
+    montar(extra)
+    expect(/(^|\s)bg-accion(\s|$)/.test(screen.getByRole('button', { name: /^Generar/ }).className)).toBe(primario)
+  })
+})
+
+describe('C428 · el motivo que ya está a la vista', () => {
+  it('deshabilitado y sin aviso, «Generar» referencia el texto de afuera', () => {
+    montar({ deshabilitado: true, idDelMotivo: 'motivo', todoTildado: true })
+    expect(screen.getByRole('button', { name: /^Generar/ }).getAttribute('aria-describedby')).toBe('motivo')
+  })
+
+  it('habilitado no lo referencia', () => {
+    montar({ idDelMotivo: 'motivo', todoTildado: true })
+    expect(screen.getByRole('button', { name: /^Generar/ }).getAttribute('aria-describedby')).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { Flag, ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
@@ -18,7 +18,7 @@ import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
 import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
-import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
+import { BANCO as T, BANCO_GUARDADAS as G, ENSAYO, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -68,6 +68,12 @@ function Selector({ etiqueta, valor, opciones, onCambiar }: { etiqueta: string; 
     </label>
   )
 }
+
+/**
+ * C442 · Pasado este largo, la consigna viene recortada. Es el mismo umbral de `Consigna` (`CONSIGNA_LARGA`, EQD5.2) en
+ * `components/docente/correcciones.tsx`, repetido acá: si cambia uno, cambiá el otro.
+ */
+const esLarga = (texto: string) => texto.length > 280 || texto.split('\n').length > 5
 
 /** A partir de 640 px los filtros se ven siempre; en el celular van en un «Filtros» cerrado. */
 function useAncho() {
@@ -124,6 +130,9 @@ export function ListaDelBanco({
   // AP3: editar o sacar una guardada vuelve a leer el banco.
   const [recarga, setRecarga] = useState(0)
   const [editando, setEditando] = useState<PreguntaDelBanco | null>(null)
+  // C442: las consignas largas que se abrieron enteras.
+  const [enteras, setEnteras] = useState<ReadonlySet<string>>(new Set())
+  const idBase = useId()
   const [sacando, setSacando] = useState<number | null>(null)
   // LS359: el DELETE en curso; un segundo clic en «Sí, sacar» no manda otro (el segundo daría 404 y un aviso falso).
   const [borrandoGuardada, setBorrandoGuardada] = useState(false)
@@ -286,9 +295,13 @@ export function ListaDelBanco({
       <ul role="list" className="space-y-2">
         {visibles.map((p) => {
           const elegida = elegidas?.has(p.clave) ?? false
+          const larga = esLarga(String(p.pregunta.question))
+          const entera = enteras.has(p.clave)
+          const idConsigna = `${idBase}-${p.clave}`
           const contenido = (
             <>
-              <p className="cuerpo-s break-words wrap-anywhere text-texto">
+              {/* `!inline`: sin eso, lo que dibuja LaTeXRenderer cuenta como un solo renglón y no se recorta. */}
+              <p id={idConsigna} data-consigna className={cn('cuerpo-s break-words wrap-anywhere text-texto whitespace-pre-line', larga && !entera && 'line-clamp-4 [&>span]:!inline')}>
                 <LaTeXRenderer content={String(p.pregunta.question)} />
               </p>
               <p className="nota mt-1 break-words wrap-anywhere text-texto-suave">
@@ -304,16 +317,39 @@ export function ListaDelBanco({
               )}
             </>
           )
+          const columna = onElegir ? (
+            <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
+              <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} disabled={sinElegirMas && !elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
+              <div className="min-w-0">{contenido}</div>
+            </label>
+          ) : (
+            <div className="min-w-0 flex-1">{contenido}</div>
+          )
           return (
             <li key={p.clave} className={cn('flex flex-col gap-2 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start" data-fila-de-la-tarjeta>
-              {onElegir ? (
-                <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} disabled={sinElegirMas && !elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
-                  <div className="min-w-0">{contenido}</div>
-                </label>
+              {larga ? (
+                <div className="min-w-0 flex-1">
+                  {columna}
+                  {/* C442 · Fuera del label: tocarlo no tilda la pregunta. */}
+                  <button
+                    type="button"
+                    className={cn('nota inline-flex min-h-11 cursor-pointer items-center rounded-sm font-semibold text-accion underline underline-offset-2', onElegir && 'ml-8')}
+                    aria-expanded={entera}
+                    aria-controls={idConsigna}
+                    onClick={() =>
+                      setEnteras((previas) => {
+                        const siguientes = new Set(previas)
+                        if (!siguientes.delete(p.clave)) siguientes.add(p.clave)
+                        return siguientes
+                      })
+                    }
+                  >
+                    {entera ? ENSAYO.correcciones.plegarConsigna : ENSAYO.correcciones.verConsigna}
+                  </button>
+                </div>
               ) : (
-                <div className="min-w-0 flex-1">{contenido}</div>
+                columna
               )}
               {conAcciones && p.guardadaId !== undefined && (
                 <div className="flex shrink-0 flex-wrap gap-2 sm:w-max sm:min-w-40 sm:flex-col" data-acciones-de-la-tarjeta>

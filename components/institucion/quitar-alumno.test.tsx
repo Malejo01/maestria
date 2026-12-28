@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
@@ -80,5 +81,28 @@ describe('QuitarAlumno (BZ2)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
     expect(await screen.findByText(/No pudimos quitar al alumno/)).toBeTruthy()
     expect(alQuitar).not.toHaveBeenCalled()
+  })
+})
+
+describe('QuitarAlumno · L28-c (C453) el foco', () => {
+  it.each(['Cancelar', 'Escape'])('al salir con %s vuelve al botón «Quitar»', async (como) => {
+    render(<QuitarAlumno cursoId={4} materiaId={7} nombre="Ana" alQuitar={vi.fn()} />)
+    const boton = screen.getByRole('button', { name: 'Quitar a Ana' })
+    await userEvent.click(boton)
+    await screen.findByRole('alertdialog')
+    if (como === 'Escape') await userEvent.keyboard('{Escape}')
+    else await userEvent.click(screen.getByRole('button', { name: como }))
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it('si de verdad se quitó, no vuelve al botón: el foco lo maneja quien lo usa', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    render(<QuitarAlumno cursoId={4} materiaId={7} nombre="Ana" alQuitar={vi.fn()} />)
+    const boton = screen.getByRole('button', { name: 'Quitar a Ana' })
+    await userEvent.click(boton)
+    await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await dejarPasar(20)
+    expect(document.activeElement).not.toBe(boton)
   })
 })

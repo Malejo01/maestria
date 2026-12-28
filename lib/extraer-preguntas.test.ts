@@ -114,7 +114,7 @@ describe('BB5 · el archivo, al elegirlo', () => {
     expect(problemaDelArchivo({ name: 'x', size: 10, type: 'application/msword' })).toBeNull()
     expect(problemaDelArchivo({ name: 'x', size: 10, type: 'text/csv' })).toBe('archivo')
     expect(problemaDelArchivo({ name: 'IMG', size: 5 * 1024 * 1024, type: 'image/png' })).toBe('pesa')
-    expect(problemaDelArchivo({ name: 'vacio.pdf', size: 0 })).toBe('archivo')
+    expect(problemaDelArchivo({ name: 'vacio.pdf', size: 0 })).toBe('vacio')
     expect(ACCEPT_DEL_EXAMEN).toBe('.pdf,.doc,.docx,image/jpeg,image/png')
   })
 })

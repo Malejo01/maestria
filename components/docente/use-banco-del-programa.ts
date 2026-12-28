@@ -17,9 +17,9 @@ export type BancoDelPrograma =
   | { estado: 'nada' }
   | { estado: 'falla'; reintentar: () => void }
   /** `cargando` trae lo leído antes, solo para que el diálogo no salte: no es para armar la tarea. */
-  | { estado: 'cargando' | 'listo'; preguntas: GeneratedQuestion[]; cuantas: number }
+  | { estado: 'cargando' | 'listo'; preguntas: GeneratedQuestion[]; cuantas: number; usadas?: true }
 
-type Lectura = 'no-disponible' | 'falla' | { preguntas: GeneratedQuestion[]; cuantas: number }
+type Lectura = 'no-disponible' | 'falla' | { preguntas: GeneratedQuestion[]; cuantas: number; usadas?: true }
 
 async function leer(cuerpo: string, senal: AbortSignal): Promise<Lectura> {
   try {
@@ -28,7 +28,7 @@ async function leer(cuerpo: string, senal: AbortSignal): Promise<Lectura> {
     const datos = (await res.json()) as RespuestaDelBancoEnArmar
     if (datos?.disponible === false) return 'no-disponible'
     if (datos?.disponible !== true || !Array.isArray(datos.preguntas)) return 'falla'
-    return { preguntas: datos.preguntas, cuantas: datos.preguntas.length }
+    return { preguntas: datos.preguntas, cuantas: datos.preguntas.length, ...(datos.usadas ? { usadas: true as const } : {}) }
   } catch {
     return 'falla'
   }

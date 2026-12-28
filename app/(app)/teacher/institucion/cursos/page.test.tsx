@@ -69,6 +69,16 @@ describe('/teacher/institucion/cursos (BZ2)', () => {
     const lista = el.props.children.find((h) => h?.props && 'sugerencias' in h.props)
     expect(lista?.props?.sugerencias).toEqual({ 4: { estado: 'vencida', vencioEl: '2026-12-18T12:00:00.000Z' } })
   })
+  it('L21-b: pasa la hora del servidor para el aviso del link', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-27T15:00:00.000Z'))
+      const el = (await Pagina()) as { props: { children: { props?: { ahoraDelServidor?: string } }[] } }
+      expect(el.props.children.find((h) => h?.props && 'ahoraDelServidor' in h.props)?.props?.ahoraDelServidor).toBe('2026-12-27T15:00:00.000Z')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
   it('CR2: si la lectura de sugerencias falla, la página sale igual', async () => {
     m.sugerencias.mockRejectedValue(new Error('x'))
     await expect(Pagina()).resolves.toBeTruthy()

@@ -67,7 +67,7 @@ describe('CR2 · el acceso a «Cursos del instituto» en «Hoy»', () => {
   it('CR6b · con vencida: ícono, fondo de «flojo», texto fuerte y va antes de «Esta semana» (y, desde CW7, de «Tus primeros pasos»)', () => {
     render(<PanelDelDocente cursosDelInstituto sugerenciasVencidas={[{ cursoId: 4, curso: 'Análisis I' }]} />)
     const a = acceso()!
-    expect(a.querySelector('[data-icono-vencida]')).toBeTruthy()
+    expect(a.querySelector('[data-icono-urgente]')).toBeTruthy()
     expect(a.className).toContain('bg-flojo-fondo')
     expect(a.className).toContain('border-flojo/40')
     expect(screen.getByText('La sugerencia de temas a Análisis I venció.').className).toContain('text-texto')
@@ -80,7 +80,7 @@ describe('CR2 · el acceso a «Cursos del instituto» en «Hoy»', () => {
   it('CW7 · sin vencida: discreto, sin ícono de vencida y antes de «Tus primeros pasos» y de «Esta semana»', () => {
     render(<PanelDelDocente cursosDelInstituto />)
     const a = acceso()!
-    expect(a.querySelector('[data-icono-vencida]')).toBeNull()
+    expect(a.querySelector('[data-icono-urgente]')).toBeNull()
     expect(a.className).not.toContain('bg-flojo-fondo')
     const semana = document.querySelector('[data-esta-semana]')!
     const pasos = document.getElementById('primeros-pasos-plegable')!

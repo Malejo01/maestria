@@ -72,8 +72,8 @@ interface ShareQuizDialogProps {
  * Mandar una tarea y compartirla. Dos pasos en el mismo diálogo:
  *
  *  1. Mandar. Una sola decisión: el botón. El grupo de la materia aparece solo
- *     (se crea si todavía no existe: el docente no pasa por "crear aula"), y
- *     las fechas y el límite de intentos están plegados porque casi nunca
+ *     (si todavía no existe se crea al confirmar, nunca al abrir: el docente no
+ *     pasa por "crear aula"), y las fechas y el límite de intentos están plegados porque casi nunca
  *     hacen falta.
  *  2. Compartir. La pantalla que más rinde por línea escrita: el link del
  *     grupo, grande, con su botón de copiar; un mensaje ya escrito para
@@ -97,6 +97,12 @@ function ShareQuizDialogConEstado({
   const modalidadDelDialogo = planCargado ? (planDelDocente?.plan?.modalidad === 'particular' ? 'particular' : 'curso') : null
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
+  // C447 · La materia todavía no tiene grupo abierto: se crea recién al confirmar.
+  const [porCrear, setPorCrear] = useState(false)
+  // C447 · La materia es de un curso del instituto: lo que se manda desde acá no llega a ese curso.
+  const [cursoDelInstituto, setCursoDelInstituto] = useState(false)
+  // EQB28.2b · false: el grupo que se crearía no recibiría alumnos por link (plan gratis).
+  const [nuevoRecibe, setNuevoRecibe] = useState(true)
   // EQB28.2b · El curso que sí recibe puede ser de otra materia: se lee de la lista entera.
   const [queRecibe, setQueRecibe] = useState('')
   // EQB28.1 · El curso desde el que se abrió, fijo por apertura: que la URL cambie con el diálogo abierto no borra lo elegido.
@@ -163,27 +169,12 @@ function ShareQuizDialogConEstado({
   const preparar = useCallback(
     async ({ vigente }: Required<Vigencia>) => {
       try {
-        // El grupo automático: si la materia todavía no tiene grupo, se crea acá.
-        const asegurado = await fetch('/api/teacher/onboarding/grupo', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ teacherProgramId: materiaId }),
-        })
-        if (!asegurado.ok) {
-          // El 402 del cupo trae su propio texto: se muestra ése. El resto, el genérico.
-          const cuerpo = (await asegurado.json().catch(() => null)) as { error?: unknown } | null
-          const propio = typeof cuerpo?.error === 'string' && cuerpo.error.trim() ? cuerpo.error : null
-          if (propio) {
-            if (vigente()) {
-              setGrupos([])
-              setError({ texto: textoDelError(new Error(propio), T.mandar.fallo) })
-            }
-            return
-          }
-          throw new Error(`HTTP ${asegurado.status}`)
-        }
-
-        const [resGrupos, resAlumnos] = await Promise.all([fetch('/api/teacher/classrooms'), fetch('/api/teacher/alumnos')])
+        // Abrir solo lee. Si no se sabe qué diría el POST, el diálogo queda como siempre y se entera al confirmar.
+        const [resGrupos, resAlumnos, delPost] = await Promise.all([
+          fetch('/api/teacher/classrooms'),
+          fetch('/api/teacher/alumnos'),
+          pedirJson<{ cursoDelInstituto?: boolean; bloqueo?: string; recibePorLink?: boolean }>(`/api/teacher/onboarding/grupo?teacherProgramId=${materiaId}`),
+        ])
         if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
         const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
         const deLaMateria = todos.filter((grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open')
@@ -193,7 +184,17 @@ function ShareQuizDialogConEstado({
         const deEstaMateria = (listado?.alumnos ?? []).filter((alumno) => alumno.materias.some((materia) => materia.id === Number(materiaId)))
 
         if (!vigente()) return
+        const antes = 'data' in delPost ? delPost.data : {}
+        setCursoDelInstituto(antes.cursoDelInstituto === true)
+        // El plan vencido o el cupo lleno se dicen al abrir, sin ofrecer mandar.
+        if (antes.bloqueo) {
+          setGrupos([])
+          setError({ texto: textoDelError(new Error(antes.bloqueo), T.mandar.fallo) })
+          return
+        }
         setGrupos(deLaMateria)
+        setPorCrear(deLaMateria.length === 0)
+        setNuevoRecibe(antes.recibePorLink !== false)
         setQueRecibe(cursoQueRecibe(todos))
         // EQB28.1 · Con dos o más abiertos y sin venir de uno, no se elige por la docente.
         const elegido = deLaMateria.find((g) => g.id === grupoDeLaApertura) ?? (deLaMateria.length === 1 ? deLaMateria[0] : null)
@@ -214,8 +215,8 @@ function ShareQuizDialogConEstado({
   // EQB28.1 · Hay varios cursos abiertos y todavía no eligió ninguno.
   const faltaElegirGrupo = grupos !== null && grupos.length > 1 && !grupo
   // EQB28.2b · Vacío y sin recibir: no se promete ni se muestra un link que rechaza. Con cargados por nombre, a ellos sí los deja entrar.
-  const sinLink = grupo?.recibePorLink === false && (grupo.student_count ?? grupo.member_count) === 0
-  const link = grupo && !sinLink ? `${window.location.origin}/aula/${grupo.join_code}` : ''
+  const sinLink = grupo ? noRecibe(grupo) : porCrear && !nuevoRecibe
+  const link = grupo && !sinLink ? linkDe(grupo) : ''
   const avisoSinLink = sinLink && <AvisoSinLink cursoQueRecibe={queRecibe} vocabulario={v} alIr={() => onOpenChange(false)} />
   // CG6 · El grupo elegido ya tiene esta tarea: se avisa antes de mandarla de nuevo (el servidor no cambia: pisa fechas e intentos).
   const enLaLista = yaMandadaAlGrupo(quiz?.mandadas, grupo?.id ?? null)
@@ -277,15 +278,37 @@ function ShareQuizDialogConEstado({
   const seAbreATodos = Boolean(leido?.datos?.individual) && quien.todoElGrupo && quiz?.tipo !== 'diagnostico'
 
   useEffect(() => {
-    if (quien.cargando !== false || leyendoElLimite || yaCerro) return
+    if ((!porCrear && quien.cargando !== false) || leyendoElLimite || yaCerro) return
     const activo = document.activeElement
     // Mismo criterio que el de los radios (ElegirAlumnos): sólo si el foco no está en un lugar que la persona eligió.
     const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
     if (sinDestino) botonMandar.current?.focus()
-  }, [quien.cargando, leyendoElLimite, yaCerro])
+  }, [porCrear, quien.cargando, leyendoElLimite, yaCerro])
+
+  /** C447 · El grupo se crea al confirmar. Después se relee la lista: dice si ese link recibe (plan gratis). */
+  async function crearElGrupo(): Promise<Grupo> {
+    const res = await fetch('/api/teacher/onboarding/grupo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teacherProgramId: materiaId }),
+    })
+    const cuerpo = (await res.json().catch(() => null)) as { error?: unknown; grupo?: { id: number; nombre: string; codigo: string } } | null
+    if (!res.ok || !cuerpo?.grupo) {
+      // El 402 del cupo trae su propio texto: se muestra ése. El resto, el genérico.
+      throw new Error(typeof cuerpo?.error === 'string' && cuerpo.error.trim() ? cuerpo.error : T.mandar.fallo)
+    }
+    const { id: nuevoId, nombre, codigo } = cuerpo.grupo
+    const lista = await pedirJson<{ classrooms?: Grupo[] }>('/api/teacher/classrooms')
+    const todos = 'data' in lista ? (lista.data.classrooms ?? []) : []
+    if (todos.length > 0) setQueRecibe(cursoQueRecibe(todos))
+    return (
+      todos.find((g) => g.id === nuevoId) ??
+      { id: nuevoId, name: nombre, join_code: codigo, status: 'open', teacher_program_id: Number(materiaId), member_count: 0, recibePorLink: nuevoRecibe }
+    )
+  }
 
   async function mandar() {
-    if (!quiz || !grupo) return
+    if (!quiz || (!grupo && !porCrear)) return
     if (quien.cargando || faltaElLimite || yaCerro) return
     if (hastaElegido !== null && cierreYaPasado(cierraEl, null, new Date(), 0)) return setError({ texto: FECHA_DE_LA_TAREA.yaPaso })
     if (!quien.todoElGrupo && quien.elegidos === 0) return
@@ -304,8 +327,10 @@ function ShareQuizDialogConEstado({
     setMandando(true)
     setError(null)
     let codigo: string | null = null
+    let destino = grupo
     try {
-      const res = await fetch(`/api/teacher/classrooms/${grupo.id}/assignments`, {
+      destino ??= await crearElGrupo()
+      const res = await fetch(`/api/teacher/classrooms/${destino.id}/assignments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -332,22 +357,23 @@ function ShareQuizDialogConEstado({
         nombre: quien.todoElGrupo ? aQuienSaludar(alumnos ?? []) : unica,
         temas: temasDeLaTarea,
         materia: quiz.subjectName,
-        link,
+        link: linkDe(destino),
         hasta: aFecha(hasta),
         desde: abreEl ? new Date(abreEl) : null,
       })
       setAbreDespues(abreEl && new Date(abreEl) > new Date() ? abreEl : null)
-      setMensaje(sinLink ? '' : texto)
+      setMensaje(noRecibe(destino) ? '' : texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
       // CG6 · «Mandada a…» de Guardadas al día sin releer. EQB16.2b: vale lo que tenga la lista, aunque `quiz` haya llegado sin el dato
       // (un `mandadas: []` viejo haría que el próximo «Mandar» borre las fechas). Sin el dato en la lista, no se inventa.
       const estado = useAppStore.getState()
       if (estado.teacherQuizzes.some((t) => t.id === quiz.id && t.mandadas)) {
-        const nueva: MandadaA = { classroomId: grupo.id, grupo: grupo.name, hasta: cierraEl, desde: abreEl, alumnos: quien.todoElGrupo ? null : quien.elegidos }
+        const idDelDestino = destino.id
+        const nueva: MandadaA = { classroomId: idDelDestino, grupo: destino.name, hasta: cierraEl, desde: abreEl, alumnos: quien.todoElGrupo ? null : quien.elegidos }
         estado.setTeacherQuizzes(
           estado.teacherQuizzes.map((t) =>
-            t.id === quiz.id && t.mandadas ? { ...t, mandadas: [...t.mandadas.filter((m) => m.classroomId !== grupo.id), nueva] } : t,
+            t.id === quiz.id && t.mandadas ? { ...t, mandadas: [...t.mandadas.filter((m) => m.classroomId !== idDelDestino), nueva] } : t,
           ),
         )
       }
@@ -359,6 +385,12 @@ function ShareQuizDialogConEstado({
     } catch (causa) {
       setError({ texto: textoDelError(causa, T.mandar.fallo), codigo })
     } finally {
+      // El grupo recién creado queda elegido, haya salido bien o no el envío: el reintento no crea otro.
+      if (!grupo && destino) {
+        setGrupos([destino])
+        setGrupoId(destino.id)
+        setPorCrear(false)
+      }
       setMandando(false)
     }
   }
@@ -513,7 +545,16 @@ function ShareQuizDialogConEstado({
           <div className="flex flex-col gap-4">
             <div className="-mt-3">
               <DialogDescription className="text-texto-suave">
-                {sinLink ? CURSO_POR_LINK.sinAlumnosAlMandar(v) : quien.vacio ? detalleSinAlumnosAlMandar(modalidadDelDialogo) : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
+                {/* Mientras lee no se promete adónde va: puede ser de un curso del instituto. */}
+                {grupos === null
+                  ? null
+                  : cursoDelInstituto
+                    ? T.mandar.cursoDelInstituto
+                    : sinLink
+                      ? CURSO_POR_LINK.sinAlumnosAlMandar(v)
+                      : porCrear || quien.vacio
+                        ? detalleSinAlumnosAlMandar(modalidadDelDialogo)
+                        : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
@@ -573,11 +614,10 @@ function ShareQuizDialogConEstado({
               </div>
             )}
 
-            {grupo && (
+            {(grupo || porCrear) && (
               <>
-                {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
-
-                <ElegirAlumnos
+                {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. Un grupo por crear no tiene a quién elegir. */}
+                {grupo && <ElegirAlumnos
                   key={grupo.id}
                   grupoId={grupo.id}
                   onCambio={setQuien}
@@ -585,9 +625,9 @@ function ShareQuizDialogConEstado({
                   preElegido={tareaParaAlumno && Number(tareaParaAlumno.materiaId) === Number(materiaId) ? tareaParaAlumno.userId : null}
                   temasDeLaTarea={temasDeLaTarea}
                   tareaId={quiz?.id ?? null}
-                />
+                />}
 
-                {yaEnElGrupo && (
+                {grupo && yaEnElGrupo && (
                   <p data-ya-esta-en-el-grupo className="cuerpo-s flex items-start gap-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 text-texto">
                     <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
                     <span>{T.mandar.yaEsta(yaEnElGrupo.grupo || grupo.name, vigenteHasta ? fechaYHoraNumAR(vigenteHasta) : null)}</span>
@@ -740,7 +780,7 @@ function ShareQuizDialogConEstado({
               </>
             )}
 
-            {error && !grupo && (
+            {error && !grupo && !porCrear && (
               <p className="cuerpo-s text-flojo" role="alert">
                 {textoDeError}
               </p>
@@ -754,6 +794,15 @@ function ShareQuizDialogConEstado({
       </DialogContent>
     </Dialog>
   )
+}
+
+/** EQB28.2b · Vacío y sin recibir por link (plan gratis). */
+function noRecibe(grupo: Grupo): boolean {
+  return grupo.recibePorLink === false && (grupo.student_count ?? grupo.member_count) === 0
+}
+
+function linkDe(grupo: Grupo): string {
+  return `${window.location.origin}/aula/${grupo.join_code}`
 }
 
 /**

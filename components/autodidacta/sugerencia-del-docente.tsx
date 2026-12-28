@@ -16,6 +16,7 @@ export function SugerenciaDelDocente({
   alPracticar,
   hizoDiagnostico = true,
   tienePase = true,
+  secundario = false,
 }: {
   docente: string
   temas: readonly string[]
@@ -24,13 +25,15 @@ export function SugerenciaDelDocente({
   hizoDiagnostico?: boolean
   /** CI6b · Sin pase, la práctica cuenta como una de las gratis y se dice. */
   tienePase?: boolean
+  /** L22-b (C421) · La pantalla ya tiene el primario de la acción del día. */
+  secundario?: boolean
 }) {
   if (temas.length === 0) return null
   return (
     <section aria-label={T.etiqueta} className="space-y-2 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-4" data-sugerencia-del-docente>
       <p className="cuerpo font-semibold text-texto">{T.titulo(docente, temas)}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <Boton variante={hizoDiagnostico ? 'principal' : 'secundario'} disabled={!alPracticar} onClick={() => alPracticar?.([...temas])}>
+        <Boton variante={hizoDiagnostico && !secundario ? 'principal' : 'secundario'} disabled={!alPracticar} onClick={() => alPracticar?.([...temas])}>
           {T.practicar}
         </Boton>
         {!alPracticar && <p className="nota text-texto-suave">{T.sinPracticas}</p>}

@@ -42,6 +42,18 @@ describe('CD3 · la tarjeta de la materia en la lista', () => {
     expect(tarjetaDeMateria({ ...base, hoy, sinPase: true }, AHORA).lineaDeHoy).toBe('Hoy: repasá lo que tenés que reforzar')
     expect(tarjetaDeMateria({ ...base, hoy, sinPase: false }, AHORA).lineaDeHoy).toBe('Hoy: simulacro')
   })
+  it('L25-c (C437) · día de simulacro sin pase: también «Practicar hoy»; con pase o sin el dato, no', () => {
+    const hoy = { temas: ['A'], simulacro: true, corto: true }
+    expect(tarjetaDeMateria({ ...base, hoy, sinPase: true }, AHORA).puedePracticarHoy).toBe(true)
+    expect(tarjetaDeMateria({ ...base, hoy, sinPase: false }, AHORA).puedePracticarHoy).toBe(false)
+    expect(tarjetaDeMateria({ ...base, hoy }, AHORA).puedePracticarHoy).toBe(false)
+  })
+  it('L25-c (C437) · sin pase pero sin temas, con lo de hoy hecho o sin resultados: sin «Practicar hoy»', () => {
+    const hoy = { temas: ['A'], simulacro: true, corto: true }
+    expect(tarjetaDeMateria({ ...base, hoy: { ...hoy, temas: [] }, sinPase: true }, AHORA).puedePracticarHoy).toBe(false)
+    expect(tarjetaDeMateria({ ...base, hoy, sinPase: true, practicoHoy: true }, AHORA).puedePracticarHoy).toBe(false)
+    expect(tarjetaDeMateria({ ...base, hoy, sinPase: true, hayResultados: false }, AHORA).puedePracticarHoy).toBe(false)
+  })
   it('sin plan (sin fecha o examen pasado): sin línea de hoy', () => {
     const t = tarjetaDeMateria({ ...base, hoy: null }, AHORA)
     expect(t.lineaDeHoy).toBeNull()

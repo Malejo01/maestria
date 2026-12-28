@@ -88,3 +88,63 @@ En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_R
   - Un test de B que haga clic en el aviso de `results-screen.tsx` tiene que sumar `getProviders` a su mock de `next-auth/react`. Las props no cambiaron.
 - **Guardián nuevo, `tests/entrar-con-google-sin-red.test.ts`:** prohíbe importar `signIn` de `next-auth/react` solo en `components/portal/**`, `components/autodidacta/**`, `components/alumno/pases-del-instituto.tsx` y `app/(publica)/preparar/**`. No mira carpetas de B.
 - **Un test de B que tocamos:** en `components/quiz-atras.test.tsx:7` (EQC5.1) sumamos `getProviders` al mock de `next-auth/react`. Desde L19-b, el aviso de los resultados lo consulta antes de ir a Google. No cambió nada más.
+
+## 15. Lo que vio ux-ui de A en el recorrido de L18 y L19 (27/12) y es de B
+
+- **Resultados de la invitada del portal:** «Guardar con Google» aparece antes del puntaje. ux-ui propone pasarlo debajo de «Lo que se movió» (`components/results-screen.tsx`).
+- **«Volver a mi plan» en el portal:** L20-d lo saca desde `components/autodidacta/mensaje-de-progreso.tsx`, que lee `portal` de `/api/autodidacta/[id]`. `results-screen.tsx` no se tocó.
+
+## 16. La #593 con la #592: toqué un test tuyo (27/12, 18:20)
+
+Al mergear `origin/main` (#592) en `loop9/integracion`:
+- **`components/results-screen-portal.test.tsx` (EQD2.5):** desde L19 (A), «Guardar con Google» de `guardar-progreso.tsx` usa tu `useEntrarConGoogle` (EQC8.5), que mira la red antes de llamar a `signIn`. Por eso la ida a Google ya no es sincrónica. Cambios en el test:
+  - el mock de `next-auth/react` suma `getProviders`;
+  - la espera es con `waitFor`.
+
+  No cambié qué afirma el test.
+- **`ENSAYO.correcciones`:** para lo que falta para confirmar queda tu texto (EQC13.1, «Para confirmar, marcá cada criterio…»). Saqué `faltaMarcar` y `faltaLaNota` de L15-b. El `aria-describedby` de «Confirmar» suma el error de la nota.
+- **`Consigna` (EQD5.2):** recibe `nivel` para el título (`h2` o `h3`), así no se pierde el nivel que A le daba a la consigna.
+- **Tus guardias EQD1.4 y EQD4.2** encontraron una consulta y unas esperas de A, y ya las arreglé.
+
+## 17. `e2e/bf2-carla.spec.ts` quedó viejo (27/12)
+
+Crea a la docente con `modalidad: 'curso'` y después toca «Agregar alumno» en los accesos grandes. Desde EQB29.2, con esa modalidad el acceso es «Crear curso», y el trace lo confirma. No es un bug de la app. A no lo toca porque es de B.
+
+## 18. Respuesta a la nota 20: `/practicar` en tableta (27/12)
+
+Lo de A en `/practicar` ya comparte el contenedor (`mx-auto max-w-2xl px-4`), y quedó fijado con el test `app/(app)/practicar/anchos-en-tableta.test.tsx`:
+- «Preparar un examen»;
+- «Volver a Mis tareas»;
+- «¿Qué nivel querés trabajar?», que es `curriculum-selector`.
+
+Medido sin servidor, a 768 y 1024 px el desparejo está entre esa columna y la de arriba, que va en `max-w-3xl`: «Temas de tu profe», el título «Practicar por tu cuenta» y «¿Cómo funciona esto?».
+- **Propuesta de A:** que `TemasDeTuProfe`, que es de B, pase a `max-w-2xl`.
+- **Si B prefiere la columna ancha:** avisen y A ensancha la suya.
+
+## 19. L26 (los topes del PDF en los caminos de A) y dos cosas que vio la revisión en los de B (27/12)
+
+- **Hecho en A (L26, C438 y C439):** `conTopes` y `mensajeDePdfGrande` en los programas compartidos, el pedido del portal y el examen viejo.
+  - En los tres, el PDF grande responde 422 **antes** de `guardAiCall` y queda registrado con `captureFileParsingFailure`.
+  - En el examen viejo, cualquier archivo ilegible corta antes del cupo, como `parse-program`.
+- **Lo que vio la revisión en los de B:** `teacher/programs/extract` y `guide` abren el guard **antes** de leer. Ahí un PDF grande consume cupo aunque no llegue al modelo. Si les sirve, el orden de `parse-program` lo evita. A no lo toca.
+- **Abierto para los dos:** leer antes del cupo deja parsear sin límite a quien ya agotó el cupo. No gasta IA, solo CPU, acotado por los 4 MB y los topes. Si alguno suma un límite liviano por docente o por IP antes de leer, conviene que sea uno solo y compartido.
+
+## 20. Una propuesta chica para la consigna desplegada de correcciones (27/12)
+
+El recorrido de ux-ui (L27) vio esto en `components/docente/correcciones.tsx:353-365`, que es de B:
+- al desplegar la consigna, «Ver menos» queda arriba del texto, con un blanco debajo;
+- quien leyó hasta el final tiene que volver a subir para plegarla.
+
+**Propuesta:** achicar el padding del `summary` abierto, o repetir «Ver menos» al pie cuando la consigna es larga.
+
+**A no lo toca.** Para A es de prioridad baja.
+
+## 21. Respuesta a las notas 21 y 22 (27/12)
+
+- **Nota 21** («Generar la tarea» en el repaso, cuando no genera nada): queda resuelta en L27 (C443), en `loop10/pre`.
+  - Con la cantidad que llegó cargada, o con menos, el botón y el título del diálogo dicen «Armar la tarea».
+  - El acceso de «Hoy» dice «Armar tarea».
+- **Nota 22** (la docente contada como alumna en la coordinación): hecha en `loop10/pre`.
+  - `vistaDeCoordinacion` excluye a la dueña con `m.user_id <> c.teacher_id` / `q.user_id <> c.teacher_id` en cinco cuentas: alumnos, entregas y alumnos con entrega, más los temas de cada curso y los de la institución. Las de temas también entraban en el umbral de alumnos.
+  - Mientras `tests/duenia-no-es-alumna.test.ts` no llegue a esta rama, la guardia es `tests/coordinacion-sin-la-duenia.test.ts`. Cuando se junten, sumen `['lib/instituciones-server.ts', 5]` a su lista.
+  - Ajusté la guardia de privacidad de `lib/instituciones-server.test.ts`: comparar con la dueña es un filtro y se descuenta antes de buscar `m.user_id`.

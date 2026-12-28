@@ -20,7 +20,7 @@ import Pagina, { metadata } from './page'
 
 const TOKEN = 'a'.repeat(43)
 const props = { params: Promise.resolve({ slug: 'demo', token: TOKEN }) }
-const curso = { id: 4, nombre: 'Análisis I', docenteId: 'doc-1', docente: 'Ana Docente', institucion: 'Instituto Demo', programaId: 5 }
+const curso = { id: 4, nombre: 'Análisis I', docenteId: 'doc-1', docente: 'Ana Docente', institucion: 'Instituto Demo', programaId: 5, programa: 'Análisis Matemático I' }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -60,6 +60,14 @@ describe('/i/[slug]/c/[token] (BZ2)', () => {
     expect((await Pagina(props)).props).toMatchObject({ estado: 'con_cuenta', curso: 'Análisis I', docente: 'Ana Docente', slug: 'demo', token: TOKEN })
     m.getViewer.mockResolvedValue({ id: 'doc-1', isGuest: false })
     expect((await Pagina(props)).props.estado).toBe('propio')
+  })
+  it('L28-c (C451): sin cuenta, el nombre de la docente no viaja a la pantalla; la materia sí', async () => {
+    for (const viewer of [null, { id: 'guest_1', isGuest: true }]) {
+      m.getViewer.mockResolvedValue(viewer)
+      const el = await Pagina(props)
+      expect(el.props).toMatchObject({ estado: 'sin_cuenta', docente: '', curso: 'Análisis I', materia: 'Análisis Matemático I' })
+      expect(JSON.stringify(el.props)).not.toContain('Ana Docente')
+    }
   })
   it('P1-3: si su materia ya está en ESTE curso, estado «ya_esta» con su materia, y no consulta el curso anterior', async () => {
     m.enElCurso.mockResolvedValue(70)

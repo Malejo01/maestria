@@ -256,9 +256,25 @@ test('7 · sin fecha se pregunta «¿Cuándo rendís?»; con la fecha aparecen �
   await tarjeta.getByRole('button', { name: AUTODIDACTA_SIN_FECHA.boton }).click()
   await expect(tarjeta.getByText(AUTODIDACTA_SIN_FECHA.listo(fechaCompletaDeDiaAR(enVeinteDias))).first()).toBeVisible({ timeout: 30_000 })
   await expect(paraHoy).toBeVisible({ timeout: 30_000 })
+  // L23-b (C428): la primera vez «Agendar» va dentro de la tarjeta, bajo «Listo», una sola vez y sin aviso en el encabezado.
+  const bloque = contenido(page).locator('[data-agendar-examen]')
+  await expect(bloque, 'un solo «Agendar»').toHaveCount(1)
+  await expect(tarjeta.locator('[data-agendar-examen]')).toBeVisible()
+  await expect(tarjeta.getByText(AUTODIDACTA.calendario.agendarPrimera, { exact: true })).toBeVisible()
+  await expect(contenido(page).locator('[data-aviso-de-agendar] p')).toHaveCount(0)
+  // El foco quedó en «Listo: …»: el Tab siguiente cae en «Agendar».
+  await tarjeta.getByText(AUTODIDACTA_SIN_FECHA.listo(fechaCompletaDeDiaAR(enVeinteDias))).first().focus()
+  await page.keyboard.press('Tab')
+  await expect(tarjeta.getByRole('link', { name: AUTODIDACTA.calendario.boton })).toBeFocused()
+  await enLosDosAnchos(page, 'materia-con-fecha')
+
+  // Al recargar no hay tarjeta y «Agendar» vuelve a «Ajustes y calendario».
+  await page.reload()
+  await esperarHidratacion(page)
+  await expect(paraHoy).toBeVisible({ timeout: 60_000 })
+  await expect(tarjeta).toHaveCount(0)
   await abrirAjustes(page)
   await expect(agendar).toBeVisible()
-  await enLosDosAnchos(page, 'materia-con-fecha')
 
   await page.goto('/autodidacta')
   await esperarHidratacion(page)

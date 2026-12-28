@@ -129,6 +129,13 @@ describe('POST /api/i/[slug]/pedir-materia', () => {
     expect((await r.json()).error).toContain('Ahora no podemos leer')
     expect(m.crear).not.toHaveBeenCalled()
   })
+  it('L26-a · un PDF pasado de los topes: 422 con el texto de la lectura, no el genérico', async () => {
+    m.leer.mockResolvedValue({ ok: false, status: 422, error: 'Tu PDF tiene demasiadas páginas (ficticio).', pdfGrande: true })
+    const r = await llamar()
+    expect(r.status).toBe(422)
+    expect((await r.json()).error).toBe('Tu PDF tiene demasiadas páginas (ficticio).')
+    expect(m.crear).not.toHaveBeenCalled()
+  })
   it('una lectura que falla: no deja borrador ni manda mail', async () => {
     m.leer.mockResolvedValue({ ok: false, status: 422, error: 'x' })
     expect((await llamar()).status).toBe(422)
