@@ -3605,6 +3605,11 @@ export const MIS_MATERIAS = {
     confirmar: 'Sí, borrarla',
     cancelar: 'No borrar',
   },
+  /** C507 · Con un filtro puesto y la lista vacía. Borrador (L36) */
+  sinResultados: {
+    titulo: 'Ninguna materia coincide con lo que buscaste.',
+    sacar: 'Sacar los filtros',
+  },
   /** LS353 · El detalle de una materia sin unidades. */
   temarioVacio: 'Esta materia todavía no tiene unidades ni temas. Editala para cargar el temario.',
   /** AG4 · Sin materias: qué es, para qué sirve y el primer paso. */
