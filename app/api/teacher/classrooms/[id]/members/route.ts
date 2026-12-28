@@ -99,7 +99,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, joined_at, updated_at)
       SELECT ${classroomId}, m.user_id, m.display_name, m.is_verified, 'active', NOW(), NOW()
       FROM classroom_members m
-      WHERE m.classroom_id = ${sourceClassroomId} AND m.status = 'active'
+      WHERE m.classroom_id = ${sourceClassroomId} AND m.status = 'active' AND m.user_id <> ${teacher.id}
         AND (${elegidos}::text[] IS NULL OR m.user_id = ANY(${elegidos}::text[]))
       ON CONFLICT (classroom_id, user_id) DO UPDATE
         SET status = 'active', updated_at = NOW()

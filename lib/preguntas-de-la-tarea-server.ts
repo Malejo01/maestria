@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
-import { armarMasErradas, sinLaPreguntaCortada, type CuestionarioDeLaTarea, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
+import { armarMasErradas, cuantasPorLaMitad, sinLaPreguntaCortada, type CuestionarioDeLaTarea, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 
 /**
  * CL3 · Tope de respuestas que se leen de una tarea (alumnos × preguntas del primer intento): 20.000 cubre, por
@@ -19,6 +19,8 @@ type Fila = Record<string, unknown>
  */
 export interface MasErradasDeLaTarea {
   preguntas: PreguntaMasErrada[]
+  /** EQD6.1 · Cuántas erró la mitad o más, contadas antes de recortar la lista. */
+  porLaMitad: number
   /** CM3 · La materia del cuestionario de la tarea si es de la docente; `null` si no hay con qué armar un repaso. */
   repaso: { materiaId: number } | null
 }
@@ -53,7 +55,7 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
       SELECT DISTINCT ON (att.user_id) att.id, att.user_id
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
-      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
+      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active' AND m.user_id <> c.teacher_id
       WHERE att.assignment_id = ${assignmentId} AND att.classroom_id = ${classroomId}
       ORDER BY att.user_id, att.completed_at ASC NULLS LAST, att.id ASC
     )
@@ -65,6 +67,8 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
     LIMIT ${TOPE_DE_RESPUESTAS}
   `) as Fila[]
 
-  const preguntas = armarMasErradas(sinLaPreguntaCortada(filas, TOPE_DE_RESPUESTAS).filter((f) => typeof f.user_id === 'string' && visibleParaAlumno(destinatario, f.user_id)), cuestionario)
-  return { preguntas, repaso: cuestionario ? { materiaId: cuestionario.materiaId } : null }
+  const leidas = sinLaPreguntaCortada(filas, TOPE_DE_RESPUESTAS).filter((f) => typeof f.user_id === 'string' && visibleParaAlumno(destinatario, f.user_id))
+  const preguntas = armarMasErradas(leidas, cuestionario)
+  // Sin lista (muy pocos alumnos) tampoco hay cuenta.
+  return { preguntas, porLaMitad: preguntas.length === 0 ? 0 : cuantasPorLaMitad(leidas), repaso: cuestionario ? { materiaId: cuestionario.materiaId } : null }
 }

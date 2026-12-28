@@ -1,4 +1,5 @@
 import { esBorrador } from '@/lib/borrador-docente'
+import type { EntregasDelCurso } from '@/lib/entregas-por-curso'
 import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { MIS_TAREAS, type Vocabulario } from '@/lib/textos'
 import type { QuizConfig, TeacherQuiz } from '@/lib/types'
@@ -122,6 +123,8 @@ export interface MandadaA {
   /** Solo con `oculto`: cuántos la reciben (exacto) y los nombres de los primeros (uno por destinatario, sin juntar iguales). */
   total?: number
   nombres?: string[]
+  /** EQD7.2 · Solo en las que fueron a varios cursos: las cuentas de la página de ese curso. */
+  entregas?: EntregasDelCurso
 }
 
 /** EQB1.3 · Minúsculas, sin tildes ni espacios de más: para comparar el nombre del grupo con el de la materia. */
@@ -168,13 +171,19 @@ export function mandadasDesdeFilas(filas: Record<string, unknown>[], docentePart
   return porTarea
 }
 
+const esEntregas = (e: unknown): e is NonNullable<MandadaA['entregas']> => {
+  if (typeof e !== 'object' || e === null) return false
+  const { entregaron, de, promedio } = e as Record<string, unknown>
+  return typeof entregaron === 'number' && typeof de === 'number' && (promedio === null || typeof promedio === 'number')
+}
+
 /** Lee `mandadas` de la fila de la ruta; sin ellas (lista resumida o ruta vieja) es undefined: no se afirma nada. */
 export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
   if (!Array.isArray(crudo)) return undefined
   const salida: MandadaA[] = []
   for (const m of crudo) {
     if (typeof m !== 'object' || m === null) continue
-    const { classroomId, grupo, hasta, alumnos, desde, oculto, total, nombres, ausentes } = m as Record<string, unknown>
+    const { classroomId, grupo, hasta, alumnos, desde, oculto, total, nombres, ausentes, entregas } = m as Record<string, unknown>
     if (!Number.isInteger(Number(classroomId))) continue
     salida.push({
       classroomId: Number(classroomId),
@@ -183,6 +192,7 @@ export function mandadasDeFila(crudo: unknown): MandadaA[] | undefined {
       desde: typeof desde === 'string' ? desde : null,
       alumnos: alumnos === null || alumnos === undefined ? null : Number(alumnos),
       ...(ausentes === true ? { ausentes: true } : {}),
+      ...(esEntregas(entregas) ? { entregas } : {}),
       ...(oculto === true
         ? { oculto: true, total: Math.max(0, Number(total) || 0), nombres: Array.isArray(nombres) ? nombres.filter((n): n is string => typeof n === 'string') : [] }
         : {}),

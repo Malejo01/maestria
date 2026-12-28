@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { crearTareaParaAlumnos, tieneLa052 } from '@/lib/destinatarios-server'
+import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { parametrosDeGeneracion } from '@/lib/diagnostico-server'
 import { grupoPropio, leerSeguimientoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { CuestionarioPlaneado } from '@/lib/diagnostico'
@@ -297,8 +298,8 @@ export async function aprobarPractica(teacherId: string, repartoId: number, prac
 
   // Los que siguen en el grupo: alguno puede haberse ido entre generar y aprobar.
   const quedan = (await sql`
-    SELECT user_id FROM classroom_members
-    WHERE classroom_id = ${Number(f.classroom_id)} AND status = 'active' AND user_id = ANY(${(f.user_ids as string[]) ?? []}::text[])
+    SELECT m.user_id FROM classroom_members m
+    WHERE m.classroom_id = ${Number(f.classroom_id)} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id) AND m.user_id = ANY(${(f.user_ids as string[]) ?? []}::text[])
   `) as Fila[]
   if (quedan.length === 0) return 'sin_alumnos'
 
@@ -371,6 +372,7 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
     for (const u of reclamados) pasoA.set(String(u.id), String(u.claimed_by_user_id))
   }
 
+  const con057 = tareas.length > 0 && (await tieneLa057())
   for (const practica of reparto.practicas) {
     const intentos = practica.assignmentId === null ? 0 : (intentosPorTarea.get(practica.assignmentId) ?? 0)
     const accion = accionAlDeshacer({ assignmentId: practica.assignmentId, asignadaEl: practica.asignadaEl, intentos }, ahora)
@@ -384,15 +386,15 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
     if (accion === 'dejar') resultado.fueraDePlazo++
     else if (haySumados) {
       // Quien ya la hizo se queda en la lista: su intento cuelga de esta tarea.
-      await sql`
-        DELETE FROM classroom_assignment_alumnos d
-        WHERE d.assignment_id = ${practica.assignmentId} AND d.user_id = ANY(${delReparto}::text[])
-          AND EXISTS (SELECT 1 FROM classroom_assignments a WHERE a.id = d.assignment_id AND a.classroom_id = ${reparto.classroomId})
-          AND NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)
-      `
+      await consultaDeSacar(practica.assignmentId!, delReparto, reparto.classroomId, con057)
       resultado.compartidas++
     } else if (accion === 'cerrar') {
-      await sql`UPDATE classroom_assignments SET due_at = NOW(), updated_at = NOW() WHERE id = ${practica.assignmentId} AND classroom_id = ${reparto.classroomId}`
+      // EQD6.2: a quien no la empezó se le retira; si no, después lee que no la entregó.
+      // Juntos: con el borrado solo quedaría abierta para quien sigue; con el cierre solo, los demás leen que no la entregaron.
+      await sql.transaction([
+        consultaDeSacar(practica.assignmentId!, delReparto, reparto.classroomId, con057),
+        sql`UPDATE classroom_assignments SET due_at = NOW(), updated_at = NOW() WHERE id = ${practica.assignmentId} AND classroom_id = ${reparto.classroomId}`,
+      ])
       resultado.cerradas++
     } else if (accion === 'retirar') {
       await sql`DELETE FROM classroom_assignments WHERE id = ${practica.assignmentId} AND classroom_id = ${reparto.classroomId}`
@@ -407,4 +409,23 @@ export async function deshacerReparto(teacherId: string, repartoId: number, ahor
   }
   // Lo que pasó de las 24 h queda como una tarea más.
   return resultado
+}
+
+/** De la lista de una tarea, solo los de esta práctica que no la entregaron ni la empezaron (057: la primera corrección). */
+function consultaDeSacar(assignmentId: number, userIds: string[], classroomId: number, con057: boolean) {
+  if (con057) {
+    return sql`
+      DELETE FROM classroom_assignment_alumnos d
+      WHERE d.assignment_id = ${assignmentId} AND d.user_id = ANY(${userIds}::text[])
+        AND EXISTS (SELECT 1 FROM classroom_assignments a WHERE a.id = d.assignment_id AND a.classroom_id = ${classroomId})
+        AND NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)
+        AND NOT EXISTS (SELECT 1 FROM respuestas_reveladas r WHERE r.assignment_id = d.assignment_id AND r.user_id = d.user_id)
+    `
+  }
+  return sql`
+    DELETE FROM classroom_assignment_alumnos d
+    WHERE d.assignment_id = ${assignmentId} AND d.user_id = ANY(${userIds}::text[])
+      AND EXISTS (SELECT 1 FROM classroom_assignments a WHERE a.id = d.assignment_id AND a.classroom_id = ${classroomId})
+      AND NOT EXISTS (SELECT 1 FROM quiz_attempts q WHERE q.assignment_id = d.assignment_id AND q.user_id = d.user_id)
+  `
 }

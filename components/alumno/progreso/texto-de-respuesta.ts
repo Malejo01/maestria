@@ -1,7 +1,7 @@
-import { respuestaGuardadaEnTexto } from '@/lib/tipos-moodle'
+import { esTipoMoodle, respuestaEnPartes, respuestaGuardadaEnTexto } from '@/lib/tipos-moodle'
 import { respuestaEscrita, respuestaCorrectaNumerica } from '@/lib/numeros'
 import { fraccionValida } from '@/lib/fraccion'
-import type { AttemptAnswer } from '@/lib/types'
+import type { Answer, AttemptAnswer } from '@/lib/types'
 
 /** Formats a saved quiz_answers row's selected/correct value as display text, per question_type. */
 export function formatAttemptAnswerText(answer: AttemptAnswer, which: 'selected' | 'correct'): string {
@@ -38,4 +38,22 @@ export function formatAttemptAnswerText(answer: AttemptAnswer, which: 'selected'
       return `${String.fromCharCode(65 + index)}) ${options[index] ?? ''}`
     }
   }
+}
+
+/** EQD7.1 · La misma respuesta por piezas, para dibujar cada una sola. Si no se puede rearmar igual, entera. */
+export function partesDeRespuestaGuardada(answer: AttemptAnswer, which: 'selected' | 'correct'): string[] {
+  const texto = formatAttemptAnswerText(answer, which)
+  const payload = answer.answer_payload ?? {}
+  const tipo = esTipoMoodle(answer.question_type) ? answer.question_type : payload.tipo
+  // EQD8.3 · Con intentos por delante no vienen los pares ni las palabras: el servidor manda las piezas de lo elegido.
+  let partes: string[] | null = which === 'selected' && Array.isArray(payload.partesElegidas) ? payload.partesElegidas.map(String) : null
+  try {
+    if (partes) return partes.join('') === texto ? partes : [texto]
+    if (esTipoMoodle(tipo)) partes = respuestaEnPartes({ ...payload, type: tipo } as unknown as Answer, which)
+    else if (answer.question_type === 'short_answer' && which === 'correct' && Array.isArray(payload.acceptedAnswers))
+      partes = payload.acceptedAnswers.flatMap((a, i) => (i ? [' / ', String(a)] : [String(a)]))
+  } catch {
+    // Una fila de antes sin todos los campos: se muestra el texto guardado.
+  }
+  return partes && partes.join('') === texto ? partes : [texto]
 }

@@ -75,6 +75,30 @@ export function formatearPesosConCentavos(valor: number | null): string {
  */
 const DECIMAL_CON_PUNTO = /(?<![\d.,])(-?)(\d+)\.(\d+)(?![\d]|[.,]\d)/g
 
+/** Funciones de la escuela: «sen(0.5)» es matemática, «range(0.5)» es código. */
+const FUNCIONES_DE_AULA = new Set(['sen', 'sin', 'cos', 'tan', 'tg', 'cot', 'sec', 'csc', 'cosec', 'arcsen', 'arcsin', 'arccos', 'arctan', 'arctg', 'log', 'ln', 'exp', 'lim', 'max', 'min', 'mcd', 'mcm', 'raiz', 'abs'])
+/** Nombres que, pegados a «=», solo se escriben así en código o en una etiqueta. */
+const ATRIBUTOS = /^(width|height|scale|size|alpha|beta|rate|lr|step|timeout|ratio|margin|padding|opacity|zoom|delay|version)$/i
+
+/**
+ * EQD7.3 · ¿El número con punto es de código o de una versión? Solo con señales claras: ante la duda es matemática.
+ * `antes` y `despues` son lo que lo rodea en su renglón.
+ */
+function esDeCodigo(antes: string, despues: string): boolean {
+  // Pegado a letras («v1.5», «1.5em») o detrás de «HTTP/».
+  if (/\p{L}$/u.test(antes) || /^(em|rem|px|vh|vw|vmin|vmax|fr)(?![\p{L}])/u.test(despues) || /\p{L}{2,}\/$/u.test(antes)) return true
+  // `width=2.5`, `max_value=0.5`, `stepSize=0.5`; no «x=2.5» ni «AB=2.5».
+  const atributo = /(?<![\p{L}\d_])([A-Za-z_]\w*)=["']?$/u.exec(antes)?.[1]
+  if (atributo && (ATRIBUTOS.test(atributo) || /_|[a-z][A-Z]/.test(atributo))) return true
+  // Adentro del paréntesis de un llamado (`range(0.5)`, `if (x > 2.5)`), no de «f(2.5)» ni «sen(0.5)».
+  const llamado = /(?<![\p{L}\d_])(?:(if|while|for|elif)\s*|([A-Za-z_][\w.]*[A-Za-z_]))\((?:[^()]*)$/u.exec(antes)
+  if (llamado && (llamado[1] || !FUNCIONES_DE_AULA.has(llamado[2].toLowerCase()))) return true
+  // El renglón es una instrucción: termina en «;» y asigna o declara, o abre o cierra un bloque.
+  const renglon = `${antes}0${despues}`.trim()
+  if (/;$/.test(renglon) && (renglon.includes('=') || /^(return|float|double|int|var|let|const)\b/.test(renglon))) return true
+  return /\{$/.test(renglon) || (renglon.includes('{') && /;\s*\}/.test(renglon))
+}
+
 /**
  * Pasa a coma decimal los números con punto de un texto generado. Respeta lo
  * que está entre comillas invertidas (código: `x = 3.14` en un ejercicio de
@@ -86,15 +110,28 @@ const DECIMAL_CON_PUNTO = /(?<![\d.,])(-?)(\d+)\.(\d+)(?![\d]|[.,]\d)/g
  */
 export function comaDecimal(texto: string): string {
   if (typeof texto !== 'string' || !texto.includes('.')) return texto
+  // Dónde va cada tramo, para mirar su renglón entero.
+  let hasta = 0
   return texto
     .split(/(`[^`]*`)/)
     .map((tramo) => {
+      const inicio = hasta
+      hasta += tramo.length
+      let corrido = inicio
       if (tramo.startsWith('`') && tramo.endsWith('`') && tramo.length > 1) return tramo
       return tramo
         .split(/(\$\$[\s\S]*?\$\$|\$(?:\\[$]|[^$])+?\$)/)
         .map((parte) => {
           const esFormula = parte.startsWith('$') && parte.endsWith('$') && parte.length > 1
-          return parte.replace(DECIMAL_CON_PUNTO, (todo, signo: string, entera: string, decimal: string) => {
+          const base = corrido
+          corrido += parte.length
+          return parte.replace(DECIMAL_CON_PUNTO, (todo, signo: string, entera: string, decimal: string, donde: number) => {
+            if (!esFormula) {
+              const en = base + donde
+              const antes = texto.slice(texto.lastIndexOf('\n', en - 1) + 1, en)
+              const salto = texto.indexOf('\n', en + todo.length)
+              if (esDeCodigo(antes, texto.slice(en + todo.length, salto < 0 ? texto.length : salto))) return todo
+            }
             if (decimal.length === 3 && entera !== '0' && entera.length <= 3) return todo
             let resultado: string
             if (decimal.length >= 8) {

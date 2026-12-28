@@ -222,12 +222,15 @@ describe('EQC5.1 · revisión: en los resultados de «Me preparo solo», «atrá
 
   it('EQC1.14 · con una red que no contesta ni falla, a los 5 s sale igual', async () => {
     await terminar()
-    // El reloj es el de verdad (jsdom mueve el historial con él); solo se acorta el tope.
+    // El reloj es el de verdad (jsdom mueve el historial con él); solo el tope de 5 s se guarda y lo dispara la prueba.
     const reloj = globalThis.setTimeout
-    vi.stubGlobal('setTimeout', ((f: () => void, ms?: number) => reloj(f, ms === 5000 ? 150 : ms)) as typeof setTimeout)
+    const topes: (() => void)[] = []
+    vi.stubGlobal('setTimeout', ((f: () => void, ms?: number) => (ms === 5000 ? (topes.push(f), 0) : reloj(f, ms))) as unknown as typeof setTimeout)
     await atras()
     expect(assign).not.toHaveBeenCalled()
-    await act(async () => void (await new Promise((r) => reloj(r, 250))))
+    expect(topes.length).toBeGreaterThan(0)
+    await act(async () => topes.forEach((vencer) => vencer()))
+    await pausa()
     expect(assign).toHaveBeenCalledWith('/autodidacta/7')
   })
 

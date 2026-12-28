@@ -1,11 +1,13 @@
 'use client'
 
-import { esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
+import { destinoParaVolverAEntrar, esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
+import { useSession } from 'next-auth/react'
+import { useViewerId } from '@/hooks/use-viewer-id'
 import { ReportarDesdeElCuestionario } from '@/components/reportar-desde-el-cuestionario'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { cargarBorrador, almacenDelNavegador, type Borrador } from '@/lib/borrador-cuestionario'
+import { cargarBorrador, almacenDelNavegador, idDeBorrador, type Borrador } from '@/lib/borrador-cuestionario'
 import { PantallaDeAntes } from '@/components/pantalla-de-antes'
 import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIONARIO_EMPEZADO, OTRA_PESTANA, CORRECCION_FIJADA, ERRORES, ESPERANDO, VEREDICTO, MOTOR_DEL_CUESTIONARIO as ME, TITULOS, VENTANA_DE_EXPLICACION as VE, BOTONES_DEL_CUESTIONARIO as BC, SESION_VENCIDA } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
@@ -29,8 +31,8 @@ import { ExplanationModal } from './explanation-modal'
 import { AyudaDeAtajos, PistaDeAtajos, useAtajosDeCuestionario, useEsEscritorio } from './quiz-atajos'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { AnswerInput, emptySelectionFor, type AnswerSelection } from './quiz-answer-inputs'
-import { AnswerRecap, answerRecapLine } from './answer-recap'
+import { AnswerInput, CorreccionDeNumero, emptySelectionFor, type AnswerSelection } from './quiz-answer-inputs'
+import { AnswerRecap, answerRecapLine, answerRecapParts } from './answer-recap'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@/lib/answer-grading'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
@@ -44,7 +46,7 @@ import { enviarLatido } from '@/lib/latido-en-vivo'
 import { viewerIdConocido } from '@/lib/viewer-cliente'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
-import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useOtraPestana, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta } from './quiz-borrador'
+import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useOtraPestana, useQuedaGuardado, useRetomar, valeLaPrimeraRespuesta, escritoAntes } from './quiz-borrador'
 import { useAtras } from '@/hooks/use-atras-de-la-capa'
 import {
   AlertDialog,
@@ -163,7 +165,7 @@ export function QuizEngine() {
   // hay uno que sirve, se ofrece seguir donde estaba.
   useGuardarBorrador()
   useCobrarAlResponder()
-  const { borrador, cambiada } = useBorradorParaRetomar()
+  const { borrador, cambiada, retomando } = useBorradorParaRetomar()
   const retomar = useRetomar()
   const descartar = useDescartarBorrador()
   const [borradorDescartado, setBorradorDescartado] = useState<string | null>(null)
@@ -187,6 +189,9 @@ export function QuizEngine() {
   if (corridaDeAntes === corrida) return <PantallaDeAntes />
   if (otraPestana.entregada) return <PantallaDeLaOtraPestana titulo={OTRA_PESTANA.entregada.titulo} texto={OTRA_PESTANA.entregada.texto} boton={CUESTIONARIO_EMPEZADO.volverAMisTareas} alTocar={salirDeLaCapa} />
   if (otraPestana.todas) return <PantallaDeLaOtraPestana titulo={OTRA_PESTANA.todas.titulo} texto={OTRA_PESTANA.todas.texto} boton={OTRA_PESTANA.todas.ver} alTocar={otraPestana.verResultados} />
+
+  // EQD6.2: retomando sin preguntar; la pregunta se monta después, con lo que había escrito.
+  if (retomando) return null
 
   if (porRetomar) {
     return (
@@ -277,6 +282,11 @@ function AvisoQueLlega({ aviso }: { aviso: string }) {
   )
 }
 
+function escritoDeAntes(pregunta: Question): AnswerSelection | undefined {
+  const escrito = escritoAntes(useAppStore.getState().currentQuiz.startedAt, pregunta.id) as AnswerSelection | undefined
+  return escrito?.type === pregunta.type && (escrito.type === 'short_answer' || escrito.type === 'numeric') ? escrito : undefined
+}
+
 function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumadas, alSerOtraPersona }: { question: Question; tareaCambiada: boolean; sumadas: boolean; alSerOtraPersona: () => void }) {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   // Este componente se monta de nuevo con cada pregunta: el ref sigue a la barra.
@@ -291,11 +301,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
   const [revelada, setRevelada] = useState<Question | null>(null)
   const currentQuestion = revelada ?? preguntaDelAlumno
 
-  const [answerState, setAnswerState] = useState<AnswerState>({
-    selection: emptySelectionFor(preguntaDelAlumno),
+  // EQD6.2: lo que escribió y no se llegó a corregir vuelve al campo. Lo elegido no: las opciones pueden venir en otro orden.
+  const [answerState, setAnswerState] = useState<AnswerState>(() => ({
+    selection: escritoDeAntes(preguntaDelAlumno) ?? emptySelectionFor(preguntaDelAlumno),
     submitted: false,
     isCorrect: null
-  })
+  }))
   const [isGradingShortAnswer, setIsGradingShortAnswer] = useState(false)
   const [shortAnswerFeedback, setShortAnswerFeedback] = useState<string | null>(null)
   // LS12: el servidor ya tenía una primera respuesta a esta pregunta y vale esa, no la que se acaba de enviar.
@@ -547,10 +558,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
     question: ShortAnswerQuestion,
     selection: Extract<AnswerSelection, { type: 'short_answer' }>,
   ) => {
-    const markUngraded = (mensaje: string) => {
+    const markUngraded = (mensaje: string, sinSesion = false) => {
       setShortAnswerFeedback(mensaje)
       setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: null }))
-      answerQuestion(buildAnswer(question, selection, false, 'ungraded'))
+      answerQuestion({ ...buildAnswer(question, selection, false, 'ungraded'), ...(sinSesion ? { sinSesion: selection } : {}) })
     }
 
     // ─── Etapa 1: determinista ───────────────────────────────────────────────
@@ -582,7 +593,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
       if (!response.ok) {
         // Si fue un corte del guard (límite, presupuesto de invitados), su
         // mensaje dice qué pasó y cómo seguir; el genérico no.
-        markUngraded((await esRespuestaDeSesionVencida(response)) ? SESION_VENCIDA.respuestaAnotada : ((await aiCutoffMessage(response)) ?? ERRORES.corregir))
+        const vencida = await esRespuestaDeSesionVencida(response)
+        markUngraded(vencida ? SESION_VENCIDA.respuestaAnotada : ((await aiCutoffMessage(response)) ?? ERRORES.corregir), vencida)
         return
       }
 
@@ -642,10 +654,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
       return
     }
 
-    const sinCalificar = (mensaje: string) => {
+    const sinCalificar = (mensaje: string, sinSesion = false) => {
       setShortAnswerFeedback(mensaje)
       setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: null }))
-      answerQuestion(conSeleccion(buildAnswer(pregunta, selection, false, 'ungraded')))
+      answerQuestion({ ...conSeleccion(buildAnswer(pregunta, selection, false, 'ungraded')), ...(sinSesion ? { sinSesion: selection } : {}) })
     }
 
     setIsGradingShortAnswer(true)
@@ -660,7 +672,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
         const otra = response.status === 409 ? await response.clone().json().catch(() => null) : null
         // EQC7.3: no hay nada que reintentar ni que entregar desde esta pantalla.
         if (otra?.codigo === CODIGO_DE_OTRA_CUENTA) return alSerOtraPersona()
-        sinCalificar((await esRespuestaDeSesionVencida(response)) ? SESION_VENCIDA.respuestaAnotada : ((await aiCutoffMessage(response)) ?? ERRORES.corregir))
+        const vencida = await esRespuestaDeSesionVencida(response)
+        sinCalificar(vencida ? SESION_VENCIDA.respuestaAnotada : ((await aiCutoffMessage(response)) ?? ERRORES.corregir), vencida)
         return
       }
       const data = await response.json()
@@ -1057,7 +1070,17 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
   useAtras(handleExit, !(alFinal && answerState.submitted))
 
   // EQC1.4: el diálogo de salida dice lo que de verdad pasa con lo respondido.
-  const quedaGuardado = useQuedaGuardado(confirmandoSalida)
+  const conCuenta = useSession().status === 'authenticated'
+  const viewerIdDeAhora = useViewerId()
+  // EQD6.2 · Con la sesión vencida, reintentar no puede andar: hay que volver a entrar, y solo si lo respondido queda acá.
+  const sesionVencida = answerState.submitted && answerState.isCorrect === null && shortAnswerFeedback === SESION_VENCIDA.respuestaAnotada
+  const quedaGuardado = useQuedaGuardado(confirmandoSalida || sesionVencida)
+  const duenioDeEsto = config?.duenio ?? viewerIdDeAhora
+  const esDeInvitado = !conCuenta && (!duenioDeEsto || duenioDeEsto.startsWith('guest_'))
+  // EQD6.2: con «Volver a entrar» a la vista, esa es la acción principal.
+  const volverOfrecido = sesionVencida && quedaGuardado && !esDeInvitado
+  // La práctica a medias solo se ofrece en /practicar: ahí se vuelve.
+  const volverAEntrar = () => window.location.assign(destinoParaVolverAEntrar(idDeBorrador(config) === 'practica' ? '/practicar' : window.location.pathname + window.location.search))
   // Con la corrección en camino, la respuesta todavía no está en `answers`, y en una tarea el servidor ya la está fijando.
   const detalleDeLaSalida = isGradingShortAnswer
     ? [ATAJOS.salir.corrigiendo, ...(enServidor && !alFinal ? [ATAJOS.salir.valeLaPrimera] : [])].join(' ')
@@ -1260,6 +1283,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           {/* Answer input */}
           <div ref={respuestaRef}>
           <AnswerInput
+            correccionAparte
             materia={config?.subjectName}
             question={currentQuestion}
             selection={answerState.selection}
@@ -1330,16 +1354,34 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                   <h3 className="font-bold text-texto text-lg">{ME.sinCalificar}</h3>
 
                   <p className="cuerpo-s text-texto leading-relaxed">
-                    {shortAnswerFeedback ?? ERRORES.corregir}{' '}
+                    {(!sesionVencida ? shortAnswerFeedback : quedaGuardado ? (esDeInvitado ? SESION_VENCIDA.vasAResponderDeNuevo : SESION_VENCIDA.volvesAEstaPregunta) : esDeInvitado ? `${SESION_VENCIDA.titulo}.` : shortAnswerFeedback) ?? ERRORES.corregir}{' '}
                     <strong>{ME.noCuentaComoError}</strong>
                   </p>
 
                   {/* La explicación de la pregunta, si vino con ella. En una tarea la pregunta
                       llega sin la clave (AL0) y acá no hay nada que mostrar: se reintenta. */}
-                  <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                    <ExplicacionMarkdown content={currentQuestion.explanation} />
-                  </div>
+                  {/* EQD6.2: si la va a volver a responder, la explicación se la daría. */}
+                  {!(sesionVencida && quedaGuardado) && (
+                    <div className="cuerpo-s text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                      <ExplicacionMarkdown content={currentQuestion.explanation} />
+                    </div>
+                  )}
 
+                  {sesionVencida && esDeInvitado ? (
+                    <p className="nota text-texto">
+                      {!quedaGuardado
+                        ? config?.assignmentId
+                          ? SESION_VENCIDA.tareaSinGuardarInvitado
+                          : SESION_VENCIDA.practicaSinGuardarInvitado
+                        : config?.autodidacta
+                          ? SESION_VENCIDA.detalleInvitadoDelPortalEnLaPregunta
+                          : SESION_VENCIDA.detalleInvitadoEnLaPregunta}
+                    </p>
+                  ) : sesionVencida && quedaGuardado ? (
+                    <Button ref={botonDeReintento} type="button" onClick={volverAEntrar} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold">
+                      {SESION_VENCIDA.accion}
+                    </Button>
+                  ) : (
                   <Button
                     ref={botonDeReintento}
                     type="button"
@@ -1353,6 +1395,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                       : <RotateCcw className="w-4 h-4" />}
                     {ME.reintentarCorreccion}
                   </Button>
+                  )}
                 </div>
               </div>
             </Card>
@@ -1374,7 +1417,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
                   <h3 className="font-bold text-flojo text-lg">{ME.respuestaIncorrecta}</h3>
 
-                  {/* EQC7.3: en una numérica la respuesta correcta ya está bajo el campo, con su margen y su motivo. */}
+                  {/* EQC7.3 y EQD7.1: en una numérica la correcta va acá, una sola vez, con su margen y su motivo. */}
+                  <CorreccionDeNumero question={currentQuestion} selection={answerState.selection} />
                   {currentAnswer && currentQuestion.type !== 'numeric' && currentQuestion.type !== 'calculated' && <AnswerRecap answer={currentAnswer} />}
 
                   {currentQuestion.type === 'short_answer' && shortAnswerFeedback && (
@@ -1410,6 +1454,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
         className="fixed bottom-0 left-0 right-0 p-4 pb-[calc(1rem_+_env(safe-area-inset-bottom))] poca-altura:py-1.5 poca-altura:pb-[calc(0.375rem_+_env(safe-area-inset-bottom))] bg-superficie-tarjeta border-t-2 border-borde z-20"
       >
         {/* CC1: la IA todavía arma la siguiente. La región está siempre montada (se anuncia cuando se llena) y el botón la apunta con aria-describedby. */}
+        {sesionVencida && currentQuestion.type === 'short_answer' && <p className="nota mb-2 text-center text-texto">{SESION_VENCIDA.siSeguisSinCalificar}</p>}
         <p id={idEsperaDeLaSiguiente} role="status" className={mostrarLaEspera || yaPodesSeguir ? 'mb-2 poca-altura:mb-1 cuerpo-s text-texto-suave' : 'sr-only'}>
           {mostrarLaEspera ? ESPERANDO.siguientePregunta : yaPodesSeguir ? ESPERANDO.yaPodesSeguir : null}
         </p>
@@ -1583,6 +1628,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           ) : (
             <Button
               ref={siguienteRef}
+              variant={volverOfrecido ? 'outline' : 'default'}
               onClick={handleNext}
               aria-disabled={esperandoLaSiguiente ? true : undefined}
               aria-describedby={esperandoLaSiguiente ? idEsperaDeLaSiguiente : undefined}
@@ -1591,9 +1637,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                 'min-w-0 flex-1 min-h-14 poca-altura:min-h-11 h-auto whitespace-normal text-xs sm:text-sm font-bold gap-1.5 rounded-lg transition-all',
                 ' hover:scale-[1.02] active:scale-[0.98]',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1 con texto blanco).
-                answerState.isCorrect
-                  ? ' bg-logrado hover:bg-logrado'
-                  : ' bg-[var(--algebra)] hover:bg-[var(--algebra)]'
+                volverOfrecido
+                  ? 'border-2'
+                  : answerState.isCorrect
+                    ? ' bg-logrado hover:bg-logrado'
+                    : ' bg-[var(--algebra)] hover:bg-[var(--algebra)]'
               )}
             >
               <span className="break-words">{isLastQuestion ? BC.verResultados : ME.siguiente}</span>
@@ -1696,6 +1744,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           question={currentQuestion.question}
           userAnswer={answerRecapLine(currentAnswer, 'selected')}
           correctAnswer={answerRecapLine(currentAnswer, 'correct')}
+          userAnswerParts={answerRecapParts(currentAnswer, 'selected')}
+          correctAnswerParts={answerRecapParts(currentAnswer, 'correct')}
           explanation={detailedExplanation || currentQuestion.explanation}
           cargando={isLoadingExplanation && !detailedExplanation ? true : undefined}
           falla={falloDeExplicacion ? { mensaje: falloDeExplicacion.mensaje, ...(falloDeExplicacion.reintentable ? { alReintentar: () => void handleExplainError() } : {}) } : null}

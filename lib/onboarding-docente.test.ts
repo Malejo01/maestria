@@ -237,3 +237,12 @@ describe('EQB31.1 · el paso que falta también habla de «curso»', () => {
     expect(pasoDelRecorrido('ficha', true, modalidad).sinObjetivo?.accion?.paso.texto).toBe(textosDelPaso('asignar', null).globo)
   })
 })
+
+describe('EQD7.2 · mandada y sin nadie en el curso', () => {
+  const datos = { materias: 1, temas: 3, alumnos: 0, cursoCreado: true, tareasAprobadas: 1, tareasMandadas: 1, intentos: 0 }
+  it('el paso de mandar queda esperando que entre alguien, no «falta mandarla»', () => {
+    expect(calcularOnboarding(datos).esperandoAlumnos).toBe(true)
+    expect(calcularOnboarding({ ...datos, alumnos: 1 }).esperandoAlumnos).toBeUndefined()
+    expect(calcularOnboarding({ ...datos, tareasMandadas: 0 }).esperandoAlumnos).toBeUndefined()
+  })
+})

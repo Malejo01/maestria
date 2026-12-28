@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 // EQB7.5: el borrador local toma el id de la sesión.
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { Correcciones } from './correcciones'
-import { ENSAYO } from '@/lib/textos'
+import { CUENTA_EN_LA_NOTA, ENSAYO } from '@/lib/textos'
+import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 
 afterEach(() => {
@@ -261,5 +262,48 @@ describe('EQD5.1 (1) · ya estaba corregida con otra cosa', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: ENSAYO.correcciones.sacarDeLaLista })))
     fireEvent.click(screen.getByRole('button', { name: ENSAYO.correcciones.sacarDeLaLista }))
     await waitFor(() => expect(container.querySelector('[data-ensayo="1"]')).toBeNull())
+  })
+})
+
+describe('EQD6.1 · se abre con la tarea pedida', () => {
+  const de = (id: number, tareaId: number) => ({ ...ensayo(id), grupoId: 1, tareaId, tarea: `Tarea ${tareaId}`, alumno: `Alumna ${id}` }) as EnsayoParaCorregir
+  const combo = () => screen.getByRole('combobox', { name: ENSAYO.correcciones.filtro.tarea }) as HTMLSelectElement
+
+  it('arranca filtrada y se puede volver a «Todas»', () => {
+    render(<Correcciones inicial={[de(1, 5), de(2, 6)]} tareaInicial="6" />)
+    expect(combo().value).toBe('6')
+    const escondida = () => screen.getByText('Alumna 1').closest('[data-pregunta]')!.hasAttribute('hidden')
+    expect(escondida()).toBe(true)
+    fireEvent.change(combo(), { target: { value: '' } })
+    expect(escondida()).toBe(false)
+  })
+
+  it('una tarea ajena o que ya no está cae en «Todas»', () => {
+    render(<Correcciones inicial={[de(1, 5), de(2, 6)]} tareaInicial="999" />)
+    expect(combo().value).toBe('')
+    expect(screen.getByText('Alumna 1').closest('[data-pregunta]')!.hasAttribute('hidden')).toBe(false)
+  })
+})
+
+describe('EQD7.2 · antes de confirmar se lee cómo cuenta', () => {
+  it('como bien desde la nota que aprueba, como mal por debajo; sin nota, nada', () => {
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    const linea = () => container.querySelector('[data-cuenta-como]')!.textContent
+    const nota = screen.getByRole('textbox', { name: /nota/i })
+    const escribir = (v: string) => fireEvent.change(nota, { target: { value: v } })
+    escribir(String(NOTA_DE_APROBACION))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.bien)
+    escribir(String(NOTA_DE_APROBACION - 0.5))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.mal)
+    escribir('')
+    expect(linea()).toBe('')
+  })
+})
+
+describe('EQD7.2 (revisión) · se redondea como al guardar', () => {
+  it('5,95 se guarda como 6 y por eso cuenta como bien', () => {
+    const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
+    fireEvent.change(screen.getByRole('textbox', { name: /nota/i }), { target: { value: '5,95' } })
+    expect(container.querySelector('[data-cuenta-como]')!.textContent).toBe(CUENTA_EN_LA_NOTA.bien)
   })
 })

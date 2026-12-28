@@ -34,7 +34,8 @@ import type { Answer, Question } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
 import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { ExplanationModal } from './explanation-modal'
-import { answerRecapLine } from './answer-recap'
+import { answerRecapLine, answerRecapParts } from './answer-recap'
+import { RespuestaDibujada } from './respuesta-dibujada'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useToast } from '@/hooks/use-toast'
@@ -1045,7 +1046,7 @@ export function ResultsScreen() {
                   </div>
                   <div className="ml-8 p-2 bg-superficie-tarjeta rounded-lg border border-logrado/20">
                     <p className="cuerpo-s text-logrado font-semibold">
-                      <LaTeXRenderer content={answerRecapLine(answer, sinClave(answer) ? 'selected' : 'correct')} />
+                      <RespuestaDibujada partes={answerRecapParts(answer, sinClave(answer) ? 'selected' : 'correct')} />
                     </p>
                   </div>
                 </div>
@@ -1081,13 +1082,13 @@ export function ResultsScreen() {
                   <div className="ml-8 space-y-2">
                     <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
                       <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-texto')}>
-                        {PR.tuRespuestaDos} <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
+                        {PR.tuRespuestaDos} <RespuestaDibujada partes={answerRecapParts(answer, 'selected')} />
                       </p>
                     </div>
                     {!sinClave(answer) && (
                     <div className="p-2 bg-logrado-fondo rounded-lg border border-logrado/20">
                       <p className="cuerpo-s text-logrado font-semibold">
-                        {PR.correcta} <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
+                        {PR.correcta} <RespuestaDibujada partes={answerRecapParts(answer, 'correct')} />
                       </p>
                     </div>
                     )}
@@ -1232,6 +1233,8 @@ export function ResultsScreen() {
           question={selectedModalAnswer.questionText}
           userAnswer={answerRecapLine(selectedModalAnswer, 'selected')}
           correctAnswer={answerRecapLine(selectedModalAnswer, 'correct')}
+          userAnswerParts={answerRecapParts(selectedModalAnswer, 'selected')}
+          correctAnswerParts={answerRecapParts(selectedModalAnswer, 'correct')}
           explanation={selectedModalExplanation}
           cargando={!selectedModalExplanation}
           topic={selectedModalAnswer.topic}

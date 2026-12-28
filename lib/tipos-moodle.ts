@@ -1,4 +1,5 @@
 import { ensayoValido } from '@/lib/ensayo'
+import { partirFormulas } from '@/lib/partir-formulas'
 import type { Answer, GapsQuestion, MatchingQuestion, MissingWordQuestion, MultipleResponseQuestion, OrderingQuestion, Question, QuestionType } from '@/lib/types'
 import { calculadaValida } from '@/lib/calculada'
 import { formatearNumero } from '@/lib/numeros'
@@ -41,8 +42,13 @@ export const ETIQUETA_DE_TIPO: Record<QuestionType, string> = {
 }
 
 const letra = (i: number) => String.fromCharCode(65 + i)
-const opcionesEnTexto = (opciones: readonly string[], indices: readonly number[]) =>
-  [...indices].sort((a, b) => a - b).map((i) => `${letra(i)}) ${opciones[i] ?? ''}`).join(' · ') || '—'
+/** Las piezas de una lista con su separador entre medio: juntas son el texto; sueltas se dibuja cada una. */
+const separadas = (piezas: readonly string[][], separador: string) => piezas.flatMap((p, i) => (i ? [separador, ...p] : p))
+
+const opcionesEnPartes = (opciones: readonly string[], indices: readonly number[]) =>
+  indices.length ? separadas([...indices].sort((a, b) => a - b).map((i) => [`${letra(i)}) `, opciones[i] ?? '']), ' · ') : ['—']
+
+const opcionesEnTexto = (opciones: readonly string[], indices: readonly number[]) => opcionesEnPartes(opciones, indices).join('')
 
 // ─── F2 · Varias correctas ──────────────────────────────────────────────────
 
@@ -201,11 +207,33 @@ export function huecosValidos(q: Pick<GapsQuestion, 'text' | 'choices'>): boolea
 }
 
 /** El texto con lo de cada hueco entre corchetes (o "___" si está vacío). */
-function textoLleno(texto: string, choices: readonly string[], puestas: readonly (number | null)[]): string {
-  return partesDelTexto(texto)
-    .map((p) => (p.tipo === 'texto' ? p.texto : (() => { const v = puestas[p.hueco - 1]; return v === null || v === undefined ? '[___]' : `[${choices[v] ?? '___'}]` })()))
-    .join('')
+function llenoEnPartes(texto: string, choices: readonly string[], puestas: readonly (number | null)[]): string[] {
+  // Un hueco adentro de una fórmula (`$2+3=[[1]]$`) no se separa: el trozo entero va junto. «$[[1]] y $[[2]]» es plata.
+  const pedazos = partirFormulas(texto)
+  const juntas: string[] = []
+  let suelto = ''
+  pedazos.forEach((p, i) => {
+    const conHueco =
+      p.formula && /\[\[\d+\]\]/.test(p.texto) && !/^\$\$?\s|\s\$\$?$/.test(p.texto) && !(pedazos[i + 1]?.texto ?? '').startsWith('[[')
+    const lleno = conHueco ? huecosSueltos(p.texto, choices, puestas).join('') : ''
+    // Con un «$» en la palabra puesta, juntarlas la rompería igual.
+    if (conHueco && !choices.some((c) => c.includes('$'))) {
+      juntas.push(...huecosSueltos(suelto, choices, puestas), lleno)
+      suelto = ''
+    } else suelto += p.texto
+  })
+  return [...juntas, ...huecosSueltos(suelto, choices, puestas)]
 }
+
+function huecosSueltos(texto: string, choices: readonly string[], puestas: readonly (number | null)[]): string[] {
+  return partesDelTexto(texto).flatMap((p) => {
+    if (p.tipo === 'texto') return [p.texto]
+    const v = puestas[p.hueco - 1]
+    return ['[', (v === null || v === undefined ? undefined : choices[v]) ?? '___', ']']
+  })
+}
+
+const textoLleno = (texto: string, choices: readonly string[], puestas: readonly (number | null)[]) => llenoEnPartes(texto, choices, puestas).join('')
 
 // ─── F6 · La palabra faltante ───────────────────────────────────────────────
 
@@ -246,27 +274,32 @@ export function correctaEnTexto(q: Question): string | null {
   }
 }
 
-/** Lo que respondió (o lo correcto), en texto, para una respuesta de tipo Moodle. null si no es de estos tipos. */
-export function respuestaEnTexto(a: Answer, cual: 'selected' | 'correct'): string | null {
+/** Lo que respondió (o lo correcto), por piezas (`respuestaEnTexto` las junta). null si no es de estos tipos. */
+export function respuestaEnPartes(a: Answer, cual: 'selected' | 'correct'): string[] | null {
   switch (a.type) {
     case 'multiple_response':
-      return opcionesEnTexto(a.options, cual === 'selected' ? a.selectedAnswers : a.correctAnswers)
+      return opcionesEnPartes(a.options, cual === 'selected' ? a.selectedAnswers : a.correctAnswers)
     case 'matching':
-      return a.pairs.map((p, i) => `${p.left} → ${cual === 'selected' ? (a.selectedRights[i] ?? '—') : p.right}`).join(' · ')
+      return separadas(a.pairs.map((p, i) => [p.left, ' → ', cual === 'selected' ? (a.selectedRights[i] ?? '—') : p.right]), ' · ')
     case 'ordering':
-      return (cual === 'selected' ? a.selectedOrder.map((i) => a.items[i] ?? '—') : a.items).map((t, i) => `${i + 1}. ${t}`).join(' · ')
+      return separadas((cual === 'selected' ? a.selectedOrder.map((i) => a.items[i] ?? '—') : a.items).map((t, i) => [`${i + 1}. `, t]), ' · ')
     case 'gapselect':
     case 'ddwtos':
-      return textoLleno(a.text, a.choices, cual === 'selected' ? a.selectedChoices : a.choices.map((_, i) => i))
+      return llenoEnPartes(a.text, a.choices, cual === 'selected' ? a.selectedChoices : a.choices.map((_, i) => i))
     case 'missing_word':
-      return textoLleno(a.text, a.options, [cual === 'selected' ? a.selectedAnswer : a.correctAnswer])
+      return llenoEnPartes(a.text, a.options, [cual === 'selected' ? a.selectedAnswer : a.correctAnswer])
     case 'calculated':
-      return cual === 'selected' ? (a.selectedText?.trim() || formatearNumero(a.selectedValue)) : formatearNumero(a.correctAnswer)
+      return [cual === 'selected' ? (a.selectedText?.trim() || formatearNumero(a.selectedValue)) : formatearNumero(a.correctAnswer)]
     case 'essay':
-      return cual === 'selected' ? a.selectedText : `Se corrige con la rúbrica: ${a.rubrica.map((c) => c.criterio).join(' · ')}`
+      return [cual === 'selected' ? a.selectedText : `Se corrige con la rúbrica: ${a.rubrica.map((c) => c.criterio).join(' · ')}`]
     default:
       return null
   }
+}
+
+/** Lo que respondió (o lo correcto), en texto, para una respuesta de tipo Moodle. null si no es de estos tipos. */
+export function respuestaEnTexto(a: Answer, cual: 'selected' | 'correct'): string | null {
+  return respuestaEnPartes(a, cual)?.join('') ?? null
 }
 
 // ─── Al guardar ─────────────────────────────────────────────────────────────

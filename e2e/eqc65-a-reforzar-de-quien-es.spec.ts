@@ -63,7 +63,7 @@ test('lo que practicó Ana no entra en la cuenta de Beto, y la espera', async ({
     }, [tema(TEMA_ANA, ANA), tema(TEMA_BETO, BETO), tema(TEMA_SIN_DUENIO)])
 
     await abrirMiProgreso(page)
-    await page.getByRole('tab', { name: 'Errores que se repiten (1)' }).click({ timeout: 60_000 })
+    await page.getByRole('tab', { name: 'Errores para practicar (1)' }).click({ timeout: 60_000 })
     await contenido(page).getByRole('button', { name: /^Ver/ }).click()
     await expect(page.getByRole('dialog')).toContainText(TEMA_BETO)
     await expect(page.locator('body')).not.toContainText(TEMA_ANA) // fuera de #contenido: también se mira la barra.
@@ -73,7 +73,7 @@ test('lo que practicó Ana no entra en la cuenta de Beto, y la espera', async ({
     await contexto.clearCookies()
     await entrarConId(page, ANA)
     await abrirMiProgreso(page)
-    await page.getByRole('tab', { name: 'Errores que se repiten (1)' }).click({ timeout: 60_000 })
+    await page.getByRole('tab', { name: 'Errores para practicar (1)' }).click({ timeout: 60_000 })
     await contenido(page).getByRole('button', { name: /^Ver/ }).click()
     await expect(page.getByRole('dialog')).toContainText(TEMA_ANA)
     expect(await temasEnLaBase(ANA)).toEqual([TEMA_ANA])

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { LaTeXRenderer } from './latex-renderer'
+import { RespuestaDibujada } from './respuesta-dibujada'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Sparkles, XCircle, CheckCircle2, Zap, Award } from 'lucide-react'
 import type { MultipleChoiceQuestion } from '@/lib/types'
@@ -31,6 +32,9 @@ interface ExplanationModalProps {
   question: string
   correctAnswer: string
   userAnswer: string
+  /** EQD7.1: las mismas respuestas por piezas, para dibujar cada una sola. */
+  userAnswerParts?: string[]
+  correctAnswerParts?: string[]
   explanation: string
   /** LS396 · Estado explícito de carga: `true` mientras la explicación se arma, aunque ya haya un texto de reemplazo. Sin esta prop, carga quien no tiene explicación. */
   cargando?: boolean
@@ -77,6 +81,8 @@ export function ExplanationModal({
   onClose,
   question,
   correctAnswer,
+  userAnswerParts,
+  correctAnswerParts,
   userAnswer,
   explanation,
   cargando,
@@ -290,7 +296,7 @@ export function ExplanationModal({
                   <span>{TEXTOS_SUELTOS.tuRespuesta}</span>
                 </div>
                 <div className="cuerpo-s font-medium text-texto pt-0.5">
-                  <LaTeXRenderer content={userAnswer} />
+                  <RespuestaDibujada partes={userAnswerParts ?? [userAnswer]} />
                 </div>
               </div>
 
@@ -301,7 +307,7 @@ export function ExplanationModal({
                   <span>{TEXTOS_SUELTOS.respuestaCorrecta}</span>
                 </div>
                 <div className="cuerpo-s font-medium text-texto pt-0.5">
-                  <LaTeXRenderer content={correctAnswer} />
+                  <RespuestaDibujada partes={correctAnswerParts ?? [correctAnswer]} />
                 </div>
               </div>
             </div>

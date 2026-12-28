@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
+import { conEntregasPorCurso } from '@/lib/entregas-por-curso-server'
 import { leerMandadas } from '@/lib/mandadas-server'
 
 /**
@@ -97,10 +98,17 @@ export async function leerTareasDelDocente(userId: string, filtros: FiltrosDeTar
   // CG6 · «Mandada a…»: UNA consulta agrupada con las asignaciones de esta docente (sus grupos y sus tareas), no una por tarea.
   // Fuera de `?resumen=1`. Si falla, la lista sale como siempre (sin la línea).
   if (resumen || filteredRows.length === 0) return filteredRows
-  const mandadas = await leerMandadas(userId).catch((error) => {
+  let mandadas = await leerMandadas(userId).catch((error) => {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET mandadas' })
     return null
   })
+  // EQD7.2 · Las que fueron a varios cursos llevan cuántos entregaron en cada uno. Si falla, quedan los enlaces solos.
+  if (mandadas) {
+    mandadas = await conEntregasPorCurso(userId, mandadas).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET entregas por curso' })
+      return mandadas
+    })
+  }
   return mandadas
     ? filteredRows.map((quiz) => ({ ...(quiz as TeacherQuizRow), mandadas: mandadas.get(Number(quiz.id)) ?? [] }))
     : filteredRows

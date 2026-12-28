@@ -77,6 +77,8 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
       sql`
         UPDATE classroom_members
         SET user_id = ${userId},
+            -- EQD8.2: en un grupo propio no queda como alumna (la fila no se borra).
+            status = CASE WHEN classroom_id IN (SELECT id FROM classrooms WHERE teacher_id = ${userId}) THEN 'removed' ELSE status END,
             is_verified = true,
             display_name = COALESCE(${nombreDeLaCuenta}, display_name),
             updated_at = NOW()
@@ -113,6 +115,8 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
     const membresias = await sql`
       UPDATE classroom_members
       SET user_id = ${userId},
+          -- EQD8.2: en un grupo propio no queda como alumna (la fila no se borra).
+          status = CASE WHEN classroom_id IN (SELECT id FROM classrooms WHERE teacher_id = ${userId}) THEN 'removed' ELSE status END,
           is_verified = true,
           display_name = COALESCE(${nombreDeLaCuenta}, display_name),
           updated_at = NOW()

@@ -127,7 +127,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   }, [hechos])
 
   const hechosAhora = estado?.cantidadHechos
-  const mandadaAhora = estado?.hechos.asignar
+  const mandadaAhora = estado?.hechos.asignar || estado?.esperandoAlumnos
   useEffect(() => {
     if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length, mandada: mandadaAhora === true })
   }, [hechosAhora, mandadaAhora, alContar])
@@ -194,6 +194,9 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
             {PASOS.map((paso, i) => {
               const hecho = estado.hechos[paso]
               const actual = paso === estado.siguiente
+              // EQD7.2 · La tarea ya salió: no falta mandarla, falta que entre alguien.
+              const esperando = paso === 'asignar' && !hecho && estado.esperandoAlumnos === true
+              const textos = esperando ? T.esperandoAlumnos : textosDelPaso(paso, modalidad)
               return (
                 <li
                   key={paso}
@@ -218,12 +221,21 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className={cn('cuerpo font-semibold', hecho ? 'text-texto-suave' : 'text-texto')}>
-                        {textosDelPaso(paso, modalidad).titulo}
+                        {textos.titulo}
                         {/* El estado no puede depender sólo del color ni del ícono. */}
                         <span className="sr-only">: {hecho ? T.hecho : T.pendiente}</span>
                       </p>
-                      {actual && <p className="cuerpo-s mt-1 text-texto-suave">{textosDelPaso(paso, modalidad).detalle}</p>}
-                      {!hecho && (
+                      {actual && <p className="cuerpo-s mt-1 text-texto-suave">{textos.detalle}</p>}
+                      {esperando && (
+                        <Boton
+                          variante={actual ? 'principal' : 'secundario'}
+                          className="mt-2"
+                          onClick={() => router.push(modalidad === 'particular' ? '/teacher?seccion=alumnos' : '/teacher?seccion=alumnos&vista=grupos')}
+                        >
+                          {T.esperandoAlumnos.boton}
+                        </Boton>
+                      )}
+                      {!hecho && !esperando && (
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                           <Boton
                             variante={actual ? 'principal' : 'secundario'}

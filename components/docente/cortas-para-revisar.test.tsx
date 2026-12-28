@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { olvidarLecturas } from '@/lib/pedir-json'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { CortasParaRevisar } from './cortas-para-revisar'
+import { CORTAS_REVISADAS, CUENTA_EN_LA_NOTA, ENSAYO } from '@/lib/textos'
 import { EVENTO_PARA_CORREGIR } from '@/lib/para-corregir'
 
 afterEach(() => {
@@ -422,5 +423,45 @@ describe('EQC13.3 · el foco al llegar con #cortas', () => {
   it('sin el ancla, el foco no se mueve', () => {
     render(<CortasParaRevisar inicial={[base]} />)
     expect(document.activeElement).toBe(document.body)
+  })
+})
+
+describe('EQD6.1 · con `?tarea=`, solo las de esa tarea', () => {
+  const otra = { ...base, respuestaId: 9, assignmentId: 4, alumno: 'Beto Ejemplo', tarea: 'Tarea 2' }
+
+  it('dice qué se ve, cuántas quedan fuera y vuelve a todas', () => {
+    render(<CortasParaRevisar inicial={[base, otra]} tareaInicial="3" />)
+    expect(screen.getByText('1 espera tu revisión')).toBeTruthy()
+    expect(screen.queryByText('Beto Ejemplo')).toBeNull()
+    const filtro = document.querySelector('[data-filtro-de-cortas]')!
+    expect(filtro.textContent).toContain('Tarea 1')
+    expect(filtro.textContent).toContain(ENSAYO.correcciones.filtro.afuera(1))
+    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.verTodas }))
+    expect(screen.getByText('Beto Ejemplo')).toBeTruthy()
+    expect(screen.getByText('2 esperan tu revisión')).toBeTruthy()
+    expect(document.querySelector('[data-filtro-de-cortas]')).toBeNull()
+    expect(document.activeElement?.id).toBe('cortas-titulo')
+  })
+
+  it('una tarea ajena o que ya no está cae en todas', () => {
+    render(<CortasParaRevisar inicial={[base, otra]} tareaInicial="999" />)
+    expect(screen.getByText('Beto Ejemplo')).toBeTruthy()
+    expect(document.querySelector('[data-filtro-de-cortas]')).toBeNull()
+  })
+
+  it('si no queda nada fuera, no hay aviso de filtro', () => {
+    render(<CortasParaRevisar inicial={[base]} tareaInicial="3" />)
+    expect(document.querySelector('[data-filtro-de-cortas]')).toBeNull()
+  })
+})
+
+describe('EQD7.2 · antes de guardar se lee cómo cuenta', () => {
+  it('parcial cuenta como bien y mal como mal', () => {
+    const { container } = render(<CortasParaRevisar inicial={[base]} />)
+    const linea = () => container.querySelector('[data-cuenta-como]')!.textContent
+    fireEvent.click(screen.getByRole('radio', { name: CORTAS_REVISADAS.opciones.parcial }))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.bien)
+    fireEvent.click(screen.getByRole('radio', { name: CORTAS_REVISADAS.opciones.mal }))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.mal)
   })
 })

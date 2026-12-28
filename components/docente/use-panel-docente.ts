@@ -201,9 +201,15 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
   const [showOnboardingModal, setShowOnboardingModal] = useState(false)
   // LS27: el modal se abre al aparecer `?crear=materia` (derivado en el render, como `agregarVisto`); el efecto queda sólo para lo externo.
   const [crearMateriaVisto, setCrearMateriaVisto] = useState(false)
+  // EQD7.2 · `&despues=`: venía de «Crear curso» o de importar sin materia. Se anota acá porque la URL se limpia enseguida.
+  const [despuesDeCrear, setDespuesDeCrear] = useState<'curso' | 'importar' | null>(null)
   if (crearMateriaVisto !== crearMateriaDesdeLaUrl) {
     setCrearMateriaVisto(crearMateriaDesdeLaUrl)
-    if (crearMateriaDesdeLaUrl) setShowOnboardingModal(true)
+    if (crearMateriaDesdeLaUrl) {
+      setShowOnboardingModal(true)
+      const despues = parametros.get('despues')
+      setDespuesDeCrear(despues === 'curso' || despues === 'importar' ? despues : null)
+    }
   }
   // LS27b: StrictMode corre el efecto dos veces; el ref (que sobrevive a esa segunda corrida) hace que el replace salga una sola vez por aparición del parámetro.
   const urlLimpiada = useRef(false)
@@ -243,6 +249,10 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
   const [historialLeido, setHistorialLeido] = useState(false)
   /** Lo mismo para las materias: falso hasta que terminó la primera lectura, haya salido bien o mal. */
   const [materiasLeidas, setMateriasLeidas] = useState(false)
+  /** EQD8.2 · Con qué consulta se hizo la última lectura de cada lista: tras cambiar un filtro, la de antes no está al día. */
+  const [consultaLeidaDeTareas, setConsultaLeidaDeTareas] = useState<string | null>(semilla ? CONSULTA_DE_LAS_TAREAS_INICIALES : null)
+  const [filtrosLeidosDeMaterias, setFiltrosLeidosDeMaterias] = useState<string | null>(null)
+  const filtrosDeMaterias = JSON.stringify([teacherProgramFilters.name, teacherProgramFilters.level, teacherProgramFilters.degree, teacherProgramFilters.createdAfter])
   /** CE6 · La lectura de materias falló: no es «todavía no cargaste ninguna», es «no pudimos leerlas» (con «Reintentar»). */
   const [materiasConError, setMateriasConError] = useState(false)
   /** AQ7 · Sube cuando el ejemplo cambia (la demo del menú lo arma): las materias se vuelven a leer. */
@@ -321,7 +331,10 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
           setMateriasConError(true)
         }
       } finally {
-        if (isMounted) setMateriasLeidas(true)
+        if (isMounted) {
+          setMateriasLeidas(true)
+          setFiltrosLeidosDeMaterias(JSON.stringify([teacherProgramFilters.name, teacherProgramFilters.level, teacherProgramFilters.degree, teacherProgramFilters.createdAfter]))
+        }
       }
     }
 
@@ -456,7 +469,10 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
       } catch {
         if (isMounted) setTeacherQuizzes([])
       } finally {
-        if (isMounted) setTareasLeidas(true)
+        if (isMounted) {
+          setTareasLeidas(true)
+          setConsultaLeidaDeTareas(consultaDeTareas)
+        }
       }
     }
 
@@ -596,6 +612,7 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
     seccionLista,
     ahora,
     materiasLeidas,
+    materiasAlDia: filtrosLeidosDeMaterias === filtrosDeMaterias,
     materiasConError,
     // EQB30.2b · Mientras relee vuelve a «sin leer»: una lista vacía no se toma por «sin materias».
     reintentarMaterias: () => {
@@ -629,6 +646,8 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
     setShowEditWizard,
     showOnboardingModal,
     setShowOnboardingModal,
+    despuesDeCrear,
+    setDespuesDeCrear,
     initialWizardPath,
     setInitialWizardPath,
     showDeleteDialog,
@@ -654,6 +673,7 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
     version,
     setVersion,
     tareasLeidas,
+    tareasAlDia: consultaLeidaDeTareas === consultaDeTareas,
     historialLeido,
     userProfile,
     teacherPrograms,

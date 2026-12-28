@@ -60,7 +60,7 @@ const DE_LA_DOCENTE = `
   JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = $1
   JOIN classroom_assignments asg ON asg.id = att.assignment_id
   JOIN teacher_quizzes q ON q.id = asg.teacher_quiz_id
-  JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
+  JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active' AND m.user_id <> c.teacher_id
   LEFT JOIN users u ON u.id = att.user_id
   WHERE a.question_type = 'short_answer'
     AND a.answer_payload ->> 'tipo' IS NULL`

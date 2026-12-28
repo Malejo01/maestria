@@ -227,3 +227,14 @@ describe('PrimerosPasos · LS95b · sesión vencida', () => {
     expect(container.firstChild).toBeNull()
   })
 })
+
+describe('EQD7.2 · mandada y sin nadie en el curso', () => {
+  it('dice que falta que entre alguien y no vuelve a pedir que la mande', async () => {
+    red({ materias: 1, temas: 3, cursoCreado: true, tareasAprobadas: 1, tareasMandadas: 1 })
+    dibujar()
+    expect(await screen.findByText(T.esperandoAlumnos.titulo)).toBeTruthy()
+    expect(screen.queryByText(new RegExp(T.pasos.asignar.titulo.slice(0, 9)))).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: T.esperandoAlumnos.boton }))
+    expect(empujar).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=grupos')
+  })
+})

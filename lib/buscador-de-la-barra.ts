@@ -181,7 +181,7 @@ export function resultadosDeTareas(tareas: readonly TareaBuscable[], texto: stri
     tipo: 'tarea' as const,
     titulo: t.titulo,
     detalle: T.detalle.tarea(t.materia),
-    href: '/teacher?seccion=tareas',
+    href: `/teacher?seccion=tareas&destacar=${t.id}`,
   }))
 }
 
@@ -192,7 +192,7 @@ export function resultadosDeMaterias(materias: readonly MateriaBuscable[], texto
     tipo: 'materia' as const,
     titulo: m.nombre,
     detalle: T.detalle.materia,
-    href: '/teacher?seccion=materias',
+    href: `/teacher?seccion=materias&destacar=${m.id}`,
   }))
 }
 

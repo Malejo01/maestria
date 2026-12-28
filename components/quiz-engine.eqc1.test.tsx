@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 
 const sesion = vi.hoisted(() => ({ status: 'authenticated' }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: sesion.status }) }))
-vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'alumno-1' }))
+const viewer = vi.hoisted(() => ({ id: 'alumno-1' }))
+vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => viewer.id }))
 
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
@@ -113,6 +114,11 @@ describe('EQC1.4 · salir del cuestionario dice lo que pasa', () => {
 describe('EQC1.4 · quien entró sin cuenta', () => {
   beforeEach(() => {
     sesion.status = 'unauthenticated'
+    // EQD6.2: el invitado se reconoce por su id; una cuenta con la sesión vencida también figura sin sesión.
+    viewer.id = 'guest_ana'
+  })
+  afterEach(() => {
+    viewer.id = 'alumno-1'
   })
 
   it('en una práctica no puede volver a ella (/practicar le pide cuenta): se pierde', async () => {

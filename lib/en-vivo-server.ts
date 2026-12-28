@@ -122,7 +122,7 @@ async function leerMiembrosDeLaTarea(classroomId: number, assignmentId: number) 
     SELECT m.user_id, m.display_name, COUNT(a.id)::int AS intentos
     FROM classroom_members m
     LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${assignmentId}
-    WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
+    WHERE m.classroom_id = ${classroomId} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id)
     GROUP BY m.id, m.user_id, m.display_name
     ORDER BY m.display_name
   `) as { user_id: string; display_name: string; intentos: number }[]

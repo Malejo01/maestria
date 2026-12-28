@@ -66,7 +66,7 @@ async function docentesConExamenEnUnHito(ahora: Date): Promise<string[]> {
     return ids(
       (await sql`
         SELECT DISTINCT c.teacher_id FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
-        WHERE c.status = 'open' AND m.status = 'active' AND m.fecha_examen::text = ANY(${fechas}::text[])
+        WHERE c.status = 'open' AND m.status = 'active' AND m.user_id <> c.teacher_id AND m.fecha_examen::text = ANY(${fechas}::text[])
         UNION
         SELECT DISTINCT c.teacher_id FROM classroom_invitations i JOIN classrooms c ON c.id = i.classroom_id
         WHERE c.status = 'open' AND i.fecha_examen::text = ANY(${fechas}::text[])

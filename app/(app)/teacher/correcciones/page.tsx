@@ -8,6 +8,7 @@ import { ensayosParaCorregir } from '@/lib/correcciones-server'
 import { cortasParaRevisar, type CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { FiltroDeAlumno, FiltroDeRevision } from '@/components/docente/filtro-de-revision'
 import { AnclasDeCorrecciones } from '@/components/docente/anclas-de-correcciones'
+import { idPositivoDeConsulta } from '@/lib/id-valido'
 import { esperaRevision } from '@/lib/cortas-revisadas'
 import { esDeUnaTarea, filtroDeRevision, filtrarPorIntentos, urlDeLaFicha } from '@/lib/revision-del-alumno'
 import { intentosDelAlumnoEnLaTarea, nombreDelAlumno, preguntasErradasDelAlumno, repasoDeLaTarea } from '@/lib/revision-del-alumno-server'
@@ -27,7 +28,10 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   // CE5 · Con ?alumno=&tarea= (desde la ficha o la planilla de la tarea): solo lo de ese alumno en esa tarea, y solo si la tarea es de esta docente.
   // L15-a · Con ?alumno= solo: todo lo pendiente de ese alumno, en todas sus tareas.
   // EQB37.2 · El filtro va también a las consultas: con más de 200 pendientes, lo buscado no queda afuera del tope.
-  const filtro = filtroDeRevision((await searchParams) ?? {})
+  const consulta = (await searchParams) ?? {}
+  const filtro = filtroDeRevision(consulta)
+  // EQD6.1 · `?tarea=` sola no recorta lo que se lee: la lista arranca en esa tarea y se puede volver a «Todas».
+  const tareaInicial = filtro ? undefined : idPositivoDeConsulta(consulta.tarea)?.toString()
   const lectura = await ensayosParaCorregir(teacher.id, filtro)
   const disponible = lectura.disponible
   let ensayos = lectura.ensayos
@@ -79,7 +83,11 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const sinLargas = disponible && ensayos.length === 0
   const ocultarLargas = sinLargas && (filtro !== null || cortas.length > 0 || !cortasDisponibles)
   const cortasEnEspera = cortas.filter(esperaRevision).length
-  const conAnclas = ensayos.length > 0 && cortasEnEspera > 0
+  // EQD6.1 · Con `?tarea=` sola, las anclas cuentan lo que se ve al llegar: lo de esa tarea o, si no hay, todo (igual que las listas).
+  const largasALaVista = ensayos.filter((e) => String(e.tareaId) === tareaInicial).length || ensayos.length
+  const cortasDeLaTarea = cortas.filter((c) => String(c.assignmentId) === tareaInicial)
+  const cortasALaVista = cortasDeLaTarea.length > 0 ? cortasDeLaTarea.filter(esperaRevision).length : cortasEnEspera
+  const conAnclas = largasALaVista > 0 && cortasALaVista > 0
   // L15-a · Con una lectura caída no se sabe: no se dice que está todo corregido.
   const hayPendiente = !disponible || !cortasDisponibles || ensayos.length + cortasEnEspera > 0
   // L27 · De un alumno en una tarea y sin nada en espera, el título no dice «para corregir».
@@ -96,7 +104,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
       </header>
       {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={agruparErradas(erradas).length} fichaHref={ficha?.href} />}
       {soloAlumno && <FiltroDeAlumno alumno={soloAlumno.nombre} hayPendiente={hayPendiente} falloDeLectura={soloAlumno.fallo} sinSaber={!disponible || !cortasDisponibles} fichaHref={ficha?.href} />}
-      {conAnclas && <AnclasDeCorrecciones largas={ensayos.length} cortas={cortasEnEspera} />}
+      {conAnclas && <AnclasDeCorrecciones largas={largasALaVista} cortas={cortasALaVista} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}
       {!disponible ? (
         <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.noDisponible}</p>
@@ -107,11 +115,11 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
               {ANCLAS_DE_CORRECCIONES.tituloDeLargas}
             </h2>
           )}
-          <Correcciones key={`ensayos-${claveDelFiltro}`} inicial={ensayos} nivelDeConsigna={conAnclas ? 3 : 2} ficha={ficha} />
+          <Correcciones key={`ensayos-${claveDelFiltro}-${tareaInicial ?? ''}`} inicial={ensayos} tareaInicial={tareaInicial} nivelDeConsigna={conAnclas ? 3 : 2} ficha={ficha} />
         </section>
       )}
       {/* EQB38.2: si la lectura de las cortas falló, su aviso no es un vacío: se muestra igual. */}
-      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}`} inicial={cortas} disponible={cortasDisponibles} />}
+      {(!sinNada || !cortasDisponibles) && <CortasParaRevisar key={`cortas-${claveDelFiltro}-${tareaInicial ?? ''}`} tareaInicial={tareaInicial} inicial={cortas} disponible={cortasDisponibles} />}
       {filtro && esDeUnaTarea(filtro) && <PreguntasErradas preguntas={erradas} repaso={filtro && repaso ? { materiaId: repaso.materiaId, alumnoId: filtro.alumnoId, alumno: delAlumno?.alumno ?? null } : undefined} />}
     </>
   )

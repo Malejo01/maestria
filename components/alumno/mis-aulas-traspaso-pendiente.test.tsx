@@ -84,7 +84,7 @@ describe('LS69 · «mis aulas» con un traspaso pendiente', () => {
   it('si el claim dice que no había nada que pasar, se muestra lo que haya (el cartel)', async () => {
     const { findByText, queryByText } = render(<MisAulas inicial={pendiente} />)
     expect(queryByText(T.sinGrupo.titulo)).toBeNull()
-    await act(async () => responderElClaim(respuesta({ claimed: false, reason: 'ya_reclamado' })))
+    await act(async () => responderElClaim(respuesta({ claimed: false, reason: 'sin_invitado' })))
     expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
     expect(h.replace).not.toHaveBeenCalled()
   })
@@ -299,7 +299,7 @@ describe('EQC15.3 · salió del grupo y hay un traspaso pendiente', () => {
   it('no se la lleva a «Mis materias» sin haber visto el aviso', async () => {
     document.cookie = 'maestria_salio_visto=; path=/; max-age=0'
     const { findByRole } = render(<MisAulas inicial={{ ...pendiente, viewer: { ...viewer, id: 'u-sofi' }, salio: true, tieneMaterias: true } as never} />)
-    await act(async () => responderElClaim(respuesta({ claimed: false, reason: 'ya_reclamado' })))
+    await act(async () => responderElClaim(respuesta({ claimed: false, reason: 'sin_invitado' })))
     expect(await findByRole('heading', { name: 'Ya no estás en el grupo de tu profe' })).toBeTruthy()
     expect(h.replace).not.toHaveBeenCalled()
   })

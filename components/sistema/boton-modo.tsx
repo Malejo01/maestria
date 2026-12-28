@@ -14,6 +14,7 @@ export function BotonModo({ className }: { className?: string }) {
   return (
     <Boton
       variante="icono"
+      data-recorrido="modo"
       className={className}
       aria-label={aOscuro ? MODO.aOscuro : MODO.aClaro}
       onClick={() => cambiarTema(aOscuro ? 'oscuro' : 'claro')}

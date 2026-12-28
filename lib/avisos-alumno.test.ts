@@ -260,3 +260,23 @@ describe('DB2 · sugerenciaDelCurso', () => {
     expect(armarAvisosDelAlumno([sug(null)], LEER, AHORA)).toEqual([])
   })
 })
+
+describe('EQD6.2 · la tarea nueva que ya cerró lo dice', () => {
+  const fila = (venceEl: string | null): FilaDeAvisoAlumno => ({ tipo: 'tareaNueva', asignacionId: 1, grupo: 'G', tarea: 'T', disponibleDesde: horas(-48), venceEl })
+  it('solo si el vencimiento ya pasó', () => {
+    const titulo = (v: string | null) => armarAvisosDelAlumno([fila(v)], LEER, AHORA)[0].titulo
+    expect(titulo(horas(-1))).toBe('Tarea nueva, ya cerrada')
+    expect(titulo(horas(72))).toBe('Tarea nueva')
+    expect(titulo(null)).toBe('Tarea nueva')
+  })
+})
+
+describe('EQD6.2 (revisión) · el diagnóstico nuevo que ya cerró lo dice', () => {
+  const fila = (venceEl: string | null): FilaDeAvisoAlumno => ({ tipo: 'diagnosticoNuevo', diagnosticoId: 3, primeraAsignacionId: 21, grupo: 'G', cuestionarios: 2, creadoEl: horas(-48), venceEl })
+  it('solo si el vencimiento ya pasó', () => {
+    const titulo = (v: string | null) => armarAvisosDelAlumno([fila(v)], LEER, AHORA)[0].titulo
+    expect(titulo(horas(-1))).toBe('Diagnóstico nuevo, ya cerrado')
+    expect(titulo(horas(2))).toBe('Diagnóstico nuevo')
+    expect(titulo(null)).toBe('Diagnóstico nuevo')
+  })
+})

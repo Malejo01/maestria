@@ -163,7 +163,7 @@ export function CrearGrupo({
                   {T.cancelar}
                 </Boton>
                 <Boton asChild>
-                  <Link href="/teacher?seccion=materias&crear=materia" onClick={cerrar}>
+                  <Link href="/teacher?seccion=materias&crear=materia&despues=curso" onClick={cerrar}>
                     {T.crearMateria}
                   </Link>
                 </Boton>

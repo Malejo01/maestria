@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { useEffect, useState } from 'react'
 import { SessionContext } from 'next-auth/react'
 import { useAprobadasLocales } from '@/hooks/use-borrador-local'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
@@ -27,6 +28,7 @@ vi.mock('@/components/share-quiz-dialog', () => ({
 }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 
+import { dejarPasar } from '@/tests/lib/turnos'
 import { MisTareas } from './mis-tareas'
 
 // Con o sin el plan del docente (BM2b), la tarjeta no tiene que pedir nada real.
@@ -324,8 +326,8 @@ describe('EQB1.2 · «Ver quién la hizo» en la tarjeta', () => {
   const con = (mandadas: TeacherQuiz['mandadas'], extra: Partial<TeacherQuiz> = {}) => render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, ...extra, mandadas }] })} />)
   const grupo = (id: number) => ({ classroomId: id, grupo: 'Historia', hasta: null, desde: null as string | null, alumnos: 1 as number | null })
 
-  it('una tarea mandada lleva el enlace a la planilla de su primer grupo, de 44 px', () => {
-    con([grupo(7), grupo(9)])
+  it('una tarea mandada lleva el enlace a la planilla de su grupo, de 44 px', () => {
+    con([grupo(7)])
     const enlace = screen.getByRole('link', { name: 'Ver quién la hizo: Primer parcial' })
     expect(enlace.textContent).toBe('Ver quién la hizo')
     expect(enlace.getAttribute('href')).toBe('/teacher/grupos/7?pesta%C3%B1a=tareas&tareaDe=5')
@@ -557,5 +559,161 @@ describe('EQB29.3 · borradores', () => {
     expect(window.location.search).toBe('?seccion=tareas')
     url.query = ''
     vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+  })
+})
+
+describe('EQD7.2 · en varios cursos, mandar desde la URL y el relleno del importador', () => {
+  afterEach(() => {
+    url.query = ''
+    window.history.replaceState(null, '', '/')
+  })
+  const curso = (classroomId: number, grupo: string, extra: Record<string, unknown> = {}) => ({ classroomId, grupo, hasta: null, desde: null as string | null, alumnos: null, ...extra })
+
+  it('un enlace por curso, con cuántos entregaron y el promedio', () => {
+    const mandadas = [curso(9, '2° B', { entregas: { entregaron: 0, de: 3, promedio: null } }), curso(7, '2° A', { entregas: { entregaron: 4, de: 8, promedio: 2.5 } })]
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas }] })} />)
+    const enlaces = [...document.querySelectorAll<HTMLAnchorElement>('[data-por-curso] a')]
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/teacher/grupos/9?pesta%C3%B1a=tareas&tareaDe=5', '/teacher/grupos/7?pesta%C3%B1a=tareas&tareaDe=5'])
+    expect(enlaces.map((a) => a.textContent)).toEqual(['2° B', '2° A'])
+    const renglones = [...document.querySelectorAll('[data-por-curso] li')].map((li) => [...li.children].map((x) => x.textContent))
+    expect(renglones[0]).toEqual(['2° B', 'Entregaron 0 de 3'])
+    expect(renglones[1]).toEqual(['2° A', 'Entregaron 4 de 8 · Promedio (mejor intento): 2,5 de 10'])
+    expect(enlaces[0].className).toContain('min-h-11')
+    expect(document.querySelector('[data-ver-quien-la-hizo]')).toBeNull()
+  })
+
+  it('el tema que puso el importador no se muestra', () => {
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, selectedTopics: [{ id: 'importada', name: 'Importadas' }] }] })} />)
+    expect(screen.queryByText('Importadas')).toBeNull()
+  })
+
+  it('`?mandar=5` abre el envío y sale de la URL', async () => {
+    url.query = 'seccion=tareas&mandar=5'
+    window.history.replaceState(null, '', `/teacher?${url.query}`)
+    const setSharingQuiz = vi.fn()
+    render(<MisTareas panel={panel({ teacherQuizzes: [quiz], setSharingQuiz })} />)
+    await waitFor(() => expect(setSharingQuiz).toHaveBeenCalledWith(quiz))
+    expect(window.location.search).toBe('?seccion=tareas')
+  })
+})
+
+describe('EQD7.2 (revisión) · cada curso dice lo que dice su tarjeta', () => {
+  const curso = (classroomId: number, grupo: string, entregas: Record<string, unknown>) => ({ classroomId, grupo, hasta: null, desde: null as string | null, alumnos: null, entregas })
+
+  it('«por corregir» junto al promedio, y sin destinatarios el motivo', () => {
+    const mandadas = [
+      curso(9, '2° B', { entregaron: 2, de: 3, promedio: 7, porCorregir: 2 }),
+      curso(7, '2° A', { entregaron: 0, de: 0, promedio: null, sinDestinatarios: 'nadie' }),
+      curso(8, '2° C', { entregaron: 0, de: 0, promedio: null }),
+    ]
+    render(<MisTareas panel={panel({ teacherQuizzes: [{ ...quiz, mandadas: mandadas as never }] })} />)
+    const textos = [...document.querySelectorAll('[data-por-curso] li')].map((li) => [...li.children].map((x) => x.textContent).join(': '))
+    expect(textos).toEqual([
+      '2° B: Entregaron 2 de 3 · Promedio (mejor intento): 7,0 de 10 · faltan 2 por corregir',
+      '2° A: Todavía no hay alumnos en este grupo.',
+      '2° C',
+    ])
+  })
+})
+
+describe('EQD8.2 · `?destacar=` del buscador', () => {
+  afterEach(() => {
+    url.query = ''
+    window.history.replaceState(null, '', '/')
+  })
+  const entrar = (id: number, extra: Partial<PanelDocente> = {}) => {
+    url.query = `seccion=tareas&destacar=${id}`
+    window.history.replaceState(null, '', `/teacher?${url.query}`)
+    Element.prototype.scrollIntoView = vi.fn()
+    return render(<MisTareas panel={panel(extra)} />)
+  }
+  const tarjeta = (id: number) => document.querySelector<HTMLElement>(`[data-tarea-id="${id}"]`)!
+
+  it('lleva el foco a la tarea, la marca y saca los filtros', async () => {
+    const setQuizSubjectFilter = vi.fn()
+    entrar(5, { teacherQuizzes: [quiz], quizSubjectFilter: 'teacher-3', setQuizSubjectFilter })
+    await waitFor(() => expect(document.activeElement).toBe(tarjeta(5)))
+    expect(tarjeta(5).hasAttribute('data-destacada')).toBe(true)
+    expect(tarjeta(5).className).toContain('data-[destacada]:outline-[3px]')
+    expect(setQuizSubjectFilter).toHaveBeenCalledWith('all')
+    await waitFor(() => expect(window.location.search).toBe('?seccion=tareas'))
+  })
+
+  it('un borrador plegado en «Sin terminar» se abre', async () => {
+    entrar(8, { teacherQuizzes: [quiz, { ...quiz, id: 8, borrador: true }] })
+    await waitFor(() => expect(document.activeElement).toBe(tarjeta(8)))
+  })
+
+  it('si ya no está, queda la lista', () => {
+    entrar(99, { teacherQuizzes: [quiz] })
+    expect(tarjeta(5)).toBeTruthy()
+    expect(document.querySelector('[data-destacada]')).toBeNull()
+  })
+})
+
+/**
+ * EQD8.2 · Como el router de Next: recién en un efecto suyo (después de los de la pantalla) se entera de los
+ * `replaceState`, y navegar a la dirección que ya cree tener no le cambia nada a la pantalla.
+ */
+describe('EQD8.2 · volver a buscar la misma tarea', () => {
+  let navegar: (query: string) => void
+  let restaurar = () => {}
+  function Router({ pantalla }: { pantalla: () => React.ReactNode }) {
+    const [query, setQuery] = useState(window.location.search.slice(1))
+    url.query = query
+    useEffect(() => {
+      const original = window.history.replaceState.bind(window.history)
+      window.history.replaceState = (...args) => {
+        original(...args)
+        setQuery(window.location.search.slice(1))
+      }
+      navegar = (q) => {
+        original(null, '', `/teacher?${q}`)
+        setQuery(q)
+      }
+      restaurar = () => {
+        window.history.replaceState = original
+      }
+      return restaurar
+    }, [])
+    return pantalla()
+  }
+  afterEach(() => {
+    restaurar()
+    url.query = ''
+    window.history.replaceState(null, '', '/')
+  })
+  const entrar = (destacar: number, extra: Record<string, unknown> = {}) => {
+    window.history.replaceState(null, '', `/teacher?seccion=tareas&destacar=${destacar}`)
+    Element.prototype.scrollIntoView = vi.fn()
+    const fijo = panel({ teacherQuizzes: [quiz], tareasAlDia: true, quizSubjectFilter: 'all', ...extra } as Partial<PanelDocente>)
+    render(<Router pantalla={() => <MisTareas panel={fijo} />} />)
+  }
+  const tarjeta = () => document.querySelector<HTMLElement>('[data-tarea-id="5"]')
+
+  it('desde «Las que probé yo» vuelve a su pestaña, la enfoca y limpia la dirección', async () => {
+    const usuario = userEvent.setup()
+    entrar(5)
+    await waitFor(() => expect(window.location.search).toBe('?seccion=tareas'))
+    await usuario.click(screen.getByRole('tab', { name: /probé/ }))
+    expect(tarjeta()).toBeNull()
+    act(() => navegar('seccion=tareas&destacar=5'))
+    await waitFor(() => expect(document.activeElement).toBe(tarjeta()))
+    expect(tarjeta()!.hasAttribute('data-destacada')).toBe(true)
+    await waitFor(() => expect(window.location.search).toBe('?seccion=tareas'))
+  })
+
+  it('si la tarea no existe, el parámetro sale de la dirección', async () => {
+    entrar(99)
+    await waitFor(() => expect(window.location.search).toBe('?seccion=tareas'))
+  })
+
+  it.each([
+    ['la lista todavía no es la de «Todas»', { tareasAlDia: false }],
+    ['queda un filtro puesto', { quizSubjectFilter: 'teacher-3' }],
+  ])('si %s, el pedido espera', async (_, extra) => {
+    entrar(99, extra)
+    await dejarPasar(20)
+    expect(window.location.search).toContain('destacar=99')
   })
 })

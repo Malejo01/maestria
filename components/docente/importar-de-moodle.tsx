@@ -45,6 +45,9 @@ export function ImportarDeMoodle() {
   const [estado, setEstado] = useState<'nada' | 'leyendo' | 'guardando' | 'listo'>('nada')
   const [error, setError] = useState<string | null>(null)
   const [falloMaterias, setFalloMaterias] = useState(false)
+  // EQD7.2 · Sin ninguna materia no hay dónde importar: se dice y se lleva a crearla.
+  const [sinMaterias, setSinMaterias] = useState(false)
+  const [tareaCreada, setTareaCreada] = useState<number | null>(null)
   // BB2: directo al banco (si la 061 está) o como cuestionario nuevo, como siempre.
   const [bancoDisponible, setBancoDisponible] = useState(false)
   const [destino, setDestino] = useState<'banco' | 'cuestionario'>('cuestionario')
@@ -58,6 +61,7 @@ export function ImportarDeMoodle() {
       if ('error' in res) return setFalloMaterias(true)
       const lista = opcionesDeMaterias(res.data.programs ?? [])
       setMaterias(lista)
+      setSinMaterias(lista.length === 0)
       if (lista.length === 1) setMateriaId(String(lista[0].id))
     })
   }, [])
@@ -134,7 +138,7 @@ export function ImportarDeMoodle() {
     setEstado('guardando')
     setError(null)
     const tema = resultado.categoria ?? CATEGORIA_POR_DEFECTO
-    const res = await pedirJson('/api/teacher/quizzes', {
+    const res = await pedirJson<{ quiz?: { id?: number } }>('/api/teacher/quizzes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -154,6 +158,7 @@ export function ImportarDeMoodle() {
       setEstado('nada')
       return
     }
+    setTareaCreada(Number(res.data.quiz?.id) || null)
     setEstado('listo')
   }
 
@@ -165,8 +170,10 @@ export function ImportarDeMoodle() {
           <div className="space-y-3" data-importado-banco>
             <p className="cuerpo text-texto">{T.banco.listo(guardadoEnBanco.guardadas, guardadoEnBanco.yaEstaban)}</p>
             {guardadoEnBanco.tope && <p className="cuerpo-s text-texto-suave">{T.banco.tope}</p>}
+            {/* EQD7.2 (revisión) · Desde el banco se marcan las preguntas y se arma la tarea que se manda. */}
+            <p className="cuerpo-s text-texto-suave">{T.banco.comoMandarlas}</p>
             <Boton asChild>
-              <Link href="/teacher/banco">{T.verBanco}</Link>
+              <Link href="/teacher/banco">{T.banco.armar}</Link>
             </Boton>
           </div>
       )}
@@ -174,7 +181,12 @@ export function ImportarDeMoodle() {
           <div className="space-y-3" data-importado>
             <p className="cuerpo text-texto">{T.listo}</p>
             <div className="flex flex-wrap gap-2">
-              <Boton asChild>
+              {tareaCreada !== null && (
+                <Boton asChild>
+                  <Link href={`/teacher?seccion=tareas&mandar=${tareaCreada}`}>{T.mandarLaTarea}</Link>
+                </Boton>
+              )}
+              <Boton asChild variante={tareaCreada !== null ? 'secundario' : 'principal'}>
                 <Link href="/teacher?seccion=tareas">{T.verTareas}</Link>
               </Boton>
               <Boton asChild variante="secundario">
@@ -189,7 +201,15 @@ export function ImportarDeMoodle() {
   return (
     <>
       {region}
-      {estado !== 'listo' && (
+      {sinMaterias && estado !== 'listo' && (
+        <div className="space-y-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-4" data-sin-materias>
+          <p className="cuerpo-s text-texto">{T.sinMaterias}</p>
+          <Boton asChild>
+            <Link href="/teacher?seccion=materias&crear=materia&despues=importar">{T.crearMateria}</Link>
+          </Boton>
+        </div>
+      )}
+      {estado !== 'listo' && !sinMaterias && (
     <div className="flex flex-col gap-5">
       {falloMaterias && (
         <p className="cuerpo-s text-flojo" role="alert">
