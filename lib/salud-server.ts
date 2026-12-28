@@ -91,6 +91,7 @@ export async function pagosParaDevolver(): Promise<PagoParaDevolver[]> {
       SELECT id, monto, mp_payment_id FROM pagos
       WHERE detalle ->> 'sin_persona' = 'true' AND detalle ->> 'devuelto' IS DISTINCT FROM 'true'
       ORDER BY creado_el DESC
+      LIMIT 50
     `) as { id: number; monto: number; mp_payment_id: string | null }[]
     return filas.map((f) => ({ id: Number(f.id), docente: PAGAR.admin.cuentaBorrada, monto: Number(f.monto), mpPaymentId: f.mp_payment_id }))
   } catch (error) {
