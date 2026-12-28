@@ -23,6 +23,7 @@ vi.mock('@/lib/db', () => ({
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { leerFichaAlumno } from './alumnos-docente-server'
+import { erradaALaVista } from './errada-a-la-vista-sql'
 
 const fila = (userId: string, teacherId = 'docente') => ({
   teacher_id: teacherId,
@@ -66,5 +67,15 @@ describe('leerFichaAlumno (LS315 · P7)', () => {
     expect(t).toContain("c.status = 'open'")
     expect(t).toContain("m.status = 'active'")
     expect(t).toContain('m.user_id <> ')
+  })
+})
+
+describe('L27 · C444 · la ficha cuenta las mismas erradas que muestra «Lo que erró»', () => {
+  it('la consulta de los intentos usa la condición compartida y la ficha trae la cuenta', async () => {
+    miembros.push(fila('ana'))
+    await leerFichaAlumno('docente', 'ana')
+    const planilla = consultas.find((c) => c.texto.includes('AS tarea_id'))!
+    expect(planilla.texto).toContain('AS erradas_a_la_vista')
+    expect(planilla.valores.map((v) => (v as { sql?: string } | null)?.sql)).toContain(erradaALaVista('ans').sql)
   })
 })

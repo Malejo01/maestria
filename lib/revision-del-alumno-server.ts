@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { erradaALaVista } from '@/lib/errada-a-la-vista-sql'
 import type { FiltroDeTarea } from '@/lib/revision-del-alumno'
 import { armarPreguntasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
 import type { CuestionarioDeLaTarea } from '@/lib/preguntas-de-la-tarea'
@@ -27,9 +28,7 @@ export async function preguntasErradasDelAlumno(teacherId: string, filtro: Filtr
       JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
       JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
       WHERE att.assignment_id = ${filtro.asignacionId} AND att.user_id = ${filtro.alumnoId}
-        AND a.is_correct = false
-        AND COALESCE(a.question_type, 'multiple_choice') NOT IN ('short_answer', 'essay')
-        AND a.answer_payload ->> 'tipo' IS NULL
+        AND ${erradaALaVista('a')}
     ) erradas
     WHERE orden = 1
     ORDER BY primer_indice ASC, quiz_attempt_id DESC, id ASC

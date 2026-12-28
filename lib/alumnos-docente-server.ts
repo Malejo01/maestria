@@ -1,4 +1,5 @@
 import { esDiagnostico, fueDiagnostico } from '@/lib/fue-diagnostico-sql'
+import { erradaALaVista } from '@/lib/errada-a-la-vista-sql'
 import { sql } from '@/lib/db'
 import { sumarDias } from '@/lib/fecha-ar'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
@@ -662,6 +663,8 @@ export interface IntentoDeAlumno {
   correctas: number
   calificadas: number
   sinCalificar: number
+  /** C444 · Cuántas de este intento salen en «Lo que erró» (`erradaALaVista`). */
+  erradasALaVista?: number
   completadoEl: string
   /** AK3 · Con tarea (`assignment_id`): es evaluación. Sin tarea, práctica. */
   deTarea: boolean
@@ -765,7 +768,8 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
              q.title AS tarea, a.teacher_quiz_id AS tarea_id, att.assignment_id,
              (att.assignment_id IS NOT NULL) AS de_tarea,
              ${esDiagnostico('att', 'q')} AS es_diagnostico,
-             p.subject_name AS materia_del_grupo
+             p.subject_name AS materia_del_grupo,
+             (SELECT COUNT(*) FROM quiz_answers ans WHERE ans.quiz_attempt_id = att.id AND ${erradaALaVista('ans')})::int AS erradas_a_la_vista
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       LEFT JOIN teacher_programs p ON p.id = c.teacher_program_id
@@ -829,6 +833,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       correctas: Number(fila.correct_answers),
       calificadas: Number(fila.total_questions) - sinCalificar,
       sinCalificar,
+      erradasALaVista: Number(fila.erradas_a_la_vista ?? 0),
       completadoEl: new Date(fila.completed_at as string).toISOString(),
       deTarea: fila.de_tarea === true,
       diagnostico: fila.es_diagnostico === true,
