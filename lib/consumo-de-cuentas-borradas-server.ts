@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { secretoDelServidor } from '@/lib/secreto-servidor'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * EQE4 (H6) · El consumo de IA de una cuenta borrada se conserva sin la persona: sigue sumando en el tope del día y, si la misma
@@ -93,7 +94,7 @@ export async function recuperarConsumoAlVolver(userId: string, email: string): P
     await sql.transaction(consultasAlVolver(userId, marcaDeCuentaBorrada(email)))
   } catch (error) {
     // Sin la 087 (o la 026) no hay nada que recuperar.
-    if (['42P01', '42703'].includes(String((error as { code?: unknown } | null)?.code))) return
+    if (esFaltaDeMigracion(error)) return
     captureRouteFailure(error, { endpoint: 'lib/consumo-de-cuentas-borradas-server', operation: 'recuperarConsumoAlVolver' })
   }
 }
