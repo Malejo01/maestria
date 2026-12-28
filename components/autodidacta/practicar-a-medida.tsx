@@ -68,6 +68,7 @@ export function PracticarAMedida({
   secundario = false,
   area = null,
   conDatos = true,
+  tituloOculto = false,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[]; caracter?: unknown; caracterManual?: unknown }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -99,6 +100,8 @@ export function PracticarAMedida({
   area?: string | null
   /** P3-16 · Hay resultados: el texto de ayuda puede decir «empezamos por lo que más te cuesta». Sin resultados no lo promete. */
   conDatos?: boolean
+  /** C460 · El plegado que lo contiene ya dice el título: el h2 queda solo para el lector de pantalla. */
+  tituloOculto?: boolean
 }) {
   const base = useId()
   const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
@@ -175,7 +178,7 @@ export function PracticarAMedida({
       }}
     >
       <div className="space-y-1">
-        <h2 id={`${base}-t`} className="titulo-m text-texto">
+        <h2 id={`${base}-t`} className={tituloOculto ? 'sr-only' : 'titulo-m text-texto'}>
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{conDatos ? (todo ? T.detallePortal : T.detalle) : todo ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>

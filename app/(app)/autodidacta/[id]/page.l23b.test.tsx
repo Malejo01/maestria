@@ -169,14 +169,19 @@ describe('C428 · el bloque de la fecha va junto', () => {
 describe('C428 · sin cupo, el motivo una sola vez', () => {
   const sinCupo = { acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } } }
 
-  it('con la caja del pase, «Generar» no repite el motivo y lo referencia', async () => {
+  it('C461 · con «Para hoy», el motivo lo dice ella y la caja del pase no lo repite; no hay formulario', async () => {
     const c = await montar(sinCupo)
-    expect(c.querySelector('[data-practicas-usadas]')).toBeNull()
-    expect(screen.queryByText(T.practicasYaUsadas)).toBeNull()
-    const id = generar(c).getAttribute('aria-describedby') as string
-    const motivo = c.querySelector(`#${id}`) as HTMLElement
-    expect(motivo.textContent).toBe(T.gratis(0))
-    expect(motivo.closest('[data-pase]')).not.toBeNull()
+    expect(c.querySelectorAll('[data-sin-cupo-hoy]')).toHaveLength(1)
+    expect(screen.queryByText(T.gratis(0))).toBeNull()
+    expect(c.querySelector('[data-pase="gratis"]')).not.toBeNull()
+    expect(c.querySelector('[data-practicar-a-medida]')).toBeNull()
+  })
+
+  it('sin «Para hoy», el motivo lo dice la caja, una sola vez', async () => {
+    const c = await montar({ ...sinCupo, plan: [] })
+    expect(screen.getAllByText(T.gratis(0))).toHaveLength(1)
+    expect(screen.getByText(T.gratis(0)).closest('[data-pase]')).not.toBeNull()
+    expect(c.querySelector('[data-practicar-a-medida]')).toBeNull()
   })
 
   it('con cupo, «Generar» no referencia la caja', async () => {

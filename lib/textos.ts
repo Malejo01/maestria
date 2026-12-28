@@ -3907,6 +3907,8 @@ export const AUTODIDACTA = {
   diaDeSimulacro: 'Simulacro',
   /** CK7a · Sin pase, el día de simulacro del plan se lee como repaso. */
   diaDeRepaso: 'Repaso',
+  /** C463 · La fila de repaso del plan dice de qué. Borrador (L30) */
+  diaDeRepasoDe: (temas: string) => `Repaso · ${temas}`,
   /** CK7a · La tarjeta de la lista, sin fecha de examen. */
   sinFechaDeExamen: 'Sin fecha de examen',
   simulacro: 'Simulacro de examen',
@@ -3990,8 +3992,6 @@ export const AUTODIDACTA = {
       : conDiagnostico
         ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}. El diagnóstico se descuenta cuando respondés la primera pregunta.`
         : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
-  /** BY7 · Dentro de «Practicá», con la caja del pase ya a la vista arriba. */
-  practicasYaUsadas: 'Las prácticas gratis ya se usaron. Sacá el pase para seguir.',
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',

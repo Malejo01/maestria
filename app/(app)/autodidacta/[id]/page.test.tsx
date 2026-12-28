@@ -177,8 +177,9 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Elegí qu
   })
 
   it('LS5: el orden de Tab sigue al visual: «Práctica de hoy» antes de «Practicar este tema», del formulario a medida y del simulacro, sin tabindex positivos', async () => {
+    // C461: sin pase el simulacro no dibuja botones; con pase sigue habiendo un botón de simulacro que ordenar.
     pedirJson.mockResolvedValueOnce({
-      data: { ...conDiagnostico(), estados: [{ tema: 'Fracciones', estado: 'a_reforzar' }] },
+      data: { ...conDiagnostico(), estados: [{ tema: 'Fracciones', estado: 'a_reforzar' }], acceso: { pase: '2027-12-31', quedan: { diagnostico: null, practica: null, simulacro: null } } },
     })
     const { container } = render(<MateriaAutodidactaPage />)
     const hoy = await screen.findByRole('button', { name: /Práctica de hoy/ })
@@ -209,7 +210,7 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
   const despues = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
   const base = () => ({ ...materia('Superior'), hizoDiagnostico: true, practicas: 2, plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }] })
 
-  it('«Para hoy» y la práctica de hoy van antes de «Compartir con tu profe» y de la encuesta; el pase queda después', async () => {
+  it('«Para hoy» y la práctica de hoy van antes de «Compartir con tu profe»; después el pase y, al final, la encuesta (C459)', async () => {
     pedirJson.mockResolvedValueOnce({ data: base() })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByRole('button', { name: /Práctica de hoy/ })
@@ -218,8 +219,8 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     const encuesta = screen.getByTestId('encuesta-segunda_practica')
     const pase = container.querySelector('[data-pase]') as Element
     expect(despues(paraHoy, compartir)).toBe(true)
-    expect(despues(compartir, encuesta)).toBe(true)
-    expect(despues(encuesta, pase)).toBe(true)
+    expect(despues(compartir, pase)).toBe(true)
+    expect(despues(pase, encuesta)).toBe(true)
   })
 
   it('sin diagnóstico, «Compartir con tu profe» sigue montado, debajo del encabezado y de lo que hay para hacer', async () => {
@@ -249,8 +250,8 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     expect(screen.queryByTestId('encuesta-segunda_practica')).toBeNull()
   })
 
-  it('LS213 · antes del examen sigue pidiendo la de la 2.ª práctica', async () => {
-    const manana = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10)
+  it('LS213 · antes del examen (fuera de la semana del final, C459) sigue pidiendo la de la 2.ª práctica', async () => {
+    const manana = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10)
     pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: manana } })
     render(<MateriaAutodidactaPage />)
     expect(await screen.findByTestId('encuesta-segunda_practica')).toBeTruthy()
@@ -787,13 +788,14 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).autodidactaTipo).toBe('practica')
   })
 
-  it('sin pase y sin prácticas gratis: el mismo aviso de siempre (el pase), botón deshabilitado', async () => {
+  it('sin pase y sin prácticas gratis: el motivo y el pase, sin formulario (C461)', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 2, practica: 0, simulacro: 0 } } } })
-    render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
-    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(true)
-    expect(screen.getAllByText(T.gratis(0)).length).toBeGreaterThan(0)
-    expect(screen.getAllByTestId('pase').length).toBeGreaterThan(0)
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: T.hacerDiagnostico })
+    expect(container.querySelector('[data-practicar-a-medida]')).toBeNull()
+    expect(screen.queryByRole('button', { name: GENERAR })).toBeNull()
+    expect(screen.getAllByText(T.gratis(0))).toHaveLength(1)
+    expect(screen.getAllByTestId('pase')).toHaveLength(1)
   })
 })
 
@@ -1005,14 +1007,13 @@ describe('/autodidacta/[id] · BY7: pulido', () => {
     expect(screen.queryByRole('heading', { name: T.plan })).toBeNull()
   })
 
-  it('P2-1: sin prácticas gratis, el botón del pase queda en la caja y «Practicá» sólo avisa', async () => {
+  it('P2-1 y C461: sin prácticas gratis, el botón del pase queda en la caja y no hay formulario', async () => {
     pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), acceso: { pase: null, quedan: { diagnostico: 2, practica: 0, simulacro: 0 } } } })
     const { container } = render(<MateriaAutodidactaPage />)
-    await screen.findByRole('heading', { name: 'Elegí qué practicar' })
+    await screen.findByRole('button', { name: T.hacerDiagnostico })
     expect(screen.getAllByText(T.gratis(0)).length).toBe(1)
     expect(screen.getAllByTestId('pase').length).toBe(1)
-    // C428: el motivo lo dice la caja; «Generar» lo referencia sin repetirlo.
-    expect(container.querySelector('[data-practicas-usadas]')).toBeNull()
+    expect(container.querySelector('[data-practicar-a-medida]')).toBeNull()
   })
 })
 
