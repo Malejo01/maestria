@@ -227,12 +227,11 @@ for (const tam of ANCHOS) {
       const y = () => arriba(page).evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
       const antes = await y()
       await elegirElTP(page)
-      // C490: dos botones con el mismo nombre; el principal es el de arriba y el formulario no salta.
+      // C490 y C491: el de arriba se queda, es el único con ese nombre y el formulario no salta.
       const nombre = { name: T.practicar.empezarTP, exact: true }
-      await expect(formulario(page).getByRole('button', nombre)).toHaveCount(2)
+      await expect(contenido(page).getByRole('button', nombre)).toHaveCount(1)
       await expect(arriba(page).getByRole('button', nombre)).toBeVisible()
-      await expect(abajo(page)).toHaveText(T.practicar.empezarTP)
-      await expect(abajo(page)).not.toHaveClass(/(^|\s)bg-accion(\s|$)/)
+      await expect(abajo(page)).toHaveCount(0)
       expect((await principales(page)).propios).toEqual([T.practicar.empezarTP])
       expect(Math.abs((await y()) - antes), 'el botón de arriba no se movió').toBeLessThanOrEqual(1)
 
@@ -270,13 +269,13 @@ for (const tam of ANCHOS) {
         await contestarCon(r)
       })
       const json = (status: number, cuerpo: object) => (r: Route) => r.fulfill({ status, json: cuerpo })
-      /** Abre la materia de nuevo y arma el TP desde «Generar» (el de abajo). */
+      /** Abre la materia de nuevo y arma el TP desde el botón de arriba, el único el primer día (C491). */
       async function armar(como: (r: Route) => Promise<void>) {
         contestarCon = como
         pedidos = 0
         await abrir(page, a.materia)
         await elegirElTP(page)
-        await abajo(page).click()
+        await arriba(page).getByRole('button', { name: T.practicar.empezarTP, exact: true }).click()
         await expect(tp(page).getByRole('heading', { name: TP.errorTitulo })).toBeVisible({ timeout: 30_000 })
       }
       async function sinReintento(caso: string, texto: string | null) {
