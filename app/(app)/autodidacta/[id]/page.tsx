@@ -449,7 +449,7 @@ export default function MateriaAutodidactaPage() {
             ) : (
               <>
                 {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
-                {!motivoEnParaHoy && <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado && !examenYaPaso(dias))}</p>}
+                {!motivoEnParaHoy && <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, examenYaPaso(dias) ? 0 : acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado && !examenYaPaso(dias))}</p>}
                 {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
               </>
             )}
