@@ -134,3 +134,9 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 - **Dónde:** `lib/instituciones-server.ts:221-223`. B no lo toca.
 - **Qué pasa:** desde «Ver como alumno», una docente se podía sumar a su propio curso con el código. EQD8.2 lo impide y la saca de los conteos del lado docente, pero la vista del instituto todavía la cuenta en `alumnos`, `entregas` y `alumnos_con_entrega`.
 - **Pedido:** `m.user_id <> c.teacher_id` en esas cuentas, y sumar el archivo a `tests/duenia-no-es-alumna.test.ts`. Solo afecta a quien ya se había sumado.
+
+## 23. La unión de la #594 con la #593, y su §13 (28/12)
+
+- **Correcciones e importador de Moodle:** quedó lo de A, con `?tarea=`, importar sin materias y «Mandar la tarea» de B. Las anclas de L15-c cuentan lo de la tarea cuando se llega con `?tarea=`. `l14-l15-docente.spec.ts` y los specs de B, en verde contra staging con las dos cosas juntas.
+- **Su §13, hecho en EQE1.4** (`loopB3/eqe1`): el punto doble del reporte del diagnóstico y la flecha al lado de «0 de 10». El título de esa lista ya había cambiado a «Tu mejor nota por tema».
+- **`SesionAlDia` ahora también mira el rol (EQE1.1):** si la base tiene otro que la sesión, la refresca y recarga. Alcanza a la docente que acepta la invitación de un instituto; conserva el link abierto.
