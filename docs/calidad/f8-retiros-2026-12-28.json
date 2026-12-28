@@ -1,0 +1,17 @@
+[
+  {"id":64,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":50,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":163,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":586,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":1242,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":289,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":34,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":517,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":279,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":859,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":489,"tipo":"short_answer","motivo":"confusa","detalle":"F8: consigna con más de una respuesta o aceptadas incompletas"},
+  {"id":93,"tipo":"true_false","motivo":"clave","detalle":"F8: clave equivocada según el juez"},
+  {"id":466,"tipo":"true_false","motivo":"clave","detalle":"F8: clave equivocada según el juez"},
+  {"id":1150,"tipo":"numeric","motivo":"confusa","detalle":"F8: error de consigna según el juez"},
+  {"id":960,"tipo":"numeric","motivo":"confusa","detalle":"F8: error de consigna según el juez"}
+]
