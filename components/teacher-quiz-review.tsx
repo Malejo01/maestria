@@ -2,7 +2,7 @@
 
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
-import { cambioAlgunaClave } from '@/lib/clave-cambiada'
+import { clavesCambiadas, type ResumenDelRecalculo } from '@/lib/recorregir-clave'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
 import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, vocabularioDe } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
@@ -148,12 +148,12 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
 }
 
 /** EQC12.2 · Qué hace «Guardar como copia», con el vocabulario de la docente. Se monta con el diálogo: el plan se lee solo ahí. */
-function DetalleDeLaCopia() {
+function DetalleDeLaCopia({ conNotasQuietas }: { conNotasQuietas: boolean }) {
   const { datos, cargado } = usePlanDocente()
   // Hasta saber la modalidad no se escribe: a la docente de curso le decía «grupos» un instante.
   if (!cargado) return <Cargando />
   const modalidad = datos?.plan?.modalidad
-  return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}</p>
+  return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}{conNotasQuietas ? ` ${RC.notasQuietas}` : ''}</p>
 }
 
 export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
@@ -448,6 +448,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         }
 
         const guardado = data.quiz as Record<string, unknown>
+        const cambiaronClaves = clavesCambiadas(JSON.parse(guardadoComo) as Question[], questions).recorregibles.size > 0
         const delServidor = (guardado.questions as Question[]) ?? questions
         const normalizado: TeacherQuiz = {
           ...quiz,
@@ -487,7 +488,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         toast({
           title: data.copiado ? AVISOS_DE_EXITO.tareaGuardadaComoCopia.titulo : AVISOS_DE_EXITO.tareaGuardada.titulo,
           description: data.copiado
-            ? AVISOS_DE_EXITO.tareaGuardadaComoCopia.detalle(Number(data.reasignadas ?? 0))
+            ? `${AVISOS_DE_EXITO.tareaGuardadaComoCopia.detalle(Number(data.reasignadas ?? 0))}${cambiaronClaves && data.recalculo ? ` ${AVISOS_DE_EXITO.tareaGuardadaComoCopia.notas(data.recalculo as ResumenDelRecalculo)}` : ''}`
             : AVISOS_DE_EXITO.tareaGuardada.detalle(normalizado.questions.length),
         })
         return normalizado
@@ -507,6 +508,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
+  const cambiadas = conflicto ? clavesCambiadas(JSON.parse(guardadoComo) as Question[], questions) : null
   const Rotulo = tituloComoPagina || enDialogo ? 'p' : 'h2'
   /** EQB19.3 · La que acompaña al contador en la barra fija. */
   const accionFija = esBorrador ? 'listo' : onAprobarYMandar && !yaMandada ? 'mandar' : 'guardar'
@@ -937,11 +939,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             </ul>
           )}
 
-          <DetalleDeLaCopia />
-          {/* EQC13.1 · La copia no toca los intentos hechos: quien ya rindió sigue leyendo la clave anterior. */}
-          {conflicto && cambioAlgunaClave(JSON.parse(guardadoComo) as Question[], questions) && (
-            <p className="cuerpo-s font-semibold text-texto">{RC.cambiasteLaClave}</p>
-          )}
+          <DetalleDeLaCopia conNotasQuietas={cambiadas === null || cambiadas.recorregibles.size + cambiadas.distintas === 0} />
+          {/* EQE2.3 (G4) · Corregir una clave rehace las notas ya puestas. */}
+          {cambiadas && cambiadas.recorregibles.size > 0 && <p className="cuerpo-s font-semibold text-texto">{RC.seRecalculan}</p>}
+          {cambiadas && cambiadas.distintas > 0 && <p className="cuerpo-s font-semibold text-texto">{RC.noSeRecalculan(cambiadas.distintas)}</p>}
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setConflicto(null)}>

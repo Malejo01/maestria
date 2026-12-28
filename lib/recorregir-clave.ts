@@ -71,6 +71,27 @@ export function mismaPregunta(a: Question, b: Question): boolean {
 
 const derechas = (q: Extract<Question, { type: 'matching' }>) => [...new Set([...q.pairs.map((p) => texto(p.right)), ...lista(q.distractors)])]
 
+/** Sin una correcta usable no se vuelve a corregir nada: quedarían todos mal. */
+function tieneClave(q: Question): boolean {
+  const enRango = (i: number, n: number) => Number.isInteger(i) && i >= 0 && i < n
+  switch (q.type) {
+    case 'multiple_choice':
+    case 'missing_word':
+      return enRango(q.correctAnswer, q.options.length)
+    case 'multiple_response':
+      return q.correctAnswers.length > 0 && q.correctAnswers.every((i) => enRango(i, q.options.length))
+    case 'true_false':
+      return typeof q.correctAnswer === 'boolean'
+    case 'numeric':
+    case 'calculated':
+      return Number.isFinite(q.correctAnswer)
+    case 'short_answer':
+      return q.acceptedAnswers.some((a) => texto(a) !== '')
+    default:
+      return true
+  }
+}
+
 export interface ClavesCambiadas {
   /** Las que se pueden volver a corregir: la pregunta nueva, por id. */
   recorregibles: Map<string, Question>
@@ -84,10 +105,15 @@ export function clavesCambiadas(antes: readonly Question[], despues: readonly Qu
   const recorregibles = new Map<string, Question>()
   let distintas = 0
   for (const nueva of despues) {
-    const vieja = guardadas.get(String(nueva.id))
-    if (!vieja || nueva.type === 'essay' || clave(vieja) === clave(nueva)) continue
-    if (mismaPregunta(vieja, nueva)) recorregibles.set(String(nueva.id), nueva)
-    else distintas += 1
+    const vieja = guardadas.get(String(nueva?.id))
+    if (!vieja || nueva.type === 'essay') continue
+    try {
+      if (clave(vieja) === clave(nueva)) continue
+      if (mismaPregunta(vieja, nueva) && tieneClave(nueva)) recorregibles.set(String(nueva.id), nueva)
+      else distintas += 1
+    } catch {
+      // Una pregunta mal armada se guarda como hasta ahora; sus notas no se tocan.
+    }
   }
   return { recorregibles, distintas }
 }
