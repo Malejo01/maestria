@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import { identificador } from '@/lib/ingreso-email'
-import { consultasQueConservanElConsumo } from '@/lib/consumo-de-cuentas-borradas-server'
+import { consultasQueConservanElConsumo, usosDelBasicoAntesDeBorrar } from '@/lib/consumo-de-cuentas-borradas-server'
 import { bloqueosDeBaja, type LoQueSePierde, type MotivoDeBloqueo } from '@/lib/baja-de-cuenta'
 import { fechaDeDiaAR, fechaLargaConAnioAR } from '@/lib/fecha-ar'
 import { hoyArgentino } from '@/lib/preparacion'
@@ -268,7 +268,7 @@ export async function borrarCuenta(persona: PersonaQueSeBorra, esAdmin: boolean)
   }
   // Con `pagos.user_id` en NULL el pago queda, sin la persona.
   if (esquema.pagos && esquema.pagosSeConservan) consultas.push(sql`UPDATE pagos SET user_id = NULL WHERE user_id = ${userId}`)
-  if (esquema.consumoSeConserva) consultas.push(...consultasQueConservanElConsumo(persona, todos))
+  if (esquema.consumoSeConserva) consultas.push(...consultasQueConservanElConsumo(persona, todos, persona.email ? await usosDelBasicoAntesDeBorrar(userId) : []))
   // Antes que la cuenta: si no, `claimed_by_user_id` quedaría en NULL y el invitado volvería a andar.
   if (invitados.length > 0) consultas.push(sql`DELETE FROM users WHERE id = ANY(${invitados}) AND is_guest = true`)
   consultas.push(sql`DELETE FROM users WHERE id = ${userId}`)

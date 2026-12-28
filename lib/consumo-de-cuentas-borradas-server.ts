@@ -1,7 +1,6 @@
-import { createHmac } from 'node:crypto'
 import { sql } from '@/lib/db'
+import { marcaDeCuentaBorrada } from '@/lib/marca-de-cuenta-borrada'
 import { captureRouteFailure } from '@/lib/observability'
-import { secretoDelServidor } from '@/lib/secreto-servidor'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -17,15 +16,36 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 /** El cupo más largo mira 30 días (`DIAS_VENTANA_GRATIS`); uno más de margen. */
 export const DIAS_CON_MARCA = 31
 
-export function marcaDeCuentaBorrada(email: string, secreto: string = secretoDelServidor()): string {
-  return createHmac('sha256', secreto).update(`cuenta-borrada:${email.trim().toLowerCase()}`).digest('hex')
-}
+export { marcaDeCuentaBorrada }
 
-/** Un uso del básico del mes de una materia del instituto (lo lee y lo escribe `lib/autodidacta-server.ts`). */
+/** Un uso del básico del mes de una materia del instituto (al volver lo lee `lib/autodidacta-server.ts`). */
 export interface UsoDelBasico {
   programa_compartido_id: number
   tipo: string
   creado_el: string
+}
+
+/**
+ * Lo del básico que usó en los últimos 31 días, para guardarlo en `cuentas_borradas`. Es la misma consulta que
+ * `usosDelBasicoParaConservar` de A (L40-f): al juntar las ramas queda una sola. Se lee ANTES de borrar y no lanza: ninguna
+ * falla puede impedir el borrado.
+ */
+export async function usosDelBasicoAntesDeBorrar(userId: string): Promise<UsoDelBasico[]> {
+  try {
+    const filas = (await sql`
+      SELECT to_jsonb(p) ->> 'programa_compartido_id' AS programa_compartido_id, u.tipo, u.creado_el
+      FROM autodidacta_usos u
+      JOIN teacher_programs p ON p.id = u.program_id AND p.user_id = u.user_id
+      WHERE u.user_id = ${userId} AND to_jsonb(p) ->> 'programa_compartido_id' IS NOT NULL
+        AND u.creado_el > NOW() - make_interval(days => ${DIAS_CON_MARCA})
+      ORDER BY u.creado_el DESC
+      LIMIT 500
+    `) as { programa_compartido_id: string | number; tipo: string; creado_el: string | Date }[]
+    return filas.map((f) => ({ programa_compartido_id: Number(f.programa_compartido_id), tipo: f.tipo, creado_el: new Date(f.creado_el).toISOString() }))
+  } catch (error) {
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/consumo-de-cuentas-borradas-server', operation: 'usosDelBasicoAntesDeBorrar' })
+    return []
+  }
 }
 
 /** Las marcas que ya no sirven a ningún cupo: el consumo queda, la marca no. */

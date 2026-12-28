@@ -169,3 +169,7 @@ En `loopB3/eqe3`: los anchos de `/practicar` pasaron a `max-w-2xl`; `extract` y 
 No es de B por archivo: la lista «Mis materias» y la materia están en `app/(app)/autodidacta/**` y `lib/autodidacta*`. Lo que vimos:
 - **Con los datos de hoy no se puede avisar bien.** Al cerrar el curso, `teacher_programs` queda con `curso_id = NULL`, `compartir_con_profe = FALSE` y `retirado_en`: igual que cuando la alumna dejó de compartir por su cuenta.
 - **Propuesta:** guardar que el curso se cerró (por ejemplo `curso_cerrado_id`, en una migración suya) y mostrar en la materia «Tu curso se cerró. Lo que hiciste sigue acá», una sola vez.
+
+## 28. L40-f, conectado (28/12)
+
+`lib/marca-de-cuenta-borrada.ts` está traído tal cual de `13ca0531e`. No tocamos `lib/autodidacta-server.ts`: la lectura para guardar es `usosDelBasicoAntesDeBorrar`, en `lib/consumo-de-cuentas-borradas-server.ts`, con la misma consulta que `usosDelBasicoParaConservar`. Al juntar las ramas, dejen una sola.
