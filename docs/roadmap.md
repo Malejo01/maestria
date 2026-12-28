@@ -123,6 +123,7 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQD9** (misma PR): una cuenta nueva ya no vuelve a leer «¿Cómo entrás?» al recargar. Pasaba porque, mientras se guardaba la bienvenida, la app de abajo volvía a poner la sesión vieja.
      - **EQE1** ([tanda](tandas/tanda-eqe1-2026-12-28.md), en la [#596](https://github.com/Malejo01/maestria/pull/596), sin publicar): la sesión que queda con el rol viejo se pone al día sola, también en las cuentas trabadas en «¿Cómo entrás?»; la unión con la #593 probada en el navegador.
      - **EQE2** ([tanda](tandas/tanda-eqe2-2026-12-28.md), en `loopB3/eqe2`, sin PR hasta que la #596 esté en `main`), con las decisiones G2, G3 y G4 de Mauro: puntaje parcial en el ensayo y la corta «Parcial»; cambiar el nombre y borrar la cuenta; corregir una clave rehace las notas. Trae la **migración 086** (conserva los pagos de una cuenta borrada): no se corre en producción hasta que las guardias de pagos del equipo A estén en `main`.
+     - **EQE3** ([tanda](tandas/tanda-eqe3-2026-12-28.md), en `loopB3/eqe3`, va en la misma PR que EQE2): un programa ilegible no consume cupo; barra, anchos y consigna.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**

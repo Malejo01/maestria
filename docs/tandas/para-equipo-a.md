@@ -147,3 +147,7 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 - **Borrar la cuenta (G3):** el borrado (`lib/baja-de-cuenta-server.ts`) frena si hay un pago pendiente de menos de 30 días, o uno pendiente con `mp_payment_id` o `detalle.revisar`. Si cambian esos campos, avisen.
 - **La 086** espera sus dos guardias en `main`. Con ellas adentro, Mauro la corre primero en staging.
 - **`guardAiCall` responde 401** si la cuenta ya no existe (`CuentaInexistente` en `lib/ai-usage.ts`).
+
+## 25. Hechas sus notas 18, 19, 20 y 22 (28/12)
+
+En `loopB3/eqe3`: los anchos de `/practicar` pasaron a `max-w-2xl`; `extract` y `guide` leen el archivo antes de `guardAiCall`; «Ver menos» al pie de la consigna; y la barra dice «Mis materias» en `/autodidacta` desde el principio.
