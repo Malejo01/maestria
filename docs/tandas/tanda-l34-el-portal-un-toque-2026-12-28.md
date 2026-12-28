@@ -62,3 +62,38 @@
 - Una cuenta que entra por el portal ve «Me preparo solo» completo: primero la fecha, después el diagnóstico, y la práctica plegada.
 - La invitada lo ve al revés: primero la práctica y el diagnóstico al final.
 - El cambio se nota al guardar con Google. Lo anotamos; no es un error.
+
+## L34-c · Lo que pidió la revisión (C489 y C490)
+
+### C489 · «Probar de nuevo» solo cuando seguro que no se cobró
+- **El problema:** si la respuesta se pierde con el servidor ya terminado, el uso queda contado, y un reintento contaría otro.
+- **Qué hace el cliente** según la falla:
+
+  | Falla | Qué ofrece |
+  |---|---|
+  | El pedido no salió (`navigator.onLine === false` al empezar) | «Probar de nuevo» |
+  | El servidor contestó un error que no es 402 ni sesión vencida | «Probar de nuevo» |
+  | La red se cortó con el pedido en vuelo | Solo el aviso y «Volver a la materia», como hoy |
+  | 402 (pase o tope del básico) | Sin reintento |
+  | 401 (sesión vencida) | Sin reintento |
+
+- **El 402 del trabajo práctico** manda `codigo: 'pase'`.
+- **El comentario** «pedirlas de nuevo después de una falla no cuenta dos» se corrige: no cubre la respuesta perdida.
+- **Para revisar:** la idempotencia real, con una clave del intento, pide una migración.
+
+### C490 · Cambiar a «Trabajo práctico» no hace saltar el formulario
+- **El botón de arriba:** se queda con el texto de armar el trabajo práctico, y genera con el mismo handler que el de abajo.
+- **`desdeArriba`:** vuelve a `false` al cambiar de tipo.
+
+### Ítem L34-c
+- **Archivos:**
+  - `components/autodidacta/trabajo-practico.tsx` y sus tests;
+  - `app/api/autodidacta/[id]/trabajo-practico/route.ts` y su test;
+  - `components/autodidacta/practicar-a-medida.tsx` y su test;
+  - `lib/textos.ts`.
+- **Aceptación:** un test por fila de la tabla de C489, y uno de C490.
+- **Verificación:**
+  - `npx vitest run components/autodidacta "app/api/autodidacta" "app/(app)/autodidacta" --maxWorkers=2`;
+  - `npx vitest run tests --maxWorkers=2`;
+  - `tsc`;
+  - `npx eslint` sobre los archivos tocados.
