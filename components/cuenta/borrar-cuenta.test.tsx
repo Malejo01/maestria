@@ -11,7 +11,7 @@ const limpiar = vi.fn()
 vi.mock('@/lib/limpiar-navegador', () => ({ limpiarLoDeLaPersona: (id: string) => limpiar(id) }))
 
 const perdida = {
-  docente: { materias: 2, tareas: 5, grupos: 1, cursosDelInstituto: 0, alumnos: 12, intentosDeAlumnos: 30 },
+  docente: { materias: 2, tareas: 5, grupos: 1, cursosDelInstituto: 0, alumnos: 12, intentosDeAlumnos: 30, intentosDeInvitados: 4 },
   alumno: { tareasEntregadas: 0, intentos: 0, materiasPersonales: 0, grupos: 0 },
   planVigente: null,
 }

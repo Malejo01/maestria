@@ -31,6 +31,7 @@ function renglones({ docente, alumno }: LoQueSePierde) {
     docente.cursosDelInstituto > 0 && T.cursosDelInstituto(docente.cursosDelInstituto),
     docente.alumnos > 0 && T.alumnos(docente.alumnos),
     docente.intentosDeAlumnos > 0 && T.notasDeAlumnos(docente.intentosDeAlumnos),
+    docente.intentosDeInvitados > 0 && T.notasDeInvitados(docente.intentosDeInvitados),
     docente.grupos > 0 && T.devoluciones,
   ].filter((r): r is string => typeof r === 'string')
   const comoAlumno = [
@@ -123,7 +124,7 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
         </Boton>
       </div>
     ) : (
-      <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
+      <p role="status" className="cuerpo-s flex items-center gap-2 text-texto-suave">
         <Cargando />
         {T.contando}
       </p>
@@ -188,6 +189,7 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
             id={`${id}-confirmacion`}
             etiqueta={T.dialogo.etiqueta(PALABRA_DE_BAJA)}
             value={escrito}
+            aria-invalid={error ? true : undefined}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}

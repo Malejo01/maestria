@@ -286,7 +286,14 @@ export async function readAiUsageReport(): Promise<AiUsageReport> {
  * sin registro. Es una decisión consciente — un problema de bookkeeping no
  * debería dejar sin practicar a un alumno — y el kill switch global sigue
  * cubriendo el peor caso.
+ *
+ * EQE2.2 · Salvo que la cuenta ya no exista (la borraron y esta sesión quedó abierta en otro aparato): sin fila no hay tope por
+ * persona ni gasto contado, así que ahí lanza `CuentaInexistente` y no se llama al modelo.
  */
+export class CuentaInexistente extends Error {
+  override name = 'CuentaInexistente'
+}
+
 export async function startAiUsage(params: {
   userId: string
   isGuest: boolean
@@ -302,6 +309,7 @@ export async function startAiUsage(params: {
 
     return rows[0]?.id ?? null
   } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === '23503') throw new CuentaInexistente()
     console.error('[ai-usage] no se pudo reservar la fila de uso', errorParaLog(error))
     return null
   }

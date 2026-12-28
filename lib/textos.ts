@@ -7506,7 +7506,7 @@ export const DATOS_DE_LA_CUENTA = {
   titulo: 'Tus datos',
   nombre: 'Tu nombre',
   ayudaDocente: 'Así te ven tus alumnos.',
-  ayudaAlumno: 'Así te ven tus docentes. Si tu docente te anotó con otro nombre, en su lista queda ese.',
+  ayudaAlumno: 'Así te ven tus docentes. Si en la lista de un curso figurás con otro nombre, ahí queda ese.',
   email: 'Email',
   ayudaEmail: 'Es con el que entrás y no se cambia desde acá.',
   sinEmail: 'Sin email',
@@ -7538,8 +7538,10 @@ export const BAJA_DE_CUENTA = {
   cursosDelInstituto: (n: number) => `${contar(n, 'curso del instituto', 'cursos del instituto')}: deja de tener docente`,
   alumnos: (n: number) => contar(n, 'alumno se queda sin esos cursos', 'alumnos se quedan sin esos cursos'),
   notasDeAlumnos: (n: number) =>
-    `Vos dejás de ver sus entregas. Ellos conservan en su historial ${contar(n, 'intento', 'intentos')} con sus notas, sin el grupo ni la tarea.`,
-  devoluciones: 'Las devoluciones que les escribiste en los ensayos también se borran, y no van a poder volver a hacer tus tareas.',
+    `Vos dejás de ver sus entregas. Los que tienen cuenta conservan en su historial ${contar(n, 'intento', 'intentos')} con sus notas, sin el grupo ni la tarea.`,
+  /** Quien entró sin cuenta ve sus notas solo desde el grupo. */
+  notasDeInvitados: (n: number) => `Quienes entraron sin cuenta dejan de ver sus notas: ${contar(n, 'intento', 'intentos')}.`,
+  devoluciones: 'Nadie va a poder volver a hacer tus tareas. Lo que ya les escribiste al corregir les queda en su historial.',
   tareasEntregadas: (n: number) => contar(n, 'tarea entregada, con su nota', 'tareas entregadas, con sus notas'),
   intentos: (n: number) => `${contar(n, 'intento en tu historial', 'intentos en tu historial')}, y tu progreso`,
   materiasPersonales: (n: number) => `${contar(n, 'materia', 'materias')} de «Me preparo solo»`,

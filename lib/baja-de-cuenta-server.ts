@@ -13,7 +13,10 @@ import { hoyArgentino } from '@/lib/preparacion'
 
 type Fila = Record<string, unknown>
 
-/** Un checkout abandonado queda «pendiente» para siempre: pasado este tiempo ya no frena el borrado. */
+/**
+ * Un checkout abandonado queda «pendiente» para siempre: pasado este tiempo ya no frena el borrado. El que Mercado Pago ya cobró y
+ * volvió a «pendiente» para que alguien lo mire (`detalle.revisar`) frena siempre.
+ */
 const DIAS_DE_UN_PENDIENTE = 30
 
 interface Esquema {
@@ -75,7 +78,8 @@ export async function personaQueSeBorra(userId: string): Promise<PersonaQueSeBor
 async function leerBloqueos(esquema: Esquema, userId: string, esAdmin: boolean): Promise<MotivoDeBloqueo[]> {
   const pagos = esquema.pagos
     ? ((await sql`
-        SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE estado = 'pendiente' AND creado_el > NOW() - make_interval(days => ${DIAS_DE_UN_PENDIENTE}))::int AS pendientes
+        SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE estado = 'pendiente' AND (creado_el > NOW() - make_interval(days => ${DIAS_DE_UN_PENDIENTE})
+                 OR mp_payment_id IS NOT NULL OR detalle ->> 'revisar' IS NOT NULL))::int AS pendientes
         FROM pagos WHERE user_id = ${userId}
       `) as Fila[])[0]
     : undefined
@@ -125,8 +129,8 @@ export async function loQueSePierde(userId: string): Promise<LoQueSePierde> {
       WHERE c.teacher_id = ${userId} AND m.user_id <> ${userId} AND m.status = 'active' AND COALESCE(to_jsonb(c) ->> 'ejemplo', 'false') <> 'true'
     `,
     sql`
-      SELECT COUNT(*)::int AS n
-      FROM quiz_attempts a JOIN classrooms c ON c.id = a.classroom_id
+      SELECT COUNT(*) FILTER (WHERE u.is_guest = false)::int AS n, COUNT(*) FILTER (WHERE u.is_guest)::int AS invitados
+      FROM quiz_attempts a JOIN classrooms c ON c.id = a.classroom_id JOIN users u ON u.id = a.user_id
       WHERE c.teacher_id = ${userId} AND a.user_id <> ${userId} AND COALESCE(to_jsonb(c) ->> 'ejemplo', 'false') <> 'true'
     `,
     // Un intento de tarea lleva `attempt_number` aunque la tarea ya no esté: cada tarea se cuenta una vez.
@@ -163,6 +167,7 @@ export async function loQueSePierde(userId: string): Promise<LoQueSePierde> {
       cursosDelInstituto: n(cursos),
       alumnos: n(alumnos),
       intentosDeAlumnos: n(deAlumnos),
+      intentosDeInvitados: n(deAlumnos, 'invitados'),
     },
     alumno: {
       tareasEntregadas: n(propios, 'entregadas'),
@@ -212,11 +217,18 @@ export async function borrarCuenta(persona: PersonaQueSeBorra, esAdmin: boolean)
   if (esquema.pagos) {
     consultas.push(sql`
       SELECT 1 / (CASE WHEN EXISTS (
-        SELECT 1 FROM pagos WHERE user_id = ${userId} AND ((estado = 'pendiente' AND creado_el > NOW() - make_interval(days => ${DIAS_DE_UN_PENDIENTE})) OR ${!esquema.pagosSeConservan}::boolean)
+        SELECT 1 FROM pagos WHERE user_id = ${userId} AND ((estado = 'pendiente' AND (creado_el > NOW() - make_interval(days => ${DIAS_DE_UN_PENDIENTE})
+                                                                        OR mp_payment_id IS NOT NULL OR detalle ->> 'revisar' IS NOT NULL)) OR ${!esquema.pagosSeConservan}::boolean)
       ) THEN 0 ELSE 1 END) AS libre
     `)
   }
   if (esquema.instituciones) {
+    // Dos coordinaciones que se borran a la vez: la segunda espera, y al revisar ya se ve sola.
+    consultas.push(sql`
+      SELECT m.user_id FROM miembros_institucion m
+      WHERE m.rol = 'coordinacion' AND m.institucion_id IN (SELECT institucion_id FROM miembros_institucion WHERE user_id = ${userId} AND rol = 'coordinacion')
+      ORDER BY m.institucion_id, m.user_id FOR UPDATE
+    `)
     consultas.push(sql`
       SELECT 1 / (CASE WHEN EXISTS (
         SELECT 1 FROM miembros_institucion m

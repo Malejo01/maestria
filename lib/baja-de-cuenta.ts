@@ -36,8 +36,10 @@ export interface LoQueSePierde {
     grupos: number
     cursosDelInstituto: number
     alumnos: number
-    /** Intentos de sus alumnos en esos grupos: los conservan ellos. */
+    /** Intentos de sus alumnos con cuenta en esos grupos: los conservan ellos. */
     intentosDeAlumnos: number
+    /** Los de quienes entraron sin cuenta: sin el grupo no tienen dónde verlos. */
+    intentosDeInvitados: number
   }
   alumno: {
     tareasEntregadas: number
