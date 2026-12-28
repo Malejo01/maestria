@@ -50,7 +50,7 @@ export async function conEntregasPorCurso(teacherId: string, mandadas: Map<numbe
              MAX(att.score) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS mejor,
              COALESCE(SUM(att.ungraded_answers), 0)::int AS sin_calificar,
              MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
-             MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente
+             MAX((att.score * (att.total_questions - att.ungraded_answers) + att.ungraded_answers * 10.0) / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente
       FROM quiz_attempts att
       JOIN classroom_assignments a ON a.id = att.assignment_id AND a.classroom_id = att.classroom_id
       WHERE att.assignment_id = ANY(${ids}::int[])

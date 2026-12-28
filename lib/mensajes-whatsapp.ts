@@ -125,6 +125,8 @@ interface IntentoMinimo {
   correctas: number
   calificadas: number
   sinCalificar?: number
+  /** EQE2.1: la nota guardada del intento (`score`): con puntajes parciales no sale de los aciertos. */
+  nota?: number
   completadoEl: string
   deTarea: boolean
   diagnostico: boolean

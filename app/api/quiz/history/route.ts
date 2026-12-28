@@ -171,7 +171,7 @@ export async function GET(req: Request) {
     // AU6a: la nota de cada tema sale de SUS respuestas (dominioPorTema), no del intento entero.
     const intentosDeTemas = (await sql`
       SELECT att.id, att.user_id, att.assignment_id, att.subject, att.mode, att.topics,
-             att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at,
+             att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at, att.score,
              (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
                 FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
       FROM quiz_attempts att
@@ -227,7 +227,7 @@ export async function GET(req: Request) {
     // AK3: la nota de tareas sale del mejor intento de cada tarea (sin diagnósticos).
     const mejoresDeTareas = (await sql`
       SELECT DISTINCT ON (att.assignment_id)
-             att.assignment_id, att.subject, att.mode, att.correct_answers AS correct,
+             att.assignment_id, att.subject, att.mode, att.correct_answers AS correct, att.score AS nota,
              (att.correct_answers + att.incorrect_answers)::int AS graded
       FROM quiz_attempts att
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
@@ -236,20 +236,22 @@ export async function GET(req: Request) {
         AND NOT ${esDiagnostico('att', 'tq')}
         AND att.correct_answers + att.incorrect_answers > 0
       ORDER BY att.assignment_id,
-               att.correct_answers::float / (att.correct_answers + att.incorrect_answers) DESC
+               att.score DESC, att.correct_answers DESC
     `) as (MejorDeTarea & { assignment_id: number | string })[]
 
     // EQB40.1b: lo pendiente que puede cambiar la nota de cada tarea, de los intentos ya leídos para los temas.
-    const porTarea = new Map<number, { correctas: number; calificadas: number; sinCalificar: number }[]>()
+    const porTarea = new Map<number, { correctas: number; calificadas: number; sinCalificar: number; nota?: number }[]>()
     const datosDeTarea = new Map<number, Pick<MejorDeTarea, 'subject' | 'mode'>>()
     for (const f of intentosDeTemas) {
       if (f.assignment_id === null || f.assignment_id === undefined) continue
       const sinCalificar = Number(f.ungraded_answers ?? 0)
       const clave = Number(f.assignment_id)
       datosDeTarea.set(clave, { subject: String(f.subject), mode: f.mode as MejorDeTarea['mode'] })
-      porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: Number(f.correct_answers), calificadas: Number(f.total_questions) - sinCalificar, sinCalificar }])
+      porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: Number(f.correct_answers), calificadas: Number(f.total_questions) - sinCalificar, sinCalificar, ...(f.score === null || f.score === undefined ? {} : { nota: Number(f.score) }) }])
     }
-    const mejoresConPendientes = mejoresDeTareas.map((m) => {
+    // El driver entrega `score` como texto.
+    const mejoresConPendientes = mejoresDeTareas.map((fila) => {
+      const m = fila.nota === undefined || fila.nota === null ? fila : { ...fila, nota: Number(fila.nota) }
       const faltan = pendientesQueCambian(porTarea.get(Number(m.assignment_id)) ?? [])
       return faltan > 0 ? { ...m, porCorregir: faltan } : m
     })

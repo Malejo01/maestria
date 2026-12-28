@@ -46,7 +46,7 @@ export function armarNotasBajas(intentos: readonly IntentoDeTarea[], ahora: Date
       // La mejor nota como en la planilla: sin nada calificado, el 0 guardado no es una nota.
       const notas = suyos.filter((i) => i.total > i.sinCorregir && i.nota !== null).map((i) => i.nota as number)
       const nota = notas.length > 0 ? Math.max(...notas) : null
-      const pendientes = pendientesQueCambian(suyos.map((i) => ({ correctas: i.correctas, calificadas: i.total - i.sinCorregir, sinCalificar: i.sinCorregir })))
+      const pendientes = pendientesQueCambian(suyos.map((i) => ({ correctas: i.correctas, calificadas: i.total - i.sinCorregir, sinCalificar: i.sinCorregir, ...(i.nota === null ? {} : { nota: i.nota }) })))
       return nota !== null && nota < NOTA_DE_APROBACION && pendientes === 0 && entregada >= desde ? [{ ...suyos[0], nota, entregada }] : []
     })
     .sort((a, b) => b.entregada - a.entregada || b.asignacionId - a.asignacionId)
