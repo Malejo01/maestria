@@ -569,7 +569,8 @@ for (const ancho of ANCHOS) {
       await casilla.uncheck()
       await admin.getByRole('button', { name: ADMIN_INSTITUCIONES.asignar.guardar, exact: true }).click()
       const dialogo = admin.getByRole('alertdialog')
-      await expect(dialogo).toContainText('Los 2 cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a asignarlo no los reabre.')
+      // L39 (C530): el aviso nombra el instituto de esos cursos.
+      await expect(dialogo).toContainText(ADMIN_INSTITUCIONES.confirmar.cursos(2, 1, m.instituto.nombre))
       await foto(admin, `c509-desasignar-${ancho}`)
       await dialogo.getByRole('button', { name: ADMIN_INSTITUCIONES.confirmar.cancelar, exact: true }).click()
       expect(await abiertos(sql, x)).toBe(true)
