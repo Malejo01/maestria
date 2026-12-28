@@ -99,9 +99,9 @@ export function destinoDeVuelta(crudo: string | string[] | null | undefined): st
   return volver
 }
 
-/** La ruta que revisa y edita una tarea, volviendo a donde se estaba. */
-export function rutaDeRevision(quizId: number, volver: string): string {
-  return `/teacher/tareas/${quizId}/revisar?volver=${encodeURIComponent(volver)}`
+/** La ruta que revisa y edita una tarea, volviendo a donde se estaba. EQE5 · Con `pregunta` (su índice) abre la edición de esa. */
+export function rutaDeRevision(quizId: number, volver: string, pregunta?: number): string {
+  return `/teacher/tareas/${quizId}/revisar?volver=${encodeURIComponent(volver)}${pregunta === undefined ? '' : `&pregunta=${pregunta + 1}`}`
 }
 
 /**

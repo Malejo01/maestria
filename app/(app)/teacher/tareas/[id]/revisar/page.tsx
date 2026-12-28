@@ -26,11 +26,12 @@ export default async function RevisarTareaPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ volver?: string }>
+  searchParams: Promise<{ volver?: string; pregunta?: string | string[] }>
 }) {
   const { id } = await params
-  const { volver } = await searchParams
+  const { volver, pregunta } = await searchParams
   const quizId = idPositivoDeRuta(id)
   if (quizId === null) notFound()
-  return <RevisarTarea quizId={quizId} volver={destinoDeVuelta(volver)} />
+  const numero = typeof pregunta === 'string' ? idPositivoDeRuta(pregunta) : null
+  return <RevisarTarea quizId={quizId} volver={destinoDeVuelta(volver)} editarPregunta={numero === null ? undefined : numero - 1} />
 }

@@ -29,11 +29,11 @@ describe('auth.ts · el nombre', () => {
     expect(m.consultas.find((t) => t.includes('INSERT INTO users'))).toContain("name = COALESCE(NULLIF(TRIM(users.name), ''), EXCLUDED.name, users.name)")
   })
 
-  it('EQE4 · quien ya tenía cuenta no pasa por la recuperación del consumo', async () => {
+  it('EQE4 · cada ingreso recupera el consumo de una cuenta borrada, no solo el alta (si esa vez falló, se repara)', async () => {
     volver.mockClear()
     await import('@/auth')
     await m.config!.callbacks.signIn({ user: { email: 'a@x.com' }, account: { provider: 'google', providerAccountId: 'u1', type: 'oidc' }, profile: { email_verified: true } })
-    expect(volver).not.toHaveBeenCalled()
+    expect(volver).toHaveBeenCalledWith('u1', 'a@x.com')
   })
 
   it.each([

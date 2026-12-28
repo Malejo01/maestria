@@ -39,12 +39,20 @@ describe('al borrar', () => {
     const consultas = conservar('ana@example.com')
     expect(consultas[0].texto).toContain('SET user_id = NULL')
     expect(consultas[0].valores).toContainEqual(['u1', 'g1'])
-    expect(consultas).toHaveLength(3)
+    expect(consultas.some((c) => c.texto.startsWith('UPDATE practicas_extra SET user_id = NULL'))).toBe(true)
+    expect(consultas.some((c) => c.texto.includes('INSERT INTO cuentas_borradas'))).toBe(true)
     expect(JSON.stringify(consultas)).not.toContain('ana@example.com')
+  })
+  it('los usos del básico viajan con la marca; al volver no se pierden: los lee la materia del instituto', () => {
+    const uso = { programa_compartido_id: 3, tipo: 'practica', creado_el: '2026-12-20T12:00:00Z' }
+    const consultas = consultasQueConservanElConsumo({ id: 'u1', email: 'a@x.com' }, ['u1'], [uso]) as unknown as Consulta[]
+    const guarda = consultas.find((c) => c.texto.includes('INSERT INTO cuentas_borradas'))!
+    expect(guarda.valores).toContain(JSON.stringify([uso]))
+    expect(guarda.valores).toContain(true)
   })
   it('sin email no hay marca ni se guarda la prueba, y el consumo queda igual', () => {
     const consultas = conservar(null)
-    expect(consultas).toHaveLength(2)
+    expect(consultas.some((c) => c.texto.includes('INSERT INTO cuentas_borradas'))).toBe(false)
     expect(consultas[0].valores).toContain(null)
   })
 })
@@ -54,7 +62,7 @@ describe('al volver', () => {
     await recuperarConsumoAlVolver('u2', 'ANA@example.com')
     const [consultas] = m.transacciones
     expect(consultas[0].valores).toEqual(['u2', marcaDeCuentaBorrada('ana@example.com')])
-    expect(consultas[2].texto).toContain('DELETE FROM cuentas_borradas')
+    expect(consultas.some((c) => c.texto.startsWith('UPDATE cuentas_borradas SET prueba_iniciada_el = NULL'))).toBe(true)
   })
   it.each(['42P01', '42703'])('sin la 087 (%s) no pasa nada y no avisa', async (code) => {
     m.error = Object.assign(new Error('falta'), { code })
@@ -73,6 +81,6 @@ describe('087', () => {
   it('saca la clave con el nombre de la 015 y con el nuevo: la vieja, con CASCADE, seguiría borrando el consumo', () => {
     expect(sql).toContain('DROP CONSTRAINT IF EXISTS ai_generation_log_user_id_fkey')
     expect(sql).toContain('DROP CONSTRAINT IF EXISTS ai_usage_log_user_id_fkey')
-    expect(sql).toMatch(/REFERENCES users\(id\) ON DELETE SET NULL/)
+    expect(sql).not.toContain('ON DELETE CASCADE')
   })
 })

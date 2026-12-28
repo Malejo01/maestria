@@ -2628,6 +2628,9 @@ export const PAGINA_DEL_GRUPO = {
     /** CL3 · «Las que más erraron»: las preguntas que más erró el grupo en el primer intento, sin nombres. */
     masErradas: {
       titulo: 'Las que más erraron',
+      /** EQE5 · Abre la edición de esa pregunta: al corregirla se recalculan las notas (G4). */
+      claveMal: '¿La clave está mal?',
+      claveMalDe: (n: number) => `¿La clave está mal? Corregir la pregunta ${n}`,
       cuantos: (erraron: number, de: number) => `La erraron ${erraron} de ${de} en el primer intento`,
       correcta: (texto: string) => `Correcta: ${texto}`,
       tema: (tema: string) => `Tema: ${tema}`,
@@ -7630,7 +7633,7 @@ export const BAJA_DE_CUENTA = {
     `${hasta ? `Tenés un plan pago vigente hasta el ${hasta}.` : 'Tenés un plan pago vigente.'} Se pierde al borrar la cuenta y la plata no se devuelve automáticamente.`,
   /** EQE4 (H6) · Lo único que queda, y para qué. */
   consumoSeConserva:
-    'Queda un registro de cuánto usaste la IA, sin tu nombre ni tu email. Si volvés con el mismo email, la prueba y los límites de uso siguen donde estaban.',
+    'Queda un registro de cuánto usaste la IA, sin tu nombre ni tu email. Si volvés con el mismo email, no empezás de cero con la prueba ni con los límites diarios de la IA.',
   abrir: 'Borrar mi cuenta',
   dialogo: {
     titulo: (email: string | null) => (email ? `¿Borrar la cuenta ${email}?` : '¿Borrar tu cuenta?'),

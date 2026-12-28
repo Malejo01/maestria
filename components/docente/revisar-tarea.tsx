@@ -20,7 +20,7 @@ import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-in
  * mueve las asignaciones (las preguntas ya contestadas no cambian por debajo).
  * Cerrar vuelve a donde se estaba.
  */
-export function RevisarTarea({ quizId, volver }: { quizId: number; volver: string }) {
+export function RevisarTarea({ quizId, volver, editarPregunta }: { quizId: number; volver: string; editarPregunta?: number }) {
   const router = useRouter()
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -63,6 +63,7 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
       <TeacherQuizReview
         tituloComoPagina
         enfocarTitulo
+        editarPregunta={editarPregunta}
         quiz={tarea}
         onClose={() => router.push(volver)}
         onSaved={(guardado, info) => {

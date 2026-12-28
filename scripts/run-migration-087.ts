@@ -35,18 +35,22 @@ async function run() {
     }
   }
 
-  // La clave vieja con CASCADE seguiría borrando el consumo: se comprueba que haya una sola y que sea SET NULL.
-  const claves = (await sql.query(
-    `SELECT confdeltype FROM pg_constraint WHERE conrelid = 'ai_usage_log'::regclass AND contype = 'f' AND confrelid = 'users'::regclass`,
-  )) as { confdeltype: string }[]
-  if (claves.length !== 1 || claves[0].confdeltype !== 'n') throw new Error('ai_usage_log.user_id no quedó en ON DELETE SET NULL')
-  const [columnas] = (await sql.query(
-    `SELECT COUNT(*)::int AS n FROM information_schema.columns
-     WHERE table_schema = 'public' AND table_name = 'ai_usage_log'
-       AND ((column_name = 'user_id' AND is_nullable = 'YES') OR column_name = 'cuenta_borrada')`,
-  )) as { n: number }[]
-  if (columnas?.n !== 2) throw new Error('ai_usage_log no quedó con user_id opcional y cuenta_borrada')
-  console.log('  · ai_usage_log conserva el consumo sin la persona')
+  // Una clave vieja con CASCADE seguiría borrando el consumo: en cada tabla tiene que haber una sola, con SET NULL.
+  for (const tabla of ['ai_usage_log', 'practicas_extra']) {
+    const claves = (await sql.query(
+      `SELECT confdeltype FROM pg_constraint WHERE conrelid = $1::regclass AND contype = 'f' AND confrelid = 'users'::regclass`,
+      [tabla],
+    )) as { confdeltype: string }[]
+    if (claves.length !== 1 || claves[0].confdeltype !== 'n') throw new Error(`${tabla}.user_id no quedó en ON DELETE SET NULL`)
+    const [columnas] = (await sql.query(
+      `SELECT COUNT(*)::int AS n FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = $1
+         AND ((column_name = 'user_id' AND is_nullable = 'YES') OR column_name = 'cuenta_borrada')`,
+      [tabla],
+    )) as { n: number }[]
+    if (columnas?.n !== 2) throw new Error(`${tabla} no quedó con user_id opcional y cuenta_borrada`)
+    console.log(`  · ${tabla} conserva lo usado sin la persona`)
+  }
 
   await recordMigration(sql, '087')
 

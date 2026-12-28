@@ -52,6 +52,11 @@ describe('scripts/anonymize-staging.ts', () => {
     expect(bloque).toContain('UPDATE avisos_de_pedido')
   })
 
+  it('EQE4 (087) · las marcas de las cuentas borradas no pasan a staging', () => {
+    const bloque = fuente.slice(fuente.indexOf('const deLa06x'), fuente.indexOf('for (const [que, correr] of deLa06x)'))
+    for (const sentencia of ['UPDATE ai_usage_log SET cuenta_borrada = NULL', 'UPDATE practicas_extra SET cuenta_borrada = NULL', 'DELETE FROM cuentas_borradas']) expect(bloque).toContain(sentencia)
+  })
+
   it('BL2 · toda columna de texto nueva de 063 en adelante está clasificada (anonimizada o sin datos personales)', () => {
     const sinDatosPersonales = new Set([
       // 063
@@ -92,6 +97,8 @@ describe('scripts/anonymize-staging.ts', () => {
       'instituciones.slug', 'instituciones.descripcion',
       // 083 (COM8a): el email de quien pidió que le avisen
       'avisos_de_pedido.email',
+      // 087 (EQE4): la marca de quien borró su cuenta (un HMAC de su email)
+      'cuentas_borradas.marca', 'ai_usage_log.cuenta_borrada', 'practicas_extra.cuenta_borrada',
     ])
     const columnas = new Set<string>()
     // De la 063 en adelante, sin tope: una migración nueva con texto libre sin clasificar hace fallar este test.

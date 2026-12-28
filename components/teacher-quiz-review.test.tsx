@@ -498,6 +498,19 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
       expect(rotulo().tagName).toBe('P')
     })
 
+    it('EQE5 · con `editarPregunta` esa pregunta ya está en edición y el foco va a su editor, no al título', () => {
+      render(<TeacherQuizReview enfocarTitulo tituloComoPagina editarPregunta={1} quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      const editor = document.querySelector('[data-editor-de="1"]')!
+      expect(editor.contains(document.activeElement)).toBe(true)
+      expect(document.querySelector('[data-editor-de="0"]')).toBeNull()
+    })
+
+    it('EQE5 · un número de pregunta que no existe abre la pantalla de siempre', () => {
+      render(<TeacherQuizReview enfocarTitulo tituloComoPagina editarPregunta={99} quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+      expect(document.querySelector('[data-editor-de]')).toBeNull()
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: dos.title }))
+    })
+
     it('si el foco ya está en un control de la pantalla, no se mueve', () => {
       // Se simula que la docente ya tiene el foco en un botón de la pantalla cuando corre el efecto de montaje.
       const real = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement')!

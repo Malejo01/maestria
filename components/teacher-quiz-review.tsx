@@ -131,6 +131,8 @@ interface TeacherQuizReviewProps {
    * piden Mis tareas y revisar-tarea. Dentro de un Dialog de Radix el foco es del diálogo (su FocusScope corre después de este efecto).
    */
   enfocarTitulo?: boolean
+  /** EQE5 · Al entrar, esta pregunta (su índice) ya está en edición y con el foco: se llegó por «¿La clave está mal?». */
+  editarPregunta?: number
 }
 
 /** EQB3.5 · ¿La editaron respecto de lo último guardado? Por id: sin id, no se marca. */
@@ -156,7 +158,7 @@ function DetalleDeLaCopia({ conNotasQuietas }: { conNotasQuietas: boolean }) {
   return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}{conNotasQuietas ? ` ${RC.notasQuietas}` : ''}</p>
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
+export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false, editarPregunta }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -175,12 +177,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   // EQB16.1 · con los mismos ids que el servidor guarda y el alumno ve (una tarea vieja puede traer dos q1).
   const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(conIdsUnicos(quiz.questions)))
   const [questions, setQuestions] = useState<Question[]>(() => structuredClone(conIdsUnicos(quiz.questions)))
-  const [editando, setEditando] = useState<number | null>(null)
+  const [editando, setEditando] = useState<number | null>(() => (editarPregunta !== undefined && quiz.questions[editarPregunta] ? editarPregunta : null))
   // EQD5.1: lo editado sin guardar también queda en el equipo.
   const borradorLocal = useRef<ControlDelBorrador>(null)
   const preguntasGuardadas = useMemo(() => JSON.parse(guardadoComo) as Question[], [guardadoComo])
   // CL6a: «Editar» desde el aviso de clave lleva el foco al editor (el aviso se desmonta y el foco caería en el h1).
-  const focoAlEditor = useRef(false)
+  const focoAlEditor = useRef(editando !== null)
   useEffect(() => {
     if (editando === null || !focoAlEditor.current) return
     focoAlEditor.current = false
