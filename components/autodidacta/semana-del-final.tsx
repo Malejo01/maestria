@@ -29,6 +29,13 @@ export function primarioDeLaSemana({
   return puedeSimulacro || puedePracticar
 }
 
+/** C538 · Faltando días y sin cupo la caja no tiene botón ni temas propios: no se dibuja. El día del examen tiene su texto. */
+export function hayCajaDeLaSemana({ dias, puedeSimulacro, puedePracticar }: { dias: number | null; puedeSimulacro: boolean; puedePracticar: boolean }): boolean {
+  const aviso = avisoDeLaSemanaDelFinal(dias)
+  if (!aviso) return false
+  return aviso.tipo === 'hoy-es-el-examen' || puedeSimulacro || puedePracticar
+}
+
 /**
  * BK3 · El aviso de arriba de la materia en la semana del final: «Te faltan 5 días: hoy, simulacro de
  * 20 minutos» («Falta 1 día» en singular) con el botón directo; el día del examen, «Hoy es el examen:
@@ -68,9 +75,9 @@ export function SemanaDelFinal({
   temasDeHoy?: string[]
 }) {
   const aviso = avisoDeLaSemanaDelFinal(dias)
-  if (!aviso) return null
+  if (!aviso || !hayCajaDeLaSemana({ dias, puedeSimulacro, puedePracticar })) return null
   const elExamen = aviso.tipo === 'hoy-es-el-examen'
-  // C398 · Sin simulacro y sin cupo la caja no invita a practicar: ni botones ni «cuenta como gratis». El motivo lo da «Para hoy».
+  // C398 · Sin simulacro y sin cupo (solo el día del examen, C538) la caja no invita a practicar: ni botones ni «cuenta como gratis».
   const sinCupo = !puedeSimulacro && !puedePracticar
   // C475 · Sin nada que apretar (sin cupo, o el día del examen sin flojos: C480), la caja no lleva el marco de acción.
   const sinAccion = sinCupo || (elExamen && !hayFlojos)
@@ -86,14 +93,14 @@ export function SemanaDelFinal({
   const listo = !elExamen && practicoHoy
   const textoMañana = listo ? textoDeManana(manana, undefined, sinPase) : null
   const simulacro = !elExamen && puedeSimulacro
-  const todoElPrograma = !elExamen && !puedeSimulacro && !hayFlojos && !sinCupo
+  const todoElPrograma = !elExamen && !puedeSimulacro && !hayFlojos
   const repasar = !simulacro && hayFlojos && !sinCupo
   // Con lo de hoy hecho, los botones pasan a secundarios (los mismos apagados).
   const variante = primarioDeLaSemana({ dias, puedeSimulacro, puedePracticar, hayFlojos, practicoHoy }) ? undefined : 'secundario'
   return (
     <section className={marco} data-semana-del-final={elExamen ? 'examen' : aviso.dias}>
       <p className="cuerpo font-semibold text-texto">
-        {elExamen ? (sinCupo ? T.hoyEsElExamenSinCupo : T.hoyEsElExamen) : sinCupo && !listo ? T.faltan(aviso.dias) : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : todoElPrograma ? T.hoyTodoElPrograma : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
+        {elExamen ? (sinCupo ? T.hoyEsElExamenSinCupo : T.hoyEsElExamen) : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : todoElPrograma ? T.hoyTodoElPrograma : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
       </p>
       {textoMañana && (
         <p className="cuerpo-s text-texto" data-manana="">
@@ -101,7 +108,7 @@ export function SemanaDelFinal({
         </p>
       )}
       {!elExamen && !listo && temasDeHoy && temasDeHoy.length > 0 && <p className="cuerpo-s text-texto">{T.temasDeHoy(temasDeHoy.join(' · '))}</p>}
-      {!elExamen && (sinCupo || (!listo && !puedeSimulacro)) && <p className="cuerpo-s text-texto-suave">{todoElPrograma ? T.sinPaseTodo : T.sinPase}</p>}
+      {!elExamen && !listo && !puedeSimulacro && <p className="cuerpo-s text-texto-suave">{todoElPrograma ? T.sinPaseTodo : T.sinPase}</p>}
       {simulacro && (
         <Boton variante={variante} disabled={ocupado} onClick={onSimulacro}>
           {listo ? T.hacerOtroSimulacro(SIMULACRO_CORTO.minutos) : T.hacerElSimulacro(SIMULACRO_CORTO.minutos)}

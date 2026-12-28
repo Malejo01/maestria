@@ -426,7 +426,6 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
       <h2 id="nueva-materia" className="titulo-m text-texto">
         {vacia ? T.ninguna : T.nueva}
       </h2>
-      {vacia && <p className="cuerpo-s text-texto-suave">{T.vacio.detalle}</p>}
       <div className="space-y-1">
         <span id="programa-titulo" className="cuerpo-s block font-semibold text-texto">
           {T.programa}

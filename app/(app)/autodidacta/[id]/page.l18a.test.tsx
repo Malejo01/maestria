@@ -115,11 +115,11 @@ describe('L18-a · «Para hoy» siempre tiene una acción', () => {
   it.each([
     ['el día de repaso', {}],
     ['un día de práctica', { fechaExamen: enDias(20), plan: [{ fecha: enDias(0), temas: ['A'], simulacro: false }] }],
-  ])('sin cupo, %s explica el motivo y manda a Mi progreso, sin botón ni pase', async (_caso, extra) => {
+  ])('sin cupo, %s explica el motivo y manda a cada unidad, sin botón ni pase', async (_caso, extra) => {
     const { container } = await montar({ ...extra, acceso: sinCupo })
     const linea = container.querySelector('[data-para-hoy] [data-sin-cupo-hoy]') as HTMLElement
     expect(linea.textContent).toBe(`${T.sinCupoHoy(false)}${T.sinCupoHoyEnlace}.`)
-    expect(linea.querySelector('a')?.getAttribute('href')).toBe('/history?tab=materias')
+    expect(linea.querySelector('a')?.getAttribute('href')).toBe('#progreso-unidades')
     expect(linea.textContent).not.toMatch(/pase|\$/i)
     expect(container.querySelector('[data-para-hoy] button')).toBeNull()
   })

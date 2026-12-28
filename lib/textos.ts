@@ -3822,10 +3822,6 @@ export const AUTODIDACTA = {
   titulo: 'Me preparo solo para un examen',
   misMaterias: 'Mis materias',
   ninguna: 'Todavía no subiste ninguna materia.',
-  /** AG4 · Para qué sirve y el primer paso, que está en el formulario de más abajo. */
-  vacio: {
-    detalle: 'Subí el programa de lo que estudiás y armamos tus preguntas solo con esos temas, para que practiques antes del examen.',
-  },
   nueva: 'Nueva materia',
   /** CD3 · La lista: la tarjeta de cada materia dice qué hacer hoy. */
   lista: {
@@ -3836,6 +3832,9 @@ export const AUTODIDACTA = {
     hoyRepasar: 'Hoy: repasá lo que tenés que reforzar',
     masTemas: (n: number) => `y ${contar(n, 'más', 'más')}`,
     practicarHoy: 'Practicar hoy',
+    /** Borrador L41 (C535) · Con pase, el día de simulacro de la semana del final. */
+    hacerElSimulacro: 'Hacer el simulacro',
+    hacerElSimulacroDe: (nombre: string) => `Hacer el simulacro: ${nombre}`,
     /** CI2 · La tarjeta cuando ya practicó hoy: «Hoy: listo · Mañana: X». */
     hoyListo: 'Hoy: listo',
     /** C457 · Sin cupo no se ofrece «Practicar hoy»: la tarjeta dice por qué. */
@@ -3972,8 +3971,8 @@ export const AUTODIDACTA = {
   repasoDeHoy: 'Hacer el repaso de hoy',
   /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. C475 · Borrador (L33) */
   sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Podés mirar cómo vas en `,
-  /** Borrador (L18) */
-  sinCupoHoyEnlace: 'Mi progreso',
+  /** Borrador L41 (C539) · Baja a «Cómo vas en cada unidad», en la misma materia. */
+  sinCupoHoyEnlace: 'cada unidad',
   /** L18-a · El plegado con el nombre, los temas y el calendario. Borrador (L18) */
   ajustesYCalendario: 'Ajustes y calendario',
   /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
@@ -4071,7 +4070,12 @@ export const AUTODIDACTA = {
         : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
-  paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
+  /** Borrador L41 (C534) · Según la fecha: el pase vale hasta el examen + 7, o por 7 días (`paseHastaPara`). */
+  paseExplicado: {
+    conFecha: 'Con el pase tenés simulacros y seguís practicando hasta 7 días después de tu examen.',
+    sinFecha: 'Con el pase tenés simulacros y seguís practicando por 7 días. Si ponés la fecha del examen, vale hasta 7 días después.',
+    elDiaDelExamen: 'Con el pase tenés simulacros y seguís practicando por 7 días.',
+  },
   /** BI4 · El código del instituto en el pase de la materia. */
   codigoDelInstituto: {
     regalado: 'Tu instituto te regala el pase de esta materia.',
@@ -4129,6 +4133,8 @@ export const AUTODIDACTA = {
     todaviaNoRendi: 'Todavía no rendí',
     fechaNueva: 'Elegí la fecha nueva del examen y te rehacemos el plan.',
     archivando: 'Archivando…',
+    /** Borrador L41 (C533) · «No aprobé» y «Todavía no rendí» no archivan. */
+    guardando: 'Guardando…',
     felicitacion: 'Muy bien. Tu materia quedó en «Archivadas».',
     noSePudoArchivar: 'No se pudo archivar la materia. Probá de nuevo.',
     /** CJ2 · En la tarjeta de la lista, con el examen pasado. */
@@ -4170,6 +4176,8 @@ export const AUTODIDACTA = {
   },
   /** U2: cambiar la fecha del examen (el pase se corre una vez). */
   cambiarFecha: 'Cambiar la fecha',
+  /** Borrador L41 (C536) · Todavía sin fecha. */
+  ponerFecha: 'Poner la fecha del examen',
   fechaNueva: 'Fecha nueva del examen',
   guardarFecha: 'Guardar',
   guardandoFecha: 'Guardando…',
