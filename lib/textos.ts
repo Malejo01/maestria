@@ -5962,7 +5962,7 @@ export const CORTAS_REVISADAS = {
   cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
   vacio: {
     titulo: 'No hay respuestas cortas para revisar',
-    detalle: 'Acá aparecen las respuestas cortas que la IA dio por malas o no pudo corregir, en las tareas que mandaste.',
+    detalle: 'Acá aparecen las respuestas cortas que la IA dio por malas o por parciales, o que no pudo corregir, en las tareas que mandaste.',
   },
   noDisponible: 'No se pudieron leer las respuestas cortas. Probá de nuevo en un rato.',
   tarea: (t: string) => `En «${t}»`,
@@ -5981,7 +5981,7 @@ export const CORTAS_REVISADAS = {
   opciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial (suma una parte)' },
   /** EQE2.1 · Lo que se elige al marcar «Parcial». */
   cuantoSuma: '¿Cuánto suma?',
-  partes: { 0.25: 'Un cuarto', 0.5: 'La mitad', 0.75: 'Tres cuartos' } as Record<number, string>,
+  partes: { 0.25: 'Un cuarto', 0.5: 'La mitad', 0.75: 'Tres cuartos', 1: 'Entera, como hasta ahora' } as Record<number, string>,
   nota: 'Nota para el alumno (opcional)',
   notaAyuda: 'La ve en su historial, junto a «Revisada por tu profe».',
   guardar: 'Guardar revisión',

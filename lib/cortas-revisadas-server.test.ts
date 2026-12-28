@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { esperaRevisionDeLaFila } from './cortas-revisadas'
+import { esperaRevision, esperaRevisionDeLaFila } from './cortas-revisadas'
 
 /**
  * BO3 · La base simulada guarda las respuestas y el intento. Contesta las consultas por su texto y hace, en JS, lo que el SQL
@@ -21,8 +21,9 @@ vi.mock('@/lib/db', () => {
     const m = p.corregidaPorDocente
     return typeof m === 'object' && m !== null && !Array.isArray(m) && ['bien', 'parcial', 'mal'].includes((m as { valoracion?: string }).valoracion ?? '')
   }
-  /** La condición de «espera» tal como la dice el SQL: is_correct IS NOT TRUE y sin marca. */
-  const espera = (r: { is_correct: boolean | null; payload: Record<string, unknown> }) => r.is_correct !== true && !marca(r.payload)
+  /** La condición de «espera» tal como la dice el SQL: is_correct IS NOT TRUE (o parcial de la IA con puntaje) y sin marca. */
+  const parcialDeLaIa = (p: Record<string, unknown>) => (p.correccionIa as { parcial?: unknown } | undefined)?.parcial === true && typeof p.puntaje === 'number'
+  const espera = (r: { is_correct: boolean | null; payload: Record<string, unknown> }) => (r.is_correct !== true || parcialDeLaIa(r.payload)) && !marca(r.payload)
   const fila = (r: { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string }) => ({
     respuesta_id: r.id, question_text: 'Consigna', answer_payload: r.payload, is_correct: r.is_correct, created_at: r.creada, intento_id: r.intento, user_id: 'a1', alumno: 'Ana', grupo: '3° A', title: 'Tarea 1',
   })
@@ -47,7 +48,7 @@ vi.mock('@/lib/db', () => {
       const filtro = (r: (typeof base.respuestas)[number]) =>
         unica
           ? r.id === valores[1]
-          : t.includes('AND NOT (a.is_correct IS NOT TRUE')
+          : t.includes('AND NOT ((a.is_correct IS NOT TRUE')
             ? !espera(r) && ('correccionIa' in r.payload || marca(r.payload))
             : espera(r)
       return base.respuestas.filter(filtro).map(fila)
@@ -134,6 +135,9 @@ describe('BO3d · una sola definición de «espera revisión»', () => {
     { is_correct: null, payload: { gradingStatus: 'ungraded' } },
     { is_correct: false, payload: { gradingStatus: 'ungraded' } },
     { is_correct: true, payload: { correccionIa: { isCorrect: true, feedback: null } } },
+    // EQE2.1: la parcial de la IA que resta nota espera; la de antes, que suma entera, no.
+    { is_correct: true, payload: { correccionIa: { isCorrect: true, feedback: null, parcial: true }, puntaje: 0.5 } },
+    { is_correct: true, payload: { correccionIa: { isCorrect: true, feedback: null, parcial: true } } },
     { is_correct: true, payload: { selectedText: 'a' } },
     { is_correct: false, payload: { corregidaPorDocente: { valoracion: 'bien', nota: null, el: 'x' } } },
     { is_correct: true, payload: { corregidaPorDocente: { valoracion: 'bien', nota: null, el: 'x' } } },
@@ -148,10 +152,10 @@ describe('BO3d · una sola definición de «espera revisión»', () => {
     base.respuestas = CASOS.map((c, i) => ({ id: 10 + i, intento: 7, is_correct: c.is_correct as boolean | null, payload: c.payload as Record<string, unknown>, creada: '2026-12-10T10:00:00Z' }))
     const esperadas = base.respuestas.filter((r) => esperaRevisionDeLaFila(r.payload, r.is_correct)).map((r) => r.id)
     const lista = await cortasParaRevisar(base.dueña)
-    const primeras = lista.filter((c) => c.estado !== 'revisada' && c.correcta !== true).map((c) => c.respuestaId)
+    const primeras = lista.filter((c) => esperaRevision(c)).map((c) => c.respuestaId)
     expect(primeras.sort()).toEqual(esperadas.sort())
     expect(await contarCortasParaRevisar(base.dueña)).toBe(esperadas.length)
-    expect(esperadas).toHaveLength(7)
+    expect(esperadas).toHaveLength(8)
   })
 
   it('BO3e · el SQL valida la marca como leerMarcaDelDocente: objeto con valoración conocida', () => {

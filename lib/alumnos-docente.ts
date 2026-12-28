@@ -169,17 +169,18 @@ export interface IntentoParaTemas {
    * `correcta` null: sin corregir (no cuenta). `veces` (LS320): cuántas respuestas iguales (mismo tema y mismo acierto)
    * representa la entrada; sin él, una. La base las manda juntas para no mandar una fila por pregunta.
    */
-  respuestas: { topicName: string | null; correcta: boolean | null; veces?: number }[]
+  respuestas: { topicName: string | null; correcta: boolean | null; veces?: number; /** EQE2.1: la suma de sus puntajes; sin él, los aciertos. */ puntos?: number }[]
 }
 
 /** Lo que devuelve la consulta de intentos con sus respuestas (json_agg `{t, c}` o, juntas por tema y acierto, `{t, c, n}`), ya tipado. */
 export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTemas {
   const crudas = typeof fila.respuestas === 'string' ? JSON.parse(fila.respuestas) : fila.respuestas
-  const respuestas = (Array.isArray(crudas) ? crudas : []).map((r: { t?: unknown; c?: unknown; n?: unknown }) => ({
+  const respuestas = (Array.isArray(crudas) ? crudas : []).map((r: { t?: unknown; c?: unknown; n?: unknown; p?: unknown }) => ({
     topicName: typeof r?.t === 'string' ? r.t : null,
     correcta: typeof r?.c === 'boolean' ? r.c : null,
     // COUNT(*) llega como número o como texto (bigint) según el cliente; sin `n` es una sola.
     veces: Number.isFinite(Number(r?.n)) && Number(r?.n) >= 1 ? Math.floor(Number(r?.n)) : 1,
+    ...(r?.p !== undefined && r.p !== null && Number.isFinite(Number(r.p)) ? { puntos: Number(r.p) } : {}),
   }))
   return {
     userId: String(fila.user_id),
@@ -228,9 +229,9 @@ export function ubicacionDeIntento(intento: IntentoParaTemas): { corregidas: num
 function repartirIntento(
   intento: IntentoParaTemas,
   unicos: Map<string, string>,
-): { reparto: Map<string, { correctas: number; calificadas: number }>; respaldo: boolean } {
+): { reparto: Map<string, { correctas: number; calificadas: number; puntos: number }>; respaldo: boolean } {
   const nombres = [...unicos.values()]
-  const aportes = new Map<string, { correctas: number; calificadas: number }>()
+  const aportes = new Map<string, { correctas: number; calificadas: number; puntos: number }>()
   let corregidas = 0
   let ubicadas = 0
   for (const r of intento.respuestas) {
@@ -241,13 +242,14 @@ function repartirIntento(
     if (!ubicado) continue
     ubicadas += veces
     const clave = normalizarTema(ubicado)
-    const actual = aportes.get(clave) ?? { correctas: 0, calificadas: 0 }
+    const actual = aportes.get(clave) ?? { correctas: 0, calificadas: 0, puntos: 0 }
     actual.calificadas += veces
     if (r.correcta) actual.correctas += veces
+    actual.puntos += r.puntos ?? (r.correcta ? veces : 0)
     aportes.set(clave, actual)
   }
   if (ubicadas > 0 && ubicadas >= corregidas * FRACCION_MINIMA_UBICADA) return { reparto: aportes, respaldo: false }
-  return { reparto: new Map([...unicos.keys()].map((clave) => [clave, { correctas: intento.correctas, calificadas: intento.calificadas }])), respaldo: true }
+  return { reparto: new Map([...unicos.keys()].map((clave) => [clave, { correctas: intento.correctas, calificadas: intento.calificadas, puntos: intento.correctas }])), respaldo: true }
 }
 
 /**
@@ -269,7 +271,7 @@ export function dominioPorTema(
       if (!aporte || aporte.calificadas === 0) continue
       const k = `${intento.materia}|${clave}`
       const a = acum.get(k) ?? { subject: intento.materia, tema: nombre, max: 0, n: 0, ultimo: '' }
-      a.max = Math.max(a.max, (10 * aporte.correctas) / aporte.calificadas)
+      a.max = Math.max(a.max, (10 * aporte.puntos) / aporte.calificadas)
       a.n += 1
       if (intento.completadoEl > a.ultimo) a.ultimo = intento.completadoEl
       acum.set(k, a)

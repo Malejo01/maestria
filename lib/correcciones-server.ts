@@ -111,7 +111,7 @@ async function conCortasEnEspera(teacherId: string, ensayos: EnsayoParaCorregir[
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
       WHERE a.question_type = 'short_answer'
         AND a.answer_payload ->> 'tipo' IS NULL
-        AND a.is_correct IS NOT TRUE AND NOT COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false)
+        AND (a.is_correct IS NOT TRUE OR COALESCE(a.answer_payload->'correccionIa'->'parcial' = 'true'::jsonb AND jsonb_typeof(a.answer_payload->'puntaje') = 'number', false)) AND NOT COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false)
         AND (att.user_id, asg.id) IN (SELECT u.alumno, u.tarea FROM unnest(${ensayos.map((e) => e.alumnoId)}::text[], ${ensayos.map((e) => e.tareaId)}::int[]) AS u(alumno, tarea))
       GROUP BY att.user_id, asg.id
       LIMIT 200

@@ -78,9 +78,9 @@ export const MARCA_VALIDA = `COALESCE(jsonb_typeof(a.answer_payload->'corregidaP
 
 /**
  * LA definición de «espera la mirada de la docente» (la misma de `esperaRevisionDeLaFila` en `cortas-revisadas.ts`):
- * no quedó correcta y ella todavía no la revisó. La usan, con este mismo texto, el contador de «Hoy» y la lista.
+ * no quedó correcta, o la IA la dio por parcial y le resta nota (EQE2.1), y ella todavía no la revisó. La usan, con este mismo texto, el contador de «Hoy» y la lista.
  */
-export const CONDICION_ESPERA = `a.is_correct IS NOT TRUE AND NOT ${MARCA_VALIDA}`
+export const CONDICION_ESPERA = `(a.is_correct IS NOT TRUE OR COALESCE(a.answer_payload->'correccionIa'->'parcial' = 'true'::jsonb AND jsonb_typeof(a.answer_payload->'puntaje') = 'number', false)) AND NOT ${MARCA_VALIDA}`
 
 /** Lo que se muestra pero no espera: las ya revisadas y las que la IA dio por buenas (se pueden cambiar, no avisan). */
 const CONDICION_VISIBLE_SIN_ESPERAR = `(${MARCA_VALIDA} OR a.answer_payload ? 'correccionIa')`

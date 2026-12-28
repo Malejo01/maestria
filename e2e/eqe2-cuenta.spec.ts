@@ -203,8 +203,8 @@ test('c · la docente borra su cuenta: sus cursos se van y la alumna conserva su
   expect(await cuantos(a.id)).toEqual({ cuenta: 1, intentos: 1, cursos: 0, materias: 0 })
   const [intento] = (await sql`SELECT score, classroom_id, assignment_id FROM quiz_attempts WHERE user_id = ${a.id}`) as { score: string; classroom_id: number | null; assignment_id: number | null }[]
   expect([Number(intento.score), intento.classroom_id, intento.assignment_id]).toEqual([10, null, null])
-  // Lo que ve la alumna después: su progreso abre y muestra el 10.
-  await ir(a.page, '/progress')
+  // Lo que ve la alumna después: Mi progreso abre y muestra el 10.
+  await ir(a.page, '/history')
   await expect(contenido(a.page)).toContainText('10', { timeout: 60_000 })
   await ir(a.page, '/aulas')
   await expect(a.page.locator('body')).not.toContainText('Application error')

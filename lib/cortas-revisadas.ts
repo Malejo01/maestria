@@ -58,8 +58,10 @@ export interface CorreccionIa {
 /** El payload después de revisarla: conserva todo, pone la marca y, si estaba sin calificar, deja de estarlo. */
 export function payloadRevisado(payload: unknown, valoracion: Valoracion, nota: string | null, ahora: Date, puntaje?: unknown): Payload {
   const base = comoPayload(payload)
+  // Una «Parcial» de antes suma entera: con `puntaje: 1` la docente la deja como está (por ejemplo, para cambiar solo la nota).
+  const sigueEntera = puntaje === 1 && base.puntaje === undefined && leerMarcaDelDocente(payload)?.valoracion === 'parcial'
   delete base.puntaje
-  if (valoracion === 'parcial') base.puntaje = esPuntajeParcial(puntaje) ? puntaje : PUNTAJE_PARCIAL
+  if (valoracion === 'parcial' && !sigueEntera) base.puntaje = esPuntajeParcial(puntaje) ? puntaje : PUNTAJE_PARCIAL
   delete base.gradingStatus
   delete base.gradingReason
   const marca: MarcaDelDocente = { valoracion, nota: limpiarNota(nota), el: ahora.toISOString() }
@@ -97,17 +99,23 @@ export function estadoDeLaCorta(payload: unknown, isCorrect: boolean | null): Es
 
 /**
  * LA definición de «espera la mirada de la docente»: una corta de una tarea que NO quedó correcta (la IA la dio por mala,
- * no pudo corregirla, o es de antes de BO3) y que ella todavía no revisó. Lo que la IA dio por bueno se puede cambiar,
+ * no pudo corregirla, o es de antes de BO3) o que la IA dio por parcial (suma la mitad), y que ella todavía no revisó. Lo que la IA dio por bueno se puede cambiar,
  * pero no avisa. En SQL la usan el contador de «Hoy» y la lista (`CONDICION_ESPERA` en `cortas-revisadas-server.ts`);
  * acá, la lista y la pestaña. Un test cruza las tres.
  */
 export function esperaRevisionDeLaFila(payload: unknown, isCorrect: boolean | null): boolean {
-  return leerMarcaDelDocente(payload) === null && isCorrect !== true
+  return leerMarcaDelDocente(payload) === null && (isCorrect !== true || restaPorParcial(payload))
+}
+
+/** EQE2.1 · La IA la dio por parcial y suma menos que entera: la docente tiene que enterarse. Las de antes (sin `puntaje`) suman enteras. */
+function restaPorParcial(payload: unknown): boolean {
+  const p = comoPayload(payload)
+  return (p.correccionIa as { parcial?: unknown } | null | undefined)?.parcial === true && typeof p.puntaje === 'number'
 }
 
 /** Lo mismo, sobre una corta ya armada para la pantalla (`estado` y `correcta`). */
-export function esperaRevision(c: { estado: EstadoDeLaCorta; correcta: boolean | null }): boolean {
-  return c.estado !== 'revisada' && c.correcta !== true
+export function esperaRevision(c: { estado: EstadoDeLaCorta; correcta: boolean | null; ia?: { parcial?: true } | null; puntaje?: number }): boolean {
+  return c.estado !== 'revisada' && (c.correcta !== true || (c.ia?.parcial === true && c.puntaje !== undefined))
 }
 
 /** Con qué viene marcada la corrección: lo que ya valoró la docente, o lo que dijo la IA; nada si no corrigió. */

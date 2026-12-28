@@ -7,8 +7,8 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { estadoDeLaCorta, leerCorreccionIa, leerMarcaDelDocente } from '@/lib/cortas-revisadas'
-import { puntajeDe } from '@/lib/answer-grading'
+import { estadoDeLaCorta, leerMarcaDelDocente } from '@/lib/cortas-revisadas'
+import { esPuntajeParcial, puntajeDe } from '@/lib/answer-grading'
 import { PANTALLA_DE_RESULTADOS, ENSAYO, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -149,8 +149,8 @@ export function DetalleDelIntento({
 /** BO3 · La docente revisó esta respuesta corta: se dice, con su valoración y la nota que le dejó, si la hay. */
 function RevisadaPorTuProfe({ payload }: { payload: Record<string, unknown> | null | undefined }) {
   const marca = leerMarcaDelDocente(payload)
-  // EQE2.1: sin revisar, la que la IA dio por parcial dice cuánto suma.
-  if (!marca) return leerCorreccionIa(payload)?.parcial ? <p className="nota text-texto">{PANTALLA_DE_RESULTADOS.parcialEnLaNota(puntajeDe({ puntaje: payload?.puntaje }))}</p> : null
+  // EQE2.1: sin revisar, la que la IA dio por parcial dice cuánto suma (en la práctica no queda `correccionIa`). Un ensayo lo dice en su devolución.
+  if (!marca) return esPuntajeParcial(payload?.puntaje) && !payload?.tipo ? <p className="nota text-texto">{PANTALLA_DE_RESULTADOS.parcialEnLaNota(puntajeDe({ puntaje: payload?.puntaje }))}</p> : null
   return (
     <div className="nota flex flex-col gap-0.5 text-texto" data-revisada-por-tu-profe="">
       <p className="font-semibold">

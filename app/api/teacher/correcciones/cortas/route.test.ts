@@ -159,7 +159,7 @@ describe('EQE2.1 · cuánto suma «Parcial»', () => {
     expect((await post({ respuestaId: 5, valoracion: 'parcial' })).status).toBe(200)
     expect((await post({ respuestaId: 5, valoracion: 'bien', puntaje: 0.25 })).status).toBe(200)
     expect(m.revisadas.map((a) => a[5])).toEqual([0.25, 0.5, 0.75, undefined, undefined])
-    for (const puntaje of [1, 0, 0.3, '0.5', null]) expect((await post({ respuestaId: 5, valoracion: 'parcial', puntaje })).status).toBe(400)
+    for (const puntaje of [2, 0, 0.3, '0.5', null]) expect((await post({ respuestaId: 5, valoracion: 'parcial', puntaje })).status).toBe(400)
     expect(m.revisadas).toHaveLength(5)
   })
 })

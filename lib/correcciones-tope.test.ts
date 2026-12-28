@@ -35,7 +35,7 @@ vi.mock('@/lib/db', () => {
   }
   sql.query = (texto: string, valores: unknown[]) => {
     consultas.push({ texto, valores })
-    if (texto.includes('AND NOT (a.is_correct IS NOT TRUE')) return Promise.resolve([])
+    if (texto.includes('AND NOT ((a.is_correct IS NOT TRUE')) return Promise.resolve([])
     const valorDe = (columna: string) => {
       const n = texto.match(new RegExp(`${columna.replace('.', '\\.')} = \\$(\\d+)`))?.[1]
       return n ? valores[Number(n) - 1] : null

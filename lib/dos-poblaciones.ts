@@ -122,7 +122,7 @@ export function separar(intentos: readonly IntentoParaSeparar[]): DosPoblaciones
   const porTarea = new Map<string, IntentoConPendientes[]>()
   deTarea.forEach((i, indice) => {
     const clave = i.asignacionId === null || i.asignacionId === undefined ? `solo-${indice}` : `t-${i.asignacionId}`
-    porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: i.correctas, calificadas: i.calificadas, sinCalificar: i.ejercicios - i.calificadas }])
+    porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: i.correctas, calificadas: i.calificadas, sinCalificar: i.ejercicios - i.calificadas, nota: i.nota }])
   })
   const porCorregir = [...porTarea.values()].reduce((n, lista) => n + pendientesQueCambian(lista), 0)
   return {

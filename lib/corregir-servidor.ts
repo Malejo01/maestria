@@ -11,7 +11,7 @@ import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas } from '@/lib/tipos-moodle'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse, aprueba, scoreOutOfTen, tallyAnswers, PUNTAJE_PARCIAL } from '@/lib/answer-grading'
-import type { Veredicto } from '@/lib/veredicto-corta'
+import { esTokenParcial, type Veredicto } from '@/lib/veredicto-corta'
 import { gradeShortAnswerLocally, type ViaLocal } from '@/lib/short-answer-autograde'
 import { LARGO_MAXIMO_RESPUESTA_CORTA } from '@/lib/datos-del-pedido'
 import { construirRespuesta } from '@/lib/construir-respuesta'
@@ -243,8 +243,9 @@ export function recalcularIntento(
         answers.push(construirRespuesta(pregunta, completa, local.isCorrect === true))
         continue
       }
-      // EQE2.1: de una fijada, lo correcto es lo guardado; el parcial, lo que diga su token guardado.
-      const leido = fijada ? (fijada.veredicto ? veredictoValido({ ...r, veredicto: fijada.veredicto }, completa.value) : null) : veredictoValido(r, completa.value)
+      // EQE2.1: de una fijada, lo correcto es lo guardado; el parcial, lo que diga su token guardado (lo guardó el servidor:
+      // no se vuelve a verificar la firma, que cambia si un invitado se une a su cuenta).
+      const leido = fijada ? (fijada.veredicto ? { correcta: fijada.isCorrect === true, parcial: esTokenParcial(fijada.veredicto) } : null) : veredictoValido(r, completa.value)
       const veredicto = fijada ? fijada.isCorrect : typeof leido === 'boolean' || leido === null ? leido : leido.correcta
       const parcial = typeof leido === 'object' && leido?.parcial === true
       if (veredicto === null) {

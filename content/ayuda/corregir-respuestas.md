@@ -19,7 +19,7 @@ Hasta que la corrijas, la nota de la tarea se calcula sin esa respuesta. Cuando 
 
 ## Las respuestas cortas
 
-Las corrige la IA. En **Respuestas cortas para revisar** ves las que dio por malas o no pudo corregir, con su motivo.
+Las corrige la IA. En **Respuestas cortas para revisar** ves las que dio por malas o por parciales y las que no pudo corregir, con su motivo.
 
 - Si estás de acuerdo, tocá **Estoy de acuerdo con la IA**.
 - Si no, elegí **Bien**, **Mal** o **Parcial (suma una parte)** y tocá **Guardar revisión**: la nota de la tarea se actualiza.

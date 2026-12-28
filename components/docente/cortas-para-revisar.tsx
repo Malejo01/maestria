@@ -51,8 +51,10 @@ type AlConfirmarVarias = (r: { corta: CortaParaRevisar; valoracion: Valoracion; 
 function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, bloqueada = false }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alQuitar: AlQuitar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void; bloqueada?: boolean }) {
   const [valoracion, setValoracion] = useState<Valoracion | null>(() => valoracionInicial(corta))
   const [nota, setNota] = useState(corta.marca?.nota ?? '')
-  // EQE2.1 · Cuánto vale «Parcial»: lo ya guardado o la mitad.
-  const [parte, setParte] = useState(() => (esPuntajeParcial(corta.puntaje) ? corta.puntaje : PUNTAJE_PARCIAL))
+  // EQE2.1 · Una «Parcial» de antes suma entera, y así se queda si la docente no elige otra cosa.
+  const parcialEntera = corta.marca?.valoracion === 'parcial' && corta.puntaje === undefined
+  // Cuánto vale «Parcial»: lo ya guardado o la mitad.
+  const [parte, setParte] = useState<number>(() => (parcialEntera ? 1 : esPuntajeParcial(corta.puntaje) ? corta.puntaje : PUNTAJE_PARCIAL))
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const opciones = useRef<HTMLFieldSetElement>(null)
@@ -79,7 +81,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
     }
     // CE7a · La pestaña «Corregir respuestas (N)» vuelve a contar.
     avisarQueCambioLoPendiente()
-    alGuardar(corta, v, nota.trim() || null, v === 'parcial' ? enviado : undefined, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
+    alGuardar(corta, v, nota.trim() || null, v === 'parcial' && enviado !== 1 ? enviado : undefined, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
   }
 
   function guardar() {
@@ -138,7 +140,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
         <fieldset className="flex flex-col gap-2" data-cuanto-suma="">
           <legend className="nota font-semibold text-texto">{T.cuantoSuma}</legend>
           <div className="flex flex-wrap gap-2">
-            {PUNTAJES_PARCIALES.map((p) => (
+            {(parcialEntera ? [...PUNTAJES_PARCIALES, 1] : PUNTAJES_PARCIALES).map((p) => (
               <label key={p} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
                 <input type="radio" name={`${nombreDelGrupo}-parte`} value={p} checked={parte === p} disabled={bloqueada} onChange={() => {
                   setParte(p)

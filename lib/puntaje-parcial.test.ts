@@ -102,8 +102,8 @@ describe('G2 · el veredicto firmado', () => {
   })
 
   it('con la selección fijada, el parcial sale del token guardado', () => {
-    const fijada = { seleccion: resp.seleccionServidor, isCorrect: true, veredicto: 'guardado' }
-    const i = recalcularIntento([corta], [{ ...resp, veredicto: 'del-cliente' }], (x) => (x.veredicto === 'guardado' ? { correcta: true, parcial: true } : null), new Map([['q1', fijada]]))
+    const fijada = { seleccion: resp.seleccionServidor, isCorrect: true, veredicto: '1p.guardado' }
+    const i = recalcularIntento([corta], [{ ...resp, veredicto: 'del-cliente' }], (x) => (x.veredicto === 'nunca' ? { correcta: true, parcial: true } : null), new Map([['q1', fijada]]))
     expect(i.nota).toBe(5)
   })
 })
