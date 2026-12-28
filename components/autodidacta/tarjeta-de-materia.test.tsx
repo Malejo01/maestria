@@ -121,3 +121,17 @@ describe('CP1 · «Seguir donde estaba» en la tarjeta', () => {
     expect(screen.getByRole('link', { name: 'Practicar hoy: Biología' }).getAttribute('href')).toBe('/autodidacta/4#para-hoy')
   })
 })
+
+describe('L30-a · C457 · la tarjeta sin cupo', () => {
+  const sinCupo = { ...datos, ultimaPractica: '2026-12-18T15:00:00Z', sinCupo: true }
+  it('queda con «Abrir» y la línea', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={sinCupo} />)
+    expect(screen.getByText('Ya usaste las prácticas gratis.')).toBeTruthy()
+    expect(screen.queryByText('Practicar hoy')).toBeNull()
+    expect(screen.getByText('Abrir')).toBeTruthy()
+  })
+  it('la práctica que dejó a medias (ya descontada del cupo) se puede seguir', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={sinCupo} empezado={{ tipo: 'cuestionario', respondidas: 3, total: 5 }} />)
+    expect(screen.getByRole('link', { name: 'Seguir donde estaba: Biología (3 de 5 respondidas)' }).getAttribute('href')).toBe('/autodidacta/4')
+  })
+})

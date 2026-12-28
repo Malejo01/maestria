@@ -1,4 +1,4 @@
-import { diaArgentino, type DiaDelPlan, type MananaDelPlan } from '@/lib/autodidacta'
+import { diaArgentino, diasHastaElExamen, type DiaDelPlan, type MananaDelPlan } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
 
 /** CD3 · Cuántos temas se nombran en la línea de hoy antes del «y N más». */
@@ -23,13 +23,21 @@ export interface DatosDeLaTarjeta {
   manana?: MananaDelPlan | null
   /** CJ7b · La materia no tiene pase vigente. Sin este dato, la tarjeta queda como antes. */
   sinPase?: boolean
+  /** C457 · No quedan prácticas gratis en la materia. Sin este dato, la tarjeta queda como antes. */
+  sinCupo?: boolean
+  /** C457 · Ese cupo es el mensual del básico del instituto. */
+  cupoDelMes?: boolean
+  /** C462 · Para decir que el examen es hoy (ese día no hay plan). */
+  fechaExamen?: string | null
 }
 
 export interface TarjetaDeMateria {
   /** «Hoy: Límites · Derivadas»; null sin plan (sin fecha, examen pasado o sin resultados). */
   lineaDeHoy: string | null
-  /** «Practicar hoy» cuando hoy toca practicar; en un día de simulacro, solo sin pase (C437). */
+  /** «Practicar hoy» cuando hoy toca practicar y queda cupo (C457); en un día de simulacro, solo sin pase (C437). */
   puedePracticarHoy: boolean
+  /** C457 · Hoy tocaba practicar y no queda cupo (la línea de hoy lo dice). */
+  sinCupo?: boolean
   /** «Última práctica: hace 3 días» o «Todavía no practicaste». */
   ultima: string
   /** «Practicaste 12 de 103 temas» (+ «· 3 en Bien» con al menos el 25 % en Bien); null sin nada practicado. */
@@ -82,11 +90,18 @@ export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date
   const conPlan = datos.hayResultados && datos.hoy
   // CI2: con una práctica o un simulacro de hoy, la tarjeta dice «Hoy: listo · Mañana: X» y no ofrece «Practicar hoy».
   const listo = Boolean(conPlan && datos.practicoHoy)
-  const lineaListo = [T.lista.hoyListo, textoDeManana(datos.manana, TEMAS_EN_LA_LINEA_DE_HOY, datos.sinPase)].filter(Boolean).join(' · ')
+  // C457: sin cupo no se promete la práctica de mañana (que mañana es el examen sí se dice).
+  const motivo = datos.cupoDelMes ? T.lista.sinCupoDelMes : T.lista.sinCupo
+  const manana = datos.sinCupo && datos.manana?.tipo !== 'examen' ? null : textoDeManana(datos.manana, TEMAS_EN_LA_LINEA_DE_HOY, datos.sinPase)
+  const lineaListo = [T.lista.hoyListo, manana, datos.sinCupo ? motivo : null].filter(Boolean).join(' · ')
+  // L25-c (C437): sin pase, el día de simulacro lleva a repasar lo que hay que reforzar (C432).
+  const tocaPracticar = Boolean(conPlan && !listo && (!datos.hoy!.simulacro || datos.sinPase) && datos.hoy!.temas.length > 0)
+  const sinCupo = tocaPracticar && Boolean(datos.sinCupo)
+  const esElExamen = Boolean(datos.fechaExamen) && diasHastaElExamen(ahora, datos.fechaExamen!) === 0
   return {
-    lineaDeHoy: listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy, datos.sinPase) : null,
-    // L25-c (C437): sin pase, el día de simulacro lleva a repasar lo que hay que reforzar (C432).
-    puedePracticarHoy: Boolean(conPlan && !listo && (!datos.hoy!.simulacro || datos.sinPase) && datos.hoy!.temas.length > 0),
+    lineaDeHoy: esElExamen ? T.lista.muchaSuerte : sinCupo ? motivo : listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy, datos.sinPase) : null,
+    puedePracticarHoy: tocaPracticar && !sinCupo,
+    ...(sinCupo ? { sinCupo: true } : {}),
     ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
     progreso: datos.hayResultados ? progresoDeLaTarjeta(datos) : null,
   }

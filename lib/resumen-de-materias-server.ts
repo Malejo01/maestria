@@ -1,4 +1,8 @@
+import { puedeGenerar } from '@/lib/autodidacta'
+import { tarjetaDeMateria } from '@/lib/autodidacta-lista'
+import { accesoParaGenerar } from '@/lib/autodidacta-server'
 import { sql } from '@/lib/db'
+import { captureRouteFailure } from '@/lib/observability'
 import { estadoPorTema, planHastaElExamen, practicoHoy, mananaDelPlan, paseVigente, type DiaDelPlan, type MananaDelPlan, type ResultadoDeTema } from '@/lib/autodidacta'
 import { nivelDelTema, progresoPorUnidad, type EstadoConConteo } from '@/lib/autodidacta-progreso'
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
@@ -36,6 +40,10 @@ export interface ResumenDeMateria {
   manana: MananaDelPlan | null
   /** CJ7b · La materia no tiene pase vigente (la tarjeta no promete un simulacro para mañana). */
   sinPase: boolean
+  /** C457 · No quedan prácticas gratis. Solo viaja en true, y solo si cambia lo que dice la tarjeta. */
+  sinCupo?: boolean
+  /** C457 · El cupo agotado es el mensual del básico del instituto. */
+  cupoDelMes?: boolean
   unidades: ProgramUnit[]
   estados: EstadoConConteo[]
 }
@@ -93,8 +101,24 @@ function sinDetalle(m: ResumenDeMateria, conDetalle: boolean): ResumenDeMateria 
 }
 
 /**
+ * C457 · La misma regla que la página de la materia y que `/api/generate-quiz` (`accesoParaGenerar`: pase, piloto, básico
+ * del instituto). Se consulta solo donde la línea de hoy cambiaría sin cupo. Si la lectura falla, queda como antes.
+ */
+async function conElCupo(userId: string, m: ResumenDeMateria, ahora: Date): Promise<ResumenDeMateria> {
+  if (tarjetaDeMateria(m, ahora).lineaDeHoy === tarjetaDeMateria({ ...m, sinCupo: true }, ahora).lineaDeHoy) return m
+  try {
+    const a = await accesoParaGenerar(userId, m.id, ahora)
+    if (!a.personal || a.ajena || puedeGenerar(a.acceso, 'practica')) return m
+    return { ...m, sinCupo: true, ...(a.acceso.basico ? { cupoDelMes: true } : {}) }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'resumen-de-materias', operation: 'cupo' })
+    return m
+  }
+}
+
+/**
  * BX5 · El estado por tema de TODAS las materias personales activas del alumno en dos consultas (materias y resultados con
- * `ANY(ids)`), sin N+1. Sin la migración 040, vacío (la app funciona como antes).
+ * `ANY(ids)`), sin N+1. Aparte, el cupo (C457) solo de las que hoy ofrecerían practicar o prometerían mañana. Sin la migración 040, vacío (la app funciona como antes).
  */
 export async function leerResumenDeMaterias(userId: string, opciones: { detalle?: boolean } = {}, ahora: Date = new Date()): Promise<ResumenDeMaterias> {
   const conDetalle = opciones.detalle !== false
@@ -120,19 +144,17 @@ export async function leerResumenDeMaterias(userId: string, opciones: { detalle?
       lista.push({ tipo: r.tipo, por_tema: Array.isArray(r.por_tema) ? r.por_tema : [], creado_el: r.creado_el })
       porMateria.set(Number(r.program_id), lista)
     }
-    return {
-      hayMas,
-      materias: elegidas.map((f) =>
-        sinDetalle(
-          resumirMateria(
-            { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen), unidades: normalizeUnits(f.units), paseHasta: (f.pase_hasta as string | null) ?? null },
-            porMateria.get(Number(f.id)) ?? [],
-            ahora,
-          ),
-          conDetalle,
+    const resumidas = elegidas.map((f) =>
+      sinDetalle(
+        resumirMateria(
+          { id: Number(f.id), nombre: String(f.subject_name), fechaExamen: fechaDeColumna(f.fecha_examen), unidades: normalizeUnits(f.units), paseHasta: (f.pase_hasta as string | null) ?? null },
+          porMateria.get(Number(f.id)) ?? [],
+          ahora,
         ),
+        conDetalle,
       ),
-    }
+    )
+    return { hayMas, materias: await Promise.all(resumidas.map((m) => conElCupo(userId, m, ahora))) }
   } catch (error) {
     if (esFaltaDeMigracion(error)) return { materias: [], hayMas: false }
     throw error
