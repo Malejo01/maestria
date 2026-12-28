@@ -9446,6 +9446,8 @@ export const CURSOS_INSTITUTO = {
     /** Borrador L40 (H5, espera el OK de Mauro): en lugar de `texto`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
     textoConTotales: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} La coordinación del instituto ve solo totales de los cursos con link, sin nombres ni mails de alumnos.`,
     casilla: 'Compartir mi avance con mi docente',
+    /** Borrador L40 (H5, espera el OK de Mauro): el texto cambió entre que lo leyó y que marcó la casilla (409). No se guardó nada. */
+    textoCambio: 'El texto de arriba cambió mientras tenías la página abierta, así que no guardamos nada. Leelo de nuevo y, si estás de acuerdo, marcá la casilla.',
     estaCompartiendo: 'Estás compartiendo tu avance con tu docente.',
     noEstaCompartiendo: 'No estás compartiendo nada: tu docente no ve que estás en el curso.',
     dejar: 'Dejar de compartir',

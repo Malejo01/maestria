@@ -365,8 +365,12 @@ export interface ConsentimientoDelCurso {
  * está en un curso ABIERTO y con docente: la sentencia exige `curso_id = <el curso de la materia>`. Una materia sin curso o con el curso
  * cerrado no se puede prender por acá. Guarda la versión del texto que aceptó.
  */
-export async function cambiarConsentimientoDelCurso(userId: string, materiaId: number, compartir: boolean): Promise<ConsentimientoDelCurso | 'ajena' | 'sin_curso'> {
+export async function cambiarConsentimientoDelCurso(userId: string, materiaId: number, compartir: boolean, versionMostrada?: string): Promise<ConsentimientoDelCurso | 'ajena' | 'sin_curso' | 'texto_cambio'> {
   if (esFuera(materiaId)) return 'ajena'
+  // L40-d · Se guarda solo lo que la alumna leyó: al aceptar, la versión mostrada tiene que ser la que se va a escribir (la v2 solo existe
+  // con la variable prendida). Sin versión (cliente viejo) vale lo de siempre con la variable apagada; prendida, no. Retirar no se exige nunca.
+  const versionComun = totalesDeLinkActivos() ? CONSENTIMIENTO_CURSO_VERSION_TOTALES : CONSENTIMIENTO_CURSO_VERSION
+  const exigir = compartir && (versionMostrada !== undefined || totalesDeLinkActivos())
   const [f] = (await sql`
     UPDATE teacher_programs /* curso-destinatario */ SET
       compartir_con_profe = ${compartir},
@@ -374,14 +378,25 @@ export async function cambiarConsentimientoDelCurso(userId: string, materiaId: n
       retirado_en = CASE WHEN ${compartir} THEN retirado_en WHEN compartir_con_profe THEN NOW() ELSE retirado_en END,
       consentimiento_version = CASE WHEN NOT ${compartir} THEN consentimiento_version
         WHEN EXISTS (SELECT 1 FROM cursos_institucion k JOIN miembros_institucion m ON m.user_id = k.docente_id AND m.institucion_id = k.institucion_id AND m.rol = 'coordinacion' WHERE teacher_programs.curso_id = k.id)
-          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${totalesDeLinkActivos() ? CONSENTIMIENTO_CURSO_VERSION_TOTALES : CONSENTIMIENTO_CURSO_VERSION} END
+          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${versionComun} END
     WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
       AND EXISTS (SELECT 1 FROM cursos_institucion c WHERE teacher_programs.curso_id = c.id AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL)
+      AND (${!exigir}::boolean OR ${versionMostrada ?? ''}::text = CASE
+        WHEN EXISTS (SELECT 1 FROM cursos_institucion k JOIN miembros_institucion m ON m.user_id = k.docente_id AND m.institucion_id = k.institucion_id AND m.rol = 'coordinacion' WHERE teacher_programs.curso_id = k.id)
+          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${versionComun} END)
     RETURNING compartir_con_profe, compartido_en, retirado_en, curso_id
   `) as Record<string, unknown>[]
   if (!f) {
     const hay = (await sql`SELECT 1 FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE`) as unknown[]
-    return hay.length === 0 ? 'ajena' : 'sin_curso'
+    if (hay.length === 0) return 'ajena'
+    if (!exigir) return 'sin_curso'
+    // Con el curso en orden y la versión exigida, lo único que pudo frenar la escritura es que el texto cambió.
+    const [curso] = (await sql`
+      SELECT 1 AS en_curso FROM teacher_programs
+      WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+        AND EXISTS (SELECT 1 FROM cursos_institucion c WHERE teacher_programs.curso_id = c.id AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL)
+    `) as unknown[]
+    return curso ? 'texto_cambio' : 'sin_curso'
   }
   return { compartir: f.compartir_con_profe === true, compartidoEn: iso(f.compartido_en), retiradoEn: iso(f.retirado_en) }
 }

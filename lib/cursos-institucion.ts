@@ -40,6 +40,12 @@ export const CONSENTIMIENTO_CURSO_VERSION_COORDINACION = 'curso-2026-12-v1-coord
  */
 export const CONSENTIMIENTO_CURSO_VERSION_TOTALES = 'curso-2026-12-v2-totales'
 
+/** L40-d · La versión del texto que la tarjeta le muestra a la alumna: la manda al aceptar, y se guarda solo si sigue siendo la vigente. */
+export function versionDelTextoMostrado(curso: { coordina?: boolean; totales?: boolean }): string {
+  if (curso.coordina) return CONSENTIMIENTO_CURSO_VERSION_COORDINACION
+  return curso.totales ? CONSENTIMIENTO_CURSO_VERSION_TOTALES : CONSENTIMIENTO_CURSO_VERSION
+}
+
 /** Las dos llaves juntas: sin cualquiera de las dos, los cursos no existen (404). Solo el valor exacto `1` prende. */
 /**
  * BZ5 (P2-8) · El texto del consentimiento, partido en dos párrafos en «No ve tus respuestas…» para que se lea mejor. NO cambia una palabra:
