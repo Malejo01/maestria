@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { contenido, entrarConId, sqlDeStaging } from './ayudas'
+import { cobroFirmado, contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { BASE } from './base'
@@ -7,7 +7,7 @@ import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA, CURSOS_INSTITUTO } from '../li
 
 /**
  * L33 · El día del examen y el día después (C472 a C478, y C480 de L33-b), a 390 y 1280 px. SIN IA (USD 0): materias creadas por la API;
- * fecha, resultados, usos y pase sembrados por SQL; nunca se aprieta «Generar» y las rutas de IA se cortan.
+ * fecha, resultados, usos de práctica y pase sembrados por SQL (el diagnóstico usado, por `/uso` con el cobro firmado); nunca se aprieta «Generar» y las rutas de IA se cortan.
  *
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/l33-el-dia-del-examen.spec.ts --workers=1
  *
@@ -97,8 +97,14 @@ async function materia(a: { id: string; page: Page }, opciones: Opciones = {}): 
     await sql`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, creado_el) VALUES (${a.id}, ${id}, 'practica', ${por}::jsonb, NOW() - INTERVAL '1 day')`
   }
   if (sinCupo) await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${a.id}, ${id}, 'practica'), (${a.id}, ${id}, 'practica')`
-  // Son dos diagnósticos gratis (GRATIS en lib/autodidacta.ts).
-  if (diagnosticoUsado) await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${a.id}, ${id}, 'diagnostico'), (${a.id}, ${id}, 'diagnostico')`
+  // Los dos diagnósticos gratis (GRATIS en lib/autodidacta.ts), cobrados por el camino real (CQ1): la alumna respondió la primera
+  // pregunta y no terminó. Cada cobro firmado va a `/uso`; no se siembra a mano (CS2).
+  if (diagnosticoUsado) {
+    for (let i = 0; i < 2; i++) {
+      const uso = await a.page.request.post(`/api/autodidacta/${id}/uso`, { data: await cobroFirmado(a.id, id) })
+      expect(await uso.json(), `cobro ${i + 1} del diagnóstico`).toMatchObject({ cobrado: true })
+    }
+  }
   return id
 }
 
@@ -391,7 +397,7 @@ for (const tam of ANCHOS) {
         await abrir(a.page, await materia(a, { examenEn, conResultados: false, practicas: 1 }))
         await contenido(a.page).locator('[data-ajustes-de-la-materia] > summary').click()
         await contenido(a.page).getByRole('button', { name: T.cambiarNombre }).click()
-        await contenido(a.page).getByLabel(T.nombreDeLaMateria).fill('E2E L33 · Biología renombrada')
+        await contenido(a.page).getByLabel(T.nombreDeLaMateria, { exact: true }).fill('E2E L33 · Biología renombrada')
         await contenido(a.page).getByRole('button', { name: T.guardarNombre }).click()
         await expect(contenido(a.page).getByRole('heading', { level: 1, name: 'E2E L33 · Biología renombrada' })).toBeVisible()
       }
