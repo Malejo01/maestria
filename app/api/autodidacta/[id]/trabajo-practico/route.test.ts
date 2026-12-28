@@ -23,7 +23,19 @@ const m = vi.hoisted(() => ({
   marcar: vi.fn(),
   // CQ3: una fila reservada que otra función todavía está corrigiendo.
   corrigiendo: { actual: false },
+  firmaRota: { actual: false },
 }))
+// C485: firmar de verdad, salvo cuando el test la rompe.
+vi.mock('@/lib/firma', async (original) => {
+  const real = await original<typeof import('@/lib/firma')>()
+  return {
+    ...real,
+    firmar: async (contenido: string) => {
+      if (m.firmaRota.actual) throw new Error('sin secreto')
+      return real.firmar(contenido)
+    },
+  }
+})
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => m.viewer.actual }))
 // BV5: una cuenta pasa siempre; un invitado solo con una materia del portal (`m.delPortal`).
 vi.mock('@/lib/portal-materia-server', () => ({
@@ -71,6 +83,7 @@ beforeEach(() => {
   m.entregadas.clear()
   m.sinTabla.actual = false
   m.corrigiendo.actual = false
+  m.firmaRota.actual = false
   m.materia.actual = { id: 7, nombre: 'Didáctica de la Matemática', area: 'educacion', unidades: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Proporcionalidad' }] }] }
   m.guardAiCall.mockResolvedValue({ ok: true, finish: m.finish, fail: m.fail, alRespaldo: undefined })
   m.generarConsignas.mockResolvedValue([consigna('c1'), consigna('c2', 'Proporcionalidad')])
@@ -373,5 +386,31 @@ describe('COM5 · el trabajo práctico y el tope del básico', () => {
     const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
     expect(res.status).toBe(200)
     expect(m.registrarUso).toHaveBeenCalledWith('agus', 7, 'practica')
+  })
+})
+
+describe('C485 · reintentar el armado no cuenta dos prácticas', () => {
+  const generar = () => POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
+
+  it('un armado que falla (la IA lanza, o no sirve) no cuenta: con el reintento queda una sola', async () => {
+    m.generarConsignas.mockRejectedValueOnce(new Error('sin IA')).mockResolvedValueOnce(null)
+    expect((await generar()).status).toBe(500)
+    expect((await generar()).status).toBe(409)
+    expect(m.registrarUso).not.toHaveBeenCalled()
+    expect((await generar()).status).toBe(200)
+    expect(m.registrarUso).toHaveBeenCalledTimes(1)
+  })
+
+  it('si falla la firma, después de armadas, tampoco se cuenta', async () => {
+    m.firmaRota.actual = true
+    expect((await generar()).status).toBe(500)
+    expect(m.registrarUso).not.toHaveBeenCalled()
+  })
+
+  it('un 500 al armar dice que no se pudo armar, no que no se pudo corregir', async () => {
+    m.firmaRota.actual = true
+    const r = await generar()
+    expect(r.status).toBe(500)
+    expect((await r.json()).error).toBe(T.noSePudoArmar)
   })
 })

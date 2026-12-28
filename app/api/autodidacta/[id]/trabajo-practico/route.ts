@@ -67,9 +67,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         await guard.finish(sumUsage(...usos))
         cerrado = true
         if (!consignas) return NextResponse.json({ error: T.noSePudoArmar }, { status: 409 })
-        await registrarUso(viewer.id, id, 'practica')
         const emitidoEn = Date.now()
         const firma = await firmar(contenidoFirmado(viewer.id, id, consignas, emitidoEn))
+        // C485 · La práctica se cuenta al final, con todo armado y firmado: si algo falla antes, «Probar de nuevo» no cuenta dos.
+        await registrarUso(viewer.id, id, 'practica')
         return NextResponse.json({ consignas, firma, emitidoEn })
       } catch (error) {
         if (!cerrado) await guard.fail(sumUsage(...usos))
@@ -126,6 +127,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/trabajo-practico', operation: 'POST' })
-    return NextResponse.json({ error: T.noSePudoCorregir }, { status: 500 })
+    return NextResponse.json({ error: datos.data.accion === 'generar' ? T.noSePudoArmar : T.noSePudoCorregir }, { status: 500 })
   }
 }

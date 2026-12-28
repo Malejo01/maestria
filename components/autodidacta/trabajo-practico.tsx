@@ -16,7 +16,7 @@ import { useEsperaLarga } from '@/hooks/use-espera-larga'
 import { useViewerId } from '@/hooks/use-viewer-id'
 import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
 import { armarBorradorDelTP, descartarBorradorDelTP, guardarBorradorDelTP, marcarSalidaDelTP, type BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
-import { CARGANDO, TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { AUTODIDACTA, CARGANDO, ERRORES, TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -43,6 +43,9 @@ export interface TrabajoPracticoProps {
 }
 
 type Etapa = 'armando' | 'respondiendo' | 'corrigiendo' | 'devolucion' | 'error'
+
+/** C488 · Sin red se dice la misma frase que en el cuestionario. */
+const enUnaSolaFrase = (error: string | null) => (error === ERRORES.sinConexion ? AUTODIDACTA.sinRed : error)
 
 const comoPregunta = (c: Consigna): EssayQuestion => ({
   id: c.id,
@@ -105,9 +108,37 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   const pedido = useRef(Boolean(borrador))
   const encabezado = useRef<HTMLHeadingElement>(null)
   const aviso = useRef<HTMLParagraphElement>(null)
+  // C485: «Probar de nuevo» es solo para un armado que falló (con la firma ya entregada, volver a armar contaría otra práctica).
+  const [falloElArmado, setFalloElArmado] = useState(false)
+  const reintento = useRef(false)
+  const armandoAviso = useRef<HTMLDivElement>(null)
 
   const url = `/api/autodidacta/${materia.id}/trabajo-practico`
   const post = (cuerpo: object) => pedirJson<{ consignas?: Consigna[]; firma?: string; emitidoEn?: number; correcciones?: CorreccionDeConsigna[] }>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+
+  // La ruta cuenta la práctica recién con las consignas armadas: pedirlas de nuevo después de una falla no cuenta dos.
+  function armar() {
+    void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
+      if ('error' in res || !res.data.consignas) {
+        // '' = la sesión venció: lo dice la franja global y acá no se pinta un segundo alerta.
+        setError('error' in res ? (enUnaSolaFrase(errorParaMostrar(res)) ?? '') : T.noSePudoArmar)
+        setFalloElArmado(true)
+        setEtapa('error')
+        return
+      }
+      setConsignas(res.data.consignas)
+      setFirmadas({ firma: String(res.data.firma ?? ''), emitidoEn: Number(res.data.emitidoEn ?? 0) })
+      setEtapa('respondiendo')
+    })
+  }
+
+  function probarDeNuevo() {
+    reintento.current = true
+    setError(null)
+    setFalloElArmado(false)
+    setEtapa('armando')
+    armar()
+  }
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- marca «ya se montó» para que el aviso de «armando» entre a una región que ya existía
@@ -130,23 +161,19 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
       })
       return
     }
-    void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
-      if ('error' in res || !res.data.consignas) {
-        // '' = la sesión venció: lo dice la franja global y acá no se pinta un segundo alerta.
-        setError('error' in res ? (errorParaMostrar(res) ?? '') : T.noSePudoArmar)
-        setEtapa('error')
-        return
-      }
-      setConsignas(res.data.consignas)
-      setFirmadas({ firma: String(res.data.firma ?? ''), emitidoEn: Number(res.data.emitidoEn ?? 0) })
-      setEtapa('respondiendo')
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: el pedido de «generar» sale una sola vez al montar (lo guarda `pedido`); `post`, `temas` y `tipoDeTrabajo` son los de ese primer dibujo
+    armar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: el pedido de «generar» sale una sola vez al montar (lo guarda `pedido`); `armar` usa los `temas` y el `tipoDeTrabajo` de ese primer dibujo
   }, [])
 
   // El foco acompaña el cambio de pantalla: a la devolución, o al error si falló.
   useEffect(() => {
     if (etapa === 'devolucion') encabezado.current?.focus()
+    // C485: el botón «Probar de nuevo» desaparece al tocarlo: el foco va al aviso de espera y después al trabajo.
+    if (etapa === 'armando' && reintento.current) armandoAviso.current?.focus()
+    if (etapa === 'respondiendo' && reintento.current) {
+      reintento.current = false
+      encabezado.current?.focus()
+    }
   }, [etapa])
   useEffect(() => {
     if (error) aviso.current?.focus()
@@ -235,7 +262,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
     }
     if ('error' in res || !res.data.correcciones) {
       // Las respuestas se conservan: puede reintentar.
-      setError('error' in res ? errorParaMostrar(res) : T.noSePudoCorregir)
+      setError('error' in res ? enUnaSolaFrase(errorParaMostrar(res)) : T.noSePudoCorregir)
       setEtapa('respondiendo')
       return
     }
@@ -252,7 +279,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
 
   if (etapa === 'armando') {
     return (
-      <div role="status" data-aviso-armando>
+      <div role="status" data-aviso-armando ref={armandoAviso} tabIndex={-1} className="scroll-mt-24">
         {montado && (
           <p className="cuerpo flex items-center gap-2 text-texto">
             <Cargando /> {T.armando}
@@ -269,7 +296,8 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
         {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error).
             CQ7a (P1-1): `scroll-mt-24` para que la cabecera fija no tape el aviso cuando recibe el foco. */}
         {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo scroll-mt-24 text-texto">{error ?? T.noSePudoArmar}</p>}
-        <Boton variante="secundario" onClick={alTerminar}>{T.volverALaMateria}</Boton>
+        {/* C485 · Para volver está el botón de arriba. */}
+        {falloElArmado && <Boton onClick={probarDeNuevo}>{T.probarDeNuevo}</Boton>}
       </div>
     )
   }
@@ -327,7 +355,7 @@ function TrabajoPracticoContenido({ materia, temas, tipoDeTrabajo, elegirOtra, a
   return (
     <section className="space-y-4" aria-labelledby="tp-titulo" aria-busy={corrigiendo}>
       <div>
-        <h1 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h1>
+        <h1 id="tp-titulo" ref={encabezado} tabIndex={-1} className="titulo-m scroll-mt-24 text-texto">{T.titulo}</h1>
         <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
         {!corrigiendo && <p className="nota mt-2 text-texto" data-testid="tp-autoguardado">{T.autoguardado}</p>}
       </div>
