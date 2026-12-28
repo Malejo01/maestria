@@ -219,6 +219,8 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   const leyendoMaterias = cuantasMaterias === null && !materiasConError && !conCursoDelInstituto
   // C512 · Quien coordina y no tiene materias propias empieza por la coordinación (solo en «Hoy»). C518: hasta que llega la cuenta vale lo que leyó el servidor, así no salta.
   const empiezaPorCoordinar = seccionDeLaBarra === 'hoy' && coordinacion && (cuantasMaterias === null ? coordinaSinMaterias : cuantasMaterias === 0)
+  // C522 · Y sin alumnos, «Esta semana» no se dibuja vacía: ese vacío habla de sumar al primer alumno.
+  const sinSemanaPropia = empiezaPorCoordinar && lecturaDeLaSemana.datos?.resumen.total === 0
   // AN3: «Tus primeros pasos» plegada o abierta; se recuerda en este navegador para no replegarla en cada visita.
   // BF5 · Sin elección guardada, arranca desplegada mientras haya pasos sin hacer y no haya mandado ninguna tarea.
   const [eleccionDePasos, setEleccionDePasos] = useState<boolean | null>(null)
@@ -387,10 +389,11 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
             <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
           </div>
           {/* BD4: mientras la semana no llegó se reserva su lugar: «Recomendar» y el pie no bajan al llegar. */}
-          {!lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
+          {/* C522 · Quien empieza por coordinar casi nunca tiene semana: no se reserva un lugar que se va a cerrar. */}
+          {!empiezaPorCoordinar && !lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
           {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» de todos sus grupos (nada si no hay pares o falta la 075). */}
           <EntroDeNuevo />
-          <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
+          {!sinSemanaPropia && <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />}
           <Recomendar />
         </div>
       )}
