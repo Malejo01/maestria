@@ -269,6 +269,16 @@ describe('BJ3 · «Mis tareas» o «Mis materias» en la barra del alumno', () =
     expect(etiquetas({ ...docente, contextoAlumno: 'materias' } as never, '/teacher')[0]).toBe('Hoy')
   })
 
+  it('EQE3 · sin nada todavía, en «Me preparo solo» ya dice «Mis materias»; en el resto, «Mis tareas»', () => {
+    const quien = { rol: 'ALUMNO' as const, esInvitado: false, contextoAlumno: 'nada' as const }
+    for (const ruta of ['/autodidacta', '/autodidacta/nueva']) {
+      expect(resolverCaparazon(quien, ruta).entradas[0].id).toBe('materias')
+      expect(entradaActiva('alumno', ruta, null, { contextoAlumno: 'nada' })).toBe('materias')
+    }
+    expect(resolverCaparazon(quien, '/aulas').entradas[0].id).toBe('tareas')
+    expect(entradaActiva('alumno', '/aulas', null, { contextoAlumno: 'nada' })).toBe('tareas')
+  })
+
   it('con «Mis materias», /autodidacta y /aulas la marcan; sin eso, /autodidacta marca Practicar', () => {
     expect(entradaActiva('alumno', '/autodidacta', null, { contextoAlumno: 'materias' })).toBe('materias')
     expect(entradaActiva('alumno', '/autodidacta/7', null, { contextoAlumno: 'materias' })).toBe('materias')

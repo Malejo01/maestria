@@ -370,6 +370,19 @@ function Consigna({ texto, id, nivel = 2 }: { texto: string; id: number; nivel?:
           <div className="cuerpo-l whitespace-pre-line text-texto">
             <TextoConFormulas texto={texto} />
           </div>
+          {/* EQE3 · Quien la leyó entera la pliega desde acá. El foco vuelve al resumen, que es lo que queda. */}
+          <button
+            type="button"
+            className="nota min-h-11 font-semibold text-accion underline underline-offset-2"
+            onClick={(e) => {
+              const detalle = e.currentTarget.closest('details')
+              if (!detalle) return
+              detalle.open = false
+              detalle.querySelector('summary')?.focus()
+            }}
+          >
+            {T.plegarConsigna}
+          </button>
         </details>
       )}
     </>

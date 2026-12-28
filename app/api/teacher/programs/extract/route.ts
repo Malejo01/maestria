@@ -275,14 +275,44 @@ Aparte, el area de conocimiento de la materia, para generar preguntas a su medid
 Aparte: si el documento dice de forma explicita el nivel educativo (Primario, Secundario o Superior) y el año o grado de la materia, devolvelos en "nivel" y "grado". Si no lo dice, dejalos en null. No los deduzcas por la dificultad de los contenidos.`
 }
 
+interface ProgramaLeido {
+  fileBuffer: Buffer
+  extractedText: string
+  modo: ReturnType<typeof comoLeerPrograma>
+}
+
+/** EQE3 · El texto del archivo, antes de abrir el guard: el que no se puede leer no llega al modelo y no consume cupo. */
+async function leerArchivo(file: File, normalizedMimeType: string): Promise<ProgramaLeido | { error: string }> {
+  const fileBuffer = Buffer.from(await file.arrayBuffer())
+  let extractedText = ''
+  let paginas = 0
+  try {
+    ;({ texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, normalizedMimeType, { conTopes: true }))
+  } catch (parsingError) {
+    // Cada formato trae su propia librería y sus propias formas de romperse (un .doc de Word 97, un PDF dañado). El tag por
+    // parser es lo que después permite ver si falla un formato puntual.
+    captureFileParsingFailure(parsingError, { parser: parserPara(normalizedMimeType), mimeType: normalizedMimeType, sizeBytes: file.size })
+    // Un PDF que pdf-parse no puede abrir todavía lo puede leer el modelo.
+    // Un Word roto, no: el modelo no recibe .docx. EQC14.5: un PDF pasado de los topes, tampoco.
+    const porGrande = mensajeDePdfGrande(parsingError, LECTURA_DE_PROGRAMA.seguirAMano)
+    if (porGrande || !elModeloLoLee(normalizedMimeType)) return { error: porGrande ?? NO_SE_PUDO_LEER }
+  }
+  // Una imagen, o un PDF sin capa de texto (un escaneo), va entero al
+  // modelo. Antes la foto pasaba por tesseract y el escaneo cortaba acá.
+  const modo = comoLeerPrograma({ mimeType: normalizedMimeType, texto: extractedText, paginas })
+  if (modo === 'texto' && (!extractedText || extractedText.length < 100)) return { error: NO_SE_PUDO_LEER }
+  return { fileBuffer, extractedText, modo }
+}
+
 /**
- * Lee el archivo y arma la estructura de unidades y temas, avisando en qué
+ * Con el archivo ya leído, arma la estructura de unidades y temas, avisando en qué
  * etapa está. Es el cuerpo de la ruta, separado para poder responder de dos
  * formas con el mismo trabajo: de una vez (JSON) o contando el progreso
  * mientras ocurre (una línea JSON por etapa).
  */
 async function procesarArchivo({
   file,
+  leido,
   normalizedMimeType,
   userId,
   guard,
@@ -290,6 +320,7 @@ async function procesarArchivo({
   hasta,
 }: {
   file: File
+  leido: ProgramaLeido
   normalizedMimeType: string
   userId: string
   guard: Extract<Awaited<ReturnType<typeof guardAiCall>>, { ok: true }>
@@ -297,42 +328,8 @@ async function procesarArchivo({
   /** LS240b · El instante (ms) en que el pedido ya no tiene tiempo: lo que no entra (la división por IA) se saltea. */
   hasta: number
 }): Promise<Resultado> {
+    const { fileBuffer, extractedText, modo } = leido
     avisar({ etapa: 'leyendo' })
-    const arrayBuffer = await file.arrayBuffer()
-    const fileBuffer = Buffer.from(arrayBuffer)
-
-    // Cada formato trae su propia librería y sus propias formas de romperse (un
-    // .doc de Word 97, un PDF dañado). El tag por parser es lo que después
-    // permite ver si falla un formato puntual.
-    const parser = parserPara(normalizedMimeType)
-
-    let extractedText = ''
-    let paginas = 0
-    try {
-      ;({ texto: extractedText, paginas } = await extraerTextoDePrograma(fileBuffer, normalizedMimeType, { conTopes: true }))
-    } catch (parsingError) {
-      captureFileParsingFailure(parsingError, {
-        parser,
-        mimeType: normalizedMimeType,
-        sizeBytes: file.size,
-      })
-      // Un PDF que pdf-parse no puede abrir todavía lo puede leer el modelo.
-      // Un Word roto, no: el modelo no recibe .docx. EQC14.5: un PDF pasado de los topes, tampoco.
-      const porGrande = mensajeDePdfGrande(parsingError, LECTURA_DE_PROGRAMA.seguirAMano)
-      if (porGrande || !elModeloLoLee(normalizedMimeType)) {
-        await guard.fail()
-        return { status: 422, body: { error: porGrande ?? NO_SE_PUDO_LEER } }
-      }
-    }
-
-    // Una imagen, o un PDF sin capa de texto (un escaneo), va entero al
-    // modelo. Antes la foto pasaba por tesseract y el escaneo cortaba acá.
-    const modo = comoLeerPrograma({ mimeType: normalizedMimeType, texto: extractedText, paginas })
-
-    if (modo === 'texto' && (!extractedText || extractedText.length < 100)) {
-      await guard.fail()
-      return { status: 422, body: { error: NO_SE_PUDO_LEER } }
-    }
 
     const curriculumSection = modo === 'texto' ? extractCurriculumSection(extractedText) : ''
     const clippedText = extractedText.slice(0, 25000)
@@ -559,7 +556,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: LECTURA_DE_PROGRAMA.archivoNoCoincide }, { status: 400 })
     }
 
-    // Tipo y tamaño ya validados: un archivo rechazado no consume cupo. El rol
+    const leido = await leerArchivo(file, normalizedMimeType)
+    if ('error' in leido) return NextResponse.json({ error: leido.error }, { status: 422 })
+
+    // Tipo, tamaño y lectura ya resueltos: un archivo rechazado no consume cupo. El rol
     // va explícito porque requireTeacher acaba de leerlo de la base, y el JWT
     // podría estar desactualizado si el docente cambió de rol recién.
     const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'extraer_programa' })
@@ -586,7 +586,7 @@ export async function POST(req: Request) {
           // LS240b: mientras espera al modelo no hay etapas nuevas; el latido le dice al cliente que sigue vivo.
           const pararLatido = iniciarLatido(() => avisar({ etapa: 'latido' }), INTERVALO_DEL_LATIDO_MS)
           try {
-            const resultado = await procesarArchivo({ file, normalizedMimeType, userId, guard, avisar, hasta })
+            const resultado = await procesarArchivo({ file, leido, normalizedMimeType, userId, guard, avisar, hasta })
             if (resultado.status === 200) {
               avisar({ etapa: 'listo', resultado: resultado.body })
             } else {
@@ -620,7 +620,7 @@ export async function POST(req: Request) {
       })
     }
 
-    const resultado = await procesarArchivo({ file, normalizedMimeType, userId, guard, avisar: () => {}, hasta })
+    const resultado = await procesarArchivo({ file, leido, normalizedMimeType, userId, guard, avisar: () => {}, hasta })
     return NextResponse.json(resultado.body, { status: resultado.status })
   } catch (error) {
     captureRouteFailure(error, {

@@ -182,7 +182,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   return (
     <>
       {listo && !isDocente && (
-        <div className="mx-auto flex max-w-3xl justify-end px-4 pt-2">
+        <div className="mx-auto flex max-w-2xl justify-end px-4 pt-2">
           <ComoFunciona guia="practicar-y-mi-progreso" />
         </div>
       )}
@@ -198,7 +198,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
         <>
           {/* LS3: el docente practica en vista previa y no se guarda; el aviso va arriba en todos los pasos (antes sólo en el primero). */}
           {isDocente && (
-            <p role="note" className="mx-auto mt-4 max-w-3xl rounded-md border border-borde bg-superficie-suave p-3 cuerpo-s text-texto" data-practicar-docente>
+            <p role="note" className="mx-auto mt-4 max-w-2xl rounded-md border border-borde bg-superficie-suave p-3 cuerpo-s text-texto" data-practicar-docente>
               {PRACTICAR_DOCENTE.aviso}
             </p>
           )}
