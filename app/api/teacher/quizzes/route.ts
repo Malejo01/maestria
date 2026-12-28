@@ -3,6 +3,8 @@ import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { sql } from '@/lib/db'
 import type { Question, TeacherQuizStatus } from '@/lib/types'
+import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { leerTareasDelDocente } from '@/lib/tareas-del-docente-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
@@ -123,6 +125,13 @@ export async function POST(req: Request) {
 
     if (programRows.length === 0) {
       return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuya }, { status: 403 })
+    }
+
+    // L40-c: quien tiene un curso del instituto y el plan vencido genera ahí sin plan, pero no guarda fuera de esas materias.
+    // Sin curso del instituto, guardar sigue como siempre.
+    if ((await cursosSinPlan(userId)).materias.length > 0) {
+      const vencido = await bloqueoParaGenerar(userId, teacher.email ?? null, {}, { curso: { materiaId: teacherProgramId } })
+      if (vencido) return vencido
     }
 
     const rows = await sql`

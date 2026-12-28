@@ -89,7 +89,9 @@ async function leerFilaDelPlan(userId: string): Promise<Fila | undefined> {
 /** L40-c: de qué curso habla el pedido. La función es para cuando leerlo cuesta (el cuerpo del pedido). */
 export type Curso = CursoDelPedido | (() => Promise<CursoDelPedido | null>)
 
-async function esDelCurso(teacherId: string, curso: Curso, ahora: Date): Promise<boolean> {
+/** L40-c (H4): ¿lo que el plan iba a frenar es de un curso del instituto? Solo se llama cuando iba a frenar (son unas 3 consultas). */
+async function esDelCurso(teacherId: string, curso: Curso | undefined, ahora: Date = new Date()): Promise<boolean> {
+  if (!curso) return false
   try {
     const pedido = typeof curso === 'function' ? await curso() : curso
     return pedido ? await esDeUnCursoSinPlan(teacherId, pedido, ahora) : false
@@ -109,7 +111,7 @@ async function leerPlan(
   userId: string,
   email: string | null,
   ahora: Date,
-  { contarSiempre = false, curso }: { contarSiempre?: boolean; curso?: Curso } = {},
+  { contarSiempre = false }: { contarSiempre?: boolean } = {},
 ): Promise<PlanLeido> {
   const esExento = isAdminEmail(email)
   const vacio: PlanLeido = {
@@ -119,8 +121,6 @@ async function leerPlan(
     fundadoraDesde: null,
   }
   if (esExento) return vacio
-  // L40-c (H4): en un curso del instituto, durante el piloto, no hay plan que mirar.
-  if (curso && (await esDelCurso(userId, curso, ahora))) return vacio
   try {
     const fila = await leerFilaDelPlan(userId)
     if (!fila) return vacio
@@ -159,9 +159,13 @@ export async function resumenDelPlan(
   ahora: Date = new Date(),
   curso?: Curso,
 ): Promise<ResumenDelPlan> {
-  const { datos, columnasPresentes, creadoEl, fundadoraDesde } = await leerPlan(teacherId, email, ahora, { contarSiempre: true, curso })
+  const { datos, columnasPresentes, creadoEl, fundadoraDesde } = await leerPlan(teacherId, email, ahora, { contarSiempre: true })
   const estado = estadoDelPlan(datos)
   const tope = cuestionariosDelMes(tipoDePlan(datos.tipo), estado)
+  // L40-c: en un curso del instituto no hay ni vencido ni tope; se responde como exento.
+  if ((estado === 'vencido' || tope !== null) && (await esDelCurso(teacherId, curso, ahora))) {
+    return armarResumen({ ...datos, esExento: true }, 'exento', null, columnasPresentes, creadoEl)
+  }
   const cuestionarios = tope !== null ? await contarCuestionariosEnVentana(teacherId) : null
   return armarResumen(datos, estado, cuestionarios, columnasPresentes, creadoEl, fundadoraDesde)
 }
@@ -272,13 +276,14 @@ export async function bloqueoParaGenerar(
   extra: Record<string, unknown> = {},
   { cuestionario = false, curso }: { cuestionario?: boolean; curso?: Curso } = {},
 ): Promise<NextResponse | null> {
-  const { datos } = await leerPlan(teacherId, email, new Date(), { curso })
+  const { datos } = await leerPlan(teacherId, email, new Date())
   const estado = estadoDelPlan(datos)
   const tope = cuestionariosDelMes(tipoDePlan(datos.tipo), estado)
   const cuestionarios = tope !== null && cuestionario ? await contarCuestionariosEnVentana(teacherId) : undefined
   // B1: en el Aula, el tope es de 60; en el gratis, el de siempre (puedeGenerar).
   const pasaElTopeAula = !(estado === 'activo' && tope !== null && cuestionarios !== undefined && cuestionarios >= tope)
   if (puedeGenerar(estado, cuestionarios) && pasaElTopeAula) return null
+  if (await esDelCurso(teacherId, curso)) return null
   const resumen = await resumenDelPlan(teacherId, email)
   const motivo = estado === 'vencido' ? 'vencido' : 'tope_cuestionarios'
   return NextResponse.json({ ...extra, ...cuerpoDeBloqueo(resumen, motivo) }, { status: 402 })
@@ -290,14 +295,17 @@ export async function bloqueoParaGenerar(
  * gratis cuentan sólo los particulares (los del curso no ocupan esos 2).
  */
 export async function bloqueoParaSumarAlumno(teacherId: string, email: string | null, curso?: Curso): Promise<NextResponse | null> {
-  const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true, curso })
+  const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true })
   const estado = estadoDelPlan(datos)
   if (estado === 'exento') return null
   const resumen = await resumenDelPlan(teacherId, email)
-  if (!resumen.permiteIndividual) return NextResponse.json(cuerpoDeBloqueo(resumen, 'solo_particular'), { status: 402 })
+  if (!resumen.permiteIndividual) {
+    return (await esDelCurso(teacherId, curso)) ? null : NextResponse.json(cuerpoDeBloqueo(resumen, 'solo_particular'), { status: 402 })
+  }
   // AC1: con modalidad particular, en el gratis cuentan TODOS (también los del link).
   const ocupados = estado === 'gratis' && datos.lugares && usaCursos(datos.modalidad ?? null) ? datos.lugares.particulares : resumen.alumnos
   if (puedeSumarAlumno(resumen.estado, ocupados, resumen.nivel)) return null
+  if (await esDelCurso(teacherId, curso)) return null
   return NextResponse.json(cuerpoDeBloqueo(resumen, resumen.estado === 'vencido' ? 'vencido' : 'sin_cupo'), {
     status: 402,
   })
@@ -309,15 +317,16 @@ export async function bloqueoParaSumarAlumno(teacherId: string, email: string | 
  * tope) lo decide quien llama, como siempre.
  */
 export async function bloqueoIndividual(teacherId: string, email: string | null, curso?: Curso): Promise<NextResponse | null> {
-  const { datos } = await leerPlan(teacherId, email, new Date(), { curso })
+  const { datos } = await leerPlan(teacherId, email, new Date())
   const estado = estadoDelPlan(datos)
   if (permiteIndividual(tipoDePlan(datos.tipo), estado)) return null
+  if (await esDelCurso(teacherId, curso)) return null
   return NextResponse.json(cuerpoDeBloqueo(await resumenDelPlan(teacherId, email), 'solo_particular'), { status: 402 })
 }
 
 /** B1 · Abrir un grupo en el plan Aula: hasta los cursos pagos. null si puede. */
 export async function bloqueoParaCrearGrupo(teacherId: string, email: string | null, curso?: Curso): Promise<NextResponse | null> {
-  const { datos } = await leerPlan(teacherId, email, new Date(), { curso })
+  const { datos } = await leerPlan(teacherId, email, new Date())
   const estado = estadoDelPlan(datos)
   const tipo = tipoDePlan(datos.tipo)
   if (tipo !== 'aula' || estado !== 'activo') return null
@@ -332,6 +341,7 @@ export async function bloqueoParaCrearGrupo(teacherId: string, email: string | n
     captureRouteFailure(error, { endpoint: 'lib/planes-server', operation: 'bloqueoParaCrearGrupo' })
     return null
   }
+  if (await esDelCurso(teacherId, curso)) return null
   return NextResponse.json(cuerpoDeBloqueo(await resumenDelPlan(teacherId, email), 'sin_cursos'), { status: 402 })
 }
 
@@ -342,8 +352,9 @@ export async function bloqueoParaCrearGrupo(teacherId: string, email: string | n
 export async function topeMensualDePracticasExtra(teacherId: string, curso?: Curso): Promise<number | null> {
   try {
     const email = await emailDeUsuario(teacherId)
-    const { datos } = await leerPlan(teacherId, email, new Date(), { curso })
-    return practicasExtraPorAlumnoMes(tipoDePlan(datos.tipo), estadoDelPlan(datos))
+    const { datos } = await leerPlan(teacherId, email, new Date())
+    const tope = practicasExtraPorAlumnoMes(tipoDePlan(datos.tipo), estadoDelPlan(datos))
+    return tope !== null && (await esDelCurso(teacherId, curso)) ? null : tope
   } catch {
     return null
   }
@@ -577,7 +588,7 @@ async function grupoTieneLugarParaInterno(params: {
 }): Promise<true | 'sin_lugar' | 'curso_completo'> {
   try {
     const email = await emailDeUsuario(params.teacherId)
-    const { datos } = await leerPlan(params.teacherId, email, new Date(), { curso: { grupoId: params.classroomId } })
+    const { datos } = await leerPlan(params.teacherId, email, new Date())
     if (estadoDelPlan(datos) === 'exento') return true
     if (params.userId === params.teacherId) return true
 
@@ -621,6 +632,7 @@ async function grupoTieneLugarParaInterno(params: {
       enEsteCurso: porGrupo.get(params.classroomId) ?? 0,
       otrosCursosConAlumnos: [...porGrupo.entries()].filter(([id, n]) => id !== params.classroomId && n > 0).length,
     })
+    if (decision !== true && (await esDelCurso(params.teacherId, { grupoId: params.classroomId }))) return true
     // AC1: al particular del gratis que se quedó sin lugar, el aviso del muro en la campanita (uno por día).
     if (decision === 'sin_lugar' && estado === 'gratis' && modalidad === 'particular') await avisarMuroAlDocente(params.teacherId)
     return decision
@@ -644,9 +656,10 @@ export async function lugaresParaImportar(
   /** LS1: el curso al que se importa, para contar sus lugares con la regla del cupo. */
   grupoId?: number,
 ): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null; holgura?: number | null; porCurso?: number | null; ocupadosEnElCurso?: number }> {
-  const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true, curso: grupoId ? { grupoId } : undefined })
+  const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true })
   const estado = estadoDelPlan(datos)
   if (estado === 'exento') return { libres: null, limite: null }
+  if (grupoId && (await esDelCurso(teacherId, { grupoId }))) return { libres: null, limite: null }
   const resumen = await resumenDelPlan(teacherId, email)
   if (!resumen.permiteIndividual) return { libres: 0, limite: cuerpoDeBloqueo(resumen, 'solo_particular') }
   if (estado === 'vencido') return { libres: 0, limite: cuerpoDeBloqueo(resumen, 'vencido') }

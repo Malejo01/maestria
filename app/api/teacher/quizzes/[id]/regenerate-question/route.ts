@@ -12,6 +12,7 @@ import { cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
 import { generateQuiz, type QuizRequestParams } from '@/lib/quiz-generation'
 import type { Question, QuestionType } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA, ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
@@ -74,8 +75,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const { id } = await params
   // Plan vencido: solo lectura; en el gratis, cuenta para el tope de cuestionarios (lib/planes.ts).
-  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true, curso: { cuestionarioId: Number(id) } })
-  if (bloqueo) return bloqueo
+  // L40-c: si la tarea es de un curso del instituto pasa igual, más abajo, con la materia y los temas guardados en la materia.
+  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
 
   const quizId = Number(id)
   if (!esIdDeLaBase(quizId)) {
@@ -104,6 +105,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const quiz = quizRows[0]
     if (!quiz) {
+      if (bloqueo) return bloqueo
       return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
@@ -143,7 +145,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const carrera =
       typeof program.pedagogy_profile?.degree === 'string' ? (program.pedagogy_profile.degree as string) : ''
 
-    const params_: QuizRequestParams = {
+    let params_: QuizRequestParams = {
       subject: quiz.subject_name,
       subjectUnits: Array.isArray(program.units) ? program.units : [],
       // Mismo tema y mismo tipo que la que se reemplaza: el docente pidió otra
@@ -167,6 +169,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       perfilAlumnos: await perfilSinRomper(teacher.id, Number(quiz.teacher_program_id)),
       // O8: "Evitá esto", con los pulgares abajo de esta materia.
       evitar: await preguntasAEvitar(Number(quiz.teacher_program_id)),
+    }
+
+    if (bloqueo) {
+      const delCurso = await pedidoDelCursoSinPlan(teacher.id, Number(quiz.teacher_program_id), params_)
+      if (!delCurso) return bloqueo
+      params_ = delCurso
     }
 
     const guard = await guardAiCall({

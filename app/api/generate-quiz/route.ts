@@ -21,6 +21,7 @@ import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/
 import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { getViewer } from '@/lib/auth-session'
 import { liberarPracticaExtra, paramsDePracticaExtra } from '@/lib/practica-extra-server'
@@ -128,8 +129,13 @@ export async function POST(req: Request) {
   }
 
   if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {
-    const bloqueo = await bloqueoParaGenerar(viewer.id, viewer.email, { questions: [] }, { cuestionario: true, curso: { materiaId: params.teacherProgramId } })
-    if (bloqueo) return bloqueo
+    const bloqueo = await bloqueoParaGenerar(viewer.id, viewer.email, { questions: [] }, { cuestionario: true })
+    if (bloqueo) {
+      // L40-c: lo de un curso del instituto pasa, pero con la materia y los temas del programa guardado, no los del pedido.
+      const delCurso = params.teacherProgramId ? await pedidoDelCursoSinPlan(viewer.id, params.teacherProgramId, params) : null
+      if (!delCurso) return bloqueo
+      params = delCurso
+    }
     // J3: si genera para una materia suya, lo pedagógico de las fichas de los
     // alumnos de ese grupo entra al prompt. Se carga acá, nunca del cuerpo.
     if (params.teacherProgramId) {

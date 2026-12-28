@@ -18,10 +18,11 @@ vi.mock('@/lib/alumnos-docente-server', () => ({
 }))
 
 import { cursosSinPlan, esDeUnCursoSinPlan } from './plan-del-curso-server'
-import { bloqueoParaGenerar, bloqueoParaSumarAlumno, lugaresParaImportar, resumenDelPlan } from './planes-server'
+import { bloqueoIndividual, bloqueoParaCrearGrupo, bloqueoParaGenerar, bloqueoParaSumarAlumno, lugaresParaImportar, resumenDelPlan } from './planes-server'
 
 const HOY = new Date('2026-12-28T12:00:00Z')
 let alumnos = 7
+let vence = '2026-11-01T00:00:00Z'
 
 beforeEach(() => {
   vi.stubEnv('MAESTRIA_INSTITUCIONES', '1')
@@ -31,8 +32,9 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(HOY)
   alumnos = 7
-  m.disponibles.mockResolvedValue(true)
-  m.cursos.mockResolvedValue([{ id: 1, programaId: 5 }])
+  vence = '2026-11-01T00:00:00Z'
+  m.disponibles.mockReset().mockResolvedValue(true)
+  m.cursos.mockReset().mockResolvedValue([{ id: 1, programaId: 5 }])
   m.sql.mockReset()
   m.sql.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
@@ -41,7 +43,7 @@ beforeEach(() => {
     if (q.includes('FROM teacher_quizzes')) return [{ teacher_program_id: 100 }]
     if (q.includes('FROM classroom_members m JOIN classrooms')) return [{ grupo_id: alumnos === 0 ? 20 : 10 }]
     // Plan pago vencido hace rato.
-    if (q.includes('FROM users')) return [{ plan_nivel: 1, plan_vence_el: '2026-11-01T00:00:00Z', prueba_iniciada_el: null }]
+    if (q.includes('FROM users')) return [{ plan_nivel: 1, plan_vence_el: vence, prueba_iniciada_el: null }]
     return []
   })
 })
@@ -103,5 +105,27 @@ describe('los guardas del plan', () => {
     vi.stubEnv('MAESTRIA_CUPO_GRATIS', '7')
     const resumen = await resumenDelPlan('d1', 'd@x.com')
     expect(resumen).toMatchObject({ estado: 'gratis', alumnos: 7 })
+  })
+})
+
+describe('LS443 y consultas de más', () => {
+  const textos = () => m.sql.mock.calls.map(([p]) => (p as TemplateStringsArray).join('?'))
+
+  it('las lecturas de materias, grupos y alumnos llevan LIMIT', async () => {
+    await esDeUnCursoSinPlan('d1', { alumnoId: 'a1' })
+    await esDeUnCursoSinPlan('d1', { invitacionId: 4 })
+    const listas = textos().filter((q) => q.includes('programa_compartido_id = ANY') || q.includes('JOIN classrooms c'))
+    expect(listas.length).toBeGreaterThanOrEqual(3)
+    for (const q of listas) expect(q).toMatch(/LIMIT \d+/)
+  })
+
+  it('con el plan al día no se pregunta por los cursos', async () => {
+    vence = '2027-06-01T00:00:00Z'
+    const curso = vi.fn(async () => ({ materiaId: 100 }))
+    expect(await bloqueoParaGenerar('d1', 'd@x.com', {}, { cuestionario: true, curso })).toBeNull()
+    expect(await bloqueoIndividual('d1', 'd@x.com', curso)).toBeNull()
+    expect(await bloqueoParaCrearGrupo('d1', 'd@x.com', curso)).toBeNull()
+    expect(curso).not.toHaveBeenCalled()
+    expect(m.cursos).not.toHaveBeenCalled()
   })
 })

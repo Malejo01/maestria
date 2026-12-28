@@ -7,6 +7,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
 import { crearGenerarConGemini, proponerCorrecciones } from '@/lib/corregir-tipos-server'
 import { correccionPorRegla, preguntasMarcadas } from '@/lib/corregir-tipos'
 import type { Question } from '@/lib/types'
@@ -60,12 +61,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (marcadas.length === 0) return NextResponse.json({ propuestas: [] })
 
     // Sólo si hay algo que la regla no arregla se pasa por el plan y el límite.
-    const necesitaIa = marcadas.some(({ indice }) => !correccionPorRegla(preguntas[indice]))
+    const paraLaIa = marcadas.filter(({ indice }) => !correccionPorRegla(preguntas[indice]))
+    const necesitaIa = paraLaIa.length > 0
+    let materia = filas[0].subject_name ?? ''
     let alRespaldo: (AlRespaldo) | undefined
     let finish: ((usage?: AiSdkUsage | null) => Promise<void>) | null = null
     if (necesitaIa) {
-      const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { curso: { cuestionarioId: quizId } })
-      if (bloqueo) return bloqueo
+      const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email)
+      if (bloqueo) {
+        // L40-c: en un curso del instituto se corrige igual, solo preguntas de temas del programa y con la materia guardada.
+        const temas = paraLaIa.map(({ indice }) => ({ id: preguntas[indice].topic, name: preguntas[indice].topicName }))
+        const pedido = { subject: '', subjectUnits: [], topics: temas, mode: '', difficulty: '', previousQuestions: [], carrera: '' }
+        const delCurso = filas[0].teacher_program_id ? await pedidoDelCursoSinPlan(teacher.id, Number(filas[0].teacher_program_id), pedido) : null
+        if (!delCurso) return bloqueo
+        materia = delCurso.subject
+      }
       const guard = await guardAiCall({ bucket: 'quiz_generation', uso: 'corregir_tipos', errorBody: () => ({ propuestas: [] }) })
       if (!guard.ok) return guard.response
       markFailed = guard.fail
@@ -74,7 +84,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     // Ronda T · A4: el área de la materia del cuestionario (o la inferida de su nombre).
-    const area = await areaDeLaMateria(filas[0].teacher_program_id ?? null, filas[0].subject_name ?? '')
+    const area = await areaDeLaMateria(filas[0].teacher_program_id ?? null, materia)
     const propuestas = await proponerCorrecciones(preguntas, crearGenerarConGemini(alRespaldo), (u) => usos.push(u), area)
     if (finish) await finish(sumUsage(...usos))
     return NextResponse.json({ propuestas })

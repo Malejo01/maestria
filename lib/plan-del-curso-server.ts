@@ -3,7 +3,7 @@ import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-s
 import { sql } from '@/lib/db'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { captureRouteFailure } from '@/lib/observability'
-import { cuentaParaElPlanDeLaDocente, type CursoDelPedido } from '@/lib/plan-del-curso'
+import { acotarAlProgramaDelCurso, cuentaParaElPlanDeLaDocente, type CursoDelPedido, type PedidoAcotable, type ProgramaDelCurso } from '@/lib/plan-del-curso'
 
 /**
  * L40-c (H4) · Las materias y los grupos de la docente que hoy no cuentan para su plan. Con la función de cursos apagada, pasado el
@@ -28,6 +28,8 @@ export async function cursosSinPlan(docenteId: string, ahora: Date = new Date())
       FROM teacher_programs p
       LEFT JOIN classrooms c ON c.teacher_program_id = p.id AND c.teacher_id = p.user_id
       WHERE p.user_id = ${docenteId} AND p.personal = FALSE AND p.programa_compartido_id = ANY(${programas}::int[])
+      ORDER BY p.id, c.id
+      LIMIT 500
     `) as { materia_id: number; grupo_id: number | null }[]
     return {
       materias: [...new Set(filas.map((f) => Number(f.materia_id)))],
@@ -57,15 +59,36 @@ export async function esDeUnCursoSinPlan(docenteId: string, pedido: CursoDelPedi
         ? await sql`
             SELECT c.id AS grupo_id FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
             WHERE c.teacher_id = ${docenteId} AND c.status = 'open' AND m.user_id = ${pedido.alumnoId}
+            LIMIT 200
           `
         : await sql`
             SELECT c.id AS grupo_id FROM classroom_invitations i JOIN classrooms c ON c.id = i.classroom_id
             WHERE c.teacher_id = ${docenteId} AND c.status = 'open' AND i.id = ${Number(pedido.invitacionId)}
+            LIMIT 1
           `) as { grupo_id: number }[]
-      return filas.length > 0 && filas.every((f) => esta(sin.grupos, f.grupo_id))
+      // Si llegó al LIMIT no se sabe si TODOS son del curso: regla de siempre.
+      return filas.length > 0 && filas.length < 200 && filas.every((f) => esta(sin.grupos, f.grupo_id))
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'lib/plan-del-curso-server', operation: 'esDeUnCursoSinPlan' })
   }
   return false
+}
+
+/**
+ * El pedido de generar de una materia del curso, con la materia y los temas del programa GUARDADO (nunca los del cliente). null si la
+ * materia no es de un curso que no cuenta, o si pide un tema que no está en el programa: ahí vale el plan.
+ */
+export async function pedidoDelCursoSinPlan<T extends PedidoAcotable>(docenteId: string, materiaId: number, params: T): Promise<T | null> {
+  if (!(await esDeUnCursoSinPlan(docenteId, { materiaId }))) return null
+  try {
+    const [programa] = (await sql`
+      SELECT subject_name, units, nivel, grado, pedagogy_profile FROM teacher_programs
+      WHERE id = ${materiaId} AND user_id = ${docenteId} LIMIT 1
+    `) as ProgramaDelCurso[]
+    return programa ? acotarAlProgramaDelCurso(params, programa) : null
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/plan-del-curso-server', operation: 'pedidoDelCursoSinPlan' })
+    return null
+  }
 }
