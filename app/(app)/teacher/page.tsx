@@ -10,7 +10,7 @@ import { leerEstaSemana, type EstaSemana } from '@/lib/esta-semana-server'
 import { seccionDocenteDeLaUrl } from '@/lib/navegacion'
 import { estadoDelLinkDelCurso } from '@/lib/cursos-institucion'
 import { miInstitucion } from '@/lib/instituciones-server'
-import { puedeDarCursos } from '@/lib/instituciones'
+import { puedeDarCursos, puedeVerLaCoordinacion } from '@/lib/instituciones'
 import { leerTareasDelDocente } from '@/lib/tareas-del-docente-server'
 import { inicioDelDocente } from '@/lib/navegacion-del-docente-server'
 
@@ -77,6 +77,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   // EQB9.1b · La hora con la que se dibuja «Programada para…»: una sola, la del servidor, así el HTML y la hidratación dicen lo mismo.
   const ahoraDelServidor = new Date().toISOString()
   let cursosDelInstituto = false
+  let coordinacion = false
+  let conCursoDelInstituto = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let linksPorVencer: LinkPorVencer[] = []
   let viewer: Awaited<ReturnType<typeof getViewer>> = null
@@ -100,14 +102,26 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     }
     // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
     // C422: el acceso solo se dibuja en «Hoy» y cambiar de sección vuelve a pasar por acá: en las otras no se consulta nada.
-    const leerInstituto = async (): Promise<{ cursos: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
+    // C448: la coordinación depende solo del rol (como en Mi cuenta), no de que los cursos estén disponibles.
+    const leerInstituto = async (): Promise<{ coordina: boolean; cursos: boolean; conCurso: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
+      let coordina = false
       let cursos = false
+      let conCurso = false
       let vencidas: { cursoId: number; curso: string }[] = []
       let links: LinkPorVencer[] = []
-      if (!hoy) return { cursos, vencidas, links }
+      const nada = () => ({ coordina, cursos, conCurso, vencidas, links })
+      if (!hoy) return nada()
+      let rol: Parameters<typeof puedeDarCursos>[0] = null
       try {
-        if (!(await cursosDisponibles())) return { cursos, vencidas, links }
-        cursos = puedeDarCursos((await miInstitucion(docente.id))?.rol) // E11: docente o coordinación que da clases
+        rol = (await miInstitucion(docente.id))?.rol
+      } catch (error) {
+        captureRouteFailure(error, { endpoint: '/teacher', operation: 'mi-institucion' })
+        return nada()
+      }
+      coordina = puedeVerLaCoordinacion(rol)
+      try {
+        if (!(await cursosDisponibles())) return nada()
+        cursos = puedeDarCursos(rol) // E11: docente o coordinación que da clases
         // CR2: las sugerencias que vencieron en los últimos 7 días (con el nombre del curso). Si falla, queda el acceso de siempre.
         if (cursos) {
           const ahora = new Date()
@@ -125,7 +139,9 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
           // L21-b: los links de sus cursos abiertos que están por vencer o vencieron hace poco. Solo el curso y su fecha: nada de alumnas.
           const leerLinks = async () => {
             try {
-              links = (await cursosDeLaDocente(docente.id)).flatMap((c) => {
+              const abiertos = await cursosDeLaDocente(docente.id)
+              conCurso = abiertos.length > 0 // C449: con un curso ya creado, la guía de primeros pasos va plegada.
+              links = abiertos.flatMap((c) => {
                 const estado = estadoDelLinkDelCurso(c, ahora)
                 if ((estado !== 'vencePronto' && estado !== 'vencido') || !c.venceEl) return []
                 return [{ cursoId: c.id, curso: c.nombre, estado, venceEl: c.venceEl }]
@@ -139,15 +155,17 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
       }
-      return { cursos, vencidas, links }
+      return nada()
     }
     const [leidoPlan, leidoInstituto] = await Promise.all([leerPlanYSemana(), leerInstituto()])
     planInicial = leidoPlan.plan
     estaSemanaInicial = leidoPlan.semana
     tareasIniciales = leidoPlan.tareas
     cursosDelInstituto = leidoInstituto.cursos
+    coordinacion = leidoInstituto.coordina
+    conCursoDelInstituto = leidoInstituto.conCurso
     sugerenciasVencidas = leidoInstituto.vencidas
     linksPorVencer = leidoInstituto.links
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} conCursoDelInstituto={conCursoDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
 }
