@@ -232,7 +232,7 @@ describe('AG2 · ayuda, novedades y precios llevan la barra de quien mira', () =
 })
 
 describe('AT1 · «Mi cuenta» es del docente y no una pantalla de alumno', () => {
-  it.each(['/cuenta', '/cuenta/avisos'])('un docente en %s sigue en su barra, sin vista previa', (ruta) => {
+  it.each(['/cuenta', '/cuenta/avisos', '/cuenta/borrar'])('un docente en %s sigue en su barra, sin vista previa', (ruta) => {
     expect(resolverCaparazon({ rol: 'DOCENTE', esInvitado: false }, ruta)).toMatchObject({ contexto: 'docente', vistaPrevia: false, campanita: 'docente' })
   })
 

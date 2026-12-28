@@ -7489,6 +7489,7 @@ export const MI_CUENTA = {
   /** El renglón de arriba del menú, que lleva a la página. */
   enMenu: 'Mi cuenta',
   enMenuDetalle: 'Cómo das clases, mails, novedades',
+  enMenuDetalleAlumno: 'Tu nombre y tu cuenta',
   detalle: 'Lo que cambiás pocas veces, todo junto.',
   comoDasClases: { titulo: 'Cómo das clases', detalle: 'Cambia cómo cuentan los alumnos en tu plan gratis.' },
   mails: { titulo: 'Mails que recibís', detalle: 'Elegí cuáles te llegan.' },
@@ -7497,6 +7498,81 @@ export const MI_CUENTA = {
   vista: {
     titulo: 'Usar mi cuenta como alumno',
     detalle: 'Cambia tu cuenta de verdad. Para mirar la app como la ve un alumno, sin cambiar nada, usá «Ver como alumno» del menú.',
+  },
+} as const
+
+/** EQE2.2 (G3) · El nombre y el email, en «Mi cuenta» (docente y alumno). */
+export const DATOS_DE_LA_CUENTA = {
+  titulo: 'Tus datos',
+  nombre: 'Tu nombre',
+  ayudaDocente: 'Así te ven tus alumnos.',
+  ayudaAlumno: 'Así te ven tus docentes. Si tu docente te anotó con otro nombre, en su lista queda ese.',
+  email: 'Email',
+  ayudaEmail: 'Es con el que entrás y no se cambia desde acá.',
+  sinEmail: 'Sin email',
+  guardar: 'Guardar nombre',
+  guardando: 'Guardando…',
+  guardado: 'Listo, guardamos tu nombre.',
+  corto: (min: number) => `El nombre tiene que tener al menos ${contar(min, 'carácter', 'caracteres')}.`,
+  fallo: 'No pudimos guardar tu nombre. Probá de nuevo.',
+  /** La pantalla del alumno. */
+  detalleAlumno: 'Tu nombre y tu cuenta.',
+  volverAlumno: 'Volver a mis tareas',
+} as const
+
+/** EQE2.2 (G3) · Borrar la cuenta: qué se pierde, la confirmación escrita y la pantalla de después. */
+export const BAJA_DE_CUENTA = {
+  titulo: 'Borrar mi cuenta',
+  renglon: 'Antes de borrarla te mostramos qué se pierde.',
+  volver: 'Volver a Mi cuenta',
+  bajada: 'Se borra para siempre y no se puede deshacer. Mirá primero qué se pierde.',
+  contando: 'Contando lo que tenés en tu cuenta…',
+  noSePudoContar: 'No pudimos ver lo que tenés en tu cuenta. Probá de nuevo.',
+  reintentar: 'Probar de nuevo',
+  seBorra: 'Qué se borra',
+  comoDocente: 'Lo que armaste como docente',
+  comoAlumno: 'Lo que hiciste como alumno',
+  materias: (n: number) => contar(n, 'materia', 'materias'),
+  tareas: (n: number) => contar(n, 'tarea guardada', 'tareas guardadas'),
+  grupos: (n: number) => contar(n, 'curso o grupo', 'cursos y grupos'),
+  cursosDelInstituto: (n: number) => `${contar(n, 'curso del instituto', 'cursos del instituto')}: deja de tener docente`,
+  alumnos: (n: number) => contar(n, 'alumno se queda sin esos cursos', 'alumnos se quedan sin esos cursos'),
+  notasDeAlumnos: (n: number) =>
+    `Vos dejás de ver sus entregas. Ellos conservan en su historial ${contar(n, 'intento', 'intentos')} con sus notas, sin el grupo ni la tarea.`,
+  devoluciones: 'Las devoluciones que les escribiste en los ensayos también se borran, y no van a poder volver a hacer tus tareas.',
+  tareasEntregadas: (n: number) => contar(n, 'tarea entregada, con su nota', 'tareas entregadas, con sus notas'),
+  intentos: (n: number) => `${contar(n, 'intento en tu historial', 'intentos en tu historial')}, y tu progreso`,
+  materiasPersonales: (n: number) => `${contar(n, 'materia', 'materias')} de «Me preparo solo»`,
+  cursosDeAlumno: (n: number) => `Salís de ${contar(n, 'curso o grupo', 'cursos y grupos')} y tu docente deja de ver tus entregas.`,
+  nada: 'Todavía no tenés materias, tareas ni resultados guardados. Se borran tu nombre, tu email y tu acceso.',
+  planVigente: (hasta: string | null) =>
+    `${hasta ? `Tenés un plan pago vigente hasta el ${hasta}.` : 'Tenés un plan pago vigente.'} Se pierde al borrar la cuenta y la plata no se devuelve automáticamente.`,
+  abrir: 'Borrar mi cuenta',
+  dialogo: {
+    titulo: (email: string | null) => (email ? `¿Borrar la cuenta ${email}?` : '¿Borrar tu cuenta?'),
+    detalle: 'Se borra para siempre, con todo lo de la lista. No hay forma de recuperarla.',
+    etiqueta: (palabra: string) => `Para confirmar, escribí ${palabra}`,
+    falta: (palabra: string) => `Escribí ${palabra} para confirmar.`,
+    confirmar: 'Borrar para siempre',
+    cancelar: 'Quedarme con mi cuenta',
+    borrando: 'Borrando…',
+  },
+  fallo: 'No pudimos borrar tu cuenta. No se borró nada: probá de nuevo.',
+  /** Los motivos que frenan el borrado. El texto termina antes del email de soporte, que la pantalla pone como link. */
+  bloqueado: 'Tu cuenta no se puede borrar desde acá',
+  bloqueos: {
+    pago_pendiente: 'Tenés un pago pendiente. Esperá a que se resuelva o escribí a soporte:',
+    tiene_pagos: 'Tu cuenta tiene pagos registrados. Para borrarla, escribí a soporte:',
+    unica_coordinacion: 'Sos la única persona a cargo de tu instituto. Para borrar la cuenta, escribí a soporte:',
+    admin: 'Las cuentas de administración no se borran desde la app. Si hace falta, escribí a soporte:',
+  },
+  conSoporte: (motivo: string, email: string) => `${motivo} ${email}`,
+  palabraMal: (palabra: string) => `Para borrar la cuenta hay que escribir ${palabra}.`,
+  otroOrigen: 'No pudimos confirmar que el pedido salió de MaestrIA. Volvé a intentarlo desde la app.',
+  borrada: {
+    titulo: 'Borramos tu cuenta',
+    detalle: 'Tu cuenta y lo que tenía ya no están. Si algún día querés volver, podés crear una cuenta nueva.',
+    inicio: 'Ir al inicio',
   },
 } as const
 
