@@ -300,11 +300,6 @@ export const PANEL_DOCENTE = {
     hoy: 'Cargando tu inicio…',
     paraHoy: 'Cargando lo de hoy…',
   },
-  /**
-   * C495 · Sin materia, el único principal de «Hoy»: dice lo mismo que el paso 1 de «Tus primeros pasos». Al integrar
-   * L35-c, usar `PRIMEROS_PASOS.pasos.temario.titulo` en el panel y borrar esto. Borrador (L35)
-   */
-  sinMateria: { crearMateria: 'Creá tu materia con su temario' },
 } as const
 
 /**
@@ -3444,6 +3439,8 @@ export const PLAN = {
     vencio: (fecha: string) => `tu plan venció el ${fecha}`,
     pruebaTermino: (fecha: string) => `tu prueba terminó el ${fecha}`,
     soloAlumnos: (alumnos: number) => (alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`),
+    /** C497 · Por qué está en aviso quien tiene más de los que entran en el gratis. Borrador (L35) */
+    permite: (cupo: number) => `(permite ${cupo})`,
     /** AC3: el gratis con curso (regla B1), cada cupo por separado. */
     porTipo: (particulares: number, cupo: number, curso: number, porCurso: number) =>
       `Particulares ${particulares} de ${cupo} · Curso ${curso} de ${porCurso}`,
@@ -9783,11 +9780,14 @@ export const GRUPO_DE_CURSO = {
 
 /**
  * C497 · El contador del gratis con curso: cuántos alumnos hay y hasta cuántos entran con el link. El cupo por nombre se
- * explica en el diálogo de importar, no acá (por eso `_cupo` no se dice). Borrador (L35)
+ * explica en el diálogo de importar; acá sólo se nombra cuando es el motivo del aviso. Borrador (L35)
  */
 export const CONTADOR_DE_CURSO = {
-  porTipo: (porNombre: number, _cupo: number, porLink: number, porCurso: number) =>
-    `${contar(porNombre + porLink, 'alumno', 'alumnos')} ${vocabularioDe('curso')('en tu grupo')} (entran hasta ${porCurso} con el link) · ${PLAN.contador.gratis}`,
+  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) => {
+    const base = `${contar(porNombre + porLink, 'alumno', 'alumnos')} ${vocabularioDe('curso')('en tu grupo')} (entran hasta ${porCurso} con el link) · ${PLAN.contador.gratis}`
+    if (porNombre > cupo) return `${base} (cargaste ${porNombre} por nombre; el plan gratis permite ${cupo})`
+    return porLink >= porCurso ? `${base} (el link ya está completo)` : base
+  },
 } as const
 
 /**

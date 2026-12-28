@@ -11,6 +11,7 @@ const { nulo, estado } = vi.hoisted(() => ({
     demoDisponible: true,
     arrancar: vi.fn(),
     esperandoPasos: undefined as boolean | undefined,
+    pasosSinMateria: undefined as boolean | undefined,
   },
 }))
 vi.mock('next/dynamic', () => ({ default: () => nulo }))
@@ -21,7 +22,8 @@ vi.mock('@/components/docente/materia-de-ejemplo', () => ({
 vi.mock('@/components/docente/primeros-pasos', async () => {
   const { useEffect } = await import('react')
   return {
-    PrimerosPasos: ({ alMostrar, alContar }: { alMostrar: (m: 'lista') => void; alContar: (c: { hechos: number; total: number; mandada: boolean }) => void }) => {
+    PrimerosPasos: ({ sinMateria, alMostrar, alContar }: { sinMateria?: boolean; alMostrar: (m: 'lista') => void; alContar: (c: { hechos: number; total: number; mandada: boolean }) => void }) => {
+      estado.pasosSinMateria = sinMateria
       useEffect(() => {
         alMostrar('lista')
         alContar({ hechos: 0, total: 5, mandada: false })
@@ -72,9 +74,10 @@ vi.mock('@/components/docente/use-panel-docente', () => ({
 }))
 
 import { PanelDelDocente } from './panel-del-docente'
+import { PRIMEROS_PASOS } from '@/lib/textos'
 
 beforeEach(() => {
-  Object.assign(estado, { materias: [], leidas: true, conError: false, demoDisponible: true, esperandoPasos: undefined })
+  Object.assign(estado, { materias: [], leidas: true, conError: false, demoDisponible: true, esperandoPasos: undefined, pasosSinMateria: undefined })
   estado.arrancar.mockClear()
 })
 afterEach(() => {
@@ -82,7 +85,7 @@ afterEach(() => {
   window.localStorage.clear()
 })
 const accesos = () => document.querySelector('[data-accesos-grandes]')
-const cargar = () => screen.queryByRole('link', { name: 'Creá tu materia con su temario' })
+const cargar = () => screen.queryByRole('link', { name: PRIMEROS_PASOS.pasos.temario.titulo })
 const demo = () => screen.queryByRole('button', { name: 'Ver la demo' })
 const guia = () => document.getElementById('primeros-pasos-plegable')!
 
@@ -91,7 +94,7 @@ describe('C495 · sin materia, un solo camino', () => {
     render(<PanelDelDocente />)
     expect(cargar()!.getAttribute('href')).toBe('/teacher?seccion=materias')
     const principales = [...document.querySelectorAll('.bg-accion')].filter((b) => !b.closest('[hidden]'))
-    expect(principales.map((b) => b.textContent)).toEqual(['Creá tu materia con su temario'])
+    expect(principales.map((b) => b.textContent)).toEqual([PRIMEROS_PASOS.pasos.temario.titulo])
   })
 
   it('no muestra los cuatro accesos', () => {
@@ -114,11 +117,10 @@ describe('C495 · sin materia, un solo camino', () => {
     expect(demo()).toBeNull()
   })
 
-  it('la guía arranca plegada (su «Mostrame dónde» es otro principal); se puede abrir', () => {
+  it('BF5 · la guía sigue desplegada para la docente nueva, y sabe que no hay materia', () => {
     render(<PanelDelDocente />)
-    expect(guia().hidden).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: /Tus primeros pasos/ }))
     expect(guia().hidden).toBe(false)
+    expect(estado.pasosSinMateria).toBe(true)
   })
 
   it.each([

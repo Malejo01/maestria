@@ -20,7 +20,7 @@ import { Building2, ChevronRight, Flag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { CURSOS_INSTITUTO, DEMO, INSTITUCION, MIS_GRUPOS, NAVEGACION, PANEL_DOCENTE, vocabularioDe } from '@/lib/textos'
+import { CURSOS_INSTITUTO, DEMO, INSTITUCION, MIS_GRUPOS, NAVEGACION, PRIMEROS_PASOS, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -61,7 +61,7 @@ function SinMateria() {
     <div className="space-y-2" data-sin-materia>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Boton asChild>
-          <Link href={RUTA_DEL_PASO.temario}>{PANEL_DOCENTE.sinMateria.crearMateria}</Link>
+          <Link href={RUTA_DEL_PASO.temario}>{PRIMEROS_PASOS.pasos.temario.titulo}</Link>
         </Boton>
         {ejemplo?.disponible && (
           <Boton variante="secundario" disabled={creando} aria-busy={creando} onClick={() => void arrancar()} className="h-auto whitespace-normal">
@@ -218,11 +218,10 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   const [eleccionDePasos, setEleccionDePasos] = useState<boolean | null>(null)
   const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number; mandada: boolean } | null>(null)
   // C449 · Con un curso del instituto arranca plegada (ya no hay que crear nada); si la abrió, vale su elección.
-  // C495 · Sin materia también: el «Mostrame dónde» de la guía sería un segundo principal.
-  const primerosPasosAbiertos = conteoDePasos && !conCursoDelInstituto && !sinMateria
+  const primerosPasosAbiertos = conteoDePasos && !conCursoDelInstituto
     ? primerosPasosAbiertosPorDefecto({ hechos: conteoDePasos.hechos, total: conteoDePasos.total, tareasMandadas: conteoDePasos.mandada ? 1 : 0 }, eleccionDePasos)
     : eleccionDePasos === true
-  const reservaDePasos = !conCursoDelInstituto && !sinMateria && arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
+  const reservaDePasos = !conCursoDelInstituto && arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
   useEffect(() => {
     try {
       const guardado = window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS)
@@ -351,6 +350,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
               alMostrar={setArranqueMostrado}
               alContar={setConteoDePasos}
               modalidad={modalidad}
+              sinMateria={sinMateria}
             />
           </div>
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
