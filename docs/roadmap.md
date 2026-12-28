@@ -120,6 +120,7 @@ Informe general: [docs/informes/loop-2026-12-19.md](informes/loop-2026-12-19.md)
      - **EQD7** ([tanda](tandas/tanda-eqd7-2026-12-27.md), misma rama): fórmulas legibles al ordenar, unir y completar; una tarea en varios cursos dice cómo va en cada uno; la coma decimal ya no toca código ni versiones escritas pegadas (`v1.5`, `range(0.5)`).
      - **EQD8** ([tanda](tandas/tanda-eqd8-2026-12-27.md), misma rama): un invitado que crea su cuenta ya no tiene que buscar un código; la docente no se suma a su propio curso ni se cuenta como alumna; el buscador lleva a la tarea; dos guías de ayuda nuevas.
      - **EQD9** (misma PR): una cuenta nueva ya no vuelve a leer «¿Cómo entrás?» al recargar. Pasaba porque, mientras se guardaba la bienvenida, la app de abajo volvía a poner la sesión vieja.
+     - **EQE1** ([tanda](tandas/tanda-eqe1-2026-12-28.md), en `loopB3/eqe1`, sin PR hasta que la #594 esté en `main`): la sesión que queda con el rol viejo se pone al día sola, también en las cuentas trabadas en «¿Cómo entrás?»; la unión con la #593 probada en el navegador.
    - **el resto de `loop6`** (BS0b–BS6, BX, BY, BZ, CA–CH, CK–CN, CR–CV, CX, CZ, DB y DC) va en la #586: ver el [informe](informes/loop-2026-12-19.md).
 4. **Mauro · Decisiones abiertas** (resumen de «Para Mauro» del [informe](informes/loop-2026-12-19.md), que manda):
    - **COM:**

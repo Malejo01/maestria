@@ -1169,7 +1169,7 @@ export const DIAGNOSTICO = {
     fecha: (dia: number, mes: string, anio: number) => `${dia} de ${mes} de ${anio}`,
     titulo: (fecha: string) => `Tu diagnóstico del ${fecha}`,
     resumen: (temas: number, cuestionarios: number) => `${contar(temas, 'tema', 'temas')} · ${contar(cuestionarios, 'cuestionario', 'cuestionarios')}`,
-    noSePudoCargar: (motivo: string) => `No pudimos cargar tu reporte del diagnóstico (${motivo}). Recargá la página para reintentar.`,
+    noSePudoCargar: (motivo: string) => `No pudimos cargar tu reporte del diagnóstico. ${motivo.replace(/\.?\s*$/, '.')} Recargá la página para reintentar.`,
     aciertos: (bien: number, total: number) => `${bien} de ${total}`,
     porAzar: (n: number) => `azar ≈ ${n}`,
     sinAzar: 'sin azar posible',

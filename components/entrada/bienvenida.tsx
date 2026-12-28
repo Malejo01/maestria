@@ -33,6 +33,8 @@ import { avisarTraspasoHecho } from '@/lib/aviso-de-traspaso'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { inicioDe } from '@/lib/navegacion'
 import { marcarPrimeraVezVista } from '@/lib/primera-vez'
+import { recuperarRol } from '@/lib/recuperar-rol'
+import type { RolGuardado } from '@/lib/session-profile-sync'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
@@ -110,6 +112,16 @@ async function marcarPrimerosPasosVistos(): Promise<void> {
   } catch {
     // Sin saber quién es, el diálogo aparece como siempre: mejor repetir la guía que fallar al guardar.
     console.warn('[bienvenida] No se pudo marcar «Primeros pasos» como visto.')
+  }
+}
+
+/** EQE1.1 · El rol que tiene la base. Si no se puede leer, la bienvenida sigue como siempre. */
+async function perfilGuardado(): Promise<RolGuardado | null> {
+  try {
+    const res = await fetch('/api/user/profile', { signal: AbortSignal.timeout(3000) })
+    return res.ok ? (((await res.json()) as { profile?: RolGuardado }).profile ?? null) : null
+  } catch {
+    return null
   }
 }
 
@@ -252,13 +264,23 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     const tope = setTimeout(() => seguir(true), TOPE_DE_SESION_MS)
     void getSession()
       .catch(() => null)
-      .then((sesion) => {
-        clearTimeout(tope)
+      .then(async (sesion) => {
         const rol = sesion?.user?.isOnboarded ? sesion.user.role : null
         if (!rol) {
+          // EQE1.1 · La sesión puede haber quedado vieja con el rol ya guardado en la base: ahí no se pregunta de nuevo.
+          const perfil = sesion?.user ? await perfilGuardado() : null
+          clearTimeout(tope)
+          const refrescar = () => {
+            // Si el tope ya mostró la pregunta, se saca antes de que la toquen; si el refresco falla, `seguir` la repone.
+            seguido = false
+            setPaso('leyendo')
+            return actualizarSesion()
+          }
+          if (montada.current && !guardoAca.current && (await recuperarRol(perfil, sesion?.user, refrescar))) return
           seguir()
           return
         }
+        clearTimeout(tope)
         // También si llega después del tope: la pantalla ya a la vista se saca antes de que la toquen.
         if (!montada.current || guardoAca.current) return
         seguido = true
@@ -267,7 +289,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         if (onComplete) onComplete()
         else router.replace(inicioDe({ rol, esInvitado: false }) ?? '/')
       })
-  }, [elegirRol, onComplete, router])
+  }, [actualizarSesion, elegirRol, onComplete, router])
 
   // Los pasos que sobreviven a una recarga quedan en la URL; al salir de ellos se sacan.
   useEffect(() => {
