@@ -59,7 +59,6 @@ async function montar(extra: Record<string, unknown> = {}) {
   return r.container
 }
 const q = (c: Element, s: string) => c.querySelector(s) as HTMLElement
-const despues = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 const esPrimario = (b: Element) => /(^|\s)bg-accion(\s|$)/.test(b.className)
 const formulario = (c: Element) => q(c, '[data-practicar-a-medida]')
 const generar = (c: Element) => q(c, '[data-practicar-a-medida] button[type="submit"]')
