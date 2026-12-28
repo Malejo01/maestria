@@ -47,6 +47,8 @@ interface QuizModeDialogProps {
    * alumno (revancha y práctica) abre con el último modo que usó.
    */
   rol: 'docente' | 'alumno'
+  /** C492 · Lo que la docente eligió al crear la materia: el diálogo abre con eso marcado. */
+  enfoqueDeLaMateria?: string | null
   onBack?: () => void
   isLoading?: boolean
   title?: string
@@ -116,6 +118,7 @@ function QuizModeDialogConEstado({
   onOpenChange,
   onSelectMode,
   rol,
+  enfoqueDeLaMateria,
   onBack,
   isLoading = false,
   title = DE.titulo,
@@ -137,8 +140,10 @@ function QuizModeDialogConEstado({
   repasoLlegaron,
   fuente,
 }: QuizModeDialogProps) {
-  // Al abrir: el docente sin nada marcado; el alumno con el último modo que usó (cada apertura monta esto de cero: ver `QuizModeDialog`).
-  const [modo, setModo] = useState<ModoDeCuestionario | null>(() => (rol === 'alumno' ? leerUltimoModo() : null))
+  // Al abrir: el docente con el enfoque de su materia (C492), o nada marcado; el alumno con el último modo que usó (cada apertura monta esto de cero: ver `QuizModeDialog`).
+  const [modo, setModo] = useState<ModoDeCuestionario | null>(() =>
+    rol === 'alumno' ? leerUltimoModo() : (modeCards.find((c) => c.mode === enfoqueDeLaMateria)?.mode ?? null),
+  )
   const opcionesRef = useRef<Record<string, HTMLButtonElement | null>>({})
   const inputRef = useRef<HTMLInputElement | null>(null)
   const sinMovimiento = useReducedMotion()

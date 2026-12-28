@@ -11,7 +11,7 @@ Todo empieza por el programa: las preguntas salen **sólo** de los temas que car
 
 Cuando entrás por primera vez, arriba del panel ves **Tus primeros pasos**: cinco pasos que se tildan solos a medida que los hacés.
 
-1. **Cargá tu temario.**
+1. **Creá tu materia con su temario.**
 2. **Agregá un alumno.**
 3. **Armá y revisá una tarea.** Nada le llega a un alumno sin tu OK.
 4. **Mandáselo a un grupo** (o **Mandáselo a tu alumno**, si das clases particulares).

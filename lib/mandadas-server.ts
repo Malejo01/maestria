@@ -13,9 +13,10 @@ import { mandadasDesdeFilas, TOPE_DE_MANDADAS } from '@/lib/tarea-docente'
  * Una invitación cuyo nombre ya es el de un miembro activo del grupo es la misma persona (se funden al leer): no cuenta dos veces.
  * EQB38.1 · `sin_nadie`: quienes la recibían ya no están (mismo criterio que el informe del grupo: una invitación pendiente cuenta).
  * EQB38.2 · `destinatarios_activos`: de la lista, los que siguen en el grupo más las invitaciones (el «N de M» del informe).
+ * C496 · Con `quizId`, la misma regla para una sola tarea (la pantalla de edición). Diagnósticos incluidos: no se filtra por tipo.
  * Sin GROUP BY: los destinatarios se agregan dentro de un LATERAL, así no hay columnas sin agrupar (42803).
  */
-export async function leerMandadas(userId: string) {
+export async function leerMandadas(userId: string, quizId: number | null = null) {
   const con052 = await tieneLa052()
   const filas = (con052
     ? await sql`
@@ -56,6 +57,7 @@ export async function leerMandadas(userId: string) {
         ) r
         WHERE c.teacher_id = ${userId} AND c.status = 'open'
           AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
+          AND (${quizId}::int IS NULL OR a.teacher_quiz_id = ${quizId}::int)
         ORDER BY a.created_at DESC NULLS LAST, a.id DESC
         LIMIT ${TOPE_DE_MANDADAS}
       `
@@ -82,6 +84,7 @@ export async function leerMandadas(userId: string) {
         ) r
         WHERE c.teacher_id = ${userId} AND c.status = 'open'
           AND a.teacher_quiz_id IN (SELECT id FROM teacher_quizzes WHERE user_id = ${userId})
+          AND (${quizId}::int IS NULL OR a.teacher_quiz_id = ${quizId}::int)
         ORDER BY a.created_at DESC NULLS LAST, a.id DESC
         LIMIT ${TOPE_DE_MANDADAS}
       `) as Record<string, unknown>[]

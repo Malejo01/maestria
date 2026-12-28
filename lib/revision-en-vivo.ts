@@ -114,15 +114,14 @@ const temaCorto = (tema: string) => tema.split(/[:.]/)[0].trim().slice(0, 40).tr
 
 /**
  * BM2k · El nombre sugerido de una tarea, ÚNICO en todos lados (subtítulo, borrador y campo de nombre):
- * «{materia} · {tema principal} · {día/mes}». El tema principal es el primero que se eligió; con más, «… Tema y 2 temas más …»; sin temas, «preguntas».
+ * «{tema principal} y N más · {día/mes}» (C499: sin la materia). El tema principal es el primero que se eligió; sin temas, «preguntas».
  * Si ya hay una tarea con ese nombre (`existentes`, la lista que el cliente ya tiene), se suma « (2)», « (3)»…
  */
 export function nombreSugeridoDeLaTarea(
-  materia: string,
   temas: readonly string[],
   fecha: string,
   existentes: readonly string[] = [],
-  /** CE6 · Si la tarea se arma para un alumno: «Para {nombre} · {temas} · {día/mes}» (en lugar de la materia y el primer tema). */
+  /** CE6 · Si la tarea se arma para un alumno: «Para {nombre} · {temas} · {día/mes}» (en lugar del primer tema). */
   paraAlumno?: string | null,
 ): string {
   const dia = fecha.split('/').slice(0, 2).join('/')
@@ -136,12 +135,10 @@ export function nombreSugeridoDeLaTarea(
   // Dos temas que se acortan igual («Verbos: regulares» y «Verbos: irregulares») son uno solo para el nombre.
   const distintos = temas.map(temaCorto).filter((t, i, todos) => t !== '' && todos.findIndex((o) => o.toLowerCase() === t.toLowerCase()) === i)
   const tema = distintos[0] ?? REVISAR_CUESTIONARIO.tipoPrincipalGenerico
-  // EQB1.3 · Con varios temas se dice cuántos más: «Causas y 2 temas más», para que dos tareas no se confundan.
+  // EQB1.3 · Con varios temas se dice cuántos más: «Causas y 2 más», para que dos tareas no se confundan.
   const mas = distintos.length - 1
-  const resto = ` · ${tema}${mas > 0 ? ` ${MIS_TAREAS.masTemas(mas)}` : ''} · ${dia}`
-  // LS273b: el servidor acepta títulos de hasta 120; lo que se arma solo nunca nace más largo (se recorta la materia,
-  // y se deja lugar para el « (n)» de repetido).
-  return repetido(`${materia.slice(0, Math.max(0, TOPES_DOCENTE.titulo - 10 - resto.length)).trim()}${resto}`, existentes)
+  // C499 · Sin la materia: la lista ya la dice. Con el tema acortado queda bajo el tope de 120 (LS273b).
+  return repetido(`${tema}${mas > 0 ? ` ${MIS_TAREAS.masEnElNombre(mas)}` : ''} · ${dia}`, existentes)
 }
 
 /** Si ya hay una tarea con ese nombre, suma « (2)», « (3)»… */

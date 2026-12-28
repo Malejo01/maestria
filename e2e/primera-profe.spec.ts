@@ -181,7 +181,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await foto(page, 2, 'tus-primeros-pasos-0-de-5')
 
     // ── 3 · «Mostrame dónde» en el paso 1: el globo y «Entendido» ──────────
-    await toque(lista.getByRole('button', { name: /^Mostrame dónde: Cargá tu temario/ }))
+    await toque(lista.getByRole('button', { name: /^Mostrame dónde: Creá tu materia con su temario/ }))
     await page.waitForURL(/seccion=materias/)
     const globo = page.getByRole('dialog', { name: 'Guía paso a paso' })
     await expect(globo).toBeVisible()
