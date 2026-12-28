@@ -44,9 +44,9 @@ test('AN3 · cuatro accesos sin scroll a 390 × 844 y «Generar» lleva a armar 
 
   const accesos = page.locator('[data-accesos-grandes]')
   await expect(accesos).toBeVisible({ timeout: 60_000 })
-  const generar = accesos.getByRole('link', { name: 'Generar' })
+  const generar = accesos.getByRole('link', { name: 'Armar tarea' })
   // EQB29.2: con modalidad curso el segundo acceso es «Crear curso».
-  const nombres = ['Generar', 'Crear curso', 'Mis tareas', /^Mis (alumnos|cursos)$/]
+  const nombres = ['Armar tarea', 'Crear curso', 'Mis tareas', /^Mis (alumnos|cursos)$/]
   const viewport = page.viewportSize()!
 
   for (const nombre of nombres) {

@@ -104,7 +104,8 @@ async function abrirElRepaso(page: import('@playwright/test').Page) {
 }
 
 async function armarYGenerar(page: import('@playwright/test').Page, cantidad: number | null) {
-  await page.getByRole('button', { name: /^Generar la tarea/ }).click()
+  // L27 (C443): con la cantidad que llegó cargada, el botón dice «Armar la tarea».
+  await page.getByRole('button', { name: /^Armar la tarea/ }).click()
   const campo = page.getByRole('spinbutton', { name: 'Cantidad de preguntas' })
   // La cantidad arranca en lo que llegó (2), no en 5.
   await expect(campo).toHaveValue('2')
