@@ -22,6 +22,8 @@ export interface PreguntaErrada {
   clave?: string
   /** C391 · Cuántas respuestas erradas resume esta fila (la consulta trae una por pregunta). Sin él, una. */
   veces?: number
+  /** EQE4.5 · La docente corrigió la respuesta correcta después de que rindiera, y a esta respuesta le cambió la nota. */
+  claveCorregida?: true
 }
 
 /** CH8b · Ancla estable de la sección «Lo que erró» (el enlace del filtro baja acá). */
@@ -130,6 +132,7 @@ export function armarPreguntasErradas(filas: readonly Fila[], cuestionario?: Cue
       marco: esDeIndice && (elegida === undefined || elegida < 0) ? '' : formatAttemptAnswerText(respuesta, 'selected'),
       correcta: formatAttemptAnswerText(respuesta, 'correct'),
       tema: typeof f.topic_name === 'string' && f.topic_name ? f.topic_name : null,
+      ...(payload?.claveCorregida === true ? { claveCorregida: true as const } : {}),
       ...(clave ? { clave } : {}),
       ...veces,
     })

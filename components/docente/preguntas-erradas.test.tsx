@@ -29,6 +29,12 @@ describe('CE7a · PreguntasErradas', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  it('EQE4.5 · si la docente corrigió la clave después, lo dice en esa pregunta y no en las otras', () => {
+    render(<PreguntasErradas preguntas={[{ id: 1, consigna: 'q', marco: 'x', correcta: 'y', tema: null, claveCorregida: true }, { id: 2, consigna: 'r', marco: 'x', correcta: 'y', tema: null }]} />)
+    expect(document.querySelector('[data-pregunta-errada="1"] [data-clave-corregida]')?.textContent).toContain('Corregiste la respuesta correcta')
+    expect(document.querySelectorAll('[data-clave-corregida]')).toHaveLength(1)
+  })
+
   it('con una sola, singular', () => {
     render(<PreguntasErradas preguntas={[{ id: 1, consigna: 'q', marco: 'x', correcta: 'y', tema: null }]} />)
     expect(screen.getByText('1 pregunta errada')).toBeTruthy()

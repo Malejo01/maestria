@@ -76,6 +76,11 @@ export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErr
                 </dd>
               </div>
             </dl>
+            {p.claveCorregida && (
+              <p className="nota text-texto" data-clave-corregida>
+                {T.claveCorregida}
+              </p>
+            )}
             {p.sinDato && !p.correcta && (
               <p className="nota text-texto-suave" data-sin-dato-nota>
                 {T.sinDatoNota}

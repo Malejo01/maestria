@@ -9615,6 +9615,7 @@ export const REVISION_DEL_ALUMNO = {
     sinDato: 'No quedó guardado lo que marcó',
     /** CH8b · La correcta que no se pudo reconstruir, y de quién es la falta. */
     correctaNoDisponible: 'No disponible',
+    claveCorregida: 'Corregiste la respuesta correcta de esta pregunta después de que la rindiera, y la nota ya se volvió a calcular.',
     sinDatoNota: 'Este intento se guardó sin esa respuesta. No es algo que hizo el alumno.',
     correcta: 'La correcta',
     tema: (t: string) => `Tema: ${t}`,
