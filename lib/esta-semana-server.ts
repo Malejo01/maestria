@@ -351,7 +351,7 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
     contarCortasParaRevisar(teacherId).catch((error) => avisarYDar0(error, 'contarCortasParaRevisar')),
     leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), leerInvitados, modalidad, inicio),
     // Optativas: cuestan varias lecturas y solo «Para hoy» las muestra (el mail de los lunes no).
-    leerCerradas(teacherId, conCerradas ? asignadasPorAlumno?.aMirar ?? [] : [], modalidad),
+    leerCerradasConTope(teacherId, conCerradas ? asignadasPorAlumno?.aMirar ?? [] : [], modalidad),
   ])
 
   return {
@@ -387,6 +387,24 @@ function cerradasAMirar(tareas: readonly CerradaAMirar[], porTarea: readonly Ent
     if (conBastantes.has(t.id) && !porGrupo.has(t.grupoId)) porGrupo.set(t.grupoId, t)
   }
   return [...porGrupo.values()].slice(0, MAXIMO_DE_CERRADAS)
+}
+
+/** C506 · Las cerradas son un agregado de «Para hoy»: no pueden demorar (ni dejar sin mostrar) «Esta semana». */
+const TOPE_DE_CERRADAS_MS = 1500
+
+async function leerCerradasConTope(teacherId: string, tareas: readonly CerradaAMirar[], modalidad: Modalidad | null): Promise<TareaQueCerro[]> {
+  let reloj: ReturnType<typeof setTimeout> | undefined
+  const tope = new Promise<TareaQueCerro[]>((resolver) => {
+    reloj = setTimeout(() => {
+      captureRouteFailure(new Error('Las tareas cerradas tardaron demasiado'), { endpoint: 'lib/esta-semana-server', operation: 'cerradas-tope' })
+      resolver([])
+    }, TOPE_DE_CERRADAS_MS)
+  })
+  try {
+    return await Promise.race([leerCerradas(teacherId, tareas, modalidad), tope])
+  } finally {
+    clearTimeout(reloj)
+  }
 }
 
 /** C502 · La cuenta es la de «Las que más erraron», sin cambios. Sin erradas o sin con qué armar el repaso, no sale; si una falla, las demás siguen. */

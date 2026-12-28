@@ -433,6 +433,17 @@ describe('C502 · «Cerró la tarea» y qué erraron', () => {
     expect(tipos({ ahora, cerradas: [cerrada()], vencidas: [{ ...vencida, id: 8 }] })).toEqual(['vencida', 'cerro'])
   })
 
+  it('C505 · la tarea que sale en «Cerró» no vuelve a nombrarse en «entregaron»', () => {
+    const entregas = { alumnosTotal: 3, entregaron: ['Ana', 'Beto'], ahora, cerradas: [cerrada()] }
+    const suya = { id: 7, titulo: 'Fracciones', entregaron: 2, de: 3, grupoId: 4 }
+    expect(tipos({ ...entregas, entregasPorTarea: [suya] })).toEqual(['cerro'])
+    const conOtra = armarInicio({ ...base, ...entregas, entregasPorTarea: [suya, { id: 8, titulo: 'Decimales', entregaron: 1, de: 3, grupoId: 4 }] }).urgentes
+    expect(conOtra.map((u) => u.tipo)).toEqual(['cerro', 'entregaron'])
+    expect(conOtra[1].texto).toContain('Decimales')
+    expect(conOtra[1].texto).not.toContain('Fracciones')
+    expect(conOtra[1].texto).not.toContain('más')
+  })
+
   it('con el mismo título en dos grupos, cada fila dice en cuál, con el vocabulario de la docente', () => {
     const dos = (modalidad: 'curso' | 'particular' | null) =>
       armarInicio({ ...base, ahora, cerradas: [cerrada({ modalidad }), cerrada({ id: 9, grupoId: 5, grupo: '3.º A', modalidad })] }).urgentes

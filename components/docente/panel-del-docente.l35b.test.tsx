@@ -75,6 +75,10 @@ vi.mock('@/components/docente/use-panel-docente', () => ({
 
 import { PanelDelDocente } from './panel-del-docente'
 import { PRIMEROS_PASOS } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
+
+/** C504 · La cuenta sin filtros del store: la que habría dejado la lectura que simula `estado`. */
+const contarMaterias = () => useAppStore.setState({ materiasDelDocente: estado.leidas && !estado.conError ? estado.materias.length : null })
 
 beforeEach(() => {
   Object.assign(estado, { materias: [], leidas: true, conError: false, demoDisponible: true, esperandoPasos: undefined, pasosSinMateria: undefined })
@@ -84,6 +88,10 @@ afterEach(() => {
   cleanup()
   window.localStorage.clear()
 })
+const renderPanel = (panel: React.ReactElement) => {
+  contarMaterias()
+  return render(panel)
+}
 const accesos = () => document.querySelector('[data-accesos-grandes]')
 const cargar = () => screen.queryByRole('link', { name: PRIMEROS_PASOS.pasos.temario.titulo })
 const demo = () => screen.queryByRole('button', { name: 'Ver la demo' })
@@ -91,19 +99,19 @@ const guia = () => document.getElementById('primeros-pasos-plegable')!
 
 describe('C495 · sin materia, un solo camino', () => {
   it('el único principal es el del paso 1, que lleva a Mis materias', () => {
-    render(<PanelDelDocente />)
+    renderPanel(<PanelDelDocente />)
     expect(cargar()!.getAttribute('href')).toBe('/teacher?seccion=materias')
     const principales = [...document.querySelectorAll('.bg-accion')].filter((b) => !b.closest('[hidden]'))
     expect(principales.map((b) => b.textContent)).toEqual([PRIMEROS_PASOS.pasos.temario.titulo])
   })
 
   it('no muestra los cuatro accesos', () => {
-    render(<PanelDelDocente />)
+    renderPanel(<PanelDelDocente />)
     expect(accesos()).toBeNull()
   })
 
   it('«Ver la demo» va como secundario y arranca la demo; la oferta grande no aparece', () => {
-    render(<PanelDelDocente />)
+    renderPanel(<PanelDelDocente />)
     expect(demo()!.classList.contains('bg-accion')).toBe(false)
     fireEvent.click(demo()!)
     expect(estado.arrancar).toHaveBeenCalledOnce()
@@ -112,13 +120,13 @@ describe('C495 · sin materia, un solo camino', () => {
 
   it('sin la demo disponible, sólo el principal', () => {
     estado.demoDisponible = false
-    render(<PanelDelDocente />)
+    renderPanel(<PanelDelDocente />)
     expect(cargar()).toBeTruthy()
     expect(demo()).toBeNull()
   })
 
   it('BF5 · la guía sigue desplegada para la docente nueva, y sabe que no hay materia', () => {
-    render(<PanelDelDocente />)
+    renderPanel(<PanelDelDocente />)
     expect(guia().hidden).toBe(false)
     expect(estado.pasosSinMateria).toBe(true)
   })
@@ -128,14 +136,14 @@ describe('C495 · sin materia, un solo camino', () => {
     ['si la lectura de materias falló', { conError: true }],
   ])('%s, todo como antes', (_n, cambios) => {
     Object.assign(estado, cambios)
-    render(<PanelDelDocente />)
+    renderPanel(<PanelDelDocente />)
     expect(accesos()).toBeTruthy()
     expect(cargar()).toBeNull()
     expect(guia().hidden).toBe(false)
   })
 
   it('con un curso del instituto no hace falta temario propio: como antes', () => {
-    render(<PanelDelDocente cursosDelInstituto conCursoDelInstituto />)
+    renderPanel(<PanelDelDocente cursosDelInstituto conCursoDelInstituto />)
     expect(accesos()).toBeTruthy()
     expect(cargar()).toBeNull()
   })
