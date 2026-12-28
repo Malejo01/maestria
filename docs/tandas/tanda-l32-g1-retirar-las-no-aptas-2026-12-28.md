@@ -1,0 +1,45 @@
+# Tanda L32 · G1: retirar del banco lo que no pasa las reglas de L31 (28/12)
+
+**Decisión de Mauro (G1, `decisiones-mauro-2026-12-28.md`).** Las preguntas activas del banco que no pasan las reglas nuevas de L31 se retiran.
+- **El script:** va por `db-target`, con staging por defecto, en seco sin `--aplicar` y guardando `retirada_motivo`.
+- **En producción:** lo corre Mauro, o Claude con su OK.
+
+## C470 · Cómo se arma
+- **Dónde va:** es un modo nuevo de `scripts/retirar-del-banco.ts`, con la opción `--no-aptas`, así no hay un script nuevo.
+- **Programas:** con `--programa=<id o slug>` revisa solo ese; sin la opción, todos.
+- **Qué hace en seco:**
+  - lee las activas del banco: `id`, `programa_id`, `tipo` y `pregunta`;
+  - aplica `motivoDeNoAptaParaElBanco`, la misma función que usa el banco para servir, sin copiar sus reglas.
+- **Qué muestra:** el conteo por programa, por tipo y por motivo, y los ids. Nunca el texto de las preguntas.
+- **Qué guarda en cada retirada:** `textoDelRetiro('otro', 'G1 · reglas de L31: <motivo>')`, con el mismo formato que el admin.
+- **Con `--aplicar`:**
+  - una sola sentencia, con `id`, `motivo` y `tipo` en un `unnest`;
+  - filtra `WHERE estado = 'activa'` y `AND b.tipo = r.tipo`;
+  - de a lotes de `MAXIMO_DE_IDS_POR_RETIRO` si hace falta;
+  - informa cuántas cambiaron.
+- **Antes de aplicar, recalcula:** vuelve a leer y a calcular en la misma corrida, así nunca retira por una lectura vieja.
+- **No borra nada.** Se deshace con «Reactivar» del admin.
+- **Un tope de seguridad:** si el modo va a retirar más del 40 % de las activas de un programa, en seco lo avisa. Con `--aplicar` se niega, salvo que se pase además `--aceptar-mas-del-40`. Lo decidió el consejo: es reversible, pero un error en una regla no tiene que vaciar un banco.
+- **Combinaciones que no se aceptan:** `--archivo` con `--no-aptas`.
+
+## L32-a · Ítem
+- **Archivos:**
+  - `scripts/retirar-del-banco.ts` y su test;
+  - si hace falta, un export puro en `lib/programas-compartidos-banco.ts`.
+- **Aceptación:**
+  - Tests con `sql` falso:
+    - el seco no escribe;
+    - lo aplicado escribe una sola vez por lote, con los motivos;
+    - el 40 % frena;
+    - `--aceptar-mas-del-40` deja pasar;
+    - `--archivo` junto con `--no-aptas` es un error;
+    - una pregunta apta no se toca;
+    - la consola no imprime el texto de ninguna pregunta.
+  - La salida JSON es opcional y va fuera del repo, como en `medir`.
+- **Verificación:** `npx vitest run scripts/retirar-del-banco lib/programas-compartidos-banco tests/select-estrella* --maxWorkers=1` y `tsc`.
+- **Prueba en staging (la corre el lead):** primero en seco. Después, con `--aplicar` en staging, y después de nuevo en seco, que tiene que dar 0.
+
+## Para Mauro
+El comando de producción, en el informe, en «Para Mauro»:
+1. primero en seco;
+2. después `--aplicar`, que pide el id del proyecto.
