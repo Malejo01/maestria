@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { BuscadorEnLaBarra, LupaDelBuscador, olvidarLecturasDelBuscador } from './buscador-de-la-barra'
 import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { leerRecorrido, almacenDeSesion } from '@/lib/recorrido'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => '/teacher', useSearchParams: () => new URLSearchParams() }))
@@ -371,6 +372,42 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
     await screen.findByRole('dialog')
     await usuario.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(lupa))
+  })
+})
+
+/** EQD9.1 · Si lo elegido lleva a otra pantalla, el diálogo no le saca el foco a lo que esa pantalla enfoque. */
+describe('EQD9.1 · al cerrarse el buscador a pantalla completa', () => {
+  async function elegirEnElCelular(texto: string, opcion: RegExp) {
+    const usuario = userEvent.setup({ delay: null })
+    render(<LupaDelBuscador />)
+    const lupa = screen.getByRole('button', { name: T.abrir })
+    await usuario.click(lupa)
+    const dialogo = await screen.findByRole('dialog')
+    await usuario.type(within(dialogo).getByRole('combobox', { name: T.etiqueta }), texto)
+    const fila = await within(dialogo).findByRole('option', { name: opcion })
+    const foco = vi.spyOn(lupa, 'focus')
+    await usuario.click(fila)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    // Radix devuelve el foco en un turno posterior al cierre.
+    await dejarPasar(20)
+    return { usuario, lupa, foco }
+  }
+
+  it.each([
+    ['fracciones', /Fracciones: suma y resta/],
+    ['imprimir tarea', /Imprimir una tarea en papel/],
+  ])('«%s» navega y el foco no vuelve a la lupa', async (texto, opcion) => {
+    const { foco } = await elegirEnElCelular(texto, opcion)
+    expect(push).toHaveBeenCalled()
+    expect(foco).not.toHaveBeenCalled()
+  })
+
+  it('después de navegar, Escape vuelve a dejarlo en la lupa', async () => {
+    const { usuario, lupa } = await elegirEnElCelular('fracciones', /Fracciones: suma y resta/)
+    await usuario.click(lupa)
+    await screen.findByRole('dialog')
+    await usuario.keyboard('{Escape}')
     await waitFor(() => expect(document.activeElement).toBe(lupa))
   })
 })
