@@ -53,6 +53,7 @@ describe('el motivo', () => {
   it('se arma como en el admin, con F8, el motivo elegido y el detalle', () => {
     expect(motivoDeLaFila(fila(1, 'true_false', 'clave', 'F8: caso inventado'))).toBe(`Retirada por el admin: F8: ${T.varias.motivos.clave} · caso inventado`)
     expect(motivoDeLaFila(fila(1, 'numeric', 'otro', 'caso inventado'))).toBe('Retirada por el admin: F8: caso inventado')
+    expect(motivoDeLaFila(fila(1, 'numeric', 'otro', 'm2: caso inventado'))).toBe('Retirada por el admin: M2: caso inventado')
   })
   it('corta el detalle en el máximo', () => {
     const texto = motivoDeLaFila(fila(1, 'numeric', 'confusa', 'x'.repeat(500)))
@@ -131,6 +132,11 @@ describe('el script y su archivo de F8', () => {
     expect(de('numeric')).toEqual([1150, 960])
     for (const f of filas) expect(f.motivo).toBe(f.tipo === 'true_false' ? 'clave' : 'confusa')
     for (const f of filas) expect(motivoDeLaFila(f)).toMatch(/^Retirada por el admin: F8: /)
+  })
+  it('trae las 2 cortas de la medición del 28/12, con su origen M2 en el motivo', () => {
+    const filas = leerFilas(readFileSync(join(__dirname, '..', 'docs', 'calidad', 'm2-retiros-2026-12-28.json'), 'utf8'))
+    expect(filas.map((f) => [f.id, f.tipo, f.motivo])).toEqual([[1415, 'short_answer', 'confusa'], [1604, 'short_answer', 'confusa']])
+    for (const f of filas) expect(motivoDeLaFila(f)).toBe(`Retirada por el admin: M2: ${T.varias.motivos.confusa} · consigna ambigua en la medición del 28/12 (solo lo armado ese día)`)
   })
 })
 

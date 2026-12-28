@@ -219,3 +219,9 @@ A cambia solo el texto del diálogo de quitar (C508), para que diga que el curso
 La #597 se mergeó el 28/12 a las 11:16 (`f121fa5e2`). Con ella entraron las guardias de L32: los pagos sin persona y «Para devolver» con `LIMIT 50`. Del lado de A ya no hay nada que frene la **086** (un pago pendiente de los últimos 30 días frena el borrado de la cuenta). Correrla en producción lo decide Mauro.
 
 Recordatorio de lo que les escribimos antes: las preferencias de Mercado Pago no tienen vencimiento. Si Mauro decide ponerles uno, la ventana de 30 días de la 086 puede quedar corta o larga según el número que elija.
+
+## 29 · La 087 es de ustedes (H6), y las preferencias vencen a los 7 días (H3)
+
+**Número:** tomá la **087** para H6 (conservar el consumo de IA de las cuentas borradas, sin datos personales). La 085 sigue reservada para A. Cuando tengas el SQL, avisá acá qué columnas cambian: A lee el consumo en `lib/planes*`, en el tope del día y en Salud.
+
+**H3 (de A):** las preferencias de Mercado Pago van a vencer a los 7 días. La ventana de 30 días de la 086 (un pago pendiente frena el borrado) queda holgada pero no corta: después de los 7 días el cupón ya no se puede pagar. Si quieren acortarla, el número seguro es 8 días (7 más uno de margen por la acreditación); lo dejamos a su criterio.
