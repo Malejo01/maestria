@@ -97,3 +97,56 @@
 ## Para después (L36)
 - **El ítem «Cerró «{tarea}»: {n} preguntas las erró la mitad o más»**, con el botón «Armar un repaso», en «Para hoy».
 - **Un 405 del `GET` de `/api/teacher/onboarding/grupo`** que vio ux-ui con la sesión de docente. Sin sesión, la ruta responde 401 y el `GET` está exportado: puede ser una compilación vieja del dev server. Lo confirma el e2e de L35.
+
+---
+
+# Tanda L36 · Lo que quedó de L35 (28/12)
+
+**De dónde sale:** de los e2e de L35. No tiene migraciones ni IA. Los textos van en Borrador (L36).
+
+## Decisiones del consejo
+
+### C500 · Sin materia, nada que después desaparezca
+- **Qué cambia:** mientras no se leyeron las materias, el lugar de los accesos muestra un esqueleto neutro, sin botones (`aria-busy`). Recién al leerlas aparece «Creá tu materia con su temario» o los cuatro accesos.
+- **Por qué:** hoy los accesos se ven unos 1,3 s antes de cambiar. Llevan a pantallas sin salida, y todo lo de abajo salta.
+
+### C501 · Sin materia, «+ Curso» no compite
+- **Qué cambia:** el «+ Curso» / «+ Grupo» de la barra (`components/caparazon/caparazon.tsx`, `agregarCorto`) va como secundario mientras la docente no tiene materia.
+- **El dato:** la barra lo recibe de quien ya lo sabe, sin una consulta nueva. Si no llega, queda como está.
+
+### C502 · «Para hoy» dice que cerró una tarea y qué erraron
+- **Qué cambia:** cuando una tarea cerró (`dueAt` pasado) en los últimos 7 días y tiene preguntas que la mitad o más erraron, «Para hoy» suma «Cerró «{tarea}»: {n} preguntas las erró la mitad o más.». El botón es «Armar un repaso», el mismo camino de repaso que ya existe.
+- **Las cuentas:**
+  - las preguntas erradas salen de la misma cuenta que «Las que más erraron» (`lib/preguntas-de-la-tarea*`);
+  - las notas, si hicieran falta, de `quiz_attempts.score` (regla de B, §24).
+- **Cuántas:** como mucho una por grupo, y nunca la misma tarea que ya nombra el resumen del lunes (C494).
+
+## Ítems
+
+### L36-a · El inicio sin saltos (C500 y C501)
+- **Archivos:** `components/docente/panel-del-docente.tsx`, `components/docente/accesos-grandes.tsx`, `components/caparazon/caparazon.tsx`, sus tests y `lib/textos.ts`, si hace falta.
+- **Aceptación:**
+  - un test por decisión;
+  - antes de leer las materias, no hay ningún botón de acceso.
+- **Verificación:**
+  - `npx vitest run components/docente components/caparazon tests --maxWorkers=2`;
+  - `tsc`;
+  - eslint.
+
+### L36-b · Cerró la tarea (C502)
+- **Archivos:**
+  - `lib/inicio-docente.ts`;
+  - la lectura de las tareas cerradas en el servidor del inicio, solo la que alimenta `armarInicio`;
+  - `lib/preguntas-de-la-tarea-server.ts`, para leer y no para cambiar la cuenta;
+  - `components/docente/inicio-del-docente.tsx`;
+  - sus tests y `lib/textos.ts`.
+- **Aceptación:**
+  - un test con la tarea cerrada y erradas;
+  - uno sin erradas, donde no aparece;
+  - uno con más de 7 días, donde no aparece;
+  - uno de un lunes con la tarea en el resumen, donde no se repite.
+- **Topes:** toda consulta nueva lleva `LIMIT` o ventana (LS443).
+- **Verificación:**
+  - `npx vitest run lib/inicio-docente* lib/preguntas-de-la-tarea* components/docente tests --maxWorkers=2`;
+  - `tsc`;
+  - eslint.
