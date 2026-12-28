@@ -228,7 +228,7 @@ for (const ancho of ANCHOS) {
       test.setTimeout(180_000)
       await conDocente(browser, ancho, async (page) => {
         await page.goto('/teacher/correcciones')
-        const tira = contenido(page).locator('[data-desplazable]').filter({ has: page.locator('[data-pestanas-de-tareas]') })
+        const tira = contenido(page).locator('[data-desplazable]:has([data-pestanas-de-tareas])')
         const activa = contenido(page).locator('[data-pestanas-de-tareas] [aria-current="page"]')
         // Con la cuenta ya puesta, que ensancha la pestaña.
         await expect(activa).toHaveAttribute('data-para-corregir', '1', { timeout: 60_000 })
