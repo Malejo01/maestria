@@ -33,7 +33,7 @@ import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { AnswerInput, CorreccionDeNumero, emptySelectionFor, type AnswerSelection } from './quiz-answer-inputs'
 import { AnswerRecap, answerRecapLine, answerRecapParts } from './answer-recap'
-import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@/lib/answer-grading'
+import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse, PUNTAJE_PARCIAL } from '@/lib/answer-grading'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
 import { gradeShortAnswerLocally, devolucionLocal } from '@/lib/short-answer-autograde'
@@ -609,7 +609,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
 
       setShortAnswerFeedback(typeof data.feedback === 'string' ? data.feedback : null)
       setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: data.isCorrect }))
-      answerQuestion(buildAnswer(question, selection, data.isCorrect))
+      // EQE2.1: la que la IA da por parcial suma la mitad.
+      answerQuestion({ ...buildAnswer(question, selection, data.isCorrect), ...(data.category === 'Parcial' ? { puntaje: PUNTAJE_PARCIAL } : {}) })
     } catch {
       markUngraded(ERRORES.corregirSinConexion)
     } finally {
@@ -691,7 +692,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
       setRevelada(completa)
       setShortAnswerFeedback(typeof data.feedback === 'string' ? data.feedback : null)
       setAnswerState({ selection: enLaCompleta, submitted: true, isCorrect: data.isCorrect })
-      answerQuestion({ ...conSeleccion(buildAnswer(completa, enLaCompleta, data.isCorrect), typeof data.veredicto === 'string' ? data.veredicto : undefined), seleccionServidor: efectiva })
+      const corregida = conSeleccion(buildAnswer(completa, enLaCompleta, data.isCorrect), typeof data.veredicto === 'string' ? data.veredicto : undefined)
+      answerQuestion({ ...corregida, ...(typeof data.puntaje === 'number' ? { puntaje: data.puntaje } : {}), seleccionServidor: efectiva })
     } catch {
       sinCalificar(ERRORES.corregirSinConexion)
     } finally {

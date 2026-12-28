@@ -18,7 +18,7 @@ import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, redondearNota, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
-import { aprueba } from '@/lib/answer-grading'
+import { puntajeDe } from '@/lib/answer-grading'
 import { CUENTA_EN_LA_NOTA as CUENTA, ENSAYO, ETIQUETAS_ACCESIBLES, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
@@ -301,10 +301,10 @@ function TarjetaDeEnsayo({
           {error}
         </p>
       )}
-      {/* EQD7.2 · Antes de confirmar: cómo cuenta esta respuesta en la nota (lo decide `aprueba`, como al guardar). */}
+      {/* EQD7.2 · Antes de confirmar: cuánto suma esta respuesta en la nota (su nota sobre 10, como al guardar). */}
       {!quedo && (
         <p role="status" className="cuerpo-s text-texto empty:sr-only" data-cuenta-como>
-          {notaValida ? CUENTA[aprueba(redondearNota(notaNumero)) ? 'bien' : 'mal'] : null}
+          {notaValida ? CUENTA.suma(puntajeDe({ puntaje: redondearNota(notaNumero) / 10 })) : null}
         </p>
       )}
       {quedo ? (

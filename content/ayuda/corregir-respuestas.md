@@ -15,11 +15,13 @@ Están en **Respuestas para corregir**.
 2. Revisá los criterios, la nota (de 0 a 10) y la devolución.
 3. Tocá **Confirmar y mostrar al alumno**. El alumno la ve recién cuando confirmás.
 
-Hasta que la corrijas, la nota de la tarea se calcula sin esa respuesta.
+Hasta que la corrijas, la nota de la tarea se calcula sin esa respuesta. Cuando confirmás, la respuesta suma lo que dice su nota: con un 7,5 suma tres cuartos de la pregunta.
 
 ## Las respuestas cortas
 
 Las corrige la IA. En **Respuestas cortas para revisar** ves las que dio por malas o no pudo corregir, con su motivo.
 
 - Si estás de acuerdo, tocá **Estoy de acuerdo con la IA**.
-- Si no, elegí **Bien**, **Mal** o **Parcial (cuenta como bien)** y tocá **Guardar revisión**: la nota de la tarea se actualiza.
+- Si no, elegí **Bien**, **Mal** o **Parcial (suma una parte)** y tocá **Guardar revisión**: la nota de la tarea se actualiza.
+- Con **Parcial** elegís cuánto suma: un cuarto, la mitad o tres cuartos. Lo podés cambiar después en **Ya revisadas**.
+- Cuando la IA da una respuesta por parcial, suma la mitad hasta que la mires.

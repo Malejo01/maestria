@@ -5864,6 +5864,15 @@ export const TAREA_IMPRESA = {
   noEntregar: 'No se entrega a los alumnos.',
 } as const
 
+/** EQE2.1 · Cuánto de una pregunta es un puntaje de 0 a 1, dicho en palabras. */
+export function parteDeLaPregunta(puntaje: number): string {
+  if (puntaje >= 1) return 'la pregunta entera'
+  if (puntaje === 0.25) return 'un cuarto de la pregunta'
+  if (puntaje === 0.5) return 'la mitad de la pregunta'
+  if (puntaje === 0.75) return 'tres cuartos de la pregunta'
+  return `el ${Math.round(puntaje * 100)} % de la pregunta`
+}
+
 /** Ronda W · W5: la respuesta larga (ensayo) y su corrección. */
 export const ENSAYO = {
   loQueSeEspera: 'Lo que se va a mirar en tu respuesta:',
@@ -5874,8 +5883,8 @@ export const ENSAYO = {
   enCorreccionDetalle: 'Esta respuesta la corrige tu docente. Cuando la corrija, vas a ver la nota y su devolución. Mientras tanto no cuenta para tu nota.',
   enCorreccionCorto: 'En corrección: la corrige tu docente.',
   enCorreccionResultados: (n: number) => (n === 1 ? '1 respuesta larga en corrección: la nota es sin ella hasta que tu docente la corrija.' : `${n} respuestas largas en corrección: la nota es sin ellas hasta que tu docente las corrija.`),
-  /** EQD7.1: cómo cuenta una nota parcial en la del intento (`aprueba`, `valeComoAcierto`). */
-  cuentaEnLaNota: (bien: boolean) => `En la nota de la tarea cuenta como ${bien ? 'bien' : 'mal'}.`,
+  /** EQD7.1 · EQE2.1: cuánto suma en la nota del intento (`puntajeDe`). */
+  cuentaEnLaNota: (puntaje: number) => (puntaje > 0 ? `En la nota de la tarea suma ${parteDeLaPregunta(puntaje)}.` : 'En la nota de la tarea no suma.'),
   corregida: (nota: string) => `Corregida: ${nota}`,
   devolucionDelDocente: 'La devolución de tu docente',
   rubrica: {
@@ -5960,7 +5969,7 @@ export const CORTAS_REVISADAS = {
   respuestaDelAlumno: 'Lo que escribió',
   aceptadas: 'Lo que se aceptaba',
   laIa: 'Lo que dijo la IA',
-  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala' },
+  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala', parcial: 'La dio por parcial' },
   /** Es de antes de que se guardara lo que dice la IA: no se le atribuye ningún veredicto. */
   sinDatoDeLaIa: 'No quedó guardado lo que dijo la IA.',
   /** Respuestas anteriores a que se guardara el motivo (y tareas sin la migración 070). */
@@ -5969,7 +5978,10 @@ export const CORTAS_REVISADAS = {
   tuCorreccion: 'Tu corrección',
   valoraciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
   /** EQB2.3 · El botón de elegir dice lo que pasa con la nota; «Revisada por vos: Parcial» sigue corto. */
-  opciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial (cuenta como bien)' },
+  opciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial (suma una parte)' },
+  /** EQE2.1 · Lo que se elige al marcar «Parcial». */
+  cuantoSuma: '¿Cuánto suma?',
+  partes: { 0.25: 'Un cuarto', 0.5: 'La mitad', 0.75: 'Tres cuartos' } as Record<number, string>,
   nota: 'Nota para el alumno (opcional)',
   notaAyuda: 'La ve en su historial, junto a «Revisada por tu profe».',
   guardar: 'Guardar revisión',
@@ -5983,8 +5995,10 @@ export const CORTAS_REVISADAS = {
   deAcuerdoEnLaPregunta: (n: number) => `Estoy de acuerdo con la IA en las ${n} de esta pregunta`,
   confirmarEnBloque: {
     titulo: (n: number) => (n === 1 ? '¿Confirmás la corrección de la IA?' : `¿Confirmás las ${n} correcciones de la IA?`),
-    detalle: (bien: number, mal: number) =>
-      `${bien === 1 ? '1 queda Bien' : `${bien} quedan Bien`} y ${mal === 1 ? '1 queda Mal' : `${mal} quedan Mal`}. Cada una se puede cambiar después en «Ya revisadas».`,
+    detalle: (bien: number, mal: number, parcial = 0) =>
+      `${bien === 1 ? '1 queda Bien' : `${bien} quedan Bien`}${parcial > 0 ? ', ' : ' y '}${mal === 1 ? '1 queda Mal' : `${mal} quedan Mal`}${
+        parcial > 0 ? ` y ${parcial === 1 ? '1 queda Parcial (suma la mitad)' : `${parcial} quedan Parcial (suman la mitad)`}` : ''
+      }. Cada una se puede cambiar después en «Ya revisadas».`,
     si: (n: number) => `Sí, confirmar las ${n}`,
     no: 'Volver',
   },
@@ -5998,6 +6012,7 @@ export const CORTAS_REVISADAS = {
   sinPendientes: 'No hay respuestas cortas esperando tu revisión.',
   guardando: 'Guardando…',
   yaRevisada: (v: string) => `Revisada por vos: ${v}`,
+  sumaHoy: (puntaje: number) => `Hoy suma ${parteDeLaPregunta(puntaje)}.`,
   guardada: (alumno: string, nota: string) => `Listo: el intento de ${alumno} quedó en ${nota}.`,
   noSePudo: 'No se pudo guardar la revisión. Probá de nuevo.',
   elegiUna: 'Elegí Bien, Mal o Parcial.',
@@ -8871,6 +8886,9 @@ export const PANTALLA_DE_RESULTADOS = {
   actualizado: (nota: string, porAhora: boolean) => `Al guardar corregimos lo que faltaba: tu nota${porAhora ? ' por ahora' : ''} es ${nota} de 10.`,
   correctasDeTotal: (correctas: number, total: number) => `${correctas} de ${total} correctas`,
   porcentajeDeAciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
+  /** EQE2.1 · Respuestas que la IA dio por parciales: por qué la nota no coincide con la cuenta de correctas. */
+  parcialesEnLaNota: (n: number) => (n === 1 ? '1 respuesta quedó parcial: suma la mitad en la nota.' : `${n} respuestas quedaron parciales: cada una suma la mitad en la nota.`),
+  parcialEnLaNota: (puntaje: number) => `Quedó parcial: suma ${parteDeLaPregunta(puntaje)} en la nota.`,
   /** EQB33.1 · Con respuestas sin calificar, sobre cuántas se calcula. */
   porcentajeSobreCalificadas: (porcentaje: number, calificadas: number) =>
     `${porcentaje}% de aciertos sobre ${calificadas === 1 ? 'la única calificada' : `las ${calificadas} calificadas`}`,
@@ -10032,10 +10050,9 @@ export const FORMULA_ANCHA = {
   etiqueta: 'Fórmula ancha',
 } as const
 
-/** EQD7.2 · Al corregir, antes de confirmar. */
+/** EQD7.2 · Al corregir, antes de confirmar. EQE2.1: cuánto suma, de 0 a 1. */
 export const CUENTA_EN_LA_NOTA = {
-  bien: 'Esta respuesta va a contar como bien en la nota.',
-  mal: 'Esta respuesta va a contar como mal en la nota.',
+  suma: (puntaje: number) => (puntaje > 0 ? `Esta respuesta va a sumar ${parteDeLaPregunta(puntaje)} en la nota.` : 'Esta respuesta no va a sumar en la nota.'),
 } as const
 
 /** EQD7.2 (revisión) · Importar sin materia: creada, se vuelve a traer las preguntas. */

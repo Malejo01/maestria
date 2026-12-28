@@ -286,24 +286,26 @@ describe('EQD6.1 · se abre con la tarea pedida', () => {
 })
 
 describe('EQD7.2 · antes de confirmar se lee cómo cuenta', () => {
-  it('como bien desde la nota que aprueba, como mal por debajo; sin nota, nada', () => {
+  it('suma la nota sobre 10; sin nota, nada', () => {
     const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
     const linea = () => container.querySelector('[data-cuenta-como]')!.textContent
     const nota = screen.getByRole('textbox', { name: /nota/i })
     const escribir = (v: string) => fireEvent.change(nota, { target: { value: v } })
     escribir(String(NOTA_DE_APROBACION))
-    expect(linea()).toBe(CUENTA_EN_LA_NOTA.bien)
-    escribir(String(NOTA_DE_APROBACION - 0.5))
-    expect(linea()).toBe(CUENTA_EN_LA_NOTA.mal)
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.suma(NOTA_DE_APROBACION / 10))
+    escribir('7,5')
+    expect(linea()).toBe('Esta respuesta va a sumar tres cuartos de la pregunta en la nota.')
+    escribir('0')
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.suma(0))
     escribir('')
     expect(linea()).toBe('')
   })
 })
 
 describe('EQD7.2 (revisión) · se redondea como al guardar', () => {
-  it('5,95 se guarda como 6 y por eso cuenta como bien', () => {
+  it('5,95 se guarda como 6 y por eso suma 0,6', () => {
     const { container } = render(<Correcciones inicial={[ensayo(1, sug as never)]} />)
     fireEvent.change(screen.getByRole('textbox', { name: /nota/i }), { target: { value: '5,95' } })
-    expect(container.querySelector('[data-cuenta-como]')!.textContent).toBe(CUENTA_EN_LA_NOTA.bien)
+    expect(container.querySelector('[data-cuenta-como]')!.textContent).toBe(CUENTA_EN_LA_NOTA.suma(0.6))
   })
 })
