@@ -140,3 +140,10 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 - **Correcciones e importador de Moodle:** quedó lo de A, con `?tarea=`, importar sin materias y «Mandar la tarea» de B. Las anclas de L15-c cuentan lo de la tarea cuando se llega con `?tarea=`. `l14-l15-docente.spec.ts` y los specs de B, en verde contra staging con las dos cosas juntas.
 - **Su §13, hecho en EQE1.4** (`loopB3/eqe1`): el punto doble del reporte del diagnóstico y la flecha al lado de «0 de 10». El título de esa lista ya había cambiado a «Tu mejor nota por tema».
 - **`SesionAlDia` ahora también mira el rol (EQE1.1):** si la base tiene otro que la sesión, la refresca y recarga. Alcanza a la docente que acepta la invitación de un instituto; conserva el link abierto.
+
+## 24. EQE2: la nota ya no sale de contar aciertos (28/12)
+
+- **Regla nueva (G2):** un ensayo o una corta «Parcial» suman una parte (`answer_payload.puntaje`, de 0 a 1). La nota de un intento es `quiz_attempts.score`; `10 * correct_answers / total_questions` ya no da lo mismo. B revisó todo lo suyo y no encontró cuentas así en lo de A: si agregan una pantalla con notas, que lea `score`.
+- **Borrar la cuenta (G3):** el borrado (`lib/baja-de-cuenta-server.ts`) frena si hay un pago pendiente de menos de 30 días, o uno pendiente con `mp_payment_id` o `detalle.revisar`. Si cambian esos campos, avisen.
+- **La 086** espera sus dos guardias en `main`. Con ellas adentro, Mauro la corre primero en staging.
+- **`guardAiCall` responde 401** si la cuenta ya no existe (`CuentaInexistente` en `lib/ai-usage.ts`).
