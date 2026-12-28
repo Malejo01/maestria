@@ -118,6 +118,8 @@ export function PracticarAMedida({
   const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoEnElPortal(tiposPorDefectoDeLaMateria(area), conTema))
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
+  // C484 · El pedido salió del botón de arriba: la espera, el error y el aviso van junto a él.
+  const [desdeArriba, setDesdeArriba] = useState(false)
 
   const cantidad = cantidadEscrita(cantidadTexto)
   // Lo que se pide: con «Todo» tildado, todos los temas (igual que antes del cambio); si no, lo tildado a mano.
@@ -156,6 +158,24 @@ export function PracticarAMedida({
     setAbiertas(nuevo)
   }
 
+  // C484 · El primer día en el portal, empezar está a un toque: el principal sube y «Generar» le deja el lugar.
+  const hayBotonArriba = conTema && !conDatos && !esTP && !secundario
+  const salioDeArriba = hayBotonArriba && desdeArriba
+  const noSePuede = deshabilitado || !hayAlgo || sinTipos || cantidadMala
+  const descritoPor = (conEspera: boolean) =>
+    [deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idDelMotivo : null, conEspera && esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined
+  const elAviso = deshabilitado && aviso && (
+    <div id={idAviso} className="cuerpo-s text-texto">
+      {aviso}
+    </div>
+  )
+  const loQuePaso = (
+    <>
+      {esperando && <EsperaDePreguntas id={idEstado} />}
+      {error && !esperando && <ErrorDeGeneracion texto={error} />}
+    </>
+  )
+
   function empezar() {
     if (!hayAlgo) return
     if (esTP) {
@@ -178,6 +198,7 @@ export function PracticarAMedida({
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
+        setDesdeArriba(false)
         if (!deshabilitado) empezar()
       }}
     >
@@ -189,6 +210,23 @@ export function PracticarAMedida({
         )}
         <p className="cuerpo-s text-texto-suave">{conDatos ? (todo ? T.detallePortal : T.detalle) : todo ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
       </div>
+
+      {hayBotonArriba && (
+        <div className="space-y-2" data-empezar-ya="">
+          <Boton
+            disabled={noSePuede}
+            aria-describedby={descritoPor(salioDeArriba)}
+            onClick={() => {
+              setDesdeArriba(true)
+              empezar()
+            }}
+          >
+            {T.empezarYa(cantidad ?? 5)}
+          </Boton>
+          {salioDeArriba && elAviso}
+          {salioDeArriba && loQuePaso}
+        </div>
+      )}
 
       <fieldset className="space-y-1">
         <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
@@ -322,26 +360,21 @@ export function PracticarAMedida({
         </fieldset>
       )}
 
-      {deshabilitado && aviso && (
-        <div id={idAviso} className="cuerpo-s text-texto">
-          {aviso}
-        </div>
-      )}
+      {!salioDeArriba && elAviso}
       {/* P3-16: la región viva está siempre montada (una región que aparece recién con el texto no siempre se anuncia).
           Sin nada elegido anuncia qué falta, y el botón la referencia. */}
       <p id={`${base}-pista`} className="nota text-texto-suave" aria-live="polite" data-temas-elegidos="">
         {hayAlgo ? T.temasElegidos(cuantosTemas) : T.elegiAlgo}
       </p>
       <Boton
-        variante={secundario ? 'secundario' : 'principal'}
-        disabled={deshabilitado || !hayAlgo || sinTipos || cantidadMala}
-        aria-describedby={[deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idDelMotivo : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}
+        variante={secundario || hayBotonArriba ? 'secundario' : 'principal'}
+        disabled={noSePuede}
+        aria-describedby={descritoPor(!salioDeArriba)}
         type="submit"
       >
         {esTP ? T.empezarTP : cantidad !== null ? T.generarN(cantidad) : T.generar}
       </Boton>
-      {esperando && <EsperaDePreguntas id={idEstado} />}
-      {error && !esperando && <ErrorDeGeneracion texto={error} />}
+      {!salioDeArriba && loQuePaso}
     </form>
   )
 }
