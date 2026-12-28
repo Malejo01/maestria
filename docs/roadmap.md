@@ -10,9 +10,8 @@ Documento vivo. Última actualización: **27 de diciembre de 2026** (estado arri
 >   - el hotfix #589;
 >   - `loop8` (la [#591](https://github.com/Malejo01/maestria/pull/591), L8–L10);
 >   - del equipo B, la #590 (EQC) y la #592 (EQD), con la **migración 084**, que ya corrió en producción.
-> - **[#593](https://github.com/Malejo01/maestria/pull/593) abierta:** `loop9/integracion` → `main`, con L11–L19 y F1, F2 y F8. Está al día con la #592, sin conflictos y con el CI en verde.
->   - **Para publicarla:** sin migraciones; solo `MAESTRIA_BANCO_EN_ARMAR=1`.
->   - **Después de publicarla:** Claude corre F8 en producción (la muestra del banco, hasta USD 2) y arma `loop10/integracion`.
+> - **[#593](https://github.com/Malejo01/maestria/pull/593) en `main`** desde el 27/12 a la noche (deploy READY): `loop9`, L11–L19, F1, F2 y el script de F8. F8 contra producción queda para Mauro, con el comando en el informe.
+> - **[#595](https://github.com/Malejo01/maestria/pull/595) abierta:** `loop10/integracion` → `main`, con L20–L28 y la nota 22 de B. Sin migraciones ni variables.
 > - **`loop10/pre`** (sale de `loop9/pre` y ya tiene `main` con la #592), con las tandas:
 >   - [L20](tandas/tanda-l20-una-accion-2026-12-27.md): una acción por pantalla en la materia;
 >   - [L21](tandas/tanda-l21-vuelve-2026-12-27.md): «Agendar» a la vista, el link del curso que avisa antes de vencer y el reloj adelantado para los tests;
@@ -25,7 +24,7 @@ Documento vivo. Última actualización: **27 de diciembre de 2026** (estado arri
   - la nota 22 de B: la coordinación no cuenta a la docente sumada a su propio curso.
 >
 >   Sin migraciones. El detalle y lo que espera a Mauro (las cortas, (a), (b) o (c), y C429 sobre el consentimiento) están en «Retomar desde:» y «Para Mauro» del [informe](informes/loop-2026-12-19.md).
-> - **Números libres para migraciones:** la **085** es de A (la reposición del banco, L12.4, escrita y apagada).
+> - **Números libres para migraciones:** la **085** es de A (la reposición del banco, L12.4). Todavía no hay archivo `scripts/085-*.sql`.
 > - **Equipo B, de vuelta el 26/12** ([encargo](tandas/equipo-b-2026-12-26.md), prefijo `eqc-`): el alumno dentro de la app, la accesibilidad (incluido `ar2`) y la deuda técnica. A sigue con el portal, el instituto, lo comercial, «Me preparo solo» y la calidad de las preguntas.
 
 > **Estado al 22/12:** `loop5` (BV, la demo institucional), el hotfix #584 y la tanda BW ya están en `main`. `loop6` espera en la #586, abierta y sin mergear, con las migraciones **075 → 078** (y la 079 opcional). `loop7/pre` junta las tandas DE y COM (COM1 a COM9g, con COM2h ya medido con IA real); sus migraciones **080 → 083** corrieron solo en staging. Gasto del loop: Claude ≈ USD 6,3–6,5 de 20; Gemini 0.
