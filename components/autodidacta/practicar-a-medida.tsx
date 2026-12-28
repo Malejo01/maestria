@@ -373,14 +373,17 @@ export function PracticarAMedida({
       <p id={`${base}-pista`} className="nota text-texto-suave" aria-live="polite" data-temas-elegidos="">
         {hayAlgo ? T.temasElegidos(cuantosTemas) : T.elegiAlgo}
       </p>
-      <Boton
-        variante={secundario || hayBotonArriba ? 'secundario' : 'principal'}
-        disabled={noSePuede}
-        aria-describedby={descritoPor(!salioDeArriba)}
-        type="submit"
-      >
-        {esTP ? T.empezarTP : cantidad !== null ? T.generarN(cantidad) : T.generar}
-      </Boton>
+      {/* C491 · Con «Trabajo práctico» y el botón de arriba, abajo no va otro con el mismo nombre. */}
+      {!(esTP && hayBotonArriba) && (
+        <Boton
+          variante={secundario || hayBotonArriba ? 'secundario' : 'principal'}
+          disabled={noSePuede}
+          aria-describedby={descritoPor(!salioDeArriba)}
+          type="submit"
+        >
+          {esTP ? T.empezarTP : cantidad !== null ? T.generarN(cantidad) : T.generar}
+        </Boton>
+      )}
       {!salioDeArriba && loQuePaso}
     </form>
   )

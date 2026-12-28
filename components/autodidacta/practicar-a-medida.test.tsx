@@ -591,20 +591,26 @@ describe('L34-a · C484: empezar con un toque el primer día', () => {
     expect(screen.queryByRole('button', { name: /^Empezar con/ })).toBeNull()
   })
 
-  it('C490 · con «Trabajo práctico» el de arriba se queda, arma el trabajo como el de abajo y es el único principal', () => {
+  it('C490 y C491 · con «Trabajo práctico» el de arriba se queda, es el único con ese nombre y arma el trabajo', () => {
     const alTrabajoPractico = vi.fn()
     const onEmpezar = montar({ ...primerDia, alTrabajoPractico })
     fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
     expect(screen.queryByRole('button', { name: /^Empezar con/ })).toBeNull()
-    const [arriba, abajo] = screen.getAllByRole('button', { name: T.empezarTP })
+    const [arriba, ...otros] = screen.getAllByRole('button', { name: T.empezarTP })
+    expect(otros).toHaveLength(0)
     expect(arriba.closest('[data-empezar-ya]')).not.toBeNull()
     expect(esPrimario(arriba)).toBe(true)
-    expect(esPrimario(abajo)).toBe(false)
     fireEvent.click(arriba)
-    fireEvent.click(abajo)
     expect(onEmpezar).not.toHaveBeenCalled()
-    expect(alTrabajoPractico).toHaveBeenCalledTimes(2)
-    expect(alTrabajoPractico.mock.calls[0]).toEqual(alTrabajoPractico.mock.calls[1])
+    expect(alTrabajoPractico).toHaveBeenCalledTimes(1)
+  })
+
+  it('C491 · con datos (sin botón de arriba), «Empezar el trabajo práctico» vuelve abajo como principal', () => {
+    montar({ ...primerDia, conDatos: true, alTrabajoPractico: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    const botones = screen.getAllByRole('button', { name: T.empezarTP })
+    expect(botones).toHaveLength(1)
+    expect(esPrimario(botones[0])).toBe(true)
   })
 
   it('C490 · cambiar de tipo devuelve la espera y el error a «abajo»', () => {
