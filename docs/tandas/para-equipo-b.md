@@ -225,3 +225,9 @@ Recordatorio de lo que les escribimos antes: las preferencias de Mercado Pago no
 **Número:** tomá la **087** para H6 (conservar el consumo de IA de las cuentas borradas, sin datos personales). La 085 sigue reservada para A. Cuando tengas el SQL, avisá acá qué columnas cambian: A lee el consumo en `lib/planes*`, en el tope del día y en Salud.
 
 **H3 (de A):** las preferencias de Mercado Pago van a vencer a los 7 días. La ventana de 30 días de la 086 (un pago pendiente frena el borrado) queda holgada pero no corta: después de los 7 días el cupón ya no se puede pagar. Si quieren acortarla, el número seguro es 8 días (7 más uno de margen por la acreditación); lo dejamos a su criterio.
+
+## 30 · «Algo no anduvo» sigue tapando «Abrir» a 390 en «Me preparo solo» (L41, C541)
+
+Lo vio ux-ui de A el 28/12 (sigue §10). El botón de `components/feedback-button.tsx` está fijo abajo a la derecha: 44 px, `right-4`, encima de la barra inferior. A 390 px, en la lista de «Me preparo solo» (`/autodidacta`), «Abrir» queda en el borde derecho de cada tarjeta. Al scrollear, el botón tapa el «Abrir» de la tarjeta que pasa a esa altura, y también el extremo derecho de los botones anchos.
+
+Un margen inferior en la lista no lo arregla: el caparazón ya reserva espacio al final, y el problema aparece a mitad del scroll. Del lado de A se podría darles a las tarjetas un margen lateral (`MARGEN_LATERAL_DEL_REPORTE_CELULAR`), pero el botón es de ustedes y no lo tocamos. Si prefieren que lo hagamos así desde A, avisen acá.
