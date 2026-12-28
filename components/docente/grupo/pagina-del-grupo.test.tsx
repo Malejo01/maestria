@@ -71,7 +71,7 @@ function simularRed(modalidad: string | null) {
 const dibujar = () => render(<PaginaDelGrupo grupo={grupo} pestana="alumnos" nuevo={false} />)
 
 import userEvent from '@testing-library/user-event'
-import { CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
+import { CARGA_FALLIDA, CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { dejarPasar } from '@/tests/lib/turnos'
 
 describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
@@ -455,4 +455,32 @@ describe('EQB40.1 · la nota de tareas del encabezado', () => {
     dibujar()
     expect(await screen.findByText('faltan 3 por corregir')).toBeTruthy()
   })
+})
+
+describe('L35-c (C498) · el seguimiento habla como la modalidad', () => {
+  function red(modalidad: 'curso' | 'particular', informe: () => Promise<Response>) {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad }, renovar: null }))
+      if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+      if (url.endsWith('/report')) return informe()
+      return new Response(JSON.stringify({ disponible: false }))
+    }))
+  }
+  for (const [modalidad, que, cargando, prohibido] of [
+    ['curso', vc(T.queCargamos), vc(T.cargando), /grupo/i],
+    ['particular', T.queCargamosParticular, T.cargandoParticular, /curso|grupo/i],
+  ] as const) {
+    it(`${modalidad}: mientras carga`, async () => {
+      red(modalidad, () => new Promise<Response>(() => {}))
+      dibujar()
+      expect((await screen.findByText(cargando)).textContent).not.toMatch(prohibido)
+    })
+    it(`${modalidad}: si el informe falla`, async () => {
+      red(modalidad, async () => new Response('{}', { status: 500 }))
+      dibujar()
+      const titulo = await screen.findByText(CARGA_FALLIDA.titulo(que))
+      expect(titulo.textContent).not.toMatch(prohibido)
+    })
+  }
 })

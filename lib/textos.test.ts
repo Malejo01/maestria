@@ -36,3 +36,22 @@ describe('EQB29.2 · «Mandada a…» y «Cerrada en…» con varios', () => {
     expect(MIS_TAREAS.cerradaEn(nombres.slice(0, 2))).toBe('Cerrada en 2 grupos: Grupo azul, 3°B')
   })
 })
+
+describe('L35-c (C498) · el paso 1 y los textos del seguimiento y de la práctica sin cuenta', () => {
+  it('el paso 1 dice que se crea la materia con su temario', async () => {
+    const { PRIMEROS_PASOS } = await import('./textos')
+    expect(PRIMEROS_PASOS.pasos.temario.titulo).toBe('Creá tu materia con su temario')
+  })
+  it('curso: ninguno dice «grupo»', async () => {
+    const { PAGINA_DEL_GRUPO, PRACTICA_SIN_CUENTA, PRIMEROS_PASOS, vocabularioDe } = await import('./textos')
+    const v = vocabularioDe('curso')
+    const textos = [PRIMEROS_PASOS.pasos.temario.titulo, PAGINA_DEL_GRUPO.cargando, PAGINA_DEL_GRUPO.queCargamos, PRACTICA_SIN_CUENTA.docente.noSePudoLeer]
+    for (const t of textos) expect(v(t)).not.toMatch(/grupo/i)
+  })
+  it('particular: sus textos no dicen «curso» (ni «grupo»)', async () => {
+    const { PAGINA_DEL_GRUPO, PRACTICA_SIN_CUENTA, PRIMEROS_PASOS, vocabularioDe } = await import('./textos')
+    const v = vocabularioDe('particular')
+    const textos = [PRIMEROS_PASOS.pasos.temario.titulo, PAGINA_DEL_GRUPO.cargandoParticular, PAGINA_DEL_GRUPO.queCargamosParticular, PRACTICA_SIN_CUENTA.docente.noSePudoLeerParticular]
+    for (const t of textos) expect(v(t)).not.toMatch(/curso|grupo/i)
+  })
+})
