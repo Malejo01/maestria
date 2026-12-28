@@ -198,9 +198,10 @@ describe('BZ2 · cursoDelLink', () => {
     expect(m.sqlMock).not.toHaveBeenCalled()
   })
   it('busca por el HASH y exige vigente, no revocado, no cerrado, docente del instituto y programa que cumple', async () => {
-    base([['FROM cursos_institucion c', [{ id: 4, nombre: 'Análisis I', docente_id: 'doc-1', programa_compartido_id: 5, institucion: 'Instituto Demo', docente: 'Ana Docente' }]]])
-    expect(await cursoDelLink('demo', token)).toEqual({ id: 4, nombre: 'Análisis I', docenteId: 'doc-1', docente: 'Ana Docente', institucion: 'Instituto Demo', programaId: 5 })
+    base([['FROM cursos_institucion c', [{ id: 4, nombre: 'Análisis I', docente_id: 'doc-1', programa_compartido_id: 5, institucion: 'Instituto Demo', docente: 'Ana Docente', programa: 'Análisis Matemático I' }]]])
+    expect(await cursoDelLink('demo', token)).toEqual({ id: 4, nombre: 'Análisis I', docenteId: 'doc-1', docente: 'Ana Docente', institucion: 'Instituto Demo', programaId: 5, programa: 'Análisis Matemático I' })
     const t = textos()[0]
+    expect(t).toContain('p.nombre AS programa')
     for (const c of ['c.cerrado_el IS NULL', 'c.revocado_el IS NULL', 'c.vence_el > NOW()', "m.rol IN ('docente', 'coordinacion')", 'p.institucion_id = c.institucion_id', "p.nivel = 'Superior'", "p.estado = 'publicado'"]) expect(t).toContain(c)
     expect(t).not.toContain('portal_activo')
     expect(valores(0)).toContain(hashDelToken(token))

@@ -59,10 +59,13 @@ export function PracticarAMedida({
   tipoSugerido = TIPO_DE_TRABAJO_POR_DEFECTO,
   deshabilitado = false,
   aviso,
+  idDelMotivo,
   idEstado,
   esperando = false,
   error = null,
   conTema = false,
+  todoTildado = false,
+  secundario = false,
   area = null,
   conDatos = true,
 }: {
@@ -84,8 +87,14 @@ export function PracticarAMedida({
   error?: string | null
   /** Lo que se dice cuando está deshabilitado (el mismo texto del pase). */
   aviso?: ReactNode
+  /** L23-b (C428): deshabilitado y el motivo ya está a la vista en la página: su id, para referenciarlo sin repetirlo. */
+  idDelMotivo?: string
   /** BV5b: el alcance a la vista «Todo el programa» · «Una unidad» · «Un tema» (el modo portal); sin esto, las casillas de siempre. */
   conTema?: boolean
+  /** L20-a (C408) · «Todo el programa» viene elegido, sin cambiar la cantidad ni los tipos de `conTema`. */
+  todoTildado?: boolean
+  /** L21-a (C413) · La pantalla ya tiene el primario de la acción del día: «Generar» va secundario. */
+  secundario?: boolean
   /** BW2: el área de la materia (`lib/areas.ts`): su mezcla decide los tipos que vienen tildados. */
   area?: string | null
   /** P3-16 · Hay resultados: el texto de ayuda puede decir «empezamos por lo que más te cuesta». Sin resultados no lo promete. */
@@ -94,8 +103,8 @@ export function PracticarAMedida({
   const base = useId()
   const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
   // P3-16 (C298) · «Todo el programa» es un estado propio: en el portal arranca tildado y, mientras lo está, las unidades y los
-  // temas se ven destildados (los cubre «Todo»). Tocar una unidad o un tema lo destilda y deja solo eso; en la cuenta arranca destildado.
-  const [todo, setTodo] = useState<boolean>(conTema)
+  // temas se ven destildados (los cubre «Todo»). Tocar una unidad o un tema lo destilda y deja solo eso; en la cuenta también arranca tildado (L20-a, C408).
+  const [todo, setTodo] = useState<boolean>(conTema || todoTildado)
   // Los temas tildados a mano (vacío mientras «Todo» está tildado).
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(() => new Set())
   const [abiertas, setAbiertas] = useState<ReadonlySet<string>>(new Set())
@@ -156,7 +165,7 @@ export function PracticarAMedida({
 
   return (
     <form
-      className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4"
+      className="scroll-mt-24 space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4"
       aria-labelledby={`${base}-t`}
       data-practicar-a-medida
       noValidate
@@ -169,7 +178,7 @@ export function PracticarAMedida({
         <h2 id={`${base}-t`} className="titulo-m text-texto">
           {T.titulo}
         </h2>
-        <p className="cuerpo-s text-texto-suave">{conDatos ? (conTema && todo ? T.detallePortal : T.detalle) : conTema ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
+        <p className="cuerpo-s text-texto-suave">{conDatos ? (todo ? T.detallePortal : T.detalle) : todo ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
       </div>
 
       <fieldset className="space-y-1">
@@ -315,8 +324,9 @@ export function PracticarAMedida({
         {hayAlgo ? T.temasElegidos(cuantosTemas) : T.elegiAlgo}
       </p>
       <Boton
+        variante={secundario ? 'secundario' : 'principal'}
         disabled={deshabilitado || !hayAlgo || sinTipos || cantidadMala}
-        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idDelMotivo : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined}
         type="submit"
       >
         {esTP ? T.empezarTP : cantidad !== null ? T.generarN(cantidad) : T.generar}

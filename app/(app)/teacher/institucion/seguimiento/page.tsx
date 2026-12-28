@@ -5,7 +5,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { SeguimientoDelCurso } from '@/components/institucion/seguimiento/seguimiento-del-curso'
 import { cursosDeLaDocente, cursosDisponibles, leerParaSugerir, leerVistaDelCurso } from '@/lib/cursos-institucion-server'
 import { SugerirAlCurso } from '@/components/institucion/seguimiento/sugerir-al-curso'
-import { idsDeLosNombres } from '@/lib/cursos-institucion'
+import { estadoDelLinkDelCurso, idsDeLosNombres } from '@/lib/cursos-institucion'
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoEjemplo } from '@/components/institucion/seguimiento/seguimiento-ejemplo'
 import { getAdminViewer, getTeacherViewer } from '@/lib/auth-session'
@@ -50,7 +50,7 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
  * ejemplo) y solo si tiene cursos. Sin `?curso=` abre el primero que todavía cumple; con `?curso=` de otra persona, cerrado o que dejó
  * de cumplir, es 404 (igual que uno que no existe). Con cursos pero ninguno visible: `vista` null (estado vacío, no el ejemplo). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
  */
-const cursosReales = cache(async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>>; puedeArmar: boolean } | null> {
+const cursosReales = cache(async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: Awaited<ReturnType<typeof cursosDeLaDocente>>; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>>; puedeArmar: boolean } | null> {
   if (!(await cursosDisponibles())) return null
   if (await getAdminViewer()) return null
   const viewer = await getTeacherViewer()
@@ -107,6 +107,8 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
   const reales = await cursosReales(curso)
   if (reales) {
     const activo = reales.vista?.cursoId ?? null
+    // L22-d (C424): solo el estado del link (nada de las alumnas), con la hora del servidor.
+    const cursoActivo = reales.cursos.find((c) => c.id === activo)
     return (
       <div className="mx-auto w-full max-w-5xl space-y-4 px-1 pb-24 pt-2" data-seguimiento-real>
         <header className="space-y-1">
@@ -146,6 +148,7 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
             key={activo}
             vista={reales.vista}
             puedeArmar={reales.puedeArmar}
+            linkDelCurso={cursoActivo && { estado: estadoDelLinkDelCurso(cursoActivo, new Date()), venceEl: cursoActivo.venceEl }}
             sugerir={
               reales.sugerir && (
                 <SugerirAlCurso

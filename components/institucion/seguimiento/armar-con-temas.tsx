@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { hrefDeArmarConTemas } from '@/lib/armar-desde-el-curso'
@@ -16,6 +16,7 @@ const T = SEGUIMIENTO_CURSO.armar
  */
 export function ArmarConTemas({ cursoId, curso, temas, idNota, sugeridos = false }: { cursoId: number; curso: string; temas: readonly string[]; idNota?: string; sugeridos?: boolean }) {
   const router = useRouter()
+  const idNoLlega = useId()
   const preparando = useRef(false)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState(false)
@@ -47,9 +48,11 @@ export function ArmarConTemas({ cursoId, curso, temas, idNota, sugeridos = false
   return (
     <div className="space-y-1" data-armar-con-temas>
       {/* `aria-disabled` y no `disabled`: el foco se queda en el botón mientras prepara y si falla. */}
-      <Boton variante="secundario" aria-label={sugeridos ? T.botonSugeridosDe(curso) : T.botonDe(curso)} aria-describedby={idNota} aria-disabled={ocupado} className="aria-disabled:cursor-default aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:border-borde aria-disabled:hover:bg-superficie-base aria-disabled:hover:text-texto-suave dark:aria-disabled:bg-superficie-base dark:aria-disabled:hover:bg-superficie-base" onClick={() => void armar()}>
+      <Boton variante="secundario" aria-label={sugeridos ? T.botonSugeridosDe(curso) : T.botonDe(curso)} aria-describedby={idNota ? `${idNota} ${idNoLlega}` : idNoLlega} aria-disabled={ocupado} className="aria-disabled:cursor-default aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:border-borde aria-disabled:hover:bg-superficie-base aria-disabled:hover:text-texto-suave dark:aria-disabled:bg-superficie-base dark:aria-disabled:hover:bg-superficie-base" onClick={() => void armar()}>
         {sugeridos ? T.botonSugeridos : T.boton}
       </Boton>
+      {/* C447: la tarea que se arma desde acá no llega al curso del instituto. */}
+      <p id={idNoLlega} className="nota text-texto-suave">{T.notaNoLlega}</p>
       <p role="status" className="sr-only">{ocupado ? BANCO_EN_ARMAR.curso.preparando : ''}</p>
       {error && <p role="alert" className="cuerpo-s text-flojo">{BANCO_EN_ARMAR.curso.error}</p>}
     </div>

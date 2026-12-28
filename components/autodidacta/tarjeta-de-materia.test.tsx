@@ -33,6 +33,18 @@ describe('CJ7b · la tarjeta sin pase', () => {
   })
 })
 
+describe('L25-c (C437) · día de simulacro sin pase', () => {
+  const simulacro = { ...datos, hoy: { temas: ['A'], simulacro: true, corto: true } }
+  it('sin pase: «Practicar hoy» lleva a #para-hoy; con pase, solo «Abrir»', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...simulacro, sinPase: true }} />)
+    expect(screen.getByText('Practicar hoy').closest('a')?.getAttribute('href')).toBe('/autodidacta/4#para-hoy')
+    cleanup()
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...simulacro, sinPase: false }} />)
+    expect(screen.queryByText('Practicar hoy')).toBeNull()
+    expect(screen.getByText('Abrir')).toBeTruthy()
+  })
+})
+
 describe('CK7a · la tarjeta', () => {
   it('sin fecha de examen lo dice', () => {
     render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: null }} ahora={AHORA} />)

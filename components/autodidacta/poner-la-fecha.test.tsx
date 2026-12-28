@@ -18,12 +18,15 @@ const elegirYGuardar = () => {
 }
 
 beforeEach(() => {
+  // L21-d: las fechas que se eligen abajo (febrero y marzo de 2027) tienen que ser futuras el día que se corra.
+  vi.setSystemTime(new Date('2026-12-27T15:00:00Z'))
   pedirJson.mockReset()
   refresh.mockReset()
   window.sessionStorage.clear()
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   window.history.replaceState(null, '', '/')
 })
 
@@ -86,6 +89,26 @@ describe('L13.1-a · «¿Cuándo rendís?»', () => {
     // Si después cambia la fecha desde otro lado, el aviso viejo se va.
     rerender(<PonerLaFecha {...props} fechaExamen="2027-03-01" alGuardar={alGuardar} />)
     expect(screen.queryByRole('heading', { name: T.titulo })).toBeNull()
+  })
+
+  it('C428 · bajo «Listo: …» ofrece agendar el examen', async () => {
+    pedirJson.mockResolvedValue({ data: { fechaExamen: '2027-02-12', pase: null, resultado: 'sin-pase' } })
+    const { container, rerender } = render(<PonerLaFecha {...props} />)
+    expect(container.querySelector('[data-agendar-examen]')).toBeNull()
+    elegirYGuardar()
+    const aviso = await screen.findByText(A.calendario.agendarPrimera)
+    const link = screen.getByRole('link', { name: A.calendario.boton })
+    expect(link.getAttribute('href')).toBe('/api/autodidacta/57/calendario')
+    // El foco cae en «Listo»: la descripción hace que se lea también el pedido de agendar.
+    const listo = screen.getByText(T.listo('12/2/2027'))
+    expect(aviso.id).not.toBe('')
+    expect(listo.getAttribute('aria-describedby')).toBe(aviso.id)
+    expect(aviso.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // La pantalla ya lo ofrece en otro lado (cambió la fecha): acá no se repite.
+    rerender(<PonerLaFecha {...props} fechaExamen="2027-02-12" sinAgendar />)
+    expect(container.querySelector('[data-agendar-examen]')).toBeNull()
+    expect(screen.queryByText(A.calendario.agendarPrimera)).toBeNull()
+    expect(screen.getByText(T.listo('12/2/2027')).getAttribute('aria-describedby')).toBeNull()
   })
 
   it('con un error lo dice, marca el campo y le devuelve el foco', async () => {

@@ -159,6 +159,36 @@ for (const [nombre, vp] of [['1280', ESCRITORIO], ['390', MOVIL]] as const) {
   })
 }
 
+test('3b · con el link por vencer, la lista avisa junto a «Nuevo link» y «Hoy» nombra el link y la sugerencia', async () => {
+  test.setTimeout(180_000)
+  const sql = await sqlPromesa
+  await sql`UPDATE cursos_institucion SET vence_el = NOW() + INTERVAL '3 days' WHERE id = ${ids.vigente}`
+  for (const vp of [ESCRITORIO, MOVIL]) {
+    await docente.setViewportSize(vp)
+    await docente.goto('/teacher/institucion/cursos')
+    const curso = contenido(docente).locator(`[data-curso="${ids.vigente}"]`)
+    const linea = curso.locator('[data-link-del-curso="vencePronto"]')
+    await expect(linea).toContainText('El link vence el', { timeout: 60_000 })
+    await expect(linea.locator('[data-icono-link]')).toBeVisible()
+    // C427: «Nuevo link» es hermano de la línea (no está en la fila de botones), sale una vez y antes avisa que mata al anterior.
+    await expect(curso.locator('[data-link-del-curso] ~ [data-nuevo-link]')).toBeVisible()
+    await expect(curso.locator('[data-nuevo-link]')).toHaveCount(1)
+    await expect(curso.getByText(C.docente.link.aviso, { exact: true })).toHaveCount(1)
+    await expect(contenido(docente).locator(`[data-curso="${ids.vencido}"] [data-link-del-curso="vigente"]`)).toBeVisible()
+    await foto(`cursos-link-por-vencer-${vp.width}`)
+  }
+  // C423 y C427: dos cursos afectados, dos líneas y el acceso lleva a la lista.
+  await docente.goto('/teacher')
+  const acceso = contenido(docente).locator('[data-acceso-cursos-del-instituto]')
+  await expect(acceso).toContainText(CURSO_VIGENTE, { timeout: 60_000 })
+  await expect(acceso).toContainText(C.docente.enHoy.vencida(CURSO_VENCIDO))
+  await expect(acceso).toHaveAttribute('href', '/teacher/institucion/cursos')
+  // El seguimiento del curso también avisa antes de «Nuevo link».
+  await docente.goto(`/teacher/institucion/seguimiento?curso=${ids.vigente}`)
+  await expect(contenido(docente).getByText(C.docente.link.aviso, { exact: true })).toBeVisible({ timeout: 60_000 })
+  await expect(contenido(docente).getByRole('button', { name: C.docente.link.nuevo })).toBeVisible()
+})
+
 for (const esquema of ['light', 'dark'] as const) {
   test(`4 · axe sin serious ni critical en «Hoy» y en la lista (${esquema})`, async () => {
     test.setTimeout(180_000)

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** QA adversarial del token de baja y de su endpoint (AI1). Base simulada. */
 const m = vi.hoisted(() => ({
@@ -41,6 +41,11 @@ beforeEach(() => {
   m.vueltas.length = 0
   m.tabla = true
   vi.stubEnv('AUTH_SECRET', SECRETO)
+  // L21-d: el endpoint lee el reloj real y el token de AHORA vence a los 90 días (28/2/2027).
+  vi.setSystemTime(AHORA)
+})
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 describe('QA · el token de baja no se puede reutilizar contra otro docente ni otro tipo', () => {

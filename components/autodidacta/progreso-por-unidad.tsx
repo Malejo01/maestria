@@ -7,7 +7,7 @@ import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 import { progresoPorUnidad, type CambioDeTema, type EstadoConConteo, type NivelDeTema } from '@/lib/autodidacta-progreso'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
-import { paraReforzarDeLaPractica } from '@/lib/que-cambio'
+import { ofrecidosPorElCambio, paraReforzarDeLaPractica } from '@/lib/que-cambio'
 import { cn } from '@/lib/utils'
 
 const ROTULO: Record<NivelDeTema, string> = {
@@ -37,6 +37,7 @@ export function QueCambio({
   onPracticar,
   ocupado = false,
   cuentaComoGratis = false,
+  sinNivelTodavia = false,
 }: {
   cambios: CambioDeTema[] | null
   /** Los temas que la materia tiene hoy: los que se quitaron no se piden. */
@@ -46,9 +47,11 @@ export function QueCambio({
   ocupado?: boolean
   /** Sin pase: esta práctica es una de las gratis. */
   cuentaComoGratis?: boolean
+  /** C436: ningún tema tiene nivel todavía, así que no hay nada que «siga igual». */
+  sinNivelTodavia?: boolean
 }) {
   const aReforzar = cambios && paraReforzarDeLaPractica(cambios)
-  const vigentes = aReforzar ? aReforzar.filter((t) => !temasActuales || temasActuales.includes(t)) : []
+  const vigentes = ofrecidosPorElCambio(cambios, temasActuales)
   // La envoltura está siempre: así la región de aviso es el mismo nodo antes y después de saber qué cambió.
   return (
     <div className={cn(aReforzar && 'mt-2 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-3')}>
@@ -60,7 +63,7 @@ export function QueCambio({
             <>
               <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
               {cambios.length === 0 ? (
-                <p className="cuerpo-s text-texto">{P.sinCambios}</p>
+                <p className="cuerpo-s text-texto">{sinNivelTodavia ? P.sinNivelTodavia : P.sinCambios}</p>
               ) : (
                 <ul role="list" className="cuerpo-s space-y-0.5 text-texto">
                   {cambios.map((c) => (
@@ -147,15 +150,21 @@ export function ProgresoPorUnidad({
   )
 }
 
-/** BI2 · «Lo que tenés que reforzar», con «Practicar este tema» en cada uno. */
+/**
+ * BI2 · «Lo que tenés que reforzar», con «Practicar este tema» en cada uno. L20-b (C407): un solo botón por tema,
+ * así que los que ya ofrece «Qué cambió» van como texto; sin cupo no hay botones ni se repite el motivo.
+ */
 export function TemasAReforzar({
   temas,
   puedePracticar,
   ocupado,
   onPracticar,
   temaEnEspera = null,
+  yaOfrecidos = [],
 }: {
   temas: readonly string[]
+  /** Temas con botón en otra parte de la pantalla: acá solo se nombran. */
+  yaOfrecidos?: readonly string[]
   puedePracticar: boolean
   ocupado: boolean
   onPracticar: (tema: string) => void
@@ -172,11 +181,15 @@ export function TemasAReforzar({
     if (restoAbierto && otrosRef.current) otrosRef.current.open = true
   }, [restoAbierto])
   const fila = (tema: string) => (
-    <li key={tema} className="flex flex-col items-start gap-1">
+    <li key={tema} className="flex flex-col items-start gap-1 py-2">
       <p className="min-w-0 flex-1 break-words">{tema}</p>
-      <Boton variante="secundario" className="shrink-0 px-3 py-1.5" disabled={ocupado || !puedePracticar} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
-        {P.practicarTema}
-      </Boton>
+      {puedePracticar && !yaOfrecidos.includes(tema) && (
+        <Boton variante="secundario" className="shrink-0 px-3 py-1.5" disabled={ocupado} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
+          {P.practicarTema}
+        </Boton>
+      )}
+      {/* C435: sin botón acá porque ya se ofrece arriba. `text-texto` por el contraste (LS6). */}
+      {puedePracticar && yaOfrecidos.includes(tema) && <span className="nota text-texto">{P.yaArriba}</span>}
       {temaEnEspera === tema && (
         <div className="w-full">
           <EsperaDePreguntas />
@@ -188,17 +201,16 @@ export function TemasAReforzar({
   if (temas.length === 0) return <p className="cuerpo-s text-texto">{P.ningunoFlojo}</p>
   return (
     <>
-      <ul role="list" className="cuerpo-s space-y-2 text-texto">{visibles.map(fila)}</ul>
+      <ul role="list" className="cuerpo-s divide-y divide-borde-fuerte text-texto">{visibles.map(fila)}</ul>
       {resto.length > 0 && (
         <details ref={otrosRef} className="group" data-otros-temas="">
           <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-texto">
             {P.verOtrosTemas(resto.length)}
             <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
           </summary>
-          <ul role="list" className="cuerpo-s mt-1 space-y-2 text-texto">{resto.map(fila)}</ul>
+          <ul role="list" className="cuerpo-s mt-1 divide-y divide-borde-fuerte text-texto">{resto.map(fila)}</ul>
         </details>
       )}
-      {!puedePracticar && <p className="nota text-texto">{P.sinPracticaGratis}</p>}
     </>
   )
 }

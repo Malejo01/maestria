@@ -9,3 +9,12 @@ export function paraReforzarDeLaPractica(cambios: readonly CambioDeTema[]): stri
   const temas = cambios.filter((c) => c.a === 'flojo').map((c) => c.tema)
   return temas.length > 0 ? temas : null
 }
+
+/**
+ * L20-b (C407) · Los temas para los que «Qué cambió» ofrece practicar: los de su línea resumida que la materia
+ * todavía tiene. «Lo que tenés que reforzar» los nombra sin un segundo botón.
+ */
+export function ofrecidosPorElCambio(cambios: readonly CambioDeTema[] | null, temasActuales?: readonly string[]): string[] {
+  const aReforzar = (cambios && paraReforzarDeLaPractica(cambios)) ?? []
+  return aReforzar.filter((t) => !temasActuales || temasActuales.includes(t))
+}

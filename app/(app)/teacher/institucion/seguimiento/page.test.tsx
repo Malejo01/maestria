@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
   disponibles: vi.fn(),
@@ -44,7 +44,8 @@ vi.mock('react', async (orig) => {
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import Pagina, { generateMetadata } from './page'
-import { SEGUIMIENTO_CURSO, TITULOS } from '@/lib/textos'
+import { fechaLargaAR } from '@/lib/fecha-ar'
+import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO, TITULOS } from '@/lib/textos'
 
 const VISTA = { cursoId: 4, curso: 'A', programa: 'P', comparten: 0, alumnos: [] }
 const props = (q: Record<string, string> = {}) => ({ searchParams: Promise.resolve(q) })
@@ -205,5 +206,47 @@ describe('L13.2 (C345) · «Armar una tarea con estos temas» según el puente',
     expect(salida).toContain('Temas para reforzar en el curso')
     expect(salida).not.toContain('Armar una tarea')
     expect(m.captura).toHaveBeenCalledWith(error, expect.objectContaining({ operation: 'para-armar' }))
+  })
+})
+
+describe('L22-d (C424) · el link del curso activo, calculado en el servidor', () => {
+  const AHORA = new Date('2027-03-10T15:00:00.000Z')
+  const enDias = (n: number) => new Date(AHORA.getTime() + n * 86_400_000).toISOString()
+  const curso = (id: number, linkVigente: boolean, dias: number) => ({ id, nombre: `C${id}`, linkVigente, venceEl: enDias(dias) })
+  const html = async (q: Record<string, string> = {}) => renderToStaticMarkup((await Pagina(props(q))) as never)
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(AHORA)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('vence en 3 días: «El link vence el …» y «Nuevo link»', async () => {
+    m.cursos.mockResolvedValue([curso(4, true, 3)])
+    const salida = await html()
+    expect(salida).toContain(CURSOS_INSTITUTO.docente.link.porVencer(fechaLargaAR(enDias(3))))
+    expect(salida).toContain(CURSOS_INSTITUTO.docente.link.nuevo)
+  })
+
+  it('venció hace 20 días: la línea en suave, sin ícono', async () => {
+    m.cursos.mockResolvedValue([curso(4, false, -20)])
+    const salida = await html()
+    expect(salida).toContain('data-link-del-curso="vencidoViejo"')
+    expect(salida).toContain(CURSOS_INSTITUTO.docente.link.vencido)
+    expect(salida).not.toContain('data-icono-link')
+  })
+
+  it('vigente a 20 días: nada', async () => {
+    m.cursos.mockResolvedValue([curso(4, true, 20)])
+    const salida = await html()
+    expect(salida).not.toContain('data-link-del-curso')
+    expect(salida).not.toContain(CURSOS_INSTITUTO.docente.link.nuevo)
+  })
+
+  it('es el link del curso que se está viendo, no el de otro', async () => {
+    m.cursos.mockResolvedValue([curso(5, false, -2), curso(4, true, 20)])
+    expect(await html({ curso: '4' })).not.toContain('data-link-del-curso')
   })
 })

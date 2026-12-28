@@ -200,6 +200,8 @@ export interface CursoDelLink {
   docente: string
   institucion: string
   programaId: number
+  /** El nombre del programa: la materia que ve quien abre el link. */
+  programa: string
 }
 
 /**
@@ -210,7 +212,7 @@ export interface CursoDelLink {
 export async function cursoDelLink(slug: string, token: unknown): Promise<CursoDelLink | null> {
   if (typeof slug !== 'string' || !slug || slug.length > 120 || !tokenConForma(token)) return null
   const [f] = (await sql`
-    SELECT c.id, c.nombre, c.docente_id, c.programa_compartido_id, i.nombre AS institucion,
+    SELECT c.id, c.nombre, c.docente_id, c.programa_compartido_id, i.nombre AS institucion, p.nombre AS programa,
            COALESCE(NULLIF(TRIM(d.name), ''), 'Docente') AS docente
     FROM cursos_institucion c
     JOIN instituciones i ON i.id = c.institucion_id
@@ -223,7 +225,7 @@ export async function cursoDelLink(slug: string, token: unknown): Promise<CursoD
     LIMIT 1
   `) as Record<string, unknown>[]
   if (!f) return null
-  return { id: Number(f.id), nombre: String(f.nombre), docenteId: String(f.docente_id), docente: String(f.docente), institucion: String(f.institucion), programaId: Number(f.programa_compartido_id) }
+  return { id: Number(f.id), nombre: String(f.nombre), docenteId: String(f.docente_id), docente: String(f.docente), institucion: String(f.institucion), programaId: Number(f.programa_compartido_id), programa: String(f.programa) }
 }
 
 export type ResultadoDeSumarse =

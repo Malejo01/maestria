@@ -317,7 +317,7 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     const fila = container.querySelector('[data-cambiar-de-la-materia]') as HTMLElement
     expect(fila.className).toMatch(/\bgap-x-6\b/)
     expect(fila.className).toMatch(/\bgap-y-3\b/)
-    expect(fila.className).toMatch(/\bpt-3\b/)
+    expect(fila.className).toMatch(/\bpt-1\b/)
     expect(screen.getByRole('button', { name: 'Cambiar el nombre' }).className).toMatch(/\bmin-h-11\b/)
   })
 
@@ -513,7 +513,7 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
     expect(screen.getByText(/Temas de hoy: Fracciones/)).toBeTruthy()
   })
 
-  it('sin el pase, «Para hoy» no desaparece: sigue la tarjeta de hoy y el aviso ofrece repasar lo flojo', async () => {
+  it('L20-a · sin el pase, «Para hoy» no repite el tema que la caja ya manda a repasar', async () => {
     pedirJson.mockResolvedValueOnce({
       data: {
         ...conDiagnostico(),
@@ -524,8 +524,7 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
     })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByText(/El simulacro viene con el pase/)
-    expect(container.querySelector('[data-para-hoy]')).not.toBeNull()
-    expect(container.querySelector('[data-practica-de-hoy]')).not.toBeNull()
+    expect(container.querySelector('[data-para-hoy]')).toBeNull()
     expect(screen.queryByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toBeNull()
   })
 })
@@ -712,7 +711,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     expect(plegado.contains(container.querySelector('[data-practicar-a-medida]'))).toBe(true)
     expect(screen.getByText(/Empezá con el diagnóstico \(unos 8 minutos\)/)).toBeTruthy()
     fireEvent.click(screen.getByText('Prefiero practicar sin diagnóstico'))
-    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(true) // todavía no marcó nada
+    expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(false) // L20-a (C408): «Todo el programa» viene elegido
   })
 
   it('CD4: con el diagnóstico gratis ya usado, «Practicá lo que quieras» arranca abierto y el aviso manda a practicar', async () => {
@@ -892,7 +891,7 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(practica.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('CR6b · portal sin diagnóstico: «diagnóstico» es un enlace a #diagnostico-opcional y hay subtítulo sobre la grilla', async () => {
+  it('CR6b · portal sin diagnóstico: «diagnóstico» es un enlace a #diagnostico-opcional, sin subtítulo sobre la grilla (C436)', async () => {
     pedirJson.mockResolvedValueOnce({
       data: conPracticas({ portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' }, unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }], acceso: { pase: null, quedan: { diagnostico: null, practica: null, simulacro: null } } }),
     })
@@ -906,7 +905,7 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(enlace.getAttribute('href')).toBe('#diagnostico-opcional')
     expect(enlace.textContent).toBe('diagnóstico')
     expect(aviso.textContent).toBe(T.sinDatosSinDiagnostico(1, 2))
-    expect(container.querySelector('[data-segun-lo-practicado]')?.textContent).toBe('Según lo que practicaste hasta ahora.')
+    expect(container.querySelector('[data-segun-lo-practicado]')).toBeNull()
   })
   it('L10-3 · «diagnóstico» baja a la sección opcional con el foco, sin entrada en el historial', async () => {
     pedirJson.mockResolvedValueOnce({
@@ -931,12 +930,11 @@ describe('/autodidacta/[id] · BY2: lo practicado se ve aunque no haya diagnóst
     expect(enlace.getAttribute('href')).toBe('#diagnostico-opcional')
     push.mockRestore()
   })
-  it('CR6b · sin portal, sin diagnóstico: ni enlace ni subtítulo', async () => {
+  it('CR6b · sin portal, sin diagnóstico: sin enlace', async () => {
     pedirJson.mockResolvedValueOnce({ data: conPracticas({ unidades: [{ id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Límites' }] }] }) })
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByRole('heading', { name: T.loQueReforzar })
     expect(container.querySelector('[data-sin-evaluar] a')).toBeNull()
-    expect(container.querySelector('[data-segun-lo-practicado]')).toBeNull()
   })
   it('CR1 · portal: sin resultados ni diagnóstico sigue sin grilla', async () => {
     pedirJson.mockResolvedValueOnce({
@@ -1013,7 +1011,8 @@ describe('/autodidacta/[id] · BY7: pulido', () => {
     await screen.findByRole('heading', { name: 'Elegí qué practicar' })
     expect(screen.getAllByText(T.gratis(0)).length).toBe(1)
     expect(screen.getAllByTestId('pase').length).toBe(1)
-    expect(container.querySelector('[data-practicas-usadas]')?.textContent).toBe(T.practicasYaUsadas)
+    // C428: el motivo lo dice la caja; «Generar» lo referencia sin repetirlo.
+    expect(container.querySelector('[data-practicas-usadas]')).toBeNull()
   })
 })
 

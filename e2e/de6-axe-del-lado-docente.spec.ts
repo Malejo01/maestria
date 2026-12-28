@@ -228,6 +228,8 @@ for (const ancho of ANCHOS) {
     await docente.goto('/teacher/institucion/cursos')
     await expect(docente.getByRole('heading', { name: C.docente.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
     await docente.getByRole('button', { name: C.docente.link.nuevo, exact: true }).first().click()
+    // L28 (C453): con el link vigente, «Nuevo link» pide confirmación.
+    await docente.getByRole('button', { name: C.docente.link.confirmar.si }).click()
     await expect(docente.getByRole('textbox', { name: C.docente.link.etiqueta })).toBeVisible({ timeout: 60_000 })
     await medir(docente, 'cursos-link-renovado', info)
   })

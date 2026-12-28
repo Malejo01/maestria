@@ -84,6 +84,16 @@ describe('/admin/instituciones/[id] (CW1)', () => {
     expect(portalGlobal).toBe(true)
   })
 
+  it('L20-c · el editor recibe la clave de cada programa: el slug, o el id si no tiene', async () => {
+    m.programas.mockResolvedValue([
+      { id: 1, slug: 'p-uno', nombre: 'P1', carrera: 'C', anio: 1, nivel: 'Superior', estado: 'publicado' },
+      { id: 2, slug: null, nombre: 'P2', carrera: 'C', anio: null, nivel: 'Superior', estado: 'borrador' },
+    ])
+    renderToStaticMarkup(await Pagina({ params }))
+    const { programas } = m.editorProps.mock.calls[0][0] as { programas: { clave: string }[] }
+    expect(programas.map((p) => p.clave)).toEqual(['p-uno', '2'])
+  })
+
   it('DE3 · la ficha le pasa a DocentesDelInstituto el mismo `base` que al editor', async () => {
     renderToStaticMarkup(await Pagina({ params }))
     const editor = m.editorProps.mock.calls[0][0] as { base: string }

@@ -56,8 +56,11 @@ export async function POST(req: Request) {
       enunciadosDeSusTareas(docente.id, pedido.materiaId),
     ])
     const tipos = pedido.tipos.length > 0 ? (pedido.tipos as QuestionType[]) : tiposPorDefectoDeLaMateria(materia.area)
-    const { preguntas } = elegirDelBancoParaLaTarea({ stock, temas, tipos, cantidad: pedido.cantidad, previas: [...pedido.previas, ...deSusTareas] })
-    return responder({ disponible: true, preguntas, cuantas: preguntas.length })
+    const elegir = (previas: typeof deSusTareas) => elegirDelBancoParaLaTarea({ stock, temas, tipos, cantidad: pedido.cantidad, previas }).preguntas
+    const preguntas = elegir([...pedido.previas, ...deSusTareas])
+    // C453: si no llega a lo pedido, ¿es porque ya usó algunas? Se compara con no descontar las de sus tareas.
+    const usadas = preguntas.length < pedido.cantidad && deSusTareas.length > 0 && elegir(pedido.previas).length > preguntas.length
+    return responder({ disponible: true, preguntas, cuantas: preguntas.length, ...(usadas ? { usadas: true as const } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco-del-programa', operation: 'POST' })
     return NextResponse.json({ error: ERRORES_API.noPudimosLeerElBancoProba }, { status: 503 })

@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { contenido, entrarConId, marca, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
-import { AUTODIDACTA, CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
+import { AUTODIDACTA, AUTODIDACTA_PROGRESO, CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '../lib/textos'
 import { PREGUNTAS_POR_DIA } from '../lib/autodidacta'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
@@ -242,7 +242,8 @@ test('3b · CL2 · la que ya decidió y ya practicó la ve bajo el título, en e
   test.setTimeout(180_000)
   const sql = await sqlPromesa
   // alumna1 ya compartió (decidió): con un resultado, su tarjeta del curso va abajo (CJ5) y la sugerencia sube bajo el título.
-  const porTema = JSON.stringify(sugeridos.map((tema) => ({ tema, correctas: 1, total: 3 })))
+  // L24/L25: además de los sugeridos, un tema flojo que la docente NO sugirió, para ver que ese sí conserva su botón.
+  const porTema = JSON.stringify([...sugeridos, temas[0]].map((tema) => ({ tema, correctas: 1, total: 3 })))
   await sql`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema) VALUES (${ALUMNA1_ID}, ${materia1}, 'practica', ${porTema}::jsonb)`
   // El HTML que llega antes de hidratar ya la trae (sin portal ni fetch).
   const html = await (await alumna1.request.get(`/autodidacta/${materia1}`)).text()
@@ -263,6 +264,19 @@ test('3b · CL2 · la que ya decidió y ya practicó la ve bajo el título, en e
   if (await paraHoy.count()) expect(await y(sugerencia), 'antes de «Para hoy»').toBeLessThan(await y(paraHoy.first()))
   await expect(alumna1.locator('[data-compartir-con-el-docente] [data-sugerencia-del-docente]'), 'no se repite en la tarjeta').toHaveCount(0)
   await foto(alumna1, '05b-cl2-bajo-el-titulo-390')
+
+  // C431 y C435: los temas sugeridos no repiten el botón en «Lo que tenés que reforzar» y dicen dónde está; el otro lo conserva.
+  const reforzar = contenido(alumna1).getByRole('heading', { name: AUTODIDACTA.loQueReforzar, exact: true }).locator('..')
+  const filaDe = (tema: string) => reforzar.locator('li').filter({ has: alumna1.getByText(tema, { exact: true }) })
+  for (const tema of sugeridos) {
+    await expect(filaDe(tema), `la fila de «${tema}»`).toContainText(AUTODIDACTA_PROGRESO.yaArriba)
+    await expect(filaDe(tema).locator('button'), `«${tema}» sin botón`).toHaveCount(0)
+  }
+  await expect(filaDe(temas[0])).toHaveCount(1)
+  await expect(filaDe(temas[0]).locator('button')).toHaveCount(1)
+  await expect(filaDe(temas[0])).not.toContainText(AUTODIDACTA_PROGRESO.yaArriba)
+  await reforzar.scrollIntoViewIfNeeded()
+  await foto(alumna1, '05c-l25-reforzar-390')
 
   let cuerpo: { topics?: { name: string }[]; autodidactaTipo?: string } | null = null
   await alumna1.route('**/api/generate-quiz', async (ruta) => {

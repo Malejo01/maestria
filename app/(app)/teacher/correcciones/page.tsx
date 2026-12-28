@@ -90,6 +90,8 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const conAnclas = largasALaVista > 0 && cortasALaVista > 0
   // L15-a · Con una lectura caída no se sabe: no se dice que está todo corregido.
   const hayPendiente = !disponible || !cortasDisponibles || ensayos.length + cortasEnEspera > 0
+  // L27 · De un alumno en una tarea y sin nada en espera, el título no dice «para corregir».
+  const soloRespuestasDe = filtro && esDeUnaTarea(filtro) && !hayPendiente ? delAlumno?.alumno : null
   // L17-a · La ficha a la que volver: solo si hay filtro y el alumno es conocido.
   const nombreFiltrado = soloAlumno?.nombre ?? delAlumno?.alumno ?? null
   const ficha = filtro && nombreFiltrado !== null ? { href: urlDeLaFicha(filtro.alumnoId), nombre: nombreFiltrado } : undefined
@@ -97,7 +99,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const contenido = (
     <>
       <header className="space-y-1">
-        <h1 className="titulo-l text-texto">{ENSAYO.correcciones.titulo}</h1>
+        <h1 className="titulo-l text-texto">{soloRespuestasDe ? ENSAYO.correcciones.tituloDe(soloRespuestasDe) : ENSAYO.correcciones.titulo}</h1>
         {!sinLargas && <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>}
       </header>
       {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={agruparErradas(erradas).length} fichaHref={ficha?.href} />}

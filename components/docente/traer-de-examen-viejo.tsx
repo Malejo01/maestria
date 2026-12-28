@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
@@ -44,9 +44,21 @@ export function TraerDeExamenViejo() {
     })
   }, [])
 
+  // L27 · Mientras lee, el botón se apaga y el foco cae a `body`: si la lectura falla, vuelve (solo si se activó con teclado).
+  const botonLeer = useRef<HTMLButtonElement>(null)
+  const focoTrasLeer = useRef(false)
+  useEffect(() => {
+    if (fase !== 'inicio' || !focoTrasLeer.current) return
+    focoTrasLeer.current = false
+    const activo = document.activeElement
+    // Si en el medio se fue a otro control, no se le saca el foco.
+    if (activo && activo !== document.body && activo !== botonLeer.current) return
+    botonLeer.current?.focus()
+  }, [fase])
+
   const problema = problemaDelArchivo(archivo)
 
-  async function leer() {
+  async function leer(conTeclado: boolean) {
     if (!archivo || problema) return setError(T.errores.archivo)
     if (!materiaId) return setError(T.errores.materia)
     setError(null)
@@ -56,6 +68,7 @@ export function TraerDeExamenViejo() {
     form.set('materiaId', materiaId)
     const res = await pedirJson<{ candidatas: Candidata[]; salteadas: Salteada[]; temas: string[] }>('/api/teacher/banco/examen-viejo/leer', { method: 'POST', body: form })
     if ('error' in res) {
+      if (conTeclado) focoTrasLeer.current = true
       setError(errorParaMostrar(res))
       setFase('inicio')
       return
@@ -208,7 +221,7 @@ export function TraerDeExamenViejo() {
         />
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Boton disabled={fase === 'leyendo' || !archivo || !!problema || !materiaId} aria-describedby={!materiaId ? 'examen-viejo-falta-materia' : undefined} onClick={() => void leer()}>
+        <Boton ref={botonLeer} disabled={fase === 'leyendo' || !archivo || !!problema || !materiaId} aria-describedby={!materiaId ? 'examen-viejo-falta-materia' : undefined} onClick={(e) => void leer(e.detail === 0)}>
           {fase === 'leyendo' ? T.leyendo : T.leer}
         </Boton>
         {!materiaId && (

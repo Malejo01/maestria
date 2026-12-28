@@ -21,6 +21,7 @@ export function SumarseAlCurso({
   slug,
   token,
   curso,
+  materia,
   docente,
   instituto,
   estado,
@@ -30,6 +31,8 @@ export function SumarseAlCurso({
   slug: string
   token: string
   curso: string
+  /** La materia del curso (el nombre del programa). */
+  materia?: string
   docente: string
   instituto: string
   estado: 'sin_cuenta' | 'con_cuenta' | 'propio' | 'ya_esta'
@@ -92,7 +95,7 @@ export function SumarseAlCurso({
       <p className="nota text-texto-suave">{instituto}</p>
       {estado === 'sin_cuenta' ? (
         <>
-          <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.invitado}</h1>
+          <h1 id={idTitulo} className="titulo-m break-words text-texto">{T.sumarse.invitadoTitulo(curso, materia)}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
           <Boton variante="principal" disabled={google.abriendo} onClick={google.entrar}>
             {google.abriendo ? INGRESO.abriendoGoogle : T.sumarse.entrar}

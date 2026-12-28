@@ -50,7 +50,7 @@ const EXCEPCIONES: Record<string, string> = {
   'components/docente/reparto/mandar-practica.tsx armar': 'Sólo se llama desde `confirmar`, que se traba con `confirmando` desde el primer clic.',
   'components/docente/revision-en-vivo.tsx ejecutar': 'Guardado del borrador: una cadena (`cadenaRef`) los corre de a uno, en orden, y cada PATCH deja el mismo borrador.',
   'components/docente/revision-en-vivo.tsx (argumento de useCallback)': 'El mismo guardado en cadena del borrador; no es un botón.',
-  'components/share-quiz-dialog.tsx (argumento de useCallback)': 'Carga al abrir el diálogo, no un clic; el POST asegura el grupo automático y es idempotente.',
+  'components/share-quiz-dialog.tsx crearElGrupo': 'Solo lo llama `mandar`, que pone `setMandando(true)` antes del await; el POST es idempotente (devuelve el grupo que ya está).',
   'components/subject-content.tsx resolveTeacherProgramId': 'Lo llama `handleStartQuiz`, que se traba con una ref; el POST es idempotente (devuelve la materia ya creada).',
   'components/subject-content.tsx generateQuestionsByMode': 'Lo llama `handleStartQuiz`, que se traba con una ref desde el primer clic.',
   'components/teacher-quiz-review.tsx (argumento de useCallback)': 'Valorar una pregunta (PUT) o sacar la valoración (DELETE): idempotentes por (tarea, pregunta); repetirlos deja el mismo resultado.',

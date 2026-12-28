@@ -3,6 +3,7 @@ import { Info } from 'lucide-react'
 import Link from 'next/link'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
+import { IrAlAncla } from '@/components/docente/ir-al-ancla'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { agruparErradas, clavesDeLasErradas, ID_DE_LO_QUE_ERRO, temasDeLasErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
 import { REVISION_DEL_ALUMNO } from '@/lib/textos'
@@ -24,6 +25,7 @@ export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErr
   const claves = repaso ? clavesDeLasErradas(preguntas) : []
   return (
     <section id={ID_DE_LO_QUE_ERRO} aria-labelledby={idDelTitulo} className="flex scroll-mt-24 flex-col gap-3" data-preguntas-erradas>
+      <IrAlAncla id={ID_DE_LO_QUE_ERRO} />
       <header className="flex flex-col gap-1">
         <h2 id={idDelTitulo} className="titulo-l text-texto">
           {T.titulo}

@@ -58,6 +58,6 @@ describe('L16-a · «A reforzar» para el alumno', () => {
   it('el nivel más bajo se llama «A reforzar» y en una frase va entre comillas', () => {
     const P = textos.AUTODIDACTA_PROGRESO
     expect(P.niveles.flojo).toBe('A reforzar')
-    expect(P.cambioBaja('Fracciones', P.niveles.regular, P.niveles.flojo)).toBe('Fracciones bajó de Regular a «A reforzar». Con otra práctica lo recuperás.')
+    expect(P.cambioBaja('Fracciones', P.niveles.regular, P.niveles.flojo)).toBe('Fracciones bajó de «Regular» a «A reforzar». Con otra práctica lo recuperás.')
   })
 })

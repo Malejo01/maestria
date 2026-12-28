@@ -10,7 +10,7 @@ import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import type { CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-institucion-server'
-import { LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/cursos-institucion'
+import { estadoDelLinkDelCurso, LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { cn } from '@/lib/utils'
@@ -24,7 +24,7 @@ import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, programasParaArmar = [] }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[] }) {
+export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string }) {
   const router = useRouter()
   const [cursos, setCursos] = useState(cursosIniciales)
   const [links, setLinks] = useState<Record<number, LinkNuevo>>({})
@@ -43,9 +43,20 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   const [cerrando, setCerrando] = useState(false)
   const [errorDeCerrar, setErrorDeCerrar] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
+  /** L28-c (C453): el curso con link vigente cuyo «Nuevo link» espera confirmación. */
+  const [aRenovar, setARenovar] = useState<CursoDeLaDocente | null>(null)
+  /** El «Nuevo link» que abrió el diálogo, para devolverle el foco si se cancela. */
+  const botonQueAbrio = useRef<HTMLButtonElement | null>(null)
+  const confirmado = useRef(false)
   /** El curso recién creado: se resalta y el foco va a su link. */
   const [nuevoId, setNuevoId] = useState<number | null>(null)
   const campoDelLink = useRef<HTMLInputElement>(null)
+  /** L21-b: el «ahora» de esta visita, el del servidor. */
+  const [ahora] = useState(() => (ahoraDelServidor ? new Date(ahoraDelServidor) : new Date()))
+  /** L21-b: los que llegaron con el link por vencer o recién vencido. Se calcula una vez: al renovar, la tarjeta no cambia de lugar. */
+  const [conLinkUrgente] = useState<ReadonlySet<number>>(() => new Set(cursosIniciales.filter((c) => ['vencePronto', 'vencido'].includes(estadoDelLinkDelCurso(c, ahora))).map((c) => c.id)))
+  /** Primero el link (sin él no entra nadie), después la sugerencia vencida. */
+  const urgencia = (id: number) => (conLinkUrgente.has(id) ? 2 : Number(sugerencias[id]?.estado === 'vencida'))
   /** L11-3: el curso cuya materia se está preparando (una a la vez) y el que falló. */
   const [preparandoId, setPreparandoId] = useState<number | null>(null)
   const preparando = useRef(false)
@@ -76,7 +87,8 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     const boton = botonNuevoDe(enfocar.id)
     // El foco solo se mueve si está en el botón de ese curso o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
     const activo = document.activeElement
-    if (activo && activo !== document.body && activo !== boton) return
+    // El diálogo de confirmación todavía puede estar cerrándose: su botón no es «otro control» que ella eligió.
+    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]')) return
     if (enfocar.destino === 'boton') return boton?.focus()
     const campo = campoDe(enfocar.id)
     if (!campo) return
@@ -221,11 +233,44 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
         <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
       ) : (
         <ul role="list" className="space-y-4">
-          {[...cursos].sort((a, b) => Number(sugerencias[b.id]?.estado === 'vencida') - Number(sugerencias[a.id]?.estado === 'vencida')).map((curso) => {
+          {[...cursos].sort((a, b) => urgencia(b.id) - urgencia(a.id)).map((curso) => {
             const link = links[curso.id]
             const reciente = curso.id === nuevoId
             const hayLink = Boolean(link)
             const sugerencia = sugerencias[curso.id]
+            const estadoDelLink = estadoDelLinkDelCurso(curso, ahora)
+            const avisaDelLink = estadoDelLink === 'vencePronto' || estadoDelLink === 'vencido'
+            // L23-a (C427): con el link por vencer o recién vencido, «Nuevo link» sube junto a la línea del reloj.
+            const linkUrgente = !link && avisaDelLink
+            const porVencer = linkUrgente && estadoDelLink === 'vencePronto'
+            // Un link vencido no tiene anterior que matar: ahí el aviso no va (igual que en el seguimiento).
+            const conAviso = estadoDelLink !== 'vencido' && estadoDelLink !== 'vencidoViejo'
+            const idAviso = `${tituloDe(curso.id)}-aviso`
+            const avisoDelLinkNuevo = (
+              <p id={idAviso} className="nota text-texto-suave">{T.docente.link.aviso}</p>
+            )
+            const alertaDelLink = errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>
+            const botonNuevo = (
+              <Boton variante="secundario" aria-describedby={porVencer ? `${tituloDe(curso.id)} ${idAviso}` : tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={(e) => {
+                // Un link vencido ya no sirve: no hay nada que perder y no se pregunta.
+                if (!conAviso) return void renovar(curso)
+                botonQueAbrio.current = e.currentTarget
+                confirmado.current = false
+                setARenovar(curso)
+              }}>
+                {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
+              </Boton>
+            )
+            const lineaDelLink = (
+              <p className={cn('cuerpo-s flex items-start gap-2', avisaDelLink ? 'text-texto' : 'text-texto-suave')} data-link-del-curso={estadoDelLink}>
+                {avisaDelLink && <Clock aria-hidden="true" data-icono-link className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
+                <span>
+                  {curso.linkVigente && curso.venceEl
+                    ? T.docente.link[estadoDelLink === 'vencePronto' ? 'porVencer' : 'vigente'](fechaLargaAR(curso.venceEl))
+                    : T.docente.link.vencido}
+                </span>
+              </p>
+            )
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div className="min-w-0">
@@ -233,7 +278,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                   <p className="nota break-words text-texto-suave">{curso.programa}</p>
                 </div>
                 {link ? (
-                  <div className="space-y-2">
+                  <div key="link-nuevo" className="space-y-2">
                     <p className="cuerpo-s text-texto">{T.docente.link.listo}</p>
                     <input ref={reciente ? campoDelLink : undefined} readOnly value={link.url} aria-label={T.docente.link.etiqueta} onFocus={(e) => e.currentTarget.select()} className="cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-control bg-superficie-base px-3 text-texto" />
                     <p className="nota text-texto-suave">{T.docente.link.vigente(link.vence)}</p>
@@ -241,10 +286,18 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                       {copiado === curso.id ? T.docente.link.copiado : T.docente.link.copiar}
                     </Boton>
                   </div>
+                ) : linkUrgente ? (
+                  // Las `key`: sin ellas React reusa el botón enfocado como «Copiar link» y el foco no llega al campo.
+                  <div key="link-urgente" className="space-y-2">
+                    {lineaDelLink}
+                    {porVencer && avisoDelLinkNuevo}
+                    {alertaDelLink}
+                    {botonNuevo}
+                  </div>
                 ) : (
-                  <p className="cuerpo-s text-texto-suave">{curso.linkVigente && curso.venceEl ? T.docente.link.vigente(fechaLargaAR(curso.venceEl)) : T.docente.link.vencido}</p>
+                  lineaDelLink
                 )}
-                <p className="nota text-texto-suave">{T.docente.link.aviso}</p>
+                {!porVencer && conAviso && avisoDelLinkNuevo}
                 {sugerencia && (
                   <p className={cn('nota flex items-start gap-2', sugerencia.estado === 'vencida' ? 'text-texto' : 'text-texto-suave')} data-sugerencia-del-curso={sugerencia.estado}>
                     {sugerencia.estado === 'vencida' && <Clock aria-hidden="true" data-icono-vencida className="mt-0.5 size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
@@ -255,7 +308,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                     </span>
                   </p>
                 )}
-                {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}
+                {!linkUrgente && alertaDelLink}
                 {errorDeArmar === curso.id && <p role="alert" className="cuerpo-s text-flojo">{BANCO_EN_ARMAR.curso.error}</p>}
                 <div className="flex flex-wrap gap-2">
                   {programasParaArmar.includes(curso.programaId) && (
@@ -271,9 +324,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                       <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}#sugerir`} aria-label={T.docente.sugerencia.deNuevoDe(curso.nombre)}>{T.docente.sugerencia.deNuevo}</Link>
                     </Boton>
                   )}
-                  <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
-                    {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
-                  </Boton>
+                  {!linkUrgente && botonNuevo}
                   <Boton variante="secundario" aria-describedby={tituloDe(curso.id)} onClick={() => setACerrar(curso)}>{T.docente.cerrar.boton}</Boton>
                 </div>
               </li>
@@ -281,6 +332,26 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
           })}
         </ul>
       )}
+
+      <ConfirmarAccion
+        abierto={aRenovar !== null}
+        titulo={T.docente.link.confirmar.titulo(aRenovar?.nombre ?? '')}
+        detalle={T.docente.link.confirmar.detalle}
+        textoConfirmar={T.docente.link.confirmar.si}
+        textoCancelar={T.docente.link.confirmar.no}
+        alConfirmar={() => {
+          if (!aRenovar) return
+          confirmado.current = true
+          setARenovar(null)
+          void renovar(aRenovar)
+        }}
+        alCancelar={() => setARenovar(null)}
+        // Sin `Trigger`, Radix no sabe a dónde volver. Si confirmó, el foco lo lleva el efecto de arriba al link nuevo.
+        alCerrarFoco={(evento) => {
+          evento.preventDefault()
+          if (!confirmado.current) botonQueAbrio.current?.focus()
+        }}
+      />
 
       <ConfirmarAccion
         abierto={aCerrar !== null}
