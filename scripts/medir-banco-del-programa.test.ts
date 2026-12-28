@@ -2,7 +2,20 @@ import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { argumentosConEntorno, ejecutar, leerArgumentos, rutaDeSalida, soloLectura, MODELO_POR_DEFECTO, type Deps } from './medir-banco-del-programa'
+import {
+  argumentosConEntorno,
+  avisosDeMuestraCorta,
+  compararCorridas,
+  ejecutar,
+  filtrarCreadasDesde,
+  leerArgumentos,
+  leerCorridaAnterior,
+  lineasDeComparacion,
+  rutaDeSalida,
+  soloLectura,
+  MODELO_POR_DEFECTO,
+  type Deps,
+} from './medir-banco-del-programa'
 import type { Sql } from './lib/db-target'
 
 const pregunta = (id: number, tipo: string) => {
@@ -15,7 +28,7 @@ const pregunta = (id: number, tipo: string) => {
 const TIPOS = ['multiple_choice', 'true_false', 'short_answer', 'numeric']
 const FILAS = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, programa_id: 7, programa_nombre: 'Prog', carrera: 'C', nivel: 'Superior', tema_nombre: 'Tema', tipo: TIPOS[i % 4], pregunta: pregunta(i + 1, TIPOS[i % 4]) }))
 
-function armar(juzgar?: Deps['juzgar'], filas: unknown[] = FILAS) {
+function armar(juzgar?: Deps['juzgar'], filas: unknown[] = FILAS, archivos: Record<string, string> = {}) {
   const consultas: string[] = []
   const transacciones: unknown[] = []
   const sql = Object.assign(
@@ -36,7 +49,10 @@ function armar(juzgar?: Deps['juzgar'], filas: unknown[] = FILAS) {
     juzgar ??
       (async () => ({ objeto: { respuesta_propia: '2', clave_correcta: true, mas_de_una_correcta: false, falta_informacion: false, ambigua: false, motivo: '' }, usage: { inputTokens: 1000, outputTokens: 500 } })),
   )
-  const d: Deps = { sql, juzgar: llamada, log: (m) => lineas.push(m), guardar: (ruta, contenido) => guardado.push({ ruta, contenido }), produccion: false }
+  const d: Deps = { sql, juzgar: llamada, log: (m) => lineas.push(m), guardar: (ruta, contenido) => guardado.push({ ruta, contenido }), produccion: false, leer: (ruta) => {
+    if (!(ruta in archivos)) throw new Error('ENOENT')
+    return archivos[ruta]
+  } }
   return { d, consultas, transacciones, lineas, guardado, llamada }
 }
 
@@ -292,5 +308,143 @@ describe('las marcadas van aparte (C366)', () => {
     const { d, lineas } = armar(undefined, banco)
     await ejecutar(['--estimar', '--n=8'], d)
     expect(lineas.join('\n')).toMatch(/por 18 preguntas \(8 servibles y 10 marcadas\)/)
+  })
+})
+
+// ─── C468 · Volver a medir solo lo armado después del cambio ─────────────────
+
+const resumenDe = (tipo: string, clave: number, consigna: number, n = 20) => ({ tipo, n, sinJuzgar: 0, clave, consigna, aceptadasIncompletas: 0 })
+const corrida = (cortas: { clave: number; consigna: number }, extra: Record<string, unknown> = {}) => ({
+  terminado: true,
+  modelo: MODELO_POR_DEFECTO,
+  esfuerzo: 'bajo',
+  enElBanco: { servibles: { multiple_choice: 60, short_answer: 20 } },
+  resumen: [resumenDe('multiple_choice', 0, 0), resumenDe('short_answer', cortas.clave, cortas.consigna), resumenDe('total', cortas.clave, cortas.consigna, 40)],
+  ...extra,
+})
+
+describe('--creadas-desde (C468)', () => {
+  it('se lee como AAAA-MM-DD y rechaza lo que no es una fecha', () => {
+    expect(leerArgumentos([]).creadasDesde).toBeNull()
+    expect(leerArgumentos(['--creadas-desde=2026-12-28']).creadasDesde).toBe('2026-12-28')
+    for (const mal of ['28/12/2026', '2026-2-1', '2026-02-30', '2026-13-01', 'ayer']) expect(() => leerArgumentos([`--creadas-desde=${mal}`])).toThrow(/creadas-desde/)
+  })
+  it('filtra por el día de Argentina, incluido el de la fecha', () => {
+    const filas = [
+      { id: 1, creada_el: '2026-12-28T02:59:59Z' }, // todavía 27 en Argentina
+      { id: 2, creada_el: new Date('2026-12-28T03:00:00Z') },
+      { id: 3, creada_el: '2026-12-30T12:00:00Z' },
+      { id: 4, creada_el: null },
+    ]
+    expect(filtrarCreadasDesde(filas, '2026-12-28').map((f) => f.id)).toEqual([2, 3])
+    expect(filtrarCreadasDesde(filas, null)).toEqual(filas)
+  })
+  it('la corrida solo muestrea lo armado desde la fecha, pide la columna y lo anota en el JSON', async () => {
+    const filas = FILAS.map((f) => ({ ...f, creada_el: f.id > 32 ? '2026-12-29T12:00:00Z' : '2026-12-01T12:00:00Z' }))
+    const { d, consultas, lineas, guardado } = armar(undefined, filas)
+    await ejecutar(['--correr', '--n=8', '--creadas-desde=2026-12-28'], d)
+    expect(consultas[0]).toContain('creada_el')
+    const json = JSON.parse(guardado.at(-1)!.contenido)
+    expect(json.creadasDesde).toBe('2026-12-28')
+    expect(json.muestra.servibles).toHaveLength(8)
+    for (const id of json.muestra.servibles) expect(id).toBeGreaterThan(32)
+    expect(lineas.join('\n')).toMatch(/creadas desde el 2026-12-28/)
+  })
+  it('sin ninguna desde la fecha corta diciéndolo, sin llamar a la IA', async () => {
+    const { d, llamada } = armar(undefined, FILAS.map((f) => ({ ...f, creada_el: '2026-12-01T12:00:00Z' })))
+    await expect(ejecutar(['--correr', '--creadas-desde=2026-12-28'], d)).rejects.toThrow(/2026-12-28/)
+    expect(llamada).not.toHaveBeenCalled()
+  })
+})
+
+describe('muestra corta (C468)', () => {
+  const todos = { multiple_choice: 30, true_false: 30, short_answer: 30, numeric: 30 }
+  it('no avisa si alcanza', () => {
+    expect(avisosDeMuestraCorta(todos, { total: 80 })).toEqual([])
+    expect(avisosDeMuestraCorta(todos, { porTipo: 30 })).toEqual([])
+  })
+  it('avisa el total y los tipos que no llegan', () => {
+    const avisos = avisosDeMuestraCorta({ multiple_choice: 5, short_answer: 3 }, { total: 80 }).join('\n')
+    expect(avisos).toMatch(/se pidieron 80 y hay 8/)
+    expect(avisos).toMatch(/multiple_choice 5 de 20/)
+    expect(avisos).toMatch(/numeric 0 de 20/)
+  })
+  it('avisa el reparto desparejo aunque el total se complete', () => {
+    const avisos = avisosDeMuestraCorta({ ...todos, numeric: 4 }, { total: 80 }).join('\n')
+    expect(avisos).toMatch(/numeric 4 de 20/)
+    expect(avisos).not.toMatch(/se pidieron/)
+  })
+  it('con --n-por-tipo', () => {
+    expect(avisosDeMuestraCorta({ ...todos, true_false: 7 }, { porTipo: 10 }).join('\n')).toMatch(/true_false 7 de 10/)
+  })
+  it('la corrida avisa y sigue con las que hay', async () => {
+    const { d, lineas, llamada } = armar(undefined, FILAS.slice(0, 8))
+    await ejecutar(['--correr'], d)
+    expect(llamada).toHaveBeenCalledTimes(8)
+    expect(lineas.join('\n')).toMatch(/se pidieron 80 y hay 8/)
+  })
+})
+
+describe('--comparar (C468)', () => {
+  it('lee lo que hace falta de un JSON de una corrida anterior', () => {
+    const r = leerCorridaAnterior(JSON.stringify(corrida({ clave: 0, consigna: 5 })))
+    expect(r.enElBanco).toEqual({ multiple_choice: 60, short_answer: 20 })
+    expect(r.resumen).toHaveLength(3)
+  })
+  it('corta con un error claro si no tiene la forma esperada, sin repetir su contenido', () => {
+    const bien = corrida({ clave: 0, consigna: 5 })
+    const malos = [
+      'ENUNCIADO-1 no es json',
+      'null',
+      '[]',
+      JSON.stringify({ resultados: [] }),
+      JSON.stringify({ ...bien, enElBanco: undefined }),
+      JSON.stringify({ ...bien, resumen: [] }),
+      JSON.stringify({ ...bien, resumen: [resumenDe('short_answer', 0, 0)] }),
+      JSON.stringify({ ...bien, resumen: [{ tipo: 'total', n: '20', clave: 0, consigna: 0 }] }),
+      JSON.stringify({ ...bien, resumen: [resumenDe('total', 21, 0)] }),
+    ]
+    for (const malo of malos) {
+      expect(() => leerCorridaAnterior(malo)).toThrow(/--comparar/)
+      expect(() => leerCorridaAnterior(malo)).not.toThrow(/ENUNCIADO/)
+    }
+  })
+  it('pone las tasas lado a lado con Wilson y dice si los intervalos se separan', () => {
+    const c = compararCorridas(leerCorridaAnterior(JSON.stringify(corrida({ clave: 0, consigna: 15 }))), leerCorridaAnterior(JSON.stringify(corrida({ clave: 2, consigna: 0 }))))
+    const fila = (tipo: string, cual: string) => c.filas.find((f) => f.tipo === tipo && f.cual === cual)!
+    expect(fila('short_answer', 'consigna')).toMatchObject({ antes: { errores: 15, n: 20 }, ahora: { errores: 0, n: 20 }, intervalos: 'bajó' })
+    expect(fila('short_answer', 'clave').intervalos).toBe('se pisan')
+    expect(fila('numeric', 'clave').intervalos).toBe('sin datos')
+    // Pesado con el banco de cada corrida: 20 cortas de 80.
+    expect(c.ponderado.consigna).toEqual({ antes: 18.75, ahora: 0 })
+    const texto = lineasDeComparacion(c).join('\n')
+    expect(texto).toMatch(/short_answer · consigna: antes 15\/20 = 75\.0 % \(IC 95 % .+\) · ahora 0\/20 = 0\.0 % \(IC 95 % .+\) · los intervalos se separan: bajó/)
+    expect(texto).toMatch(/Ponderado.*consigna: antes 18\.8 % · ahora 0\.0 %/)
+    expect(texto).toMatch(/numeric · clave: antes sin datos/)
+  })
+  it('dice «subió» cuando empeora', () => {
+    const c = compararCorridas(leerCorridaAnterior(JSON.stringify(corrida({ clave: 0, consigna: 0 }))), leerCorridaAnterior(JSON.stringify(corrida({ clave: 0, consigna: 15 }))))
+    expect(c.filas.find((f) => f.tipo === 'short_answer' && f.cual === 'consigna')!.intervalos).toBe('subió')
+  })
+  it('la corrida imprime la comparación y la guarda', async () => {
+    const { d, lineas, guardado } = armar(undefined, FILAS, { 'antes.json': JSON.stringify(corrida({ clave: 0, consigna: 5 })) })
+    await ejecutar(['--correr', '--n=8', '--comparar=antes.json'], d)
+    expect(lineas.join('\n')).toMatch(/short_answer · consigna: antes 5\/20/)
+    expect(JSON.parse(guardado.at(-1)!.contenido).comparacion.filas.length).toBeGreaterThan(0)
+  })
+  it('avisa si la anterior quedó a medias o la juzgó otro modelo', async () => {
+    const { d, lineas } = armar(undefined, FILAS, { 'antes.json': JSON.stringify(corrida({ clave: 0, consigna: 5 }, { terminado: false, modelo: 'claude-haiku-5-5' })) })
+    await ejecutar(['--estimar', '--comparar=antes.json'], d)
+    const salida = lineas.join('\n')
+    expect(salida).toMatch(/no terminó/)
+    expect(salida).toMatch(/claude-haiku-5-5/)
+  })
+  it('un archivo que falta o está mal corta antes de leer la base y de gastar', async () => {
+    for (const archivos of [{}, { 'antes.json': '{}' }] as Record<string, string>[]) {
+      const { d, consultas, llamada } = armar(undefined, FILAS, archivos)
+      await expect(ejecutar(['--correr', '--comparar=antes.json'], d)).rejects.toThrow(/--comparar/)
+      expect(consultas).toEqual([])
+      expect(llamada).not.toHaveBeenCalled()
+    }
   })
 })
