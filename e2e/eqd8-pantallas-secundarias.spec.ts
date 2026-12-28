@@ -11,7 +11,7 @@ import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion, sinViolacionesGraves } from './az-ayudas'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
-import { BUSCADOR_DE_LA_BARRA as BUSCADOR, GRUPO, MIS_TAREAS_ALUMNO, ONBOARDING_ALUMNO, TRASPASO_COMPARTIDO, VISTA_PREVIA_SIN_TAREAS } from '../lib/textos'
+import { BUSCADOR_DE_LA_BARRA as BUSCADOR, ENTRADA, GRUPO, MODALIDAD, MIS_TAREAS_ALUMNO, ONBOARDING_ALUMNO, TRASPASO_COMPARTIDO, VISTA_PREVIA_SIN_TAREAS } from '../lib/textos'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -276,6 +276,47 @@ for (const ancho of ANCHOS) {
     await ir(inv.page, '/aulas')
     await intacto('después de «No soy»')
   })
+}
+
+// ── 1c ──────────────────────────────────────────────────────────────────────────────────────────
+
+// EQD9.2 · Era una carrera: cada recorrido se repite tres veces.
+for (const vez of [1, 2, 3]) {
+  for (const [quien, ruta, rol] of [['docente', '/teacher', 'DOCENTE'], ['alumna', '/aulas', 'ALUMNO']] as const) {
+    test(`1c · alta de ${quien} sin rol que entra por ${ruta}, vez ${vez}: al recargar no vuelve a preguntar`, async ({ browser }) => {
+      const page = await pagina(await contextoNuevo(browser, 390))
+      const yo = await cuenta(`alta-${quien}-${vez}`, 'eqd8 Alta Prueba', false)
+      await ir(page, '/')
+      await entrarConId(page, yo.id)
+      await ir(page, ruta)
+      const soy = page.getByRole('button', { name: quien === 'docente' ? /Soy docente/ : /Soy alumno/ })
+      await expect(soy).toBeVisible({ timeout: 90_000 })
+      await soy.click()
+      if (quien === 'docente') {
+        await page.getByRole('radio', { name: new RegExp(MODALIDAD.opciones.curso.titulo) }).click()
+      } else {
+        await page.getByRole('button', { name: ONBOARDING_ALUMNO.seguir, exact: true }).click()
+        await page.getByRole('button', { name: ONBOARDING_ALUMNO.grupo.codigoDespues }).click()
+        await page.getByRole('button', { name: ONBOARDING_ALUMNO.tareas.boton }).click()
+      }
+      await expect.poll(async () => ((await sql`SELECT is_onboarded FROM users WHERE id = ${yo.id}`) as { is_onboarded: boolean }[])[0].is_onboarded, { timeout: 90_000 }).toBe(true)
+      await page.waitForTimeout(8_000)
+      const sesion = async () => ((await (await page.request.get('/api/auth/session')).json()) as { user?: { role: string; isOnboarded: boolean } }).user
+      for (const momento of ['antes de recargar', 'tras recargar', 'tras recargar otra vez']) {
+        if (momento !== 'antes de recargar') {
+          await page.reload({ timeout: 120_000 })
+          await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+          await page.waitForTimeout(3_000)
+        }
+        const s = await sesion()
+        const texto = await cuerpo(page)
+        console.log(`[eqd8 1c] ${quien} ${vez} ${momento}: ${page.url().replace(BASE, '')} · ${s?.role} ${s?.isOnboarded} · ${texto.slice(0, 80)}`)
+        expect.soft([s?.role, s?.isOnboarded], `${momento}: la sesión`).toEqual([rol, true])
+        expect.soft(texto, `${momento}: no vuelve a preguntar`).not.toContain(ENTRADA.titulo)
+        expect.soft(texto.length, `${momento}: la pantalla tiene contenido`).toBeGreaterThan(20)
+      }
+    })
+  }
 }
 
 // ── 2 ───────────────────────────────────────────────────────────────────────────────────────────
