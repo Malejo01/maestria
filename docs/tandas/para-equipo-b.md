@@ -204,3 +204,12 @@ A no toca `teacher-quiz-review.tsx` en la clave ni la planilla para esto. Las ca
 Lo corrimos contra el dev server de A (`loop10/pre`). La alumna con cuenta a la que sacaron del curso ve en `/aulas` «Tu docente te sacó del curso» (`lib/textos.ts:~9969`, de EQB40.3), pero el spec (línea ~341) espera «Ya no estás en el grupo de tu profe» (`~2999`).
 
 Parece que el spec quedó viejo después de EQB40.3. Es de B, así que no lo tocamos.
+
+## 27. La alumna cuando quitan a su docente del instituto (28/12)
+
+El recorrido de la coordinación (L37 de A) vio algo de la alumna dentro de la app, que es de B:
+- **Qué pasa:** la coordinación quita a la docente y su curso del instituto se cierra. La alumna sale del curso y deja de compartir.
+- **Qué ve la alumna:** su lista «Mis materias» no dice que salió del curso.
+- **Qué no sabemos:** si lo avisa adentro de la materia; ux-ui no entró a mirar.
+
+A cambia solo el texto del diálogo de quitar (C508), para que diga que el curso se cierra.
