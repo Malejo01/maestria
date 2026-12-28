@@ -137,3 +137,25 @@
 - **C466 cierra la pregunta de las cortas con la opción (c),** pero solo en el banco. Si preferís (a), no servir cortas desde el banco, alcanza con apagar el tipo.
 - **El tope de `acceptedAnswers` pasa de 3 a 6.**
 - **Textos en Borrador (L31):** los avisos de clave nuevos.
+
+## L31-d · Los huecos que dejó L31-b (C469)
+
+Al integrar L31-b quedaron tres huecos. El consejo los cierra con la opción más conservadora.
+
+- **La reposición desde la práctica de la alumna** (`paraReponer`, `lib/programas-compartidos-banco-practica.ts`) metía cortas sin revisar, como `no_aplica`.
+  - **Arreglo:** una corta no entra por reposición ni por pase; solo entra por el armado, que la revisa.
+  - El resto de los tipos no cambia.
+- **El stock** (`stockDelPrograma`) contaba como activas preguntas que ahora no se sirven, porque `aptaParaElBanco` las frena al servir. Así, un lote no las reponía.
+  - **Arreglo:** cuenta solo las activas que siguen siendo aptas. Lee `pregunta` y filtra con `aptaParaElBanco`; el banco es chico.
+  - **Lo que no cambia:** el estado de esas preguntas. No se retiran solas.
+- **La doble negación:** «no … nunca» es una negación normal en castellano («no llueve nunca»), así que deja de marcarse.
+  - Quedan «no es falso», «no es incorrecto», «no deja de ser» y casos parecidos.
+  - Hacen falta tests de los dos lados.
+
+**Archivos:**
+- `lib/programas-compartidos-banco-practica.ts`
+- `lib/programas-compartidos-banco-server.ts` (solo `stockDelPrograma`)
+- `lib/validar-claves.ts`
+- los tests de esos tres archivos
+
+**Verificación:** `npx vitest run lib/programas-compartidos-banco lib/validar-claves lib/avisos-de-clave "app/api/admin/programas" --maxWorkers=1`, más `tsc`.
