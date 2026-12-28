@@ -419,7 +419,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
 
       {/* Se montan con el store ya alineado a la URL: así «Hoy» pintado en el servidor no deja ver un instante «Mis materias». */}
       {seccionLista && <MisTareas panel={panel} />}
-      {seccionLista && <MisMaterias panel={panel} />}
+      {seccionLista && <MisMaterias panel={panel} modalidad={modalidad} />}
 
       {seccionDeLaBarra === 'alumnos' && (
         <div className="space-y-4">

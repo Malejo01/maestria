@@ -3636,7 +3636,8 @@ export const MIS_MATERIAS = {
     titulo: (materia: string) => `¿Borrar la materia ${materia}?`,
     detalle: 'Se borra con su temario. No se puede deshacer.',
     // Borrador L43 · C553: la cuenta de lo que se va en cascada; lo que está en cero no se nombra.
-    detalleSinCuenta: 'Se borra con su temario, sus tareas y sus grupos, y tus alumnos dejan de verla. No se puede deshacer.',
+    detalleSinCuenta: (modalidad: 'particular' | 'curso' | null) =>
+      `Se borra con su temario, sus tareas y sus ${modalidad === 'curso' ? 'cursos' : 'grupos'}, y tus alumnos dejan de verla. No se puede deshacer.`,
     detalleConContenido: ({ tareas, grupos, alumnos, modalidad }: { tareas: number; grupos: number; alumnos: number; modalidad: 'particular' | 'curso' | null }) => {
       const susTareas = tareas === 0 ? null : tareas === 1 ? 'su tarea' : `sus ${tareas} tareas`
       if (modalidad === 'particular') {
@@ -3648,7 +3649,8 @@ export const MIS_MATERIAS = {
       const susGrupos = grupos === 0 ? null : grupos === 1 ? uno : `sus ${grupos} ${varios}`
       const partes = ['su temario', susTareas, susGrupos].filter((parte): parte is string => parte !== null)
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
-      const entregas = alumnos === 0 ? '' : `, con las entregas de ${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}`
+      // Los intentos no se borran (ON DELETE SET NULL): la docente deja de verlos.
+      const entregas = alumnos === 0 ? '' : `, y dejás de ver las entregas de ${alumnos === 1 ? 'su alumno' : `sus ${alumnos} alumnos`}`
       return `Se borra con ${lista}${entregas}. No se puede deshacer.`
     },
     confirmar: 'Sí, borrarla',

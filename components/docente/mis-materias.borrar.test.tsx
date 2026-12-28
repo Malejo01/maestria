@@ -7,8 +7,8 @@ import { MIS_MATERIAS } from '@/lib/textos'
 /** L43 · C553: el diálogo de «Borrar materia» cuenta lo que se borra. */
 const T = MIS_MATERIAS.borrarDialogo
 
-function Detalle({ id }: { id: number | null }) {
-  return <p data-testid="detalle">{useDetalleDelBorrado(id)}</p>
+function Detalle({ id, modalidad = null }: { id: number | null; modalidad?: 'particular' | 'curso' | null }) {
+  return <p data-testid="detalle">{useDetalleDelBorrado(id, modalidad)}</p>
 }
 const texto = () => screen.getByTestId('detalle').textContent
 const responder = (cuerpo: unknown, status = 200) =>
@@ -43,7 +43,7 @@ describe('el detalle del borrado', () => {
     render(<Detalle id={7} />)
     await waitFor(() =>
       expect(texto()).toBe(
-        'Se borra con su temario, sus 3 tareas y sus 2 cursos, con las entregas de 40 alumnos. No se puede deshacer.',
+        'Se borra con su temario, sus 3 tareas y sus 2 cursos, y dejás de ver las entregas de sus 40 alumnos. No se puede deshacer.',
       ),
     )
   })
@@ -53,7 +53,7 @@ describe('el detalle del borrado', () => {
       'Se borra con su temario y su tarea. Tu alumno deja de verla y perdés su seguimiento. No se puede deshacer.',
     )
     expect(T.detalleConContenido({ tareas: 1, grupos: 1, alumnos: 1, modalidad: 'curso' })).toBe(
-      'Se borra con su temario, su tarea y su curso, con las entregas de 1 alumno. No se puede deshacer.',
+      'Se borra con su temario, su tarea y su curso, y dejás de ver las entregas de su alumno. No se puede deshacer.',
     )
   })
 
@@ -76,7 +76,26 @@ describe('el detalle del borrado', () => {
     responder({ error: 'x' }, 500)
     render(<Detalle id={7} />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(texto()).toBe(T.detalleSinCuenta)
-    expect(T.detalleSinCuenta).toMatch(/tareas y sus grupos/)
+    expect(texto()).toBe(T.detalleSinCuenta(null))
+    expect(T.detalleSinCuenta(null)).toMatch(/tareas y sus grupos/)
+  })
+
+  it('a la docente de curso, el genérico le habla de cursos', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<Detalle id={7} modalidad="curso" />)
+    expect(texto()).toMatch(/tareas y sus cursos/)
+    expect(texto()).not.toMatch(/grupos/)
+  })
+
+  it('al cerrar queda el último texto, y al reabrir se cuenta de nuevo', async () => {
+    responder({ tareas: 3, grupos: 0, alumnos: 0, modalidad: 'particular' })
+    const vista = render(<Detalle id={7} />)
+    const contado = 'Se borra con su temario y sus 3 tareas. No se puede deshacer.'
+    await waitFor(() => expect(texto()).toBe(contado))
+    vista.rerender(<Detalle id={null} />)
+    expect(texto()).toBe(contado)
+    vista.rerender(<Detalle id={7} />)
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(texto()).toBe(contado))
   })
 })

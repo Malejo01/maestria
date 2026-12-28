@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import NoEstaElAlumno from '@/app/(app)/teacher/alumnos/[userId]/not-found'
 import NoEstaLaTarea from '@/app/(app)/teacher/tareas/[id]/not-found'

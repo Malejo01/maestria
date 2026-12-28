@@ -20,6 +20,15 @@ describe('contenidoDeLaMateria', () => {
     expect(valores).toEqual([7, 'docente-1'])
   })
 
+  it('dos alumnos con el mismo nombre son dos: los miembros se cuentan por cuenta y del nombre salen solo los que no coinciden', async () => {
+    sql.mockResolvedValue([{ tareas: 0, grupos: 1, alumnos: 2, modalidad: null }])
+    await contenidoDeLaMateria(7, 'docente-1')
+    const consulta = (sql.mock.calls[0][0] as TemplateStringsArray).join('?').replace(/\s+/g, ' ')
+    expect(consulta).toContain('COUNT(DISTINCT m.user_id)')
+    expect(consulta).toContain('COUNT(DISTINCT lower(trim(i.nombre)))')
+    expect(consulta).toMatch(/NOT EXISTS \(.*lower\(trim\(m\.display_name\)\) = lower\(trim\(i\.nombre\)\)/)
+  })
+
   it('una materia ajena o que no existe no dice nada', async () => {
     sql.mockResolvedValue([])
     expect(await contenidoDeLaMateria(7, 'otra')).toBeNull()

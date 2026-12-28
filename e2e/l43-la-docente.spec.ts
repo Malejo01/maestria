@@ -33,7 +33,7 @@ async function persona(sql: Sql, id: string, nombre: string, modalidad: 'particu
             VALUES (${id}, ${`stg-${id}@staging.invalid`}, ${nombre}, ${modalidad ? 'DOCENTE' : 'ALUMNO'}, true, ${modalidad}, NOW(), NOW())`
 }
 
-/** Una materia con 2 tareas, 2 grupos, 2 alumnos adentro (una además figura agregada por nombre) y 1 agregado que no entró. */
+/** Una materia con 2 tareas, 2 grupos, 3 alumnos adentro (dos con el mismo nombre; una además figura agregada por nombre) y 1 agregado que no entró. */
 async function sembrar(sql: Sql, modalidad: 'particular' | 'curso', caso = '') {
   const docente = `${PREFIJO}${caso}${modalidad}-${SUFIJO}`
   await persona(sql, docente, 'Docente Ficticia L43', modalidad)
@@ -50,7 +50,7 @@ async function sembrar(sql: Sql, modalidad: 'particular' | 'curso', caso = '') {
     await sql`INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, created_at, updated_at)
       VALUES (${docente}, ${tp.id}, ${`Tarea Ficticia ${n}`}, ${materia}, 'teorico', 'saved', '[]', 1, '[]', NOW(), NOW())`
   }
-  for (const [i, nombre] of ['Alumna Uno', 'Alumna Dos'].entries()) {
+  for (const [i, nombre] of ['Alumna Uno', 'Alumna Dos', 'Alumna Uno'].entries()) {
     const alumna = `${docente}-a${i}`
     await persona(sql, alumna, nombre, null)
     for (const grupo of grupos) {
@@ -70,8 +70,8 @@ test.afterAll(async () => {
 })
 
 const ESPERADO = {
-  particular: 'Se borra con su temario y sus 2 tareas. Tus 3 alumnos dejan de verla y perdés su seguimiento. No se puede deshacer.',
-  curso: 'Se borra con su temario, sus 2 tareas y sus 2 cursos, con las entregas de 3 alumnos. No se puede deshacer.',
+  particular: 'Se borra con su temario y sus 2 tareas. Tus 4 alumnos dejan de verla y perdés su seguimiento. No se puede deshacer.',
+  curso: 'Se borra con su temario, sus 2 tareas y sus 2 cursos, y dejás de ver las entregas de sus 4 alumnos. No se puede deshacer.',
 }
 
 for (const modalidad of ['particular', 'curso'] as const) {
