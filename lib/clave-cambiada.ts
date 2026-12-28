@@ -6,7 +6,7 @@ import type { Question } from '@/lib/types'
  * Lo que decide si una respuesta vale: la correcta por su contenido (sin orden donde el orden no importa) y sus márgenes o
  * exigencias. Vacío si el tipo no tiene (ensayo).
  */
-function clave(q: Question): string {
+export function clave(q: Question): string {
   switch (q.type) {
     case 'essay':
       return ''
