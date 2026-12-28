@@ -5213,7 +5213,8 @@ export const INICIO_DOCENTE = {
 /** AN3 · La primera pantalla del docente: cuatro accesos grandes y el buscador. */
 export const ACCESOS_GRANDES = {
   etiqueta: 'Lo que más usás',
-  generar: 'Generar',
+  /** Borrador (L27), C443: un solo verbo, como la pestaña y el título. */
+  generar: 'Armar tarea',
   agregarAlumno: 'Agregar alumno',
   misTareas: 'Mis tareas',
   misAlumnos: 'Mis alumnos',
@@ -5551,7 +5552,7 @@ export const BANCO = {
   /** BO5 · Armar, al llegar del Banco. */
   /** EQB3.4 · Llegaron todas las que elegiste: con ellas se arma la tarea, sin IA. */
   cargamosEnteras: (n: number) => `Cargamos ${n === 1 ? 'la pregunta' : `las ${n} preguntas`} de tu banco. La tarea se arma con ${n === 1 ? 'ella' : 'ellas'}, sin IA. Si querés más, sumá del Banco.`,
-  /** EQB3.4 · El botón de abajo, con las del Banco enteras. */
+  /** EQB3.4 · El botón de abajo, con las del Banco enteras. Borrador (L27), C443: también en el repaso, mientras no haga falta IA. */
   armarLaTarea: 'Armar la tarea',
   /** Borrador (L14) · En el botón, cuando lo cargado del Banco alcanza y no hay tema elegido. */
   listasSinTema: (n: number) => contar(n, 'pregunta cargada del Banco', 'preguntas cargadas del Banco'),
@@ -9874,7 +9875,8 @@ export const BANCO_EN_ARMAR = {
   /** Borrador (L13.4). */
   reintentar: 'Reintentar',
   enfoqueDeLaIA: 'Enfoque de las que arma la IA',
-  revisar: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
+  /** Borrador (L27), C446: con 0 («Solo del banco» sin ninguna) no se nombra una cantidad. */
+  revisar: (n: number) => (n === 0 ? 'Revisar las preguntas' : n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
   noSePudoLeer: 'No pudimos leer el banco del programa. Con Mezcla, la IA arma todas.',
   /** L11-3 · El puente desde «Mis cursos». Borrador (L11): para que Mauro lo apruebe. */
   curso: {
