@@ -239,6 +239,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
             onFuente={setFuenteElegida}
             estado={banco.estado}
             cuantas={delBancoDelPrograma.length}
+            usadas={(banco.estado === 'listo' || banco.estado === 'cargando') && banco.usadas}
             cantidad={isQuestionCountValid ? parsedQuestionCount : null}
             manuales={manuales}
             reparto={reparto}

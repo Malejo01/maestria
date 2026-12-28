@@ -25,11 +25,11 @@ function montar(ui: Parameters<typeof render>[0]) {
 
 type Props = ComponentProps<typeof FuenteDeLasPreguntas>
 
-function Prueba({ inicial = 'mezcla', cantidad = 10, manuales = 0, minimo = 5, cuantas = 0, estado = 'listo', onBajar = () => {}, onReintentar }: Partial<Omit<Props, 'fuente' | 'reparto'>> & { inicial?: FuenteDeArmar }) {
+function Prueba({ usadas, inicial = 'mezcla', cantidad = 10, manuales = 0, minimo = 5, cuantas = 0, estado = 'listo', onBajar = () => {}, onReintentar }: Partial<Omit<Props, 'fuente' | 'reparto'>> & { inicial?: FuenteDeArmar }) {
   const [fuente, setFuente] = useState<FuenteDeArmar>(inicial)
   const reparto = repartoDeArmar({ fuente, cantidad: cantidad ?? 0, manuales, disponibles: cuantas, minimo })
   return (
-    <FuenteDeLasPreguntas fuente={fuente} onFuente={setFuente} estado={estado} cuantas={cuantas} cantidad={cantidad} manuales={manuales} reparto={reparto} minimo={minimo} onBajar={onBajar} onReintentar={onReintentar} />
+    <FuenteDeLasPreguntas usadas={usadas} fuente={fuente} onFuente={setFuente} estado={estado} cuantas={cuantas} cantidad={cantidad} manuales={manuales} reparto={reparto} minimo={minimo} onBajar={onBajar} onReintentar={onReintentar} />
   )
 }
 
@@ -152,6 +152,17 @@ describe('L11-2 · De dónde salen las preguntas', () => {
     cleanup()
     montar(<Prueba estado="falla" cantidad={null} onReintentar={() => {}} />)
     expect(screen.queryByRole('button', { name: T.reintentar })).toBeNull()
+  })
+
+  it('L28 · solo si descontó usadas, el número dice «sin contar las que ya usaste»', () => {
+    montar(<Prueba inicial="solo" cuantas={3} usadas />)
+    expect(region().textContent).toContain('El banco del programa tiene 3 para estos temas y formatos, sin contar las que ya usaste, y pediste 10.')
+    cleanup()
+    montar(<Prueba cuantas={4} usadas />)
+    expect(region().textContent).toContain('hay 4 preguntas para estos temas y formatos, sin contar las que ya usaste.')
+    cleanup()
+    montar(<Prueba cuantas={4} />)
+    expect(region().textContent).not.toContain('ya usaste')
   })
 
   it('con la cantidad a medio escribir no dice ningún reparto', () => {

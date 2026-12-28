@@ -79,4 +79,5 @@ export interface PedidoDelBancoEnArmar {
 /** La respuesta 200. Los `id` de las preguntas vienen como `q1…qN`: quien las junte con otras los renumera. */
 export type RespuestaDelBancoEnArmar =
   | { disponible: false }
-  | { disponible: true; preguntas: GeneratedQuestion[]; cuantas: number }
+  /** `usadas`: no llegó a lo pedido y, sin las de sus tareas, habría más. */
+  | { disponible: true; preguntas: GeneratedQuestion[]; cuantas: number; usadas?: true }

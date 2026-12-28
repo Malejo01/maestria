@@ -1507,6 +1507,8 @@ export const COMPARTIR_TAREA = {
         : `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para ${modalidad === 'particular' && !varios ? 'pasarle' : 'pasarles'}.`,
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
+    /** Borrador (L28), C447: la materia es de un curso del instituto: la tarea no llega ahí, y las dos salidas. */
+    cursoDelInstituto: 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.',
     preparando: 'Preparando el grupo…',
     /** EQB28.1 · Con dos o más abiertos no se elige solo: el botón espera. */
     elegirGrupo: 'Elegí el grupo',
@@ -9243,6 +9245,8 @@ export const SEGUIMIENTO_CURSO = {
     botonSugeridos: 'Armar una tarea con los temas sugeridos',
     botonSugeridosDe: (curso: string) => `Armar una tarea con los temas sugeridos: ${curso}`,
     notaSugerencia: 'La tarea empieza con los temas que sugeriste.',
+    /** Borrador (L28), C447. */
+    notaNoLlega: 'No les llega sola a las alumnas del curso.',
   },
   sinCursosVisibles: { titulo: 'Ninguno de tus cursos se puede ver ahora', detalle: 'Puede ser que el programa ya no esté asignado a tu instituto o que se haya despublicado. Revisá tus cursos o armá uno nuevo.', enlace: 'Ir a tus cursos' },
   noEsAnonimo: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto no ve nada de esto.',
@@ -9860,10 +9864,13 @@ export const BANCO_EN_ARMAR = {
   solo: { titulo: 'Solo del banco del programa, sin IA', detalle: 'Preguntas ya verificadas del programa del instituto.' },
   ia: { titulo: 'Con IA', detalle: 'Todas nuevas, como siempre.' },
   buscando: 'Buscando en el banco del programa…',
-  hay: (n: number) =>
-    n === 0
-      ? 'El banco del programa no tiene preguntas para estos temas y formatos.'
-      : `En el banco del programa hay ${contar(n, 'pregunta', 'preguntas')} para estos temas y formatos.`,
+  /** Borrador (L28), C453: con `usadas` (se descontaron las de tus tareas) se aclara. */
+  hay: (n: number, usadas = false) => {
+    const sinContar = usadas ? ', sin contar las que ya usaste' : ''
+    return n === 0
+      ? `El banco del programa no tiene preguntas para estos temas y formatos${sinContar}.`
+      : `En el banco del programa hay ${contar(n, 'pregunta', 'preguntas')} para estos temas y formatos${sinContar}.`
+  },
   reparto: (banco: number, ia: number) => {
     const delBanco = `${banco === 1 ? 'Va' : 'Van'} ${banco} del banco del programa`
     const deLaIA = ia === 1 ? '1' : `las ${ia}`
@@ -9871,7 +9878,9 @@ export const BANCO_EN_ARMAR = {
     if (banco === 0) return `La IA arma ${deLaIA}.`
     return `${delBanco} y la IA arma ${ia}.`
   },
-  noAlcanza: (hay: number, pedidas: number) => `El banco del programa tiene ${hay} para estos temas y formatos, y pediste ${pedidas}.`,
+  /** Borrador (L28), C453. */
+  noAlcanza: (hay: number, pedidas: number, usadas = false) =>
+    `El banco del programa tiene ${hay} para estos temas y formatos${usadas ? ', sin contar las que ya usaste' : ''}, y pediste ${pedidas}.`,
   bajarA: (n: number) => `Bajar a ${n}`,
   pasarAMezcla: 'Pasar a Mezcla',
   noLlegaAlMinimo: (min: number) => `Solo con el banco no se llega a ${contar(min, 'pregunta', 'preguntas')}, el mínimo de una tarea.`,
