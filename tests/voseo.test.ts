@@ -93,6 +93,9 @@ function tuteos(texto: string): Hallazgo[] {
 type Excepcion = { texto: string; motivo: string; exacto?: boolean }
 
 const EXCEPCIONES: Record<string, Excepcion[]> = {
+  'app/(app)/autodidacta/[id]/page.tsx': [
+    { texto: '@/components/autodidacta/lo-que-ya-sabes', exacto: true, motivo: 'L18-c · ruta del import del componente, no un texto de interfaz' },
+  ],
   'lib/textos.ts': [
     { texto: 'Prueba', exacto: true, motivo: 'sustantivo: etiqueta del plan de prueba, no un imperativo' },
     { texto: 'prueba, quedan', motivo: 'sustantivo: «prueba, quedan N días» describe el plan, no es un imperativo' },

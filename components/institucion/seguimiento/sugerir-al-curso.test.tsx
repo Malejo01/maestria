@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 
 const pedirJson = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
 
 import { SugerirAlCurso } from './sugerir-al-curso'
@@ -326,5 +327,32 @@ describe('SugerirAlCurso (CI3)', () => {
       const { container } = montar({ vencida: VENCIDA })
       expect(container.textContent).not.toMatch(/\d+ (alumn|comparten|practicaron|lo ven)/i)
     })
+  })
+})
+
+describe('L13.2 · armar con los temas sugeridos', () => {
+  const nombre = 'Armar una tarea con los temas sugeridos: Análisis I'
+
+  it('con permiso y sugerencia vigente: el botón, con su nota como descripción', () => {
+    montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'], armar: { curso: 'Análisis I' } })
+    const boton = screen.getByRole('button', { name: nombre })
+    expect(boton.closest('[data-sugerencia-vigente]')).toBeTruthy()
+    expect(boton.textContent).toBe('Armar una tarea con los temas sugeridos')
+    expect(document.getElementById(boton.getAttribute('aria-describedby')!)?.textContent).toBe('La tarea empieza con los temas que sugeriste.')
+  })
+
+  it('sin permiso, o sin sugerencia vigente, no hay botón', () => {
+    montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'] })
+    expect(screen.queryByRole('button', { name: nombre })).toBeNull()
+    cleanup()
+    montar({ armar: { curso: 'Análisis I' } })
+    expect(screen.queryByRole('button', { name: nombre })).toBeNull()
+  })
+
+  it('manda los temas de la sugerencia: prepara la materia y va a Armar', async () => {
+    pedirJson.mockResolvedValue({ data: { materiaId: 9 } })
+    montar({ sugerencia: VIGENTE, idsActuales: ['t1', 't2'], armar: { curso: 'Análisis I' } })
+    await userEvent.click(screen.getByRole('button', { name: nombre }))
+    expect(pedirJson).toHaveBeenCalledWith('/api/teacher/institucion/cursos/4/materia', { method: 'POST' })
   })
 })

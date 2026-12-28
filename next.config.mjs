@@ -1,8 +1,13 @@
 import { withSentryConfig } from '@sentry/nextjs'
 import { encabezadosDeSeguridad } from './lib/encabezados-de-seguridad.mjs'
 
+// L13.5-b: en un worktree `node_modules` es una junction a la carpeta principal y turbopack necesita
+// esa raíz. La define scripts/dev-staging.mjs; sin la variable (Vercel, CI) no se agrega la clave.
+const raizTurbopack = process.env.MAESTRIA_TURBOPACK_ROOT
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(raizTurbopack ? { turbopack: { root: raizTurbopack } } : {}),
   images: {
     // Ojo: esto apaga el pipeline de optimización de imágenes, que es lo único
     // que invoca a `sharp`. Reactivarlo enciende las CVEs de libvips que hoy

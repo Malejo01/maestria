@@ -24,6 +24,8 @@ const IGNORAR = new Set(['node_modules', '.next', '.git', '.claude', 'docs', 'pu
 
 /** Huérfanos que se quedan, con el motivo. */
 export const CON_MOTIVO: Record<string, string> = {
+  'lib/programas-compartidos-banco-reposicion.ts':
+    'L12.4: la parte pura de la reposición del banco, apagada a propósito y sin ejecutor hasta que Mauro decida prenderla (docs/diseno/reposicion-banco-programa.md). Tiene test propio.',
   'lib/question-migration.ts':
     'Compatibilidad con datos anteriores a la migración 013 (CLAUDE.md: «no lo limpies sin mirar»). Tiene test propio.',
   'lib/pregunta-alumno.ejemplos.ts':

@@ -53,6 +53,7 @@ export function InicioDelDocente({
         rindiendoAhora: datos?.rindiendoAhora ?? null,
         paraCorregir: datos?.paraCorregir ?? 0,
         cortasParaRevisar: datos?.cortasParaRevisar ?? 0,
+        notasBajas: datos?.notasBajas,
         avisosSinLeer,
         arranque: arranqueEfectivo ?? null,
       }),

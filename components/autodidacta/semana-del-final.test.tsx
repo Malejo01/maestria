@@ -25,15 +25,15 @@ describe('SemanaDelFinal (BK3)', () => {
   it('el día del examen: «Hoy es el examen: repasá lo flojo», con el botón de lo flojo', async () => {
     const onRepasar = vi.fn()
     render(<SemanaDelFinal {...base} dias={0} onRepasarLoFlojo={onRepasar} />)
-    expect(screen.getByText('Hoy es el examen: repasá lo flojo')).toBeTruthy()
+    expect(screen.getByText('Hoy es el examen: repasá lo que tenés que reforzar')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /simulacro/ })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: 'Repasar lo flojo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Repasar lo que hay que reforzar' }))
     expect(onRepasar).toHaveBeenCalled()
   })
 
   it('CJ7b · sin pase, con la práctica de hoy y simulacro mañana: «Mañana: repasá lo flojo» y lo gratis bajo «Repasar lo flojo»', () => {
     render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} sinPase practicoHoy manana={{ tipo: 'simulacro' }} />)
-    expect(screen.getByText('Mañana: repasá lo flojo')).toBeTruthy()
+    expect(screen.getByText('Mañana: repasá lo que tenés que reforzar')).toBeTruthy()
     expect(screen.queryByText('Mañana: simulacro')).toBeNull()
     expect(screen.getByText('Cuenta como una de tus prácticas gratis.')).toBeTruthy()
   })
@@ -49,9 +49,9 @@ describe('SemanaDelFinal (BK3)', () => {
 
   it('sin pase, el botón lleva a practicar lo flojo y se explica', () => {
     render(<SemanaDelFinal {...base} dias={3} puedeSimulacro={false} />)
-    expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo flojo.')).toBeTruthy()
+    expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo que tenés que reforzar.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Hacer el simulacro/ })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Repasar lo flojo' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Repasar lo que hay que reforzar' })).toBeTruthy()
   })
 
   it('fuera de la semana del final, o con el examen pasado, no muestra nada', () => {
@@ -64,8 +64,8 @@ describe('SemanaDelFinal (BK3)', () => {
 
   it('CK7a · sin pase el título no promete un simulacro; con pase, como hoy', () => {
     const { unmount } = render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} sinPase />)
-    expect(screen.getByText('Te faltan 5 días: hoy, repasá lo flojo')).toBeTruthy()
-    expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo flojo.')).toBeTruthy()
+    expect(screen.getByText('Te faltan 5 días: hoy, repasá lo que tenés que reforzar')).toBeTruthy()
+    expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá lo que tenés que reforzar.')).toBeTruthy()
     unmount()
     render(<SemanaDelFinal {...base} dias={5} />)
     expect(screen.getByText('Te faltan 5 días: hoy, simulacro de 20 minutos')).toBeTruthy()
@@ -94,23 +94,63 @@ describe('SemanaDelFinal (BK3)', () => {
       expect(screen.getByText('Mañana es el examen')).toBeTruthy()
     })
 
-    it('sin pase: «Listo por hoy» una sola vez (el aviso), «Repasar lo flojo» secundario y apagado sin usos', () => {
+    it('sin pase: «Listo por hoy» una sola vez (el aviso); sin usos, sin botón', () => {
       const { container } = render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} puedePracticar={false} practicoHoy manana={{ tipo: 'temas', temas: ['B'] }} />)
       expect(screen.getAllByText(/listo por hoy/i)).toHaveLength(1)
       expect(screen.getByText('Mañana: B')).toBeTruthy()
-      expect((screen.getByRole('button', { name: 'Repasar lo flojo' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(screen.queryByRole('button')).toBeNull()
       expect(container.querySelector('[role="status"], [role="alert"], [aria-live]')).toBeNull()
     })
 
     it('el día del examen sin flojos: no dice «repasá lo flojo» ni dibuja botón; con flojos, como hoy', () => {
       const { unmount } = render(<SemanaDelFinal {...base} dias={0} hayFlojos={false} />)
-      expect(screen.queryByText(/repasá lo flojo/)).toBeNull()
+      expect(screen.queryByText(/repasá lo que/)).toBeNull()
       expect(screen.queryByRole('button')).toBeNull()
       expect(screen.getByText(/Hoy es el examen/)).toBeTruthy()
       unmount()
       render(<SemanaDelFinal {...base} dias={0} hayFlojos />)
-      expect(screen.getByText('Hoy es el examen: repasá lo flojo')).toBeTruthy()
-      expect(screen.getByRole('button', { name: 'Repasar lo flojo' })).toBeTruthy()
+      expect(screen.getByText('Hoy es el examen: repasá lo que tenés que reforzar')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Repasar lo que hay que reforzar' })).toBeTruthy()
+    })
+  })
+
+  describe('L18-a · sin pase y sin temas a reforzar', () => {
+    const sinNada = { ...base, puedeSimulacro: false, sinPase: true, hayFlojos: false }
+
+    it('dice «hoy, practicá de todo el programa» y suma el botón', async () => {
+      const onPracticarTodo = vi.fn()
+      render(<SemanaDelFinal {...sinNada} dias={5} onPracticarTodo={onPracticarTodo} />)
+      expect(screen.getByText('Te faltan 5 días: hoy, practicá de todo el programa')).toBeTruthy()
+      expect(screen.getByText('El simulacro viene con el pase. Mientras, practicá de todo el programa.')).toBeTruthy()
+      expect(screen.queryByText(/reforzar/)).toBeNull()
+      await userEvent.click(screen.getByRole('button', { name: 'Practicar de todo el programa' }))
+      expect(onPracticarTodo).toHaveBeenCalled()
+      expect(screen.getByText('Cuenta como una de tus prácticas gratis.')).toBeTruthy()
+    })
+
+    it.each([
+      ['sin temas a reforzar', false, 5, 'Te faltan 5 días'],
+      ['con temas a reforzar', true, 5, 'Te faltan 5 días'],
+    ])('C398 · sin cupo, %s: no invita a practicar; queda la línea del simulacro', (_caso, hayFlojos, dias, titulo) => {
+      const { container } = render(<SemanaDelFinal {...sinNada} hayFlojos={hayFlojos} dias={dias} puedePracticar={false} />)
+      expect(screen.getByText(titulo)).toBeTruthy()
+      expect(screen.getByText('El simulacro viene con el pase.')).toBeTruthy()
+      expect(container.textContent).not.toMatch(/practicá|repasá|prácticas gratis/i)
+      expect(screen.queryByRole('button')).toBeNull()
+    })
+
+    it('C398 · el día del examen sin cupo tampoco dibuja el botón ni lo de las gratis', () => {
+      render(<SemanaDelFinal {...sinNada} hayFlojos dias={0} puedePracticar={false} />)
+      expect(screen.queryByRole('button')).toBeNull()
+      expect(screen.queryByText('Cuenta como una de tus prácticas gratis.')).toBeNull()
+    })
+
+    it('con temas a reforzar o con simulacro, no sale', () => {
+      const { unmount } = render(<SemanaDelFinal {...sinNada} hayFlojos dias={5} />)
+      expect(screen.queryByRole('button', { name: 'Practicar de todo el programa' })).toBeNull()
+      unmount()
+      render(<SemanaDelFinal {...base} hayFlojos={false} dias={5} />)
+      expect(screen.queryByRole('button', { name: 'Practicar de todo el programa' })).toBeNull()
     })
   })
 })

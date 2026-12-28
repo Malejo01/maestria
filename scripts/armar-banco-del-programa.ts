@@ -40,8 +40,9 @@ import {
   generarTemaConIA,
   textoDelDesglose,
   MINUTOS_PARA_RESCATAR_UN_LOTE,
-  preguntasDelTema,
+  previasDelTema,
   seleccionarTemas,
+  calibracionDelBanco,
   stockDelPrograma,
   sumarAlBanco,
   type ContextoDelLote,
@@ -130,7 +131,7 @@ export async function escribirUso(sql: Sql, fila: FilaDeUso): Promise<void> {
 /** Lo del script además de lo que comparte con la ruta: cargar el programa, leer los costos. */
 export interface DepsDelScript extends DepsDelLote {
   cargarPrograma(clave: string): Promise<ProgramaDelLote | null>
-  costos(): Promise<CostosDelBanco>
+  costos(programaId: number): Promise<CostosDelBanco>
   /** Engancha lo que hay que hacer al recibir SIGINT/SIGTERM. Devuelve cómo soltarlo. */
   alInterrumpir(alRecibir: () => void): () => void
   /** Pasa a `fallido` un lote `corriendo` de más de 15 minutos. */
@@ -139,12 +140,12 @@ export interface DepsDelScript extends DepsDelLote {
 
 const dolar = (n: number) => `USD ${n.toFixed(4)}`
 
-function imprimirEstimacion(d: DepsDelScript, programa: ProgramaDelLote, temas: TemaDelBanco[], e: EstimacionDelBanco, unidad: number | null) {
+function imprimirEstimacion(d: DepsDelScript, programa: ProgramaDelLote, temas: TemaDelBanco[], e: EstimacionDelBanco, unidad: number | null, faltan: number) {
   d.log(`Programa: ${programa.nombre} (id ${programa.id}${programa.slug ? `, ${programa.slug}` : ''})${unidad ? ` · unidad ${unidad}` : ' · todas las unidades'}`)
   d.log(`${temas.length} temas:`)
   for (const t of temas) d.log(`  - ${t.unidadNombre} / ${t.temaNombre}`)
-  d.log(`${PREGUNTAS_POR_TEMA_DEL_BANCO} preguntas por tema → ${e.generaciones} generaciones (con el descarte del verificador, la dedup y BW0).`)
-  d.log(`Estimado: ${dolar(e.medianaUsd)} de mediana, ${dolar(e.p90Usd)} de p90${e.sinMedir ? ' (sin medir: sale de la tarifa con tokens supuestos)' : ''}.`)
+  d.log(`Faltan ${faltan} preguntas (la meta son ${PREGUNTAS_POR_TEMA_DEL_BANCO} por tema) → ${e.generaciones} generaciones (con el descarte del verificador, la dedup y BW0).`)
+  d.log(`Estimado: ${dolar(e.medianaUsd)} de mediana, ${dolar(e.p90Usd)} de p90${e.sinMedir ? ' (sin medir: no hay lotes de este modelo, puede quedar corto)' : ''}.`)
 }
 
 /** La corrida entera, con todo lo de afuera inyectado (los tests la usan con la IA simulada). */
@@ -162,8 +163,11 @@ export async function ejecutar(argv: string[], d: DepsDelScript): Promise<Result
   if (!programa) throw new Error(`No encuentro el programa «${args.programa}» (probé por id y por slug).`)
   const temas = seleccionarTemas(programa.temario, args.unidad)
   if (temas.length === 0) throw new Error('El programa no tiene temas para armar.')
-  const estimacion = estimarCostoDelBanco({ temas: temas.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: await d.costos() })
-  imprimirEstimacion(d, programa, temas, estimacion, args.unidad)
+  // L12.1 · Lo que falta, como la pantalla del admin.
+  let faltan = 0
+  for (const t of temas) faltan += Math.max(0, PREGUNTAS_POR_TEMA_DEL_BANCO - (await d.stockDeTema(programa.id, t.temaClave)).activas)
+  const estimacion = estimarCostoDelBanco({ temas: temas.length, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, preguntas: faltan, costos: await d.costos(programa.id) })
+  imprimirEstimacion(d, programa, temas, estimacion, args.unidad, faltan)
 
   // Sin `--real --max-usd` se termina acá: ningún modelo, ninguna escritura.
   if (!args.real || args.maxUsd === null) {
@@ -181,7 +185,7 @@ export async function ejecutar(argv: string[], d: DepsDelScript): Promise<Result
   }
 
   const r = await armarLote({ programa, temas, unidad: args.unidad as number, maxUsd: args.maxUsd, usuario: args.usuario, estimacion }, d)
-  d.log(`\nLote ${r.estado}: ${r.preguntasNuevas} preguntas nuevas, ${textoDelDesglose(r.desglose)}, ${dolar(r.gastadoUsd)} de ${dolar(args.maxUsd)}.\nAnotá el gasto en el informe de la tanda ahora.`)
+  d.log(`\nLote ${r.estado}: ${r.preguntasNuevas} preguntas nuevas, ${textoDelDesglose(r.desglose)}, ${r.despuesDeVerificar} después de verificar, ${dolar(r.gastadoUsd)} de ${dolar(args.maxUsd)}.\nAnotá el gasto en el informe de la tanda ahora.`)
   return r
 }
 
@@ -208,15 +212,16 @@ async function armarDepsReales(sql: Sql, usuario: string): Promise<DepsDelScript
       const f = filas[0]
       return f ? { id: Number(f.id), slug: f.slug, nombre: f.nombre, carrera: f.carrera, nivel: f.nivel, anio: f.anio, institucionId: f.institucion_id, temario: f.temario } : null
     },
-    costos: async () => {
+    costos: async (programaId) => {
+      const calibracion = await calibracionDelBanco(programaId, modelos.idModeloPara('generar_cuestionario'))
       const { CONSULTA_DE_COSTOS, costosDeFilas } = await import('../lib/capacidad-del-piloto')
       const { costosPorTarifa } = await import('../lib/programas-compartidos-banco')
       const filas = (await sql.query(CONSULTA_DE_COSTOS, [90])) as Parameters<typeof costosDeFilas>[0]
-      return costosDeFilas(filas) ?? costosPorTarifa(uso.estimateCostUsd, modelos.idModeloPara('generar_cuestionario'), modelos.idModeloPara('verificar_pregunta'))
+      return { ...(costosDeFilas(filas) ?? costosPorTarifa(uso.estimateCostUsd, modelos.idModeloPara('generar_cuestionario'), modelos.idModeloPara('verificar_pregunta'))), calibracion, sinMedir: !calibracion }
     },
     stockDeTema: async (programaId, temaClave) => {
       const stock = (await stockDelPrograma(programaId)).find((s) => s.temaClave === temaClave)
-      const previas = (await preguntasDelTema(programaId, temaClave)).map((p) => String(p.pregunta.question ?? '')).filter(Boolean)
+      const previas = await previasDelTema(programaId, temaClave)
       return { activas: stock?.activas ?? 0, previas }
     },
     abrirLote: async (l) => {

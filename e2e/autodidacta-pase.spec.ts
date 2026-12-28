@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { alumnaNueva, borrarAlumnaNueva, marca, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { alumnaNueva, borrarAlumnaNueva, contenido, marca, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
 import { abrirNuevaMateria, esperarHidratacion } from './az-ayudas'
 import { AUTODIDACTA } from '../lib/textos'
 import { carpetaDeCapturas } from './capturas'
@@ -85,7 +85,11 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   // La tercera práctica pide el pase.
   // La tarjeta del pase (`[data-pase]`) lo dice a la vista; el aviso de abajo y la copia para el lector de pantalla no cuentan.
   await expect(page.locator('[data-pase="gratis"]').getByText('Ya usaste las dos prácticas gratis de esta materia.')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toBeDisabled()
+  // L18-a (C396): sin cupo no hay botón deshabilitado; «Para hoy» dice por qué y a dónde ir.
+  const sinCupo = contenido(page).locator('[data-para-hoy] [data-sin-cupo-hoy]')
+  await expect(sinCupo).toContainText(AUTODIDACTA.sinCupoHoy(false).trim())
+  await expect(sinCupo.getByRole('link', { name: AUTODIDACTA.sinCupoHoyEnlace })).toHaveAttribute('href', '/history?tab=materias')
+  await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toHaveCount(0)
   // Y el servidor frena el simulacro sin el pase (402, sin llamar a la IA).
   const res = await page.request.post('/api/generate-quiz', {
     data: { subject: nombre, topics: [{ id: 'x', name: 'Inflación' }], mode: 'mixto', questionCount: 10, nivel: 'Superior', teacherProgramId: materia, autodidactaTipo: 'simulacro' },

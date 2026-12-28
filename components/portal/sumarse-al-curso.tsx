@@ -1,14 +1,15 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
-import { signIn, useSession } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
+import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { pedirJson } from '@/lib/pedir-json'
 import { guardarRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
-import { CURSOS_INSTITUTO as T, TRASPASO_DE_INVITADO } from '@/lib/textos'
+import { CURSOS_INSTITUTO as T, INGRESO, PORTAL, TRASPASO_DE_INVITADO } from '@/lib/textos'
 
 const CODIGO_PREGUNTAR = 'preguntar_traspaso.'
 
@@ -46,6 +47,17 @@ export function SumarseAlCurso({
   // CZ1 (C203): la cookie del navegador es de otra persona; la ruta preguntó (409) y acá se contesta. `respuesta` es lo que se manda después.
   const [pregunta, setPregunta] = useState<{ nombre: string; par: string | null } | null>(null)
   const [respuesta, setRespuesta] = useState<'si' | 'no' | null>(null)
+  // L19-b · La sesión puede llegar mientras se comprueba la conexión: lo de antes de ir a Google lee la de ahora.
+  const sesionDeAhora = useRef(sesion)
+  useEffect(() => {
+    sesionDeAhora.current = sesion
+  }, [sesion])
+  const google = useEntrarConGoogle(`/i/${slug}/c/${token}`, () => {
+    // C185: quien se suma a un curso es alumna; la bienvenida no se lo vuelve a preguntar. Si la sesión ya tiene rol, no se
+    // guarda nada (y se olvida lo que hubiera): una compu compartida no arrastra el rol a la próxima persona.
+    if (sesionDeAhora.current?.user?.role) olvidarRolElegido()
+    else guardarRolElegido('alumno')
+  })
 
   async function sumarse(traspasoElegido: 'si' | 'no' | null = respuesta) {
     setSumando(true)
@@ -82,15 +94,10 @@ export function SumarseAlCurso({
         <>
           <h1 id={idTitulo} className="titulo-m text-texto">{T.sumarse.invitado}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
-          <Boton variante="principal" onClick={() => {
-              // C185: quien se suma a un curso es alumna; la bienvenida no se lo vuelve a preguntar. Si la sesión ya tiene rol, no se
-              // guarda nada (y se olvida lo que hubiera): una compu compartida no arrastra el rol a la próxima persona.
-              if (sesion?.user?.role) olvidarRolElegido()
-              else guardarRolElegido('alumno')
-              void signIn('google', { callbackUrl: `/i/${slug}/c/${token}` })
-            }}>
-            {T.sumarse.entrar}
+          <Boton variante="principal" disabled={google.abriendo} onClick={google.entrar}>
+            {google.abriendo ? INGRESO.abriendoGoogle : T.sumarse.entrar}
           </Boton>
+          {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
         </>
       ) : estado === 'ya_esta' ? (
         <>
@@ -104,6 +111,9 @@ export function SumarseAlCurso({
         <>
           <h1 id={idTitulo} className="titulo-m text-texto">{curso}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.esTuCurso}</p>
+          <Boton variante="principal" asChild>
+            <Link href="/teacher/institucion/cursos">{T.sumarse.verTusCursos}</Link>
+          </Boton>
         </>
       ) : (
         <>

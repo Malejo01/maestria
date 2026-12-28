@@ -11,7 +11,8 @@ const T = WIZARD_TEMARIO.propios
 
 /**
  * «Agregar temas personalizados»: una unidad a mano o un archivo. En modo
- * «subir el programa» (AE3) sólo está el archivo, siempre abierto.
+ * «subir el programa» (AE3) está el archivo, siempre abierto, y debajo las
+ * salidas para quien no lo tiene (L14-b).
  * `importador` es el ProgramFileImport ya armado por el wizard.
  */
 export function SeccionTemasPropios({
@@ -23,6 +24,8 @@ export function SeccionTemasPropios({
   onAlternarImportador,
   importador,
   sinArchivo = false,
+  onPlanOficial = null,
+  onEscribir,
 }: {
   modoSubirPrograma: boolean
   abierta: boolean
@@ -33,13 +36,30 @@ export function SeccionTemasPropios({
   importador: ReactNode
   /** AS4: el lector de archivos ya está en pantalla arriba, no se ofrece un segundo. */
   sinArchivo?: boolean
+  /** L14-b: «Usar el plan oficial». `null` si el nivel y el año no tienen plan cargado. */
+  onPlanOficial?: (() => void) | null
+  /** L14-b: «Escribirlo yo». */
+  onEscribir?: () => void
 }) {
   if (modoSubirPrograma) {
-    // AE3: una materia vacía sólo necesita el archivo: sin encabezado, sin ocultar, siempre abierto.
+    // AE3: en una materia vacía el archivo va primero: sin encabezado, sin ocultar, siempre abierto.
     return (
       <Superficie>
         <p className="cuerpo-s text-texto-suave">{SUBIR_PROGRAMA.explicacion}</p>
         {importador}
+        <div className="flex flex-col gap-2 border-t border-borde pt-3">
+          <p className="nota text-texto-suave">{SUBIR_PROGRAMA.sinArchivoPregunta}</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {onPlanOficial && (
+              <Boton variante="secundario" onClick={onPlanOficial}>
+                {SUBIR_PROGRAMA.usarElPlan}
+              </Boton>
+            )}
+            <Boton variante="secundario" onClick={onEscribir}>
+              {SUBIR_PROGRAMA.escribirlo}
+            </Boton>
+          </div>
+        </div>
       </Superficie>
     )
   }

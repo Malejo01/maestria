@@ -23,6 +23,7 @@ import type { Question } from '@/lib/types'
 import { limpiarRubrica, MINIMO_CRITERIOS, type CriterioDeRubrica } from '@/lib/ensayo'
 import { limpiarGrafico, type Grafico } from '@/lib/grafico'
 import { IMPORTAR_MOODLE } from '@/lib/textos'
+import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
 
 /**
  * W5: los criterios de la rúbrica de un ensayo importado. Salen de una lista
@@ -72,7 +73,7 @@ export interface ResultadoDeImportar {
 }
 
 export const MOTIVO_DE_SALTEO = {
-  ensayo: 'Es una respuesta larga (ensayo) sin al menos 3 criterios para corregirla (van en la retroalimentación o en la información para quien corrige).',
+  ensayo: `Es una respuesta larga (ensayo) sin al menos 3 criterios para corregirla (van en la retroalimentación o en la información para quien corrige). ${IMPORTAR_MOODLE.formatoDeCriterios}`,
   cloze: 'Es una pregunta Cloze (respuestas incrustadas): no se importa.',
   descripcion: 'Es una descripción, sin respuestas.',
   desconocido: (tipo: string) => `El tipo «${tipo}» no se puede importar.`,
@@ -238,7 +239,7 @@ export function importarGift(contenido: string): ResultadoDeImportar {
       continue
     }
     numero++
-    const { pregunta, salteada } = preguntaGift(bloque, numero, categoria ?? 'Importadas')
+    const { pregunta, salteada } = preguntaGift(bloque, numero, categoria ?? CATEGORIA_POR_DEFECTO)
     const titulo = /^::(.*?)::/.exec(marcarEscapes(bloque))
     const nombre = titulo ? comoLlegaAMoodle(titulo[1]).trim() || `Q${numero}` : `Q${numero}`
     if (pregunta) agregar(pregunta, { numero, nombre }, salida)
@@ -392,7 +393,7 @@ export function importarMoodleXml(xml: string): ResultadoDeImportar {
       continue
     }
     numero++
-    const { pregunta, salteada } = preguntaXml(q, salida.preguntas.length + 1, categoria ?? 'Importadas')
+    const { pregunta, salteada } = preguntaXml(q, salida.preguntas.length + 1, categoria ?? CATEGORIA_POR_DEFECTO)
     const nombre = htmlATexto(textoDe(hijo(q, 'name'))) || `Q${numero}`
     if (pregunta) agregar(pregunta, { numero, nombre }, salida)
     if (salteada) salida.salteadas.push({ ...salteada, numero, tipo: salteada.tipo ?? TIPO_DE_MOODLE[q.atributos.type ?? ''] ?? (q.atributos.type || undefined) })

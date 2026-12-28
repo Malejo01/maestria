@@ -2,6 +2,8 @@
 
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useEffect, useId, useRef, useState } from 'react'
+import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
+import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { ChevronDown } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
@@ -328,6 +330,9 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
   const revisadas = cortas.filter((c) => !esperaRevision(c))
   const gruposPendientes = agruparPorPregunta(pendientes)
   const gruposRevisadas = agruparPorPregunta(revisadas)
+  // L17-a · Con el filtro por alumno: cuántas quedan (para el encabezado) y a dónde volver.
+  const ficha = usePendientesDelAlumno()?.ficha
+  useInformarPendientes('cortas', disponible ? pendientes.length : null)
   // Siempre lo último: el cierre de `alConfirmarVarias` vive todo el lote.
   const cortasRef = useRef(cortas)
   useEffect(() => {
@@ -432,6 +437,7 @@ export function CortasParaRevisar({ inicial, disponible = true }: { inicial: Cor
       <p ref={avisoRef} tabIndex={-1} role="status" className="cuerpo-s sticky top-[var(--alto-barra,60px)] z-20 rounded-md border border-accion-tenue-borde bg-accion-tenue px-3 py-2 font-semibold text-texto empty:sr-only" data-aviso-de-revision="">
         {disponible ? aviso : ''}
       </p>
+      {ficha && aviso && pendientes.length === 0 && <VolverALaFicha href={ficha.href} alumno={ficha.nombre} />}
       {!disponible ? (
         <p className="cuerpo-s text-texto-suave">{T.noDisponible}</p>
       ) : cortas.length === 0 ? (

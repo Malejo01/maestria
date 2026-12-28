@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Clock } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -13,7 +14,7 @@ import { LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/c
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { cn } from '@/lib/utils'
-import { CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
+import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
 
 /**
  * BZ2 · La docente arma sus cursos del instituto: crea uno sobre un programa de su instituto (Superior, publicado), copia el link
@@ -23,7 +24,8 @@ import { CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia> }) {
+export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, programasParaArmar = [] }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[] }) {
+  const router = useRouter()
   const [cursos, setCursos] = useState(cursosIniciales)
   const [links, setLinks] = useState<Record<number, LinkNuevo>>({})
   const [copiado, setCopiado] = useState<number | null>(null)
@@ -44,6 +46,10 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
   /** El curso recién creado: se resalta y el foco va a su link. */
   const [nuevoId, setNuevoId] = useState<number | null>(null)
   const campoDelLink = useRef<HTMLInputElement>(null)
+  /** L11-3: el curso cuya materia se está preparando (una a la vez) y el que falló. */
+  const [preparandoId, setPreparandoId] = useState<number | null>(null)
+  const preparando = useRef(false)
+  const [errorDeArmar, setErrorDeArmar] = useState<number | null>(null)
 
   const idNombre = useId()
   const idPrograma = useId()
@@ -151,6 +157,23 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
     }
   }
 
+  async function armar(cursoId: number) {
+    if (preparando.current) return
+    preparando.current = true
+    setPreparandoId(cursoId)
+    setErrorDeArmar(null)
+    setAviso(BANCO_EN_ARMAR.curso.preparando)
+    const res = await pedirJson<{ materiaId: number }>(`/api/teacher/institucion/cursos/${cursoId}/materia`, { method: 'POST' })
+    if ('error' in res) {
+      preparando.current = false
+      setPreparandoId(null)
+      setAviso('')
+      return setErrorDeArmar(cursoId)
+    }
+    // Queda ocupado hasta que cambia la pantalla: un segundo clic no vuelve a pedir.
+    router.push(`/teacher?seccion=tareas&armar=1&materia=${res.data.materiaId}`)
+  }
+
   async function cerrar() {
     if (!aCerrar) return
     setCerrando(true)
@@ -233,7 +256,13 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {} }: 
                   </p>
                 )}
                 {errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>}
+                {errorDeArmar === curso.id && <p role="alert" className="cuerpo-s text-flojo">{BANCO_EN_ARMAR.curso.error}</p>}
                 <div className="flex flex-wrap gap-2">
+                  {programasParaArmar.includes(curso.programaId) && (
+                    <Boton variante="secundario" aria-label={preparandoId === curso.id ? BANCO_EN_ARMAR.curso.preparando : BANCO_EN_ARMAR.curso.armarDe(curso.nombre)} aria-disabled={preparandoId !== null} className="aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave" onClick={() => void armar(curso.id)}>
+                      {preparandoId === curso.id ? BANCO_EN_ARMAR.curso.preparando : BANCO_EN_ARMAR.curso.armar}
+                    </Boton>
+                  )}
                   <Boton variante={hayLink ? 'secundario' : 'principal'} asChild>
                     <Link href={`/teacher/institucion/seguimiento?curso=${curso.id}`} aria-label={S.verSeguimientoDe(curso.nombre)}>{S.verSeguimiento}</Link>
                   </Boton>

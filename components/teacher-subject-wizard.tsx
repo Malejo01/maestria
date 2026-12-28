@@ -65,6 +65,9 @@ interface TeacherSubjectWizardProps {
   sinAvisoAlCrear?: boolean
 }
 
+/** L17-b · Sin tildes ni mayúsculas: para saber si el nombre de una materia está entre las del plan. */
+const claveDeMateria = (nombre: string) => normalizeTopicKey(nombre).normalize('NFD').replace(/\p{M}/gu, '')
+
 interface CurriculumAxis {
   eje: string
   temas: string[]
@@ -241,9 +244,6 @@ function armarArranque(programToEdit: TeacherProgram | null, initialPath: Exclud
     // otherwise jump straight to the topics.
     step: programToEdit ? (programToEdit.nivel && programToEdit.grado ? 3 : 1) : ordenDePasos(initialPath, false)[0],
     camino: initialPath,
-    // Editando: la materia guardada es una elección explícita, no una coincidencia a adivinar.
-    // `null` en materia nueva: que la coincidencia automática corra en cuanto el docente escriba el nombre.
-    browseMateriaChoice: programToEdit ? programToEdit.subjectName : null,
     secciones,
   }
 }
@@ -382,7 +382,7 @@ function TeacherSubjectWizardConEstado({
    * que es estado derivado escrito a mano. Ahora la coincidencia se calcula
    * (ver `browseMateria` más abajo) y el estado guarda sólo la decisión humana.
    */
-  const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(arranque.browseMateriaChoice)
+  const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(null)
   const [openAxes, setOpenAxes] = useState<string[]>([])
   const [topicSearch, setTopicSearch] = useState('')
 
@@ -487,8 +487,8 @@ function TeacherSubjectWizardConEstado({
     setPedagogy((prev) => (prev.areaOrigen === 'manual' ? prev : { ...prev, ...sugerida }))
   }, [])
 
-  // When the curriculum offers exactly the subject the teacher named, browse it
-  // by default so step 3 opens with topics already on screen. Es un cálculo, no
+  // When the curriculum offers the subject the teacher named (L17-b: ignoring accents
+  // and case), browse it by default so step 3 opens with topics already on screen. Es un cálculo, no
   // un estado: depende sólo de la lista que volvió del servidor y del nombre que
   // escribió el docente.
   const browseMateria = useMemo(() => {
@@ -496,10 +496,12 @@ function TeacherSubjectWizardConEstado({
 
     return (
       curriculumSubjects.find(
-        (materia) => normalizeTopicKey(materia) === normalizeTopicKey(subjectName)
+        (materia) => claveDeMateria(materia) === claveDeMateria(subjectName)
       ) ?? ''
     )
   }, [browseMateriaChoice, curriculumSubjects, subjectName])
+  // L17-b: sin coincidencia ni otra elegida, y sin temario armado, se dice que el nombre no está en el plan (con la lista ya cargada).
+  const noEstaEnElPlan = units.length === 0 && !browseMateria && curriculumSubjects.length > 0 ? subjectName.trim() || null : null
 
   const { data: axes, isLoading: isLoadingAxes } = useCurriculumLookup<CurriculumAxis>(
     open && nivel && grado && browseMateria
@@ -562,6 +564,15 @@ function TeacherSubjectWizardConEstado({
     const created: ProgramUnit = { id: nextId('u'), name: '', topics: [] }
     setUnits((prev) => [...prev, created])
     setActiveUnitId(created.id)
+    return created.id
+  }
+
+  /** L14-b: al pasar al plan oficial, una unidad abierta a mano y sin escribir nada no queda frenando el guardado. */
+  const sacarUnidadesVacias = () => {
+    const vacias = new Set(units.filter((u) => !u.name.trim() && u.topics.length === 0).map((u) => u.id))
+    if (vacias.size === 0) return
+    setUnits((prev) => prev.filter((u) => !vacias.has(u.id)))
+    setActiveUnitId((prev) => (prev && vacias.has(prev) ? null : prev))
   }
 
   // ─── I4: los otros caminos, cuando el archivo no se pudo leer ──────────────
@@ -579,6 +590,7 @@ function TeacherSubjectWizardConEstado({
    * orden del plan oficial y empieza por elegirlos.
    */
   const irAlPlanOficial = () => {
+    sacarUnidadesVacias()
     setShowFileImport(false)
     setRespuestaArchivo('plan')
     setShowCurriculumSection(true)
@@ -586,6 +598,29 @@ function TeacherSubjectWizardConEstado({
       setCamino('curriculum')
       setStep(PASO.nivel)
     }
+  }
+
+  // ─── L14-b: las mismas salidas, a la vista, para quien no tiene archivo ─────
+  const planOficialRef = useRef<HTMLDivElement | null>(null)
+  // Lo que se abre queda más abajo: el foco va ahí cuando ya está dibujado. Un objeto nuevo por toque repite el efecto.
+  const [focoSinArchivo, setFocoSinArchivo] = useState<{ unidad: string | null } | null>(null)
+  useEffect(() => {
+    if (!focoSinArchivo) return
+    const destino = focoSinArchivo.unidad
+      ? document.getElementById(`wizard-unidad-${focoSinArchivo.unidad}`)
+      : planOficialRef.current?.querySelector<HTMLElement>('button')
+    destino?.focus()
+  }, [focoSinArchivo])
+  const usarElPlanSinArchivo = () => {
+    irAlPlanOficial()
+    setFocoSinArchivo({ unidad: null })
+  }
+  const escribirSinArchivo = () => {
+    // Tocarlo de nuevo vuelve a la unidad en blanco que ya se abrió, no suma otra.
+    let unidad = units.find((u) => !u.name.trim() && u.topics.length === 0)?.id
+    if (unidad) setActiveUnitId(unidad)
+    else unidad = addEmptyUnit()
+    setFocoSinArchivo({ unidad })
   }
 
   const renameUnit = (unitId: string, name: string) => {
@@ -811,6 +846,7 @@ function TeacherSubjectWizardConEstado({
     setRespuestaArchivo('archivo')
   }
   const responderNo = () => {
+    sacarUnidadesVacias()
     setShowCurriculumSection(true)
     setRespuestaArchivo('plan')
   }
@@ -866,7 +902,13 @@ function TeacherSubjectWizardConEstado({
             <span className="sr-only">{CABECERA_DE_CREAR_MATERIA.cerrar}</span>
           </DialogClose>
         </div>
-        <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
+        <DialogDescription className="text-texto-suave">
+          {!modoSubirPrograma
+            ? WIZARD_TEMARIO.detalle
+            : step === PASO.nivel && !(arranque.nivel && arranque.grado)
+              ? SUBIR_PROGRAMA.primeroNivelYAnio
+              : SUBIR_PROGRAMA.detalleDelArmado}
+        </DialogDescription>
 
         {/* La región vive siempre: una que nace con su texto no se anuncia. */}
         <div role="status" aria-label={BORRADOR_LOCAL.etiqueta} className="empty:sr-only">
@@ -962,7 +1004,11 @@ function TeacherSubjectWizardConEstado({
               grado={grado}
               curriculumSubjects={curriculumSubjects}
               iconName={iconName}
-              onNombre={setSubjectName}
+              onNombre={(nombre) => {
+                // Una materia del plan elegida con su chip se conserva al retocar el nombre («Geografía» → «Geografía 2.º B»): AS4.
+                // Sin elegir, la del plan se calcula del nombre (browseMateria).
+                setSubjectName(nombre)
+              }}
               onElegirMateria={(materia) => {
                 setSubjectName(materia)
                 setBrowseMateriaChoice(materia)
@@ -1014,34 +1060,39 @@ function TeacherSubjectWizardConEstado({
               // sólo aparece después de «Usar el plan oficial» (si el archivo no se pudo leer).
               planOficial={
                 nivel && grado && (!modoSubirPrograma || showCurriculumSection) ? (
-                  <PlanConCambio visible={vistaTemario === 'plan'} texto={P.cambiarAArchivo} onCambiar={responderSi}>
-                    <SeccionPlanOficial
-                      nivel={nivel}
-                      grado={grado}
-                      abierta={showCurriculumSection}
-                      onAlternar={() => setShowCurriculumSection((prev) => !prev)}
-                      curriculumSubjects={curriculumSubjects}
-                      browseMateria={browseMateria}
-                      onElegirMateria={setBrowseMateriaChoice}
-                      topicSearch={topicSearch}
-                      onBuscar={setTopicSearch}
-                      isLoadingAxes={isLoadingAxes}
-                      filteredAxes={filteredAxes}
-                      openAxes={openAxes}
-                      onAlternarEje={(eje) =>
-                        setOpenAxes((prev) =>
-                          prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
-                        )
-                      }
-                      addedTopicKeys={addedTopicKeys}
-                      onAgregarEje={addAxisAsUnit}
-                      onAgregarTema={addCurriculumTopic}
-                      elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
-                      ocultarMateriaElegida={!isEditing && !modoSubirPrograma}
-                      eligioAca={eligioMateriaEnPlan}
-                      onEligioAca={() => setEligioMateriaEnPlan(true)}
-                    />
-                  </PlanConCambio>
+                  <div ref={planOficialRef}>
+                    <PlanConCambio visible={vistaTemario === 'plan'} texto={P.cambiarAArchivo} onCambiar={responderSi}>
+                      <SeccionPlanOficial
+                        nivel={nivel}
+                        grado={grado}
+                        abierta={showCurriculumSection}
+                        onAlternar={() => setShowCurriculumSection((prev) => !prev)}
+                        curriculumSubjects={curriculumSubjects}
+                        browseMateria={browseMateria}
+                        onElegirMateria={setBrowseMateriaChoice}
+                        topicSearch={topicSearch}
+                        onBuscar={setTopicSearch}
+                        isLoadingAxes={isLoadingAxes}
+                        hayEjes={axes.length > 0}
+                        noEstaEnElPlan={noEstaEnElPlan}
+                        onEscribir={escribirSinArchivo}
+                        filteredAxes={filteredAxes}
+                        openAxes={openAxes}
+                        onAlternarEje={(eje) =>
+                          setOpenAxes((prev) =>
+                            prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
+                          )
+                        }
+                        addedTopicKeys={addedTopicKeys}
+                        onAgregarEje={addAxisAsUnit}
+                        onAgregarTema={addCurriculumTopic}
+                        elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
+                        ocultarMateriaElegida={!isEditing && !modoSubirPrograma}
+                        eligioAca={eligioMateriaEnPlan}
+                        onEligioAca={() => setEligioMateriaEnPlan(true)}
+                      />
+                    </PlanConCambio>
+                  </div>
                 ) : null
               }
               propios={
@@ -1054,6 +1105,8 @@ function TeacherSubjectWizardConEstado({
                   onAlternarImportador={() => setShowFileImport((prev) => !prev)}
                   importador={importador}
                   sinArchivo={vistaTemario === 'archivo'}
+                  onPlanOficial={hayPlanOficial ? usarElPlanSinArchivo : null}
+                  onEscribir={escribirSinArchivo}
                 />
               }
               panel={

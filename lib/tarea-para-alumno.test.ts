@@ -103,6 +103,13 @@ describe('CE2 · «Empieza flojo» no cambia lo que no le toca', () => {
   })
 })
 
+describe('L14-a · lo importado de Moodle', () => {
+  it('la categoría por defecto no viaja en temas=', () => {
+    const href = hrefDeArmarParaAlumno({ materiaId: 7, alumnoId: 'u1', temas: ['Importadas', 'Ecuaciones'] })
+    expect(href).toBe('/teacher?seccion=tareas&armar=1&materia=7&alumno=u1&temas=Ecuaciones')
+  })
+})
+
 describe('EQC9.1 · con qué materia se arma la tarea de un alumno en dos', () => {
   /** `porMateria`: [materiaId, correctas, calificadas]. El estado de arriba es el de todo junto: no decide. */
   const tema = (nombre: string, ...porMateria: [number, number, number][]) => ({

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
+import { ArmarConTemas } from '@/components/institucion/seguimiento/armar-con-temas'
 import { Boton } from '@/components/sistema/boton'
 import { CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -12,6 +13,7 @@ import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { ReforzarVisible } from '@/components/institucion/seguimiento/sugerir-al-curso'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { cursoPorUnidad, filtrarAlumnosDelCurso, ordenarAlumnosDelCurso, type AlumnoDelCurso, type CriterioDeOrdenDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
+import { MIN_ALUMNOS_QUE_COMPARTEN } from '@/lib/cursos-institucion'
 import { SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -39,13 +41,14 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
     <li className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-alumno={a.materiaId} data-tramo={a.tramo}>
       <p className="cuerpo break-words font-semibold text-texto">{nombre}</p>
       <p className="cuerpo-s text-texto">{T.practicasYTramo(a.practicas, T.tramos[a.tramo])}</p>
-      {a.practicas === 0 ? (
+      {a.practicas === 0 && a.temas.length === 0 ? (
         <div className="flex items-center justify-between gap-3">
           <p className="nota text-texto-suave">{T.sinPracticas}</p>
           {quitar}
         </div>
       ) : (
         <>
+          {a.practicas === 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
           <Chips a={a} />
           <div className="flex items-center justify-between gap-3">
             <VerTemas abierto={abierto} idPanel={idPanel} alAlternar={alAlternar} />
@@ -67,7 +70,7 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
 /** CN2: con más de 8 que comparten aparece «Buscar por nombre» (el umbral del buscador de la portada). */
 const MIN_PARA_BUSCAR = 8
 
-export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
+export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false }: { vista: VistaDelCurso; /** L13.2 (C345) · La página lo pone solo con el puente a Armar disponible para este curso. */ puedeArmar?: boolean; /** CI3 · «Sugerir temas para practicar» (la página lo arma si hay 077): va debajo de «Temas para reforzar». */ sugerir?: React.ReactNode }) {
   const [alumnos, setAlumnos] = useState(vista.alumnos)
   const [aviso, setAviso] = useState('')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
@@ -82,6 +85,7 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
   const seccionReforzar = useRef<HTMLElement>(null)
   const [alto, setAlto] = useState(0)
   const habiaReforzar = (vista.temasParaReforzar ?? []).length > 0
+  const esperandoReforzar = escondida && refrescando && habiaReforzar
   const idReforzar = useId()
   const idPorUnidad = useId()
   // CJ3: se recalcula con las filas que quedan en pantalla (al «Quitar» baja sin recargar); nada nuevo del servidor salvo los nombres de las unidades.
@@ -170,8 +174,12 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
         <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : T.noEsAnonimo}</p>
       </header>
 
-      {escondida && refrescando && habiaReforzar && (
+      {esperandoReforzar && (
         <div aria-busy="true" style={alto > 0 ? { minHeight: alto } : undefined} data-temas-para-reforzar-pendiente />
+      )}
+
+      {!esperandoReforzar && !reforzar?.length && alumnos.length > 0 && alumnos.length < MIN_ALUMNOS_QUE_COMPARTEN && (
+        <p className="cuerpo-s text-texto-suave">{T.reforzarConPocos(MIN_ALUMNOS_QUE_COMPARTEN, puedeArmar)}</p>
       )}
 
       {reforzar && reforzar.length > 0 && (
@@ -186,6 +194,11 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
               </li>
             ))}
           </ul>
+          {puedeArmar && (
+            <div className="pt-2">
+              <ArmarConTemas cursoId={vista.cursoId} curso={vista.curso} temas={reforzar.map((t) => t.tema)} />
+            </div>
+          )}
         </section>
       )}
 
@@ -307,10 +320,11 @@ export function SeguimientoDelCurso({ vista, sugerir }: { vista: VistaDelCurso; 
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto">{T.practicas(a.practicas)}</td>
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{T.tramos[a.tramo]}</td>
                           <td className="space-y-1 px-3 py-2">
-                            {a.practicas === 0 ? (
+                            {a.practicas === 0 && a.temas.length === 0 ? (
                               <p className="nota text-texto-suave">{T.sinPracticas}</p>
                             ) : (
                               <>
+                                {a.practicas === 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
                                 <Chips a={a} />
                                 <div>
                                   <VerTemas abierto={abiertos.has(a.materiaId)} idPanel={idPanel} alAlternar={() => alternar(a.materiaId)} />

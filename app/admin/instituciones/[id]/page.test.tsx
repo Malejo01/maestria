@@ -73,6 +73,17 @@ describe('/admin/instituciones/[id] (CW1)', () => {
     expect(programas.map((p) => [p.id, p.nivel])).toEqual([[1, 'Superior'], [2, 'Secundario']])
   })
 
+  it('L19-c · el editor recibe el año de cada programa y si la variable global está prendida', async () => {
+    m.programas.mockResolvedValue([
+      { id: 1, nombre: 'P1', carrera: 'C', anio: 2, nivel: 'Superior', estado: 'publicado' },
+      { id: 2, nombre: 'P2', carrera: 'C', anio: null, nivel: 'Superior', estado: 'publicado' },
+    ])
+    renderToStaticMarkup(await Pagina({ params }))
+    const { programas, portalGlobal } = m.editorProps.mock.calls[0][0] as { programas: { anio: number | null }[]; portalGlobal: boolean }
+    expect(programas.map((p) => p.anio)).toEqual([2, null])
+    expect(portalGlobal).toBe(true)
+  })
+
   it('DE3 · la ficha le pasa a DocentesDelInstituto el mismo `base` que al editor', async () => {
     renderToStaticMarkup(await Pagina({ params }))
     const editor = m.editorProps.mock.calls[0][0] as { base: string }

@@ -6,15 +6,15 @@ import * as textos from '@/lib/textos'
  * «Bien / Regular / Flojo / Sin datos» (opción A, decisión E9 de Mauro del 22/12). La guardia falla si vuelve
  * una etiqueta vieja, si un mapa usa otra palabra o si aparece un mapa nuevo.
  * Tabla y opciones: docs/calidad/vocabulario-cu3-2026-12-21.md.
- * EQD1.1 (decisión F3, 27/12): el alumno lee «A reforzar» donde la docente lee «Flojo». Solo en `MAPAS_DEL_ALUMNO`.
+ * F3 (C382, A; EQD1.1, B): el alumno lee «A reforzar» donde la docente lee «Flojo». Solo en `MAPAS_DEL_ALUMNO`.
  *
  * LAS LISTAS DE ABAJO SOLO PUEDEN ACHICARSE. Para agregar una ruta no se edita
  * la lista: se usa uno de los mapas existentes. Corre en milisegundos: recorre
  * el objeto ya importado, sin leer archivos.
  */
 const VOCABULARIO = ['Bien', 'Regular', 'Flojo', 'Sin datos']
-/** EQD1.1 · Los mapas que lee el alumno: el mismo vocabulario, con «A reforzar» en lugar de «Flojo». */
-const MAPAS_DEL_ALUMNO: readonly string[] = ['PROGRESO_POR_TEMA.estados', 'RESULTADO_DEL_DIAGNOSTICO']
+/** F3 · Los mapas que lee el alumno: el mismo vocabulario, con «A reforzar» en lugar de «Flojo». */
+const MAPAS_DEL_ALUMNO: readonly string[] = ['AUTODIDACTA_PROGRESO.niveles', 'PROGRESO_POR_TEMA.estados', 'RESULTADO_DEL_DIAGNOSTICO']
 const VOCABULARIO_DEL_ALUMNO = ['Bien', 'Regular', 'A reforzar', 'Sin datos']
 /** Las que E9 sacó: ningún texto puede ser exactamente una de estas («A reforzar», solo en los mapas del alumno). */
 const ETIQUETAS_VIEJAS = ['Dominado', 'A reforzar', 'Poca práctica']

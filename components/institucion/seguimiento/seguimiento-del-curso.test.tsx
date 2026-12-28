@@ -114,7 +114,17 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     expect(campo.selectionEnd).toBe(campo.value.length)
   })
 
-  it('P2-4: con 0 prácticas, en lugar de los chips y «Ver temas» dice «Todavía no practicó»', () => {
+  it('C342: con 0 prácticas y temas con nivel muestra los chips y «Ver temas» (en la tabla y en la tarjeta), no «Todavía no practicó»', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const })] })} />)
+    for (const donde of [enTabla(container), enTarjetas(container)]) {
+      const ana = donde.querySelector('[data-alumno="1"]') as HTMLElement
+      expect(ana.textContent).not.toContain('Todavía no practicó')
+      expect(within(ana).getByRole('button', { name: 'Ver temas' })).toBeTruthy()
+      expect(within(ana).getByText('1 flojo', { selector: '[data-chips] span' })).toBeTruthy()
+    }
+  })
+
+  it('P2-4: con 0 prácticas y sin temas, en lugar de los chips y «Ver temas» dice «Todavía no practicó»', () => {
     const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, bien: 0, flojos: 0, temas: [] }), alumno(2, 'Beto')] })} />)
     const ana = enTabla(container).querySelector('[data-alumno="1"]') as HTMLElement
     expect(ana.textContent).toContain('Todavía no practicó')
@@ -195,8 +205,8 @@ describe('SeguimientoDelCurso (BZ3)', () => {
       for (const b of container.querySelectorAll('[aria-controls]')) expect(ids.filter((i) => i === b.getAttribute('aria-controls'))).toHaveLength(1)
     })
 
-    it('con 0 prácticas dice «Todavía no practicó» y deja «Quitar»', () => {
-      const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const })] })} />)
+    it('con 0 prácticas y sin temas dice «Todavía no practicó» y deja «Quitar»', () => {
+      const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const, bien: 0, flojos: 0, temas: [] })] })} />)
       const tarjeta = enTarjetas(container).querySelector('[data-alumno="1"]') as HTMLElement
       expect(tarjeta.textContent).toContain('0 prácticas · Sin actividad')
       expect(tarjeta.textContent).toContain('Todavía no practicó')
@@ -527,5 +537,86 @@ describe('CQ4 · D6: el seguimiento real abre por nombre', () => {
     await waitFor(() => expect(nombres(enTabla(container))).toEqual(['1', '2']))
     expect(nombres(enTarjetas(container))).toEqual(['1', '2'])
     expect(within(enTabla(container).querySelector('tbody tr') as HTMLElement).getByRole('rowheader').textContent).toBe('Zoe')
+  })
+})
+
+describe('L13.2 · «Armar una tarea con estos temas» en «Temas para reforzar»', () => {
+  const conReforzar = () => vista({ temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Funciones', unidadOrden: 1 }] })
+  const nombre = 'Armar una tarea con estos temas: Análisis I'
+
+  it('sin permiso no dibuja nada nuevo', () => {
+    render(<SeguimientoDelCurso vista={conReforzar()} />)
+    expect(screen.queryByText('Armar una tarea con estos temas')).toBeNull()
+  })
+
+  it('con permiso va dentro de la sección, y se va con ella al «Quitar»', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    const { container } = render(<SeguimientoDelCurso vista={conReforzar()} puedeArmar />)
+    const boton = screen.getByRole('button', { name: nombre })
+    expect(boton.closest('[data-temas-para-reforzar]')).toBeTruthy()
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Ana' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: nombre })).toBeNull())
+  })
+
+  it('junto con la sugerencia vigente, los dos botones tienen nombres distintos', () => {
+    const sugerir = <SugerirAlCurso cursoId={4} unidades={[]} sugerencia={{ temas: ['Derivadas'], hasta: '2026-12-27T15:00:00.000Z' }} idsActuales={[]} precargados={[]} armar={{ curso: 'Análisis I' }} />
+    render(<SeguimientoDelCurso vista={conReforzar()} puedeArmar sugerir={sugerir} />)
+    expect(screen.getAllByRole('button', { name: /^Armar una tarea/ }).map((b) => b.getAttribute('aria-label'))).toEqual([nombre, 'Armar una tarea con los temas sugeridos: Análisis I'])
+  })
+
+  it('con permiso y sin temas para reforzar, no hay botón', () => {
+    render(<SeguimientoDelCurso vista={vista()} puedeArmar />)
+    expect(screen.queryByText('Armar una tarea con estos temas')).toBeNull()
+  })
+})
+
+describe('L13.4-b · solo diagnóstico y pocas que comparten', () => {
+  const NOTA = 'Estos temas salen de su diagnóstico o de un simulacro.'
+  const POCOS = 'Cuando compartan 5 o más, acá aparecen los temas para reforzar y podés armar una tarea con ellos.'
+  const POCOS_SIN_ARMAR = 'Cuando compartan 5 o más, acá aparecen los temas para reforzar.'
+  const varias = (n: number) => Array.from({ length: n }, (_, i) => alumno(i + 1, `Alumna ${i + 1}`))
+
+  it('con 0 prácticas y temas, la tabla y la tarjeta explican de dónde salen, sobre los chips; el tramo no cambia', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, tramo: 'sin_actividad' as const }), alumno(2, 'Beto')] })} />)
+    for (const donde of [enTabla(container), enTarjetas(container)]) {
+      const ana = donde.querySelector('[data-alumno="1"]') as HTMLElement
+      const nota = within(ana).getByText(NOTA)
+      expect(nota.compareDocumentPosition(ana.querySelector('[data-chips]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(ana.textContent).toContain('Sin actividad')
+      expect(within(donde.querySelector('[data-alumno="2"]') as HTMLElement).queryByText(NOTA)).toBeNull()
+    }
+  })
+
+  it('con 0 prácticas y sin temas no hay nota', () => {
+    render(<SeguimientoDelCurso vista={vista({ alumnos: [alumno(1, 'Ana', { practicas: 0, bien: 0, flojos: 0, temas: [] })] })} />)
+    expect(screen.queryByText(NOTA)).toBeNull()
+  })
+
+  it.each([1, 4])('con %i que comparten dice cuándo aparecen los temas para reforzar, sin botón de Armar', (n) => {
+    render(<SeguimientoDelCurso vista={vista({ comparten: n, alumnos: varias(n) })} puedeArmar />)
+    expect(screen.getByText(POCOS)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Armar una tarea/ })).toBeNull()
+  })
+
+  it('sin el puente a Armar, no promete armar una tarea', () => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ comparten: 4, alumnos: varias(4) })} />)
+    expect(screen.getByText(POCOS_SIN_ARMAR)).toBeTruthy()
+    expect(container.textContent).not.toContain('armar una tarea')
+  })
+
+  it.each([0, 5])('con %i que comparten no lo dice', (n) => {
+    const { container } = render(<SeguimientoDelCurso vista={vista({ comparten: n, alumnos: varias(n) })} puedeArmar />)
+    expect(container.textContent).not.toContain('Cuando compartan')
+  })
+
+  it('al «Quitar» y pasar de 5 a 4, aparece', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    const { container } = render(<SeguimientoDelCurso vista={vista({ comparten: 5, alumnos: varias(5), temasParaReforzar: [{ tema: 'Límites', unidad: 'Unidad 1: Funciones', unidadOrden: 1 }] })} puedeArmar />)
+    expect(screen.queryByText(POCOS)).toBeNull()
+    await userEvent.click(within(enTabla(container)).getByRole('button', { name: 'Quitar a Alumna 5' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
+    expect(await screen.findByText(POCOS)).toBeTruthy()
+    expect(container.querySelector('[data-temas-para-reforzar]')).toBeNull()
   })
 })

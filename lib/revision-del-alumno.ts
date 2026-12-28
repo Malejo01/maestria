@@ -1,26 +1,44 @@
 /**
  * CE5 · El seguimiento lleva a la acción. Lo puro: a dónde lleva «Ver quién», cómo se pide la revisión de UN alumno
- * en UNA tarea (la pantalla de correcciones, filtrada) y cuántos nombres de «Quién falta» se ven sin desplegar.
+ * (en una tarea o en todas: la pantalla de correcciones, filtrada) y cuántos nombres de «Quién falta» se ven sin desplegar.
  */
 
 import { idDeTextoDeConsulta, idPositivoDeConsulta } from '@/lib/id-valido'
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 
-/** A la revisión que ya existe (respuestas a mirar), con el alumno y la tarea (`classroom_assignments.id`). */
-export function urlDeRevisionDelAlumno(alumnoId: string, asignacionId: number): string {
-  return `/teacher/correcciones?alumno=${encodeURIComponent(alumnoId)}&tarea=${asignacionId}`
+/** A la revisión que ya existe (respuestas a mirar), con el alumno y, si se pide, una tarea (`classroom_assignments.id`). */
+export function urlDeRevisionDelAlumno(alumnoId: string, asignacionId?: number): string {
+  const url = `/teacher/correcciones?alumno=${encodeURIComponent(alumnoId)}`
+  return asignacionId === undefined ? url : `${url}&tarea=${asignacionId}`
+}
+
+/** L17-a · La ficha del alumno, para volver después de corregir. */
+export function urlDeLaFicha(alumnoId: string): string {
+  return `/teacher/alumnos/${encodeURIComponent(alumnoId)}`
 }
 
 export interface FiltroDeRevision {
   alumnoId: string
+  /** L15-a · `null`: todas las tareas del alumno. */
+  asignacionId: number | null
+}
+
+/** El filtro de un alumno en UNA tarea. */
+export interface FiltroDeTarea extends FiltroDeRevision {
   asignacionId: number
 }
 
-/** Lo que llega por la URL. Solo vale con los dos y bien escritos; si no, se ve todo como siempre. */
+export function esDeUnaTarea(filtro: FiltroDeRevision): filtro is FiltroDeTarea {
+  return filtro.asignacionId !== null
+}
+
+/** Lo que llega por la URL: el alumno, solo o con la tarea. Algo mal escrito no filtra: se ve todo como siempre. */
 export function filtroDeRevision(consulta: { alumno?: unknown; tarea?: unknown }): FiltroDeRevision | null {
   const alumnoId = idDeTextoDeConsulta(consulta.alumno)
+  if (alumnoId === null) return null
+  if (consulta.tarea === undefined) return { alumnoId, asignacionId: null }
   const asignacionId = idPositivoDeConsulta(consulta.tarea)
-  return alumnoId !== null && asignacionId !== null ? { alumnoId, asignacionId } : null
+  return asignacionId === null ? null : { alumnoId, asignacionId }
 }
 
 export function filtrarPorIntentos<T extends { intentoId: number }>(cosas: readonly T[], intentos: ReadonlySet<number>): T[] {

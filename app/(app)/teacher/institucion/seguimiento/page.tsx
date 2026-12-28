@@ -10,6 +10,7 @@ import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoEjemplo } from '@/components/institucion/seguimiento/seguimiento-ejemplo'
 import { getAdminViewer, getTeacherViewer } from '@/lib/auth-session'
 import { miInstitucion } from '@/lib/instituciones-server'
+import { programaDelCursoParaArmar } from '@/lib/materia-del-programa-server'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { materiasDelInstitutoParaEjemplo } from '@/lib/portal-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -49,7 +50,7 @@ async function puedeVerla(): Promise<{ admin: boolean; institucionId: number | n
  * ejemplo) y solo si tiene cursos. Sin `?curso=` abre el primero que todavía cumple; con `?curso=` de otra persona, cerrado o que dejó
  * de cumplir, es 404 (igual que uno que no existe). Con cursos pero ninguno visible: `vista` null (estado vacío, no el ejemplo). Devuelve null si no corresponde la vista real: sigue el ejemplo de BV6.
  */
-const cursosReales = cache(async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>> } | null> {
+const cursosReales = cache(async function cursosReales(curso: string | string[] | undefined): Promise<{ cursos: { id: number; nombre: string }[]; vista: VistaDelCurso | null; sugerir: Awaited<ReturnType<typeof leerParaSugerir>>; puedeArmar: boolean } | null> {
   if (!(await cursosDisponibles())) return null
   if (await getAdminViewer()) return null
   const viewer = await getTeacherViewer()
@@ -59,7 +60,7 @@ const cursosReales = cache(async function cursosReales(curso: string | string[] 
     // BZ5 (P2-5): una docente del instituto sin cursos abiertos ve un estado vacío (no un 404). El ejemplo de BV6 es de la admin y de la
     // coordinación: una docente nunca llegó a verlo, así que haya tenido cursos o no, no hay ejemplo que mostrarle. La coordinación sigue con el ejemplo.
     const mia = await miInstitucion(viewer.id)
-    return mia?.rol === 'docente' ? { cursos: [], vista: null, sugerir: null } : null
+    return mia?.rol === 'docente' ? { cursos: [], vista: null, sugerir: null, puedeArmar: false } : null
   }
   // E11: la coordinación que da clases ve sus cursos cuando pide uno (`?curso=`); sin él sigue el ejemplo, que es adonde lleva el enlace de su pantalla.
   if (!curso && (await miInstitucion(viewer.id))?.rol === 'coordinacion') return null
@@ -67,13 +68,13 @@ const cursosReales = cache(async function cursosReales(curso: string | string[] 
   if (pedido !== null) {
     const vista = await leerVistaDelCurso(viewer.id, pedido)
     if (!vista) notFound()
-    return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId) }
+    return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId), puedeArmar: await paraArmar(viewer.id, vista.cursoId) }
   }
   for (const c of cursos) {
     const vista = await leerVistaDelCurso(viewer.id, c.id)
-    if (vista) return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId) }
+    if (vista) return { cursos, vista, sugerir: await paraSugerir(viewer.id, vista.cursoId), puedeArmar: await paraArmar(viewer.id, vista.cursoId) }
   }
-  return { cursos, vista: null, sugerir: null }
+  return { cursos, vista: null, sugerir: null, puedeArmar: false }
 })
 
 /** CI3 · Lo que hace falta para «Sugerir temas» (`leerParaSugerir` da null sin la 077). Un fallo acá no tira el seguimiento: el bloque no se dibuja. */
@@ -83,6 +84,16 @@ async function paraSugerir(docenteId: string, cursoId: number) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher/institucion/seguimiento', operation: 'para-sugerir' })
     return null
+  }
+}
+
+/** L13.2 (C345) · Las mismas llaves del puente a Armar. Un fallo acá no tira el seguimiento: sale sin el botón. */
+async function paraArmar(docenteId: string, cursoId: number): Promise<boolean> {
+  try {
+    return (await programaDelCursoParaArmar(docenteId, cursoId)) !== null
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/institucion/seguimiento', operation: 'para-armar' })
+    return false
   }
 }
 
@@ -134,10 +145,12 @@ export default async function SeguimientoEjemploPage({ searchParams }: { searchP
           <SeguimientoDelCurso
             key={activo}
             vista={reales.vista}
+            puedeArmar={reales.puedeArmar}
             sugerir={
               reales.sugerir && (
                 <SugerirAlCurso
                   cursoId={reales.vista.cursoId}
+                  armar={reales.puedeArmar ? { curso: reales.vista.curso } : undefined}
                   unidades={reales.sugerir.unidades}
                   sugerencia={reales.sugerir.sugerencia}
                   idsActuales={reales.sugerir.idsActuales}

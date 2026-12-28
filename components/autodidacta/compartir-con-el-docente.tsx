@@ -186,7 +186,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
         <div role="group" {...(conTitulo ? { 'aria-labelledby': idTitulo } : { 'aria-label': V.filaEtiqueta })} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={fila.tramo}>
           <p className="cuerpo font-semibold text-texto">{fila.nombre || S.sinNombre}</p>
           <p className="cuerpo-s text-texto">{S.practicasYTramo(fila.practicas, S.tramos[fila.tramo])}</p>
-          {fila.practicas === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
+          {fila.practicas === 0 && fila.temas.length === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
             <>
               <Chips a={fila} />
               <ListaDeTemas a={fila} />

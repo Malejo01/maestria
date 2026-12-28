@@ -64,3 +64,14 @@ describe('avisosDeClave', () => {
     expect(avisosDeClave({ id: 's', type: 'short_answer', question: 'x', correctAnswer: 'algo' })).toEqual([])
   })
 })
+
+describe('avisosDeClave · reglas de L13.3', () => {
+  it('la corta con dos números y la numérica contradicha dan su texto', () => {
+    expect(avisosDeClave({ type: 'short_answer', question: 'x', acceptedAnswers: ['12', '13'] }).map((a) => a.texto)).toEqual([
+      AVISOS_DE_CLAVE.reglas.corta_aceptadas_distintas,
+    ])
+    expect(
+      avisosDeClave({ type: 'numeric', question: 'x', correctAnswer: 7, explanation: '…por lo que la respuesta correcta es 8.' }).map((a) => a.texto),
+    ).toEqual([AVISOS_DE_CLAVE.reglas.explicacion_da_otro_numero])
+  })
+})

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 
 const sesion = vi.hoisted(() => ({ data: null as null | { user: { role: string } } }))
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }))
-vi.mock('next-auth/react', () => ({ useSession: () => ({ data: sesion.data, status: 'unauthenticated' }), signIn: vi.fn() }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: sesion.data, status: 'unauthenticated' }), signIn: vi.fn(), getProviders: vi.fn(async () => ({ google: { id: 'google' } })) }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/materias', useRouter: () => nav }))
 vi.mock('@/hooks/use-viewer-id', () => ({ useViewerId: () => 'alumno-1' }))
 vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))

@@ -64,6 +64,10 @@ describe('aptaParaElBanco (C270)', () => {
     expect(aptaParaElBanco(q)).toBe(false)
     expect(motivoDeNoAptaParaElBanco(q)).toBe('clave')
   })
+  it('rechaza una corta que acepta dos números distintos (L13.3)', () => {
+    const q = { type: 'short_answer', question: '¿Cuánto es 6 + 6?', acceptedAnswers: ['12', '13'], explanation: 'Se suma.' }
+    expect(motivoDeNoAptaParaElBanco(q)).toBe('clave')
+  })
   it('rechaza opciones equivalentes', () => {
     const q = { ...buena, question: '¿Cuánto es 3 + 4?', options: ['7', '7,0', '8', '9'], correctAnswer: 0 }
     expect(aptaParaElBanco(q)).toBe(false)
@@ -91,29 +95,29 @@ const CX4: CostosPorUso = {
 }
 
 describe('estimarCostoDelBanco (C266)', () => {
-  it('16 temas de 15 preguntas: 36 generaciones, USD 0,96 de mediana y 1,61 de p90', () => {
+  it('16 temas de 15 preguntas: sin lotes, 51 generaciones con 20 verificaciones cada una', () => {
     const e = estimarCostoDelBanco({ temas: 16, porTema: PREGUNTAS_POR_TEMA_DEL_BANCO, costos: CX4 })
     expect(PREGUNTAS_POR_TEMA_DEL_BANCO).toBe(15)
-    expect(e.generaciones).toBe(36)
-    expect(e.medianaUsd).toBeCloseTo(0.96, 2)
-    expect(e.p90Usd).toBeCloseTo(1.61, 2)
+    expect(e.generaciones).toBe(51)
+    expect(e.medianaUsd).toBeCloseTo(51 * (0.02 + 20 * 0.006727), 6)
+    expect(e.p90Usd).toBeCloseTo(51 * (0.035 + 20 * 0.009657), 6)
     expect(e.sinMedir).toBe(false)
   })
-  it('redondea para arriba dos veces: las tandas de 10 y el 1,5 del descarte', () => {
-    // 1 tema x 15 = 15 preguntas -> 2 generaciones de 10 -> x1,5 = 3
-    expect(estimarCostoDelBanco({ temas: 1, porTema: 15, costos: CX4 }).generaciones).toBe(3)
-    // 9 temas x 15 = 135 -> 14 -> 21
-    expect(estimarCostoDelBanco({ temas: 9, porTema: 15, costos: CX4 }).generaciones).toBe(21)
+  it('redondea para arriba dos veces: las tandas de 10 y el 1,5 de los reintentos, sobre lo generado con el descarte', () => {
+    // 1 tema x 15 = 15 preguntas -> 21 generadas -> 3 tandas de 10 -> x1,5 = 5
+    expect(estimarCostoDelBanco({ temas: 1, porTema: 15, costos: CX4 }).generaciones).toBe(5)
+    // 9 temas x 15 = 135 -> 188 -> 19 -> 29
+    expect(estimarCostoDelBanco({ temas: 9, porTema: 15, costos: CX4 }).generaciones).toBe(29)
   })
   it('sin temas o sin preguntas no cuesta nada', () => {
     expect(estimarCostoDelBanco({ temas: 0, porTema: 15, costos: CX4 })).toMatchObject({ generaciones: 0, medianaUsd: 0, p90Usd: 0 })
     expect(estimarCostoDelBanco({ temas: 3, porTema: 0, costos: CX4 }).generaciones).toBe(0)
   })
   it('suma las verificaciones por generación al costo de cada generación', () => {
-    const e = estimarCostoDelBanco({ temas: 1, porTema: 10, costos: { ...CX4, verificacionesPorGeneracion: 3 } })
-    // 10 preguntas -> 1 generación -> x1,5 = 2 ; 2 x (0,02 + 3 x 0,006727)
-    expect(e.generaciones).toBe(2)
-    expect(e.medianaUsd).toBeCloseTo(2 * (0.02 + 3 * 0.006727), 6)
+    const e = estimarCostoDelBanco({ temas: 1, porTema: 10, costos: { ...CX4, verificacionesPorGeneracion: 23 } })
+    // 10 preguntas -> 14 generadas -> 2 tandas -> x1,5 = 3 ; 3 x (0,02 + 23 x 0,006727)
+    expect(e.generaciones).toBe(3)
+    expect(e.medianaUsd).toBeCloseTo(3 * (0.02 + 23 * 0.006727), 6)
   })
   it('marca «sin medir» cuando los costos salen de la tarifa y no de filas', () => {
     const c = costosPorTarifa((_modelo, entrada, salida) => (entrada + salida) / 1_000_000, 'gen', 'ver')

@@ -11,6 +11,9 @@ import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { headers } from 'next/headers'
 import { urlDelPedido } from '@/lib/sitio'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+import { portalGlobalActivo } from '@/lib/portal-institucion'
+import { portalDelPrograma } from '@/lib/portal-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { BancoDelPrograma } from '@/components/admin/banco-del-programa'
 import { dailyBudgetUsd, readDailySpend } from '@/lib/ai-usage'
 import { idModeloPara } from '@/lib/modelos-ia'
@@ -68,7 +71,7 @@ async function seccionDelBanco(programa: ProgramaCompartido) {
       stockCompletoDelPrograma(programa.id),
       preguntasActivasDelPrograma(programa.id),
       preguntasRetiradasDelPrograma(programa.id),
-      tope === null ? null : costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }),
+      tope === null ? null : costosDelBanco({ generacion: idModeloPara('generar_cuestionario'), verificador: idModeloPara('verificar_pregunta') }, programa.id),
       tope === null ? null : readDailySpend().catch(() => null),
       // Si no se puede leer, la sección se arma igual.
       ultimosLotesDelPrograma(programa.id).catch((): UltimoLote[] => []),
@@ -77,6 +80,7 @@ async function seccionDelBanco(programa: ProgramaCompartido) {
     return (
       <BancoDelPrograma
         programaClave={programa.slug ?? String(programa.id)}
+        programaNombre={programa.nombre}
         unidades={vista.unidades}
         sinTema={vista.sinTema}
         tope={tope}
@@ -113,6 +117,14 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
   // BR11 · Para decirle a Mauro, al escribir el código, si existe y de cuánto es. Sin migración o con un error, la línea no aparece.
   const codigos = await leerCodigos()
   const banco = await seccionDelBanco(programa)
+  // L19-d · Si no se puede saber (sin la 074 o falla la lectura), la página va sin la línea.
+  // La falta de la 074 no llega acá (devuelve null): lo que se atrapa es una falla real y se registra.
+  const asignacion = await portalDelPrograma(programa.id).catch((error: unknown) => {
+    captureRouteFailure(error, { endpoint: '/admin/programas/[clave]', operation: 'portal-del-programa' })
+    return null
+  })
+  const instituto = asignacion?.instituto ?? null
+  const portal = instituto ? { nombre: instituto.nombre, visible: instituto.portalActivo && portalGlobalActivo() } : null
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
@@ -121,6 +133,23 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
           {T.editor.volver}
         </Link>
         <h1 className="titulo-l text-texto">{programa.nombre}</h1>
+        {asignacion && (
+          <p className="cuerpo-s break-words text-texto-suave" data-portal-del-programa>
+            {!portal
+              ? T.portal.sinInstituto
+              : !portal.visible
+                ? T.portal.apagado(portal.nombre)
+                : programa.estado === 'publicado'
+                  ? T.portal.seVe(portal.nombre)
+                  : T.portal.sinPublicar(portal.nombre)}{' '}
+            <Link
+              href={instituto ? `/admin/instituciones/${instituto.id}` : '/admin/instituciones'}
+              className="inline-flex min-h-11 max-w-full items-center font-semibold text-accion [overflow-wrap:anywhere] hover:underline"
+            >
+              {instituto ? T.portal.ver(instituto.nombre) : T.portal.asignar}
+            </Link>
+          </p>
+        )}
         {programa.estado !== 'borrador' && (
           <div>
             <Boton asChild variante="secundario">
@@ -132,6 +161,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
       <EditorDePrograma
         base={base}
         codigos={codigos}
+        portal={portal}
         programa={{
           id: programa.id,
           slug: programa.slug,

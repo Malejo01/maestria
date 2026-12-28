@@ -39,6 +39,10 @@ const TABLAS_QUE_CRECEN = [
 
 /** Consultas sin tope que se dejan, por archivo: cuántas y por qué (el detalle está en el informe). */
 export const SIN_TOPE_CONOCIDAS: Record<string, { cuantas: number; motivo: string }> = {
+  'lib/esta-semana-server.ts': {
+    cuantas: 1,
+    motivo: 'L14-d · Notas bajas en «Hoy»: todos los intentos de quien entregó una tarea del docente en los últimos 7 días (grupos abiertos). El mejor intento puede ser viejo: un LIMIT lo perdería.',
+  },
   'app/api/quiz/history/route.ts': {
     cuantas: 3,
     motivo: 'Resumen de Mi progreso: el dominio por tema, la nota media y los temas a reforzar se calculan sobre todos los intentos de la persona; no admiten corte (la lista de intentos sí está paginada, de a 20).',

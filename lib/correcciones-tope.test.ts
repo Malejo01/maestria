@@ -73,7 +73,8 @@ describe('EQB37.2 · ensayos', () => {
   it('con alumno y tarea, el ensayo que está fuera de los primeros 200 aparece', async () => {
     const { ensayos } = await ensayosParaCorregir('doc', filtro)
     expect(ensayos.map((e) => e.respuestaId)).toEqual([250])
-    expect(consultas).toHaveLength(1)
+    // L17-a · La segunda lectura cuenta las cortas en espera de lo que se listó.
+    expect(consultas).toHaveLength(2)
     expect(consultas[0].texto).toContain('c.teacher_id = ?')
   })
 

@@ -177,3 +177,17 @@ describe('X3: el gráfico va y vuelve', () => {
     expect(gift).toContain('[Gráfico de y \\= x^2 - 4, con x entre -4 y 4')
   })
 })
+
+describe('L17-d · un ensayo sin criterios explica el formato', () => {
+  it('el motivo dice cómo escribirlos', () => {
+    const r = importarDeMoodle('::Q1:: Explicá la fotosíntesis. {}')
+    expect(r.preguntas).toHaveLength(0)
+    expect(r.salteadas[0].motivo).toContain('Escribilos así: Criterios: uno; dos; tres.')
+  })
+
+  it('escritos así en la retroalimentación, el ensayo entra', () => {
+    const r = importarDeMoodle('::Q1:: Explicá la fotosíntesis. {####Criterios: uno; dos; tres.}')
+    expect(r.salteadas).toEqual([])
+    expect(r.preguntas[0].type).toBe('essay')
+  })
+})

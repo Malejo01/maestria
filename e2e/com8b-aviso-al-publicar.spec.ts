@@ -103,7 +103,8 @@ test('publicar con la variable apagada no manda ningún mail y el aviso sigue pe
   const publicar = contenido(admin).getByRole('button', { name: T.estado.publicar, exact: true })
   await expect(publicar).toBeVisible({ timeout: 60_000 })
   await publicar.click()
-  await expect(contenido(admin).getByText(T.estado.publicado)).toBeVisible({ timeout: 30_000 })
+  // L19 (C403): el programa está asignado al Instituto Demo, así que dice en qué portal se ve.
+  await expect(contenido(admin).getByText(T.estado.publicadoEnPortal('Instituto Demo'))).toBeVisible({ timeout: 30_000 })
 
   const [programa] = (await sql`SELECT estado FROM programas_compartidos WHERE id = ${programaId}`) as { estado: string }[]
   expect(programa.estado).toBe('publicado')

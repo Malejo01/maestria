@@ -55,7 +55,7 @@ describe('BK4 · MensajeDeProgreso', () => {
 
   it('sin temas flojos: lo dice y vuelve al plan', () => {
     const { container, alElegir } = dibujar({ Fracciones: 'regular', Ecuaciones: 'regular', Geometría: 'bien' })
-    expect(container.textContent).toContain('Ningún tema aparece como flojo por ahora.')
+    expect(container.textContent).toContain('Ningún tema aparece como «A reforzar» por ahora.')
     fireEvent.click(screen.getByRole('button', { name: 'Volver a mi plan' }))
     expect(alElegir).toHaveBeenCalledWith({ tipo: 'plan' })
   })

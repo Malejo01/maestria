@@ -139,7 +139,7 @@ export default function PrivacidadPage() {
         </ul>
         <p>
           Para el ejercicio de estos derechos, o para cualquier duda o consulta sobre esta Política, puede contactarnos a: <br/>
-          <strong>Correo electrónico:</strong> <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-accion hover:underline">{LEGAL_CONTACT_EMAIL}</a>
+          <strong>Correo electrónico:</strong> <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="break-all text-accion hover:underline">{LEGAL_CONTACT_EMAIL}</a>
         </p>
         <p className="cuerpo-s text-texto-suave mt-4 border-l-4 border-muted pl-4">
           La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326,

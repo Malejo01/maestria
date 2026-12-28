@@ -59,7 +59,18 @@ const aTemario = (unidades: UnidadEditable[]) =>
  * reordenar con botones), y el estado (publicar, archivar). Al publicar se guardan antes los cambios.
  * La región de estado está siempre montada.
  */
-export function EditorDePrograma({ programa, base, codigos = null }: { programa: ProgramaParaEditar; base: string; codigos?: CodigoDeDescuento[] | null }) {
+export function EditorDePrograma({
+  programa,
+  base,
+  codigos = null,
+  portal = null,
+}: {
+  programa: ProgramaParaEditar
+  base: string
+  codigos?: CodigoDeDescuento[] | null
+  /** L19-d · El instituto al que está asignado y si hoy su portal se ve. null: en ninguno (o no se pudo saber). */
+  portal?: { nombre: string; visible: boolean } | null
+}) {
   const router = useRouter()
   const prefijo = useId()
   const contador = useRef(0)
@@ -133,9 +144,14 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
       // Todo menos «archivar» manda el formulario entero: lo que se mandó es lo guardado.
       if (!soloEstado) setGuardado(firmaDelFormulario(nombre, carrera, anio, nivel, unidades))
     }
+    const publicado = !portal
+      ? T.estado.publicado
+      : portal.visible
+        ? T.estado.publicadoEnPortal(portal.nombre)
+        : T.estado.publicadoPortalApagado(portal.nombre)
     setAviso({
       tipo: 'ok',
-      texto: extra.estado === 'publicado' ? T.estado.publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado,
+      texto: extra.estado === 'publicado' ? publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado,
       donde: extra.estado ? 'estado' : 'guardar',
     })
     router.refresh()
@@ -381,7 +397,8 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
       <ConfirmarAccion
         abierto={pidiendoArchivar}
         titulo={T.estado.archivarTitulo(nombreGuardado)}
-        detalle={T.estado.archivarDetalle}
+        // L19-d · La línea del portal va en el detalle: es lo que el lector de pantalla lee al abrir (y ya parte los nombres largos).
+        detalle={portal ? `${T.estado.archivarDetalle} ${T.estado.archivarEnPortal(portal.nombre)}` : T.estado.archivarDetalle}
         textoConfirmar={T.estado.archivarConfirmar}
         textoCancelar={T.estado.archivarCancelar}
         alCancelar={() => setPidiendoArchivar(false)}

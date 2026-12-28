@@ -2,14 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const consultas: { texto: string; valores: unknown[] }[] = []
 let respuesta: unknown[] = []
+/** Una respuesta por consulta, en orden; sin ellas, `respuesta`. */
+let respuestas: unknown[][] = []
 vi.mock('@/lib/db', () => ({
   sql: (partes: TemplateStringsArray, ...valores: unknown[]) => {
     consultas.push({ texto: partes.join('?'), valores })
-    return Promise.resolve(respuesta)  // un rechazo se pasa como `respuesta`
+    return Promise.resolve(respuestas.shift() ?? respuesta)  // un rechazo se pasa como `respuesta`
   },
 }))
 
 import { contarParaCorregir, ensayosParaCorregir } from './correcciones-server'
+import { CONDICION_ESPERA } from './cortas-revisadas-server'
 
 /** De «FROM» a «ORDER BY»/«LIMIT»: lo que decide QUÉ filas cuentan, sin el SELECT ni el orden. */
 const filtro = (texto: string) => texto.slice(texto.indexOf('FROM quiz_answers')).split(/ORDER BY|LIMIT/)[0].replace(/-- EQB39\.1: [^\n]*/g, '').replace(/\s+/g, ' ').trim()
@@ -22,6 +25,7 @@ const SOLO_DE_LA_LISTA = / AND \(\?::int IS NULL OR a\.id = \?::int\) -- EQB37\.
 beforeEach(() => {
   consultas.length = 0
   respuesta = []
+  respuestas = []
 })
 
 describe('contarParaCorregir (BM2a)', () => {
@@ -53,6 +57,28 @@ describe('contarParaCorregir (BM2a)', () => {
     expect(await contarParaCorregir('doc-1')).toBe(0)
     respuesta = Promise.reject(new Error('boom')) as never
     await expect(contarParaCorregir('doc-1')).rejects.toThrow('boom')
+  })
+})
+
+describe('L17-a · quién es y cuántas cortas le quedan', () => {
+  const fila = (id: number, userId: string, tareaId: number) => ({ respuesta_id: id, intento_id: id, user_id: userId, tarea_id: tareaId, alumno: 'Ana', question_index: 0, created_at: '2026-12-27T00:00:00Z' })
+
+  it('cada ensayo trae el alumnoId y las cortas en espera de esa tarea, con el filtro del docente y tope', async () => {
+    const { sql } = await import('@/lib/db')
+    void sql
+    // La primera lectura son los ensayos; la segunda, las cortas agrupadas.
+    const lecturas = [[fila(1, 'ana-1', 7), fila(2, 'ana-2', 7)], [{ user_id: 'ana-2', tarea_id: 7, n: 3 }]]
+    respuestas = lecturas
+    const { ensayos } = await ensayosParaCorregir('doc-1')
+    expect(ensayos.map((e) => [e.alumnoId, e.cortasEnEspera])).toEqual([['ana-1', 0], ['ana-2', 3]])
+    expect(consultas[1].valores).toContain('doc-1')
+    expect(consultas[1].texto).toContain(CONDICION_ESPERA)
+    expect(consultas[1].texto).toMatch(/GROUP BY[\s\S]*LIMIT 200/)
+  })
+
+  it('sin ensayos no hace la segunda lectura', async () => {
+    await ensayosParaCorregir('doc-1')
+    expect(consultas).toHaveLength(1)
   })
 })
 

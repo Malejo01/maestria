@@ -264,3 +264,109 @@ describe('robustez', () => {
     expect(new Set(REGLAS_DE_CLAVE).size).toBe(REGLAS_DE_CLAVE.length)
   })
 })
+
+// L13.3 (C356)
+describe('corta_aceptadas_distintas', () => {
+  const corta = (acceptedAnswers: unknown, extra: Record<string, unknown> = {}) => ({
+    type: 'short_answer', question: '¿Cuánto es?', acceptedAnswers, explanation: '', ...extra,
+  })
+  it('rojo: dos números distintos, también sin type', () => {
+    expect(reglas(corta(['12', '13']))).toEqual(['corta_aceptadas_distintas'])
+    expect(reglas(corta(['doce', '12', '-12']))).toEqual(['corta_aceptadas_distintas'])
+    expect(reglas({ question: 'q', acceptedAnswers: ['12', '13'] })).toEqual(['corta_aceptadas_distintas'])
+  })
+  it('verde: el mismo número escrito de distintas formas, o texto', () => {
+    for (const a of [
+      ['13.500', '13500'],
+      ['3.000', '3000', 'tres mil'],
+      ['1/4', '0,25', '0.25', '$\\frac{1}{4}$'],
+      ['1/3', '0,33', '0.333'],
+      ['25%', '25'],
+      ['50%', '0,5'],
+      ['Belgrano', 'Manuel Belgrano'],
+      ['12'],
+      [],
+      undefined,
+    ]) expect(reglas(corta(a)), JSON.stringify(a)).toEqual([])
+  })
+  it('verde: mismos dígitos y solo cambia coma o punto (ante la duda no dispara)', () => {
+    for (const a of [['3,141', '3.141'], ['2.5', '2,5'], ['1.000', '1,000'], ['$3{,}141$', '3.141']]) {
+      expect(reglas(corta(a)), JSON.stringify(a)).toEqual([])
+    }
+    expect(reglas(corta(['12', '13']))).toEqual(['corta_aceptadas_distintas'])
+    expect(reglas(corta(['3,141', '3.141', '4']))).toEqual(['corta_aceptadas_distintas'])
+  })
+  it('verde: un redondeo de la otra, o la misma ×100', () => {
+    for (const a of [['2,67', '2,7'], ['0,67', '0,7'], ['1/3', '0,3'], ['25', '0,25']]) {
+      expect(reglas(corta(a)), JSON.stringify(a)).toEqual([])
+    }
+    expect(reglas(corta(['2,5', '3,5']))).toEqual(['corta_aceptadas_distintas'])
+  })
+  it('solo mira las cortas', () => {
+    expect(reglas(mc({ acceptedAnswers: ['12', '13'] }))).not.toContain('corta_aceptadas_distintas')
+  })
+})
+
+describe('explicacion_da_otro_numero', () => {
+  const num = (correctAnswer: unknown, explanation: string) => ({ type: 'numeric', question: 'q', correctAnswer, explanation })
+  it('rojo: numérica o corta numérica con otro número', () => {
+    expect(reglas(num(7, 'Se suma, por lo que la respuesta correcta es 8.'))).toEqual(['explicacion_da_otro_numero'])
+    expect(reglas(num(7, 'El resultado final es: $8$.'))).toEqual(['explicacion_da_otro_numero'])
+    expect(reglas(num(7, 'La respuesta es 8 metros.'))).toEqual(['explicacion_da_otro_numero'])
+    expect(reglas(num(0.75, 'El resultado es $\\frac{1}{4}$.'))).toEqual(['explicacion_da_otro_numero'])
+    expect(reglas({ type: 'short_answer', question: 'q', acceptedAnswers: ['7', 'siete'], explanation: 'La respuesta es 8.' }))
+      .toEqual(['explicacion_da_otro_numero'])
+  })
+  it('verde: coincide, o no usa esas frases', () => {
+    const casos: [unknown, string][] = [
+      [12, 'Como $12^2 = 144$, la raíz buscada es 12.'],
+      [7.5, 'Entonces $t = 7{,}5\\,\\text{s}$'],
+      [7.5, 'El resultado es $7{,}5\\,\\text{s}$.'],
+      [0.75, 'La respuesta correcta es 3/4.'],
+      [1500, 'El resultado es 1.500 pesos.'],
+      [1500, 'La respuesta correcta es Belgrano.'],
+      [42, 'El resultado es 6 · 7 = 42.'],
+      [42, 'El resultado es $6 \\times 7$.'],
+      [42, 'El resultado es 6 por 7.'],
+      [8, 'La respuesta es 2^3.'],
+      [-2, 'La respuesta es 2 o -2.'],
+      [2000000, 'El resultado es 2 millones.'],
+      [1.5, 'El resultado es 1 1/2.'],
+      [25, 'La respuesta correcta es 25%.'],
+      [1 / 3, 'El resultado es 0,33.'],
+      [6, 'El resultado es 12. Se divide por dos y la respuesta final: la respuesta es 6.'],
+      ['muchos', 'La respuesta es 8.'],
+    ]
+    for (const [k, e] of casos) expect(reglas(num(k, e)), e).not.toContain('explicacion_da_otro_numero')
+  })
+  it('verde: ante la duda no dispara (última frase y su oración)', () => {
+    const casos: [number, string][] = [
+      [4, 'El resultado es 12; luego dividimos por 3 y queda 4.'],
+      [15, 'Podrías pensar que el resultado es 20, pero es 15.'],
+      [1.5, 'El resultado es 1500 m, es decir 1,5 km.'],
+      [25, 'La respuesta es 0,25, o sea 25 %.'],
+      [0.25, 'La respuesta es 1 de cada 4.'],
+      [7, 'No pienses que la respuesta es 8.'.replace('No pienses', 'Se suele creer')],
+      [7, 'Ojo: no vale decir que la respuesta es 8.'],
+      [7, 'La respuesta es 8. Sumando bien, la respuesta es el doble.'],
+      [50, 'La respuesta es 0,5 (en %).'],
+    ]
+    for (const [k, e] of casos) expect(reglas(num(k, e)), e).toEqual([])
+  })
+  it('rojo: la última frase manda, y la negación de otra oración no la tapa', () => {
+    expect(reglas(num(7, 'La respuesta es 7. Por lo tanto, la respuesta correcta es 8.'))).toEqual(['explicacion_da_otro_numero'])
+    expect(reglas(num(7, 'No hay que olvidar el signo. La respuesta correcta es 8.'))).toEqual(['explicacion_da_otro_numero'])
+  })
+  it('verde: corta de texto y opción múltiple', () => {
+    expect(reglas({ type: 'short_answer', question: 'q', acceptedAnswers: ['Belgrano'], explanation: 'La respuesta es 8.' })).toEqual([])
+    expect(reglas(mc({ explanation: 'El resultado es 4.' }))).toEqual([])
+  })
+})
+
+describe('tipoAuditable con las cortas (L13.3)', () => {
+  it('las audita, y las reglas de antes no las miran', () => {
+    const corta = { type: 'short_answer', question: 'q', acceptedAnswers: ['x'], options: ['a', 'a'], correctAnswer: 9, explanation: '' }
+    expect(tipoAuditable(corta)).toBe('short_answer')
+    expect(reglas(corta)).toEqual([])
+  })
+})

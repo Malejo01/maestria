@@ -4,8 +4,10 @@ import { useEffect, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
-import { AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
+import { AUTODIDACTA, AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 import { progresoPorUnidad, type CambioDeTema, type EstadoConConteo, type NivelDeTema } from '@/lib/autodidacta-progreso'
+import { listaEnFrase } from '@/lib/elegir-alumnos'
+import { paraReforzarDeLaPractica } from '@/lib/que-cambio'
 import { cn } from '@/lib/utils'
 
 const ROTULO: Record<NivelDeTema, string> = {
@@ -27,22 +29,55 @@ function textoDelCambio(c: CambioDeTema): string {
  * BI2/BI7d · Lo que cambió con la práctica que acaba de hacer, justo debajo del
  * encabezado de la materia. La región `role="status"` está siempre montada
  * (vacía sin cambios): un aviso que aparece en una región ya presente se anuncia.
+ * L18-c (C397): si todo salía de «Sin datos», es una sola línea con los temas a reforzar y su botón.
  */
-export function QueCambio({ cambios }: { cambios: CambioDeTema[] | null }) {
+export function QueCambio({
+  cambios,
+  temasActuales,
+  onPracticar,
+  ocupado = false,
+  cuentaComoGratis = false,
+}: {
+  cambios: CambioDeTema[] | null
+  /** Los temas que la materia tiene hoy: los que se quitaron no se piden. */
+  temasActuales?: readonly string[]
+  /** Arma la práctica con esos temas. Sin ella (no queda cupo) no hay botón. */
+  onPracticar?: (temas: string[]) => void
+  ocupado?: boolean
+  /** Sin pase: esta práctica es una de las gratis. */
+  cuentaComoGratis?: boolean
+}) {
+  const aReforzar = cambios && paraReforzarDeLaPractica(cambios)
+  const vigentes = aReforzar ? aReforzar.filter((t) => !temasActuales || temasActuales.includes(t)) : []
+  // La envoltura está siempre: así la región de aviso es el mismo nodo antes y después de saber qué cambió.
   return (
-    <div role="status" className={cn(cambios && 'mt-2 space-y-1 rounded-lg border-2 border-accion bg-accion-tenue p-3')} data-que-cambio="">
-      {cambios && (
+    <div className={cn(aReforzar && 'mt-2 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-3')}>
+      <div role="status" className={cn(cambios && !aReforzar && 'mt-2 space-y-1 rounded-lg border-2 border-accion bg-accion-tenue p-3')} data-que-cambio="">
+        {aReforzar ? (
+          <p className="cuerpo-s break-words text-texto">{P.cambioParaReforzar(listaEnFrase(vigentes.length > 0 ? vigentes : aReforzar))}</p>
+        ) : (
+          cambios && (
+            <>
+              <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
+              {cambios.length === 0 ? (
+                <p className="cuerpo-s text-texto">{P.sinCambios}</p>
+              ) : (
+                <ul role="list" className="cuerpo-s space-y-0.5 text-texto">
+                  {cambios.map((c) => (
+                    <li key={c.tema} className="break-words">{textoDelCambio(c)}</li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )
+        )}
+      </div>
+      {onPracticar && vigentes.length > 0 && (
         <>
-          <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
-          {cambios.length === 0 ? (
-            <p className="cuerpo-s text-texto">{P.sinCambios}</p>
-          ) : (
-            <ul role="list" className="cuerpo-s space-y-0.5 text-texto">
-              {cambios.map((c) => (
-                <li key={c.tema} className="break-words">{textoDelCambio(c)}</li>
-              ))}
-            </ul>
-          )}
+          <Boton variante="secundario" disabled={ocupado} onClick={() => onPracticar(vigentes)}>
+            {vigentes.length === 1 ? P.practicarTema : P.practicarEstos}
+          </Boton>
+          {cuentaComoGratis && <p className="nota text-texto">{AUTODIDACTA.cuentaComoGratis}</p>}
         </>
       )}
     </div>

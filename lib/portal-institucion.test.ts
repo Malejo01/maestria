@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   armarCarreras,
   filtrarCarreras,
+  loQueVeElPortal,
   normalizarCarreras,
   portalGlobalActivo,
   slugDeInstitutoValido,
@@ -64,5 +65,26 @@ describe('BV1 · portal del instituto (puro)', () => {
     expect(filtrarCarreras(carreras, 'HISTORIA').map((c) => c.nombre)).toEqual(['Profesorado de Historia'])
     expect(filtrarCarreras(carreras, 'zzz')).toEqual([])
     expect(filtrarCarreras(carreras, '  ')).toHaveLength(2)
+  })
+})
+
+describe('L19-c · loQueVeElPortal', () => {
+  const programas = [
+    { id: 1, anio: 1, estado: 'publicado' as const },
+    { id: 2, anio: null, estado: 'publicado' as const },
+    { id: 3, anio: 1, estado: 'borrador' as const },
+    { id: 4, anio: null, estado: 'archivado' as const },
+    { id: 5, anio: null, estado: 'publicado' as const },
+  ]
+
+  it('2 publicados y uno de ellos sin año', () => {
+    expect(loQueVeElPortal({ programas, asignados: [1, 2] })).toEqual({ visibles: 2, noSeVen: 0, otrasMaterias: 1 })
+  })
+  it('un borrador y un archivado no se ven (ni cuentan en «Otras»)', () => {
+    expect(loQueVeElPortal({ programas, asignados: [3, 4] })).toEqual({ visibles: 0, noSeVen: 2, otrasMaterias: 0 })
+  })
+  it('lo que no está asignado no cuenta, y un id que no existe tampoco', () => {
+    expect(loQueVeElPortal({ programas, asignados: [1, 99] })).toEqual({ visibles: 1, noSeVen: 0, otrasMaterias: 0 })
+    expect(loQueVeElPortal({ programas, asignados: [] })).toEqual({ visibles: 0, noSeVen: 0, otrasMaterias: 0 })
   })
 })

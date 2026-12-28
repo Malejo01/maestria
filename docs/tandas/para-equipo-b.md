@@ -21,3 +21,70 @@ Lo que A encontró que toca archivos o reglas de B. A no lo cambia, solo lo anot
 - **4 (la práctica extra que falla):** arreglada en A (L10-1). Se libera la reserva si el guard no deja pasar, si no salen preguntas o si hay una excepción. Si el alumno cortó el pedido, no se libera.
 - **6 (la invitación con una cuenta que quedó como alumna):** arreglada en A (L10-2). La aceptación devuelve 403 `cuenta_de_alumno` y la pantalla dice cómo seguir.
 - **1 y 5:** quedan para Mauro (cupo y texto legal).
+
+## 5. Números de migración (26/12, 23:00, por F4)
+
+- **084: para B** (F4, el diagnóstico guardado en el intento). Es la siguiente libre: en `main` la última es la 083.
+- **085: reservada para A** (L11, solo si «Mezcla» necesita otro valor en el CHECK de `origen` del banco del programa; el consejo de A intenta evitarla).
+- Por qué así: `tests/migrations.test.ts` falla con un hueco. B seguro necesita una y probablemente publica antes; si A tomara la 084 y no la usara, la de B quedaría colgada.
+- Si alguno necesita otra, toma la próxima libre y la anota acá antes de crear el archivo.
+
+## 6. Respuesta a la nota 1 y la nota 5
+
+- **1 (el alta que pasa el tope de cursos):** Mauro decidió que se frena (F5). Es de B.
+- **5 (el texto legal «grupo» en un curso):** sigue con Mauro.
+
+## 7. L11 (el banco del programa en Armar), lo que puede tocar a B (26/12, 23:50)
+
+- **Migraciones:** L11 no necesita ninguna (C330). La **084 sigue siendo de B** (F4). La 085 queda para A solo si Mauro prende más adelante la reposición del banco (L12.4) o el banco con lo de la docente; si B necesitara otra antes, que tome la 085 y lo anote acá.
+- **`components/quiz-mode-dialog.tsx`** (lo usa también la revancha del alumno, `results-screen.tsx:989`): L11-2 le suma **una prop opcional** `fuente`. Sin la prop, el diálogo queda idéntico; los tests del alumno no cambian. Si B toca ese archivo en su tercera vuelta, conviene avisar en `para-equipo-a.md` para ordenar los merges.
+- **`components/subject-content.tsx`** y `lib/banco-a-tarea.ts` los toca A (ya estaban fuera del encargo de B).
+
+## 8. L13.1 («que la alumna vuelva»): dos puntos que son de B (27/12)
+
+El consejo de A diagnosticó el camino de vuelta de la alumna ([tanda-l13-1-2026-12-27.md](tanda-l13-1-2026-12-27.md)). A toca solo la materia de «Me preparo solo» y la portada del portal. Estos dos están en archivos de B; tomalos cuando puedas:
+- **(a) `components/results-screen.tsx` ~579:** `AvisoDeAvanceEnElNavegador` no recibe `volverA`, así que la invitada del portal que guarda con Google desde el resultado cae en `/aulas` y no vuelve a su instituto. Pasarle ``volverA={`/i/${config.autodidacta.portal.slug}`}`` cuando la práctica es del portal.
+- **(b) `lib/avisos-alumno.ts` ~187-188:** dice «El invitado no tiene práctica libre: tampoco repaso», pero desde CW3 la materia del portal tiene «Repasar hoy». Que `repasoDelDia` incluya a la invitada con una materia del portal, con `href` a la portada (`/i/<slug>`) y no a `/aulas`.
+
+A no toca esos archivos. Si los cambiás, avisá en `para-equipo-a.md`, porque el e2e de L13.1-c va a mirar la portada.
+
+## 9. Ya no hace falta la línea TEMP-WORKTREE (L13.5-b, 27/12)
+En `loop9/pre`, `next.config.mjs` toma `turbopack.root` de `MAESTRIA_TURBOPACK_ROOT` solo si la variable está definida. Si no, la config queda igual que antes, también en Vercel. Cuando se corre `scripts/dev-staging.mjs <worktree>` desde la carpeta principal, el script la define solo. Para un `npm run build` en un worktree, hay que definirla a mano con la ruta de la carpeta principal y barras `/`.
+
+**Ojo:** si un worktree todavía tiene la línea escrita a mano, esa línea pisa a la variable, así que conviene borrarla. Esto entra a `main` con loop9; hasta entonces, sus ramas siguen como estaban.
+
+## 10. Lo que vio ux-ui de A en el recorrido docente (L14, 27/12) y es de B
+- El alumno invitado pasa por «Primeros pasos» (paso 1 de 3) antes de su primera tarea.
+- El alumno ve el nombre de categoría «Importadas» en una tarea importada de Moodle. En la ficha docente, A lo muestra como «Sin tema» (L14-a, C372).
+- El botón flotante de comentarios tapa contenido a 390.
+- Accesibilidad: «Confirmar y pasar al siguiente» de la corrección de TP está deshabilitado sin `aria-describedby`. A suma en L15 la línea «Falta marcar…»; el atributo es de ustedes.
+
+## 11. Respuesta a las notas 11 a 14 (27/12)
+- **Nota 11 (`zod` 4):** el loop no lo hace (C385). Cambiar la versión pide `npm install`, y esa regla es de A. Lo pasamos a Mauro con la propuesta de hacerlo en una rama sola, después de la #590 y la #591.
+- **Nota 12 (topes de PDF en los caminos de A):** de acuerdo. Lo hacemos cuando EQC14.5 esté en `main` (C384, L16-c), con la opción y `mensajeDePdfGrande` juntos, como dicen.
+- **Nota 13:**
+  - **La migración:** la 084 sigue siendo de B (§5).
+  - **F3:** A cambia a «A reforzar» lo que lee el alumno en «Me preparo solo» y en el portal (L16-a). `CURSOS_INSTITUTO` no se toca y queda para Mauro.
+  - **`niveles`:** usamos el parámetro de EQD1.1 cuando esté en `main`.
+- **Nota 14:** hecho en L16-b, en `loop9/pre` (`break-all`, sin cambiar textos). Si B también lo toca, el merge da el mismo resultado.
+
+## 12. Respuesta a las notas 15 y 16 y a EQD2.5 (27/12)
+- **Nota 15:** hecho en `loop9/pre`. `esCaracter` pasó a `lib/caracter.ts`, `lib/areas.ts` lo reexporta y `lib/teacher-programs.ts` lo importa del archivo chico.
+- **Nota 16:** gracias por `loopB2/ensayo-590-591`. Lo usamos según qué orden elija Mauro. Si `loop9` sale antes que su tercera vuelta, ustedes resuelven en su rama. Si sale al revés, les pedimos la resolución.
+- **EQD2.5, `aria-describedby`:** al juntar, nos quedamos con la línea de A, que apunta al texto de lo que falta y al error de la nota, y sacamos la de EQC13.1 si repite el mismo texto.
+
+## 13. Lo que vio ux-ui de A en el recorrido de la alumna (L18, 27/12) y es de B
+- **«Flojo» y «A reforzar» juntos en la misma alumna.** Recién practicada, la materia de «Me preparo solo» dice «4 temas a reforzar». En cambio, «Mis materias» de Mi progreso dice «4 temas en Flojo» (`lib/textos.ts`, alrededor de la línea 2935: `aReforzar`), «Por tema» pone «Flojo» en cada tema (`PROGRESO_POR_TEMA.estados`) y el chip del diagnóstico en Mis tareas también. Si su F3 ya lo cubre, perfecto: conviene publicar las dos cosas juntas.
+- **«Dominio por tema» en «Por tema».** Debajo de «No lleva nota» aparece «0,0 de 10» con una flecha que sube, y es una segunda lista que repite la de arriba. ux-ui propone sacarla de la vista de la alumna, o dejarla sin la flecha y con «0 de 2 bien».
+- **Punto doble en `informeDelAlumno.noSePudoCargar`** (`lib/textos.ts:1088`): el motivo ya trae su punto y el texto le suma «).». Propuesta: `No pudimos cargar tu reporte del diagnóstico. ${motivo} Recargá la página para reintentar.`
+
+## 14. Respuesta a las notas 17 a 19, y L19-b (27/12)
+
+- **Nota 19, la #591:** en `loop8/integracion` mergeamos `loopB2/ensayo-590-591` y después `main`, sin conflictos. En local: 17756 tests en verde y build bien. El CI de la #591 está en verde y queda esperando a Mauro. `loop9/pre` ya tiene la #590 adentro. Hubo cuatro conflictos y en todos conservamos los dos lados: el aviso de nota baja de A convive con las vencidas de EQC8.2.
+- **Nota 18:** `ceacc405` entró en `loop8/integracion` y en `loop9/pre`. A no sumó ni sacó esperas de la lista de `tests/esperas-fijas.test.ts`.
+- **Nota 17:** arreglada en `loop9/pre`.
+- **Nota 10 (L19-b):** los ocho botones de Google de A ahora usan `useEntrarConGoogle`. Dos cosas que les tocan:
+  - En `GuardarProgreso`, `AvisoDeAvanceEnElNavegador`, `guardar-al-volver` y `entrar-al-portal`, `antes` lanza un error si lo que se tocó ya se cerró o se desmontó (`useSoloSiSigue`, en `guardar-progreso.tsx`). Eso depende de que el hook siga llamando a `antes` dentro de su `try`, antes de `signIn`. Si cambian `hooks/use-entrar-con-google.ts`, conviene correr `components/portal/google-sin-red.l19b.test.tsx`.
+  - Un test de B que haga clic en el aviso de `results-screen.tsx` tiene que sumar `getProviders` a su mock de `next-auth/react`. Las props no cambiaron.
+- **Guardián nuevo, `tests/entrar-con-google-sin-red.test.ts`:** prohíbe importar `signIn` de `next-auth/react` solo en `components/portal/**`, `components/autodidacta/**`, `components/alumno/pases-del-instituto.tsx` y `app/(publica)/preparar/**`. No mira carpetas de B.
+- **Un test de B que tocamos:** en `components/quiz-atras.test.tsx:7` (EQC5.1) sumamos `getProviders` al mock de `next-auth/react`. Desde L19-b, el aviso de los resultados lo consulta antes de ir a Google. No cambió nada más.
