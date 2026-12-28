@@ -266,7 +266,7 @@ const PROMPT_FIELD_BLOCKS: Record<QuestionType, string> = {
 - correctAnswer: boolean (true o false)
 - question: una AFIRMACIÓN que se pueda juzgar, sin "¿" y sin "?" al final. Nunca una pregunta ("¿qué sucede…?", "¿cómo…?", "¿por qué…?"): no se contesta con Verdadero o Falso.
 - UNA sola afirmación: nunca dos unidas con "y", "pero" o ";" (una podría ser verdadera y la otra falsa).
-- Sin doble negación ("no… nunca", "no es falso que…"): escribila en positivo, y que no dependa de cómo se la lea.
+- Sin doble negación ("no es falso que…", "no deja de ser…"): escribila en positivo, y que no dependa de cómo se la lea.
 - La explicación llega a la misma conclusión que correctAnswer: nunca dice que es falsa una marcada como true, ni al revés.`,
   numeric: `TIPO "numeric":
 - type: "numeric"

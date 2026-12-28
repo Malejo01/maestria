@@ -492,6 +492,10 @@ describe('L31-b · prompt de cortas y verdadero/falso, y la opción del banco', 
     expect(texto).toMatch(/nombrá un ejemplo/i)
     expect(texto).toMatch(/UNA sola afirmación/)
     expect(texto).toMatch(/doble negación/i)
+    // L31-d: los ejemplos son los que marca el validador; «no … nunca» es castellano normal.
+    expect(texto).toContain('no es falso que…')
+    expect(texto).toContain('no deja de ser…')
+    expect(texto).not.toContain('no… nunca')
     expect(texto).toMatch(/la explicación/i)
   })
 
