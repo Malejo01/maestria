@@ -12,6 +12,8 @@ vi.mock('next-auth', () => ({
 vi.mock('next-auth/providers/google', () => ({ default: () => ({}) }))
 vi.mock('next-auth/providers/credentials', () => ({ default: () => ({}) }))
 vi.mock('@/lib/ingreso-email-server', () => ({ resolverIdDeUsuario: vi.fn(async () => 'u1'), verificarCodigo: vi.fn() }))
+const volver = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/lib/consumo-de-cuentas-borradas-server', () => ({ recuperarConsumoAlVolver: volver }))
 vi.mock('@/lib/db', () => ({
   sql: async (partes: TemplateStringsArray) => {
     const texto = partes.join('?').replace(/\s+/g, ' ')
@@ -25,6 +27,13 @@ describe('auth.ts · el nombre', () => {
     await import('@/auth')
     await m.config!.callbacks.signIn({ user: { email: 'a@x.com', name: 'De Google' }, account: { provider: 'google', providerAccountId: 'u1', type: 'oidc' }, profile: { email_verified: true } })
     expect(m.consultas.find((t) => t.includes('INSERT INTO users'))).toContain("name = COALESCE(NULLIF(TRIM(users.name), ''), EXCLUDED.name, users.name)")
+  })
+
+  it('EQE4 · quien ya tenía cuenta no pasa por la recuperación del consumo', async () => {
+    volver.mockClear()
+    await import('@/auth')
+    await m.config!.callbacks.signIn({ user: { email: 'a@x.com' }, account: { provider: 'google', providerAccountId: 'u1', type: 'oidc' }, profile: { email_verified: true } })
+    expect(volver).not.toHaveBeenCalled()
   })
 
   it.each([

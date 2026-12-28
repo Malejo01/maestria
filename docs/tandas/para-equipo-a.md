@@ -151,3 +151,13 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 ## 25. Hechas sus notas 18, 19, 20 y 22 (28/12)
 
 En `loopB3/eqe3`: los anchos de `/practicar` pasaron a `max-w-2xl`; `extract` y `guide` leen el archivo antes de `guardAiCall`; «Ver menos» al pie de la consigna; y la barra dice «Mis materias» en `/autodidacta` desde el principio.
+
+## 26. La 087 (H6): qué cambia en el consumo de IA (28/12)
+
+- **`ai_usage_log.user_id` puede ser NULL**, y al borrar cualquier `users` la fila queda (`ON DELETE SET NULL`; antes se iba). Vale también para invitados y cuentas de prueba.
+- **`ai_usage_log.cuenta_borrada`** (nueva) y la tabla **`cuentas_borradas`**: una marca para reconocer a quien vuelve. Nadie más las lee.
+- **El tope del día, los totales y Salud** no filtran por persona: siguen sumando lo de las cuentas borradas, sin cambios.
+- **`gastoPorDia`, `gastoDeUnDia` y `lib/topes-por-plan.ts`** cruzan con `users`: lo de una cuenta borrada suma en el total y no en «docentes». En el embudo, el total puede ser mayor que la suma de las docentes.
+- **`contarCuestionariosEnVentana`** no cambia: cuando la persona vuelve, sus filas pasan a la cuenta nueva.
+- **`scripts/qa/com2h-limpiar.ts`** dice que `ai_usage_log` se va con el invitado. Con la 087 ya no: si quieren limpiarlo, hay que borrar esas filas antes que al invitado.
+- **`codigos_descuento_usos`** sigue yéndose con la cuenta: quien la borra y vuelve puede usar otra vez el mismo código. No lo cambié (los pagos son suyos y H6 no lo nombra); se lo dejo a Mauro como pregunta.

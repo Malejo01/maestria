@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { identificador } from '@/lib/ingreso-email'
+import { consultasQueConservanElConsumo } from '@/lib/consumo-de-cuentas-borradas-server'
 import { bloqueosDeBaja, type LoQueSePierde, type MotivoDeBloqueo } from '@/lib/baja-de-cuenta'
 import { fechaDeDiaAR, fechaLargaConAnioAR } from '@/lib/fecha-ar'
 import { hoyArgentino } from '@/lib/preparacion'
@@ -30,6 +31,8 @@ interface Esquema {
   reportes: boolean
   resueltoPor: boolean
   ensayos: boolean
+  /** La 087: el consumo de IA queda sin la persona. */
+  consumoSeConserva: boolean
 }
 
 async function leerEsquema(): Promise<Esquema> {
@@ -45,7 +48,10 @@ async function leerEsquema(): Promise<Esquema> {
       to_regclass('feedback_reports') IS NOT NULL AS reportes,
       EXISTS (SELECT 1 FROM information_schema.columns
               WHERE table_schema = current_schema() AND table_name = 'student_misconceptions' AND column_name = 'resolved_by') AS resuelto_por,
-      to_regclass('correcciones_ensayo') IS NOT NULL AS ensayos
+      to_regclass('correcciones_ensayo') IS NOT NULL AS ensayos,
+      to_regclass('cuentas_borradas') IS NOT NULL
+        AND EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = current_schema() AND table_name = 'ai_usage_log' AND column_name = 'cuenta_borrada') AS consumo_se_conserva
   `) as Fila[]
   const f = filas[0] ?? {}
   return {
@@ -58,6 +64,7 @@ async function leerEsquema(): Promise<Esquema> {
     reportes: f.reportes === true,
     resueltoPor: f.resuelto_por === true,
     ensayos: f.ensayos === true,
+    consumoSeConserva: f.consumo_se_conserva === true,
   }
 }
 
@@ -181,6 +188,7 @@ export async function loQueSePierde(userId: string): Promise<LoQueSePierde> {
         : pase
           ? { hasta: fechaDeDiaAR(String(pase).slice(0, 10)) }
           : null,
+    consumoSeConserva: esquema.consumoSeConserva,
   }
 }
 
@@ -261,6 +269,7 @@ export async function borrarCuenta(persona: PersonaQueSeBorra, esAdmin: boolean)
   }
   // Con `pagos.user_id` en NULL el pago queda, sin la persona.
   if (esquema.pagos && esquema.pagosSeConservan) consultas.push(sql`UPDATE pagos SET user_id = NULL WHERE user_id = ${userId}`)
+  if (esquema.consumoSeConserva) consultas.push(...consultasQueConservanElConsumo(persona, todos))
   // Antes que la cuenta: si no, `claimed_by_user_id` quedaría en NULL y el invitado volvería a andar.
   if (invitados.length > 0) consultas.push(sql`DELETE FROM users WHERE id = ANY(${invitados}) AND is_guest = true`)
   consultas.push(sql`DELETE FROM users WHERE id = ${userId}`)

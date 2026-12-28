@@ -7628,6 +7628,9 @@ export const BAJA_DE_CUENTA = {
   nada: 'Todavía no tenés materias, tareas ni resultados guardados. Se borran tu nombre, tu email y tu acceso.',
   planVigente: (hasta: string | null) =>
     `${hasta ? `Tenés un plan pago vigente hasta el ${hasta}.` : 'Tenés un plan pago vigente.'} Se pierde al borrar la cuenta y la plata no se devuelve automáticamente.`,
+  /** EQE4 (H6) · Lo único que queda, y para qué. */
+  consumoSeConserva:
+    'Queda un registro de cuánto usaste la IA, sin tu nombre ni tu email. Si volvés con el mismo email, la prueba y los límites de uso siguen donde estaban.',
   abrir: 'Borrar mi cuenta',
   dialogo: {
     titulo: (email: string | null) => (email ? `¿Borrar la cuenta ${email}?` : '¿Borrar tu cuenta?'),

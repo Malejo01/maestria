@@ -46,6 +46,13 @@ describe('EQE2.2 · borrar la cuenta', () => {
     expect(screen.queryByText('Lo que hiciste como alumno')).toBeNull()
   })
 
+  it.each([[true, 1], [undefined, 0]])('EQE4 · lo que queda del consumo se dice solo si se conserva (%s)', async (consumoSeConserva, veces) => {
+    fetchMock.mockImplementation(async () => Response.json({ perdida: { ...perdida, consumoSeConserva }, bloqueos: [] }))
+    render(<BorrarCuenta userId="u1" email={null} />)
+    await screen.findByText('2 materias')
+    expect(screen.queryAllByText(/Queda un registro de cuánto usaste la IA/)).toHaveLength(veces)
+  })
+
   it('el diálogo abre con el foco en cancelar y sin la palabra no manda nada', async () => {
     responder([])
     const usuario = await abrir()
