@@ -134,9 +134,8 @@ test('corregir la correcta rehace las notas, avisa cuántas cambiaron y la alumn
   expect(r.recalculo).toEqual({ notas: 2, subieron: 1, bajaron: 1, porCorregir: 0, quedaron: 0, distintas: 0 })
   expect(await notas()).toEqual({ [sabe.id]: [10, 4, true], [copio.id]: [2.5, 1, false] })
 
-  // La alumna: la nota nueva en su progreso.
-  const historial = (await (await sabe.page.request.get('/api/quiz/history', { timeout: 90_000 })).json()) as unknown
-  expect(JSON.stringify(historial)).toMatch(/"score":"?10(\.00)?"?/)
-  await sabe.page.goto('/progress', { timeout: 90_000 })
-  await expect(contenido(sabe.page)).toContainText('10', { timeout: 60_000 })
+  // La alumna (entró sin cuenta): la nota nueva en Mis tareas.
+  await sabe.page.goto('/aulas', { timeout: 90_000 })
+  await expect(contenido(sabe.page)).toContainText(/10(,0)? de 10/, { timeout: 60_000 })
+  await sabe.page.screenshot({ path: `${carpeta}/clave-alumna-390.png`, fullPage: true })
 })

@@ -150,7 +150,7 @@ export function DetalleDelIntento({
 function RevisadaPorTuProfe({ payload }: { payload: Record<string, unknown> | null | undefined }) {
   const marca = leerMarcaDelDocente(payload)
   // EQE2.1: sin revisar, la que la IA dio por parcial dice cuánto suma (en la práctica no queda `correccionIa`). Un ensayo lo dice en su devolución.
-  if (!marca) return esPuntajeParcial(payload?.puntaje) && !payload?.tipo ? <p className="nota text-texto">{PANTALLA_DE_RESULTADOS.parcialEnLaNota(puntajeDe({ puntaje: payload?.puntaje }))}</p> : null
+  if (!marca) return esPuntajeParcial(payload?.puntaje) && !payload?.estadoDeCorreccion ? <p className="nota text-texto">{PANTALLA_DE_RESULTADOS.parcialEnLaNota(puntajeDe({ puntaje: payload?.puntaje }))}</p> : null
   return (
     <div className="nota flex flex-col gap-0.5 text-texto" data-revisada-por-tu-profe="">
       <p className="font-semibold">

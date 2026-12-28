@@ -191,7 +191,7 @@ test('b · la alumna borra su cuenta: se va lo suyo, queda lo de los demás, y o
   expect((await cuantos(a.id)).cuenta).toBe(0)
 })
 
-test('c · la docente borra su cuenta: sus cursos se van y la alumna conserva su nota', async ({ browser }) => {
+test('c · la docente borra su cuenta: sus cursos se van y la alumna conserva su intento', async ({ browser }) => {
   const d = await docenteConCurso(browser)
   const a = await alumnaConCuenta(browser, 'Ana')
   await entregar(a, d)
@@ -203,9 +203,9 @@ test('c · la docente borra su cuenta: sus cursos se van y la alumna conserva su
   expect(await cuantos(a.id)).toEqual({ cuenta: 1, intentos: 1, cursos: 0, materias: 0 })
   const [intento] = (await sql`SELECT score, classroom_id, assignment_id FROM quiz_attempts WHERE user_id = ${a.id}`) as { score: string; classroom_id: number | null; assignment_id: number | null }[]
   expect([Number(intento.score), intento.classroom_id, intento.assignment_id]).toEqual([10, null, null])
-  // Lo que ve la alumna después: Mi progreso abre y muestra el 10.
+  // Lo que ve la alumna después: Mi progreso conserva el intento con lo que tuvo bien (sin la nota: EQC1.9).
   await ir(a.page, '/history')
-  await expect(contenido(a.page)).toContainText('10', { timeout: 60_000 })
+  await expect(contenido(a.page)).toContainText('1 de 1 bien', { timeout: 60_000 })
   await ir(a.page, '/aulas')
   await expect(a.page.locator('body')).not.toContainText('Application error')
 })

@@ -7553,7 +7553,7 @@ export const BAJA_DE_CUENTA = {
   cursosDelInstituto: (n: number) => `${contar(n, 'curso del instituto', 'cursos del instituto')}: deja de tener docente`,
   alumnos: (n: number) => contar(n, 'alumno se queda sin esos cursos', 'alumnos se quedan sin esos cursos'),
   notasDeAlumnos: (n: number) =>
-    `Vos dejás de ver sus entregas. Los que tienen cuenta conservan en su historial ${contar(n, 'intento', 'intentos')} con sus notas, sin el grupo ni la tarea.`,
+    `Vos dejás de ver sus entregas. Los que tienen cuenta conservan en su historial ${contar(n, 'intento', 'intentos')}, con cuántas respuestas tuvieron bien. La nota, el grupo y la tarea no se ven más.`,
   /** Quien entró sin cuenta ve sus notas solo desde el grupo. */
   notasDeInvitados: (n: number) => `Quienes entraron sin cuenta dejan de ver sus notas: ${contar(n, 'intento', 'intentos')}.`,
   devoluciones: 'Nadie va a poder volver a hacer tus tareas. Lo que ya les escribiste al corregir les queda en su historial.',
