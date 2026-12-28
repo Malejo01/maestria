@@ -151,16 +151,37 @@ describe('L30-a · C457 · sinCupo, con la misma regla que la página de la mate
   const ahora = new Date('2026-12-20T15:00:00Z')
   const materia = { id: 1, subject_name: 'A', fecha_examen: '2027-02-01', units: unidades }
   const diagnostico = [{ program_id: 1, tipo: 'diagnostico', por_tema: [{ tema: 'Límites', correctas: 1, total: 4 }], creado_el: '2026-12-10T12:00:00Z' }]
-  function base(resultados: unknown[], usos: unknown[], paseHasta: string | null = null) {
+  function base(resultados: unknown[], usos: Record<string, unknown>[], paseHasta: string | null = null) {
     sql.mockImplementation(async (partes: TemplateStringsArray) => {
       const q = partes.join('?')
-      if (q.includes('autodidacta_usos')) return usos
+      if (q.includes('autodidacta_usos')) return usos.map((u) => ({ program_id: 1, ...u }))
       if (q.includes('autodidacta_resultados')) return resultados
       if (q.includes('SELECT user_id')) return [{ user_id: 'u', pase_hasta: paseHasta, programa_compartido_id: null }]
       return [{ ...materia, pase_hasta: paseHasta }]
     })
   }
-  const leer = async () => (await leerResumenDeMaterias('u', { detalle: false }, ahora)).materias[0]
+  const leer = async () => (await leerResumenDeMaterias('u', { detalle: false, cupo: true }, ahora)).materias[0]
+  it('sin pedir el cupo (historial), ni una consulta de cupo', async () => {
+    base(diagnostico, [{ tipo: 'practica', n: 2 }])
+    accesoEspiado.mockClear()
+    const r = (await leerResumenDeMaterias('u', {}, ahora)).materias[0]
+    expect(r.sinCupo).toBeUndefined()
+    expect(accesoEspiado).not.toHaveBeenCalled()
+    expect(sql).toHaveBeenCalledTimes(2)
+  })
+  it('con varias materias, los usos se leen en una sola consulta y cada una ve los suyos', async () => {
+    const de = (id: number) => ({ ...diagnostico[0], program_id: id })
+    sql.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      if (q.includes('autodidacta_usos')) return [{ program_id: 1, tipo: 'practica', n: 2 }, { program_id: 3, tipo: 'practica', n: 1 }].filter((u) => !q.includes('program_id = ?') || u.program_id === valores[1])
+      if (q.includes('autodidacta_resultados')) return [de(1), de(2), de(3)]
+      if (q.includes('SELECT user_id')) return [{ user_id: 'u', pase_hasta: null, programa_compartido_id: null }]
+      return [1, 2, 3].map((id) => ({ ...materia, id }))
+    })
+    const r = await leerResumenDeMaterias('u', { detalle: false, cupo: true }, ahora)
+    expect(r.materias.map((m) => m.sinCupo)).toEqual([true, undefined, undefined])
+    expect(sql.mock.calls.filter((c) => String(c[0].join('?')).includes('autodidacta_usos'))).toHaveLength(1)
+  })
   it('las dos prácticas gratis usadas: sinCupo', async () => {
     base(diagnostico, [{ tipo: 'practica', n: 2 }])
     expect((await leer()).sinCupo).toBe(true)

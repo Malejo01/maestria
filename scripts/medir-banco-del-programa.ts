@@ -475,6 +475,7 @@ export async function ejecutar(argv: string[], d: Deps) {
     const t = tasaPonderada(resumen, enElBanco, cual)
     if (t !== null) d.log(`  Ponderado por la composición del banco, error de ${cual}: ${pct(t)} (sin intervalo de confianza: los intervalos son los de cada fila)`)
   }
+  if (args.creadasDesde !== null) d.log(`  Ojo: esos ponderados pesan con la composición de lo armado desde el ${args.creadasDesde}; las metas están definidas sobre el banco entero.`)
   d.log(`Lectura (metas: clave ${META_DE_CLAVE} %, consigna ${META_DE_CONSIGNA} %):`)
   for (const l of lecturaDeLaMuestra(resumen)) d.log(`  ${l.tipo}: clave ${l.clave} · consigna ${l.consigna}`)
   if (anterior) for (const l of lineasDeComparacion(compararCorridas(anterior, { resumen, enElBanco }))) d.log(l)

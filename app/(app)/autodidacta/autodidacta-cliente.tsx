@@ -110,7 +110,7 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
   useEffect(() => {
     if (inicial?.resumen && vuelta === 0) return
     let vigente = true
-    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso?detalle=0').then((res) => {
+    void pedirJson<ResumenDeMaterias>('/api/student/materias-progreso?detalle=0&cupo=1').then((res) => {
       if (!vigente || 'error' in res || !Array.isArray(res.data?.materias)) return
       setResumen(new Map(res.data.materias.map((m) => [m.id, m])))
     })

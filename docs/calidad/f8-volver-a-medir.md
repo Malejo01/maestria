@@ -29,6 +29,7 @@ Sobre la comparación:
 
 - Que diga «los intervalos se pisan» **no quiere decir que no mejoró**. Con esta muestra, pasar de 5/20 a 0/20 todavía se pisa. «Se separan» solo aparece con cambios muy grandes.
 - El ponderado no tiene intervalo, y cada corrida se pesa con la composición de su propio banco.
+- Con `--creadas-desde`, el ponderado de la corrida nueva pesa con la composición de **lo nuevo**, no la del banco entero. Las metas (clave 2 %, consigna 5 %) están definidas sobre el banco: ese número no dice por sí solo si el banco las cumple, y compararlo con el 4,4 % y el 8,2 % de antes mezcla dos composiciones. Para comparar, mirá las filas por tipo.
 - Un tipo con menos de 15 juzgadas queda «sin datos»: no saques conclusiones de él.
 - La muestra nueva sale de lotes distintos. La diferencia orienta, no prueba que la causa sean las reglas.
 

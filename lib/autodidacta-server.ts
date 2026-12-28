@@ -434,17 +434,42 @@ export async function pasesVigentes(userId: string, programId: number, ahora: Da
   return { deLaMateria, delInstituto: (await paseDelInstitutoVigente(userId, programId, ahora))?.hasta ?? null }
 }
 
-async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date, deInstituto = false, leido?: { hasta: string } | null): Promise<Acceso> {
+type Usos = Partial<Record<TipoDeResultado, number>>
+
+/**
+ * C457 · Los usos de varias materias en una consulta, para quien después llama a `accesoParaGenerar` por cada una. Una materia
+ * sin usos sale vacía. Si la lectura falla, `undefined`: cada materia lee los suyos, como antes.
+ */
+export async function leerUsosPorMateria(userId: string, programIds: number[]): Promise<Map<number, Usos> | undefined> {
+  try {
+    const filas = (await sql`
+      SELECT program_id, tipo, COUNT(*)::int AS n FROM autodidacta_usos WHERE user_id = ${userId} AND program_id = ANY(${programIds}) GROUP BY program_id, tipo
+    `) as { program_id: number; tipo: TipoDeResultado; n: number }[]
+    const porMateria = new Map<number, Usos>(programIds.map((id) => [id, {}]))
+    for (const f of filas) {
+      const usos = porMateria.get(Number(f.program_id))
+      if (usos) usos[f.tipo] = Number(f.n)
+    }
+    return porMateria
+  } catch {
+    return undefined
+  }
+}
+
+async function accesoConUsos(userId: string, programId: number, paseHasta: string | null, ahora: Date, deInstituto = false, leido?: { hasta: string } | null, usosLeidos?: Usos): Promise<Acceso> {
   // COM4c: con un pase del instituto vigente, el de la materia o el del instituto, el que dure más. `leido`: ya leído por quien llama (undefined: se lee acá).
   if (deInstituto) {
     const delInstituto = (leido === undefined ? await paseDelInstitutoVigente(userId, programId, ahora) : leido)?.hasta ?? null
     if (delInstituto && (!paseHasta || String(paseHasta).slice(0, 10) < delInstituto)) paseHasta = delInstituto
   }
   try {
-    const filas = (await sql`
-      SELECT tipo, COUNT(*)::int AS n FROM autodidacta_usos WHERE user_id = ${userId} AND program_id = ${programId} GROUP BY tipo
-    `) as { tipo: TipoDeResultado; n: number }[]
-    const usos = Object.fromEntries(filas.map((f) => [f.tipo, Number(f.n)])) as Partial<Record<TipoDeResultado, number>>
+    let usos = usosLeidos
+    if (!usos) {
+      const filas = (await sql`
+        SELECT tipo, COUNT(*)::int AS n FROM autodidacta_usos WHERE user_id = ${userId} AND program_id = ${programId} GROUP BY tipo
+      `) as { tipo: TipoDeResultado; n: number }[]
+      usos = Object.fromEntries(filas.map((f) => [f.tipo, Number(f.n)])) as Usos
+    }
     return accesoALaMateria({ paseHasta, usos, hoy: ahora })
   } catch (error) {
     if (faltaLaMigracion(error)) return SIN_LIMITE
@@ -461,6 +486,8 @@ export async function accesoParaGenerar(
   userId: string,
   programId: number,
   ahora = new Date(),
+  /** Los usos ya leídos en lote (`leerUsosPorMateria`), de este alumno y esta materia; sin ellos se leen acá. */
+  usosLeidos?: Usos,
 ): Promise<{ personal: false } | { personal: true; ajena: true } | { personal: true; ajena: false; acceso: Acceso }> {
   let filas: Record<string, unknown>[]
   try {
@@ -479,7 +506,7 @@ export async function accesoParaGenerar(
   if (String(f.user_id) !== userId) return { personal: true, ajena: true }
   // COM4a: la cuenta con una materia del instituto, durante el piloto, no tiene límite.
   if (f.programa_compartido_id && (await esDelPilotoGratis(programId, ahora))) return { personal: true, ajena: false, acceso: SIN_LIMITE }
-  const acceso = await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id))
+  const acceso = await accesoConUsos(userId, programId, f.pase_hasta as string | null, ahora, Boolean(f.programa_compartido_id), undefined, usosLeidos)
   // COM5: el tope va acá, antes de que la ruta prepare el banco o llame al guard.
   return { personal: true, ajena: false, acceso: f.programa_compartido_id ? await conElBasico(userId, programId, acceso, ahora) : acceso }
 }
