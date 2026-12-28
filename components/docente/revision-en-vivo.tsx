@@ -120,7 +120,7 @@ export function RevisionEnVivo({
   const nombreSugerido = useMemo(
     () =>
       fuente.tipo === 'generar'
-        ? nombreSugeridoDeLaTarea(fuente.materia, fuente.topics.map((t) => t.name), hoy, tareasDelCliente.filter((q) => q.id !== borradorId).map((q) => q.title), fuente.paraAlumno)
+        ? nombreSugeridoDeLaTarea(fuente.topics.map((t) => t.name), hoy, tareasDelCliente.filter((q) => q.id !== borradorId).map((q) => q.title), fuente.paraAlumno)
         : '',
     [fuente, hoy, tareasDelCliente, borradorId],
   )

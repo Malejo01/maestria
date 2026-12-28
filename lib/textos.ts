@@ -1692,6 +1692,10 @@ export const MIS_TAREAS = {
   mandarDeNuevo: 'Mandar de nuevo',
   /** AB7: el paso de revisión se llama como lo que hace. */
   revisar: 'Revisá y aprobá',
+  /** Borrador L35 · C496: una tarea ya mandada a algún grupo se edita, no se aprueba. */
+  editarPreguntas: 'Editar preguntas',
+  /** Borrador L35 · C499: «y 2 más» en el nombre que se arma solo para la tarea. */
+  masEnElNombre: (n: number) => `y ${n} más`,
   verComoAlumno: 'Ver como alumno',
   probar: 'Probarla yo',
   borrar: 'Borrar tarea',
@@ -1718,14 +1722,15 @@ export const MIS_TAREAS = {
 /** L1: las acciones de un cuestionario del diagnóstico, en la ficha y al terminar de armarlo. */
 export const ACCIONES_DE_CUESTIONARIO = {
   nombre: {
-    revisar: 'Revisar y editar',
+    /** Borrador L35 · C496: solo se ofrece sobre un cuestionario ya mandado. */
+    revisar: 'Editar preguntas',
     verComoAlumno: 'Ver como alumno',
     hacerlo: 'Hacerlo yo',
     imprimir: 'Imprimir',
     cargar: 'Cargar resultados del impreso',
   },
   aria: {
-    revisar: (titulo: string) => `Revisar y editar ${titulo}`,
+    revisar: (titulo: string) => `Editar preguntas de ${titulo}`,
     verComoAlumno: (titulo: string) => `Ver ${titulo} como alumno`,
     hacerlo: (titulo: string) => `Hacer ${titulo} vos`,
     imprimir: (titulo: string) => `Imprimir ${titulo}`,
@@ -1746,6 +1751,8 @@ export const REVISAR_TAREA = {
 /** Tanda AB · AB7: «Revisá y aprobá» en la revisión del cuestionario (lib/revisa-y-aproba.ts). */
 export const REVISA_Y_APROBA = {
   titulo: 'Revisá y aprobá',
+  /** Borrador L35 · C496: el título cuando la tarea ya se mandó. */
+  tituloMandada: 'Editar preguntas',
   aprobar: 'Aprobar',
   aprobada: 'Aprobada',
   aprobarTitulo: 'Aprobar esta pregunta: la leíste y está bien',

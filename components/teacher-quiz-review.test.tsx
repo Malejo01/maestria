@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TeacherQuizReview } from './teacher-quiz-review'
 import type { MultipleChoiceQuestion, TeacherQuiz } from '@/lib/types'
-import { CONFIRMAR } from '@/lib/textos'
+import { REVISA_Y_APROBA, CONFIRMAR } from '@/lib/textos'
 import { hayControlDeReporte } from '@/lib/reserva-del-reporte'
 
 /**
@@ -215,6 +215,32 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={() => {}} />)
     expect(screen.queryByRole('button', { name: /mandar/i })).toBeNull()
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
+  })
+
+  it('C496 · en una tarea ya mandada la pantalla se llama «Editar preguntas» y el botón «Guardar cambios»', () => {
+    const mandada: TeacherQuiz = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-titulo-de-la-pantalla]')?.textContent).toBe('Editar preguntas')
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: REVISA_Y_APROBA.aprobarEtiqueta(1) })).toBeTruthy()
+  })
+
+  it('C496 · sin mandar sigue «Revisá y aprobá»', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-titulo-de-la-pantalla]')?.textContent).toBe(REVISA_Y_APROBA.titulo)
+  })
+
+  it('C496 · en una tarea ya mandada no hay contador de revisadas', () => {
+    const mandada: TeacherQuiz = { ...quiz, mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-contador-revisadas]')).toBeNull()
+    expect(document.querySelector('[data-barra-fija]')?.textContent).not.toMatch(/revisada/)
+  })
+
+  it('C496 · mandada y con ediciones: dice las editadas, sin separador suelto', () => {
+    const mandada: TeacherQuiz = { ...quiz, questions: [pregunta({ origin: 'editada' })], mandadas: [{ classroomId: 1, grupo: '3.° A', hasta: null, alumnos: 20, desde: null }] }
+    render(<TeacherQuizReview quiz={mandada} onClose={() => {}} onSaved={() => {}} />)
+    expect(document.querySelector('[data-barra-fija] p')?.textContent).toBe(REVISA_Y_APROBA.editadas(1))
   })
 
   it('EQB3.5 · en una tarea sin mandar sigue «Aprobar y mandar»', () => {

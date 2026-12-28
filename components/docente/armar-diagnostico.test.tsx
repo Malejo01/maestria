@@ -63,9 +63,9 @@ describe('L1 · al terminar de generar el diagnóstico', () => {
 
     expect(await screen.findByText('Listo. Quedaron armados para Bruno Quiroga, falta que los apruebes.')).toBeTruthy()
     const titulo = 'Integral'
-    // AD1: sin aprobar, nada se manda: está «Revisá y aprobá» y no «Revisar y editar».
+    // AD1: sin aprobar, nada se manda: está «Revisá y aprobá» y no «Editar preguntas».
     expect(screen.getByRole('button', { name: `Revisá y aprobá ${titulo}` })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: `Revisar y editar ${titulo}` })).toBeNull()
+    expect(screen.queryByRole('button', { name: `Editar preguntas de ${titulo}` })).toBeNull()
     expect(screen.getByRole('button', { name: `Ver ${titulo} como alumno` })).toBeTruthy()
     expect(screen.getByRole('button', { name: `Hacer ${titulo} vos` })).toBeTruthy()
     expect(screen.getByRole('link', { name: `Imprimir ${titulo}` }).getAttribute('href')).toBe('/teacher/diagnosticos/imprimir/41?alumno=u9')
