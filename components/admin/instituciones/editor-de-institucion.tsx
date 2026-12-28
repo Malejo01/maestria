@@ -11,6 +11,7 @@ import { Campo, Etiqueta } from '@/components/sistema/campo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Insignia } from '@/components/sistema/insignia'
 import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
+import { normalizar } from '@/lib/buscar-alumno'
 import { loQueVeElPortal, normalizarCarreras, slugDeInstitutoValido, sugerirSlugDeInstituto, type ProgramaNombrado } from '@/lib/portal-institucion'
 import { ADMIN_INSTITUCIONES as T, PROGRAMAS_ADMIN } from '@/lib/textos'
 import type { Nivel } from '@/lib/types'
@@ -112,6 +113,8 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   const [ocupado, setOcupado] = useState(false)
   const [guardadosIds, setGuardadosIds] = useState<number[]>(institucion.programaIds)
   const [confirmando, setConfirmando] = useState<'apagar' | 'programas' | 'link' | null>(null)
+  const [busqueda, setBusqueda] = useState('')
+  const [otrosAbiertos, setOtrosAbiertos] = useState(false)
   const lista = useRef<HTMLOListElement>(null)
   const foco = useRef<{ carrera: string; boton: 'subir' | 'bajar' } | null>(null)
 
@@ -130,9 +133,23 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   const movidos = programas.filter((p) => p.enOtro && asignados.includes(p.id) && !guardadosIds.includes(p.id)).length
   // L37-a (C509): lo que sale de este instituto o del otro cierra sus cursos.
   const conCursos = [...guardadosIds.filter((x) => !asignados.includes(x)), ...programas.filter((p) => p.enOtro && asignados.includes(p.id) && !guardadosIds.includes(p.id)).map((p) => p.id)].filter((x) => (cursosAbiertos?.[x] ?? 0) > 0)
-  const cursosQueSeCierran = conCursos.reduce((suma, x) => suma + (cursosAbiertos?.[x] ?? 0), 0)
+  // C530: los cursos son del instituto que tiene el programa guardado (este, o el otro si se lo trae), y el aviso lo nombra.
+  const porInstituto = new Map<string, { cursos: number; programas: number }>()
+  for (const x of conCursos) {
+    const de = guardadosIds.includes(x) ? institucion.nombre : (programas.find((p) => p.id === x)?.enOtro ?? institucion.nombre)
+    const suma = porInstituto.get(de) ?? { cursos: 0, programas: 0 }
+    porInstituto.set(de, { cursos: suma.cursos + (cursosAbiertos?.[x] ?? 0), programas: suma.programas + 1 })
+  }
   // C519: sin la cuenta se avisa igual, sin número.
-  const avisoDeCursos = cursosAbiertos === null ? (quitados > 0 || movidos > 0 ? T.confirmar.cursosSinCuenta : '') : cursosQueSeCierran > 0 ? T.confirmar.cursos(cursosQueSeCierran, conCursos.length) : ''
+  const avisoDeCursos = cursosAbiertos === null ? (quitados > 0 || movidos > 0 ? T.confirmar.cursosSinCuenta : '') : [...porInstituto].map(([de, s]) => T.confirmar.cursos(s.cursos, s.programas, de)).join(' ')
+
+  // C530: los grupos salen de lo guardado, así una fila no salta mientras se tilda. El buscador oculta filas, no destilda.
+  const palabras = normalizar(busqueda).split(' ').filter(Boolean)
+  const buscando = palabras.length > 0
+  const coinciden = programas.filter((p) => palabras.every((palabra) => normalizar(p.nombre).includes(palabra)))
+  const deEste = coinciden.filter((p) => guardadosIds.includes(p.id))
+  const libres = coinciden.filter((p) => !guardadosIds.includes(p.id) && !p.enOtro)
+  const deOtros = coinciden.filter((p) => !guardadosIds.includes(p.id) && p.enOtro)
   const cambiaElLink = activo && !!guardadoSlug && slug.trim() !== guardadoSlug
 
   // L19-c · El resumen sale de lo guardado; los tildes sin guardar solo se avisan.
@@ -178,8 +195,9 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
       setConfirmando('link')
       return
     }
-    setConfirmando(null)
+    // C529: el diálogo se cierra al terminar; antes, el botón está deshabilitado y no puede recibir el foco.
     const ok = await guardar('datos', `/api/admin/instituciones/portal/${institucion.id}`, 'PATCH', { nombre, slug: slug.trim(), descripcion, carreras }, T.datos.guardado)
+    setConfirmando(null)
     if (ok) setGuardadoSlug(slug.trim())
   }
 
@@ -192,8 +210,8 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   }
 
   async function guardarProgramas() {
-    setConfirmando(null)
     const ok = await guardar('programas', `/api/admin/instituciones/portal/${institucion.id}/programas`, 'PUT', { programaIds: asignados }, T.asignar.guardado)
+    setConfirmando(null)
     if (ok) setGuardadosIds(asignados)
   }
 
@@ -203,9 +221,39 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   }
 
   async function cambiarLlave(siguiente: boolean) {
-    setConfirmando(null)
     const ok = await guardar('portal', `/api/admin/instituciones/portal/${institucion.id}/llave`, 'PUT', { activo: siguiente }, T.llave.cambiado)
+    setConfirmando(null)
     if (ok) setActivo(siguiente)
+  }
+
+  /** C529: los diálogos no tienen disparador propio, así que sin esto el foco cae en el <body>. */
+  const devolverElFoco = (idBoton: string) => (evento: Event) => {
+    evento.preventDefault()
+    document.getElementById(idBoton)?.focus()
+  }
+
+  function filaDePrograma(p: ProgramaParaAsignar) {
+    return (
+      <li key={p.id}>
+        <label className="flex min-h-11 items-start gap-3 rounded-md border border-borde p-3">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-5 shrink-0"
+            checked={asignados.includes(p.id)}
+            onChange={(e) => setAsignados(e.target.checked ? [...asignados, p.id] : asignados.filter((x) => x !== p.id))}
+          />
+          <span className="min-w-0 flex-1">
+            <span className="cuerpo-s block font-semibold text-texto">{p.nombre}</span>
+            <span className="nota block text-texto-suave" data-nivel-del-programa={p.nivel}>
+              {[p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera, p.anio ? T.asignar.anio(p.anio) : T.asignar.sinAnio, p.nivel].join(' · ')}
+            </span>
+            {p.estado === 'borrador' && <span className="nota block font-semibold text-texto">{T.asignar.borrador}</span>}
+            {p.enOtro && <span className="nota block font-semibold text-texto" data-en-otro>{T.asignar.enOtro(p.enOtro)}</span>}
+          </span>
+          <Insignia tono={p.estado === 'publicado' ? 'logrado' : p.estado === 'borrador' ? 'borrador' : 'apagado'}>{PROGRAMAS_ADMIN.estados[p.estado]}</Insignia>
+        </label>
+      </li>
+    )
   }
 
   async function copiar() {
@@ -254,7 +302,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
           {activo ? T.llave.prendido : T.llave.apagado}
         </p>
         {!guardadoSlug && <p className="nota text-texto-suave">{T.llave.necesitaSlug}</p>}
-        <Boton variante={activo ? 'secundario' : 'principal'} disabled={ocupado || (!activo && !guardadoSlug)} onClick={() => (activo ? setConfirmando('apagar') : cambiarLlave(true))}>
+        <Boton id={`${id}-boton-llave`} variante={activo ? 'secundario' : 'principal'} disabled={ocupado || (!activo && !guardadoSlug)} onClick={() => (activo ? setConfirmando('apagar') : cambiarLlave(true))}>
           {activo ? T.llave.apagar : T.llave.prender}
         </Boton>
         <Avisos seccion="portal" aviso={aviso} error={errorGeneral} />
@@ -365,7 +413,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
             </div>
           </div>
 
-          <Boton type="submit" disabled={ocupado}>
+          <Boton id={`${id}-boton-datos`} type="submit" disabled={ocupado}>
             {ocupado ? T.datos.guardando : T.datos.guardar}
           </Boton>
         </form>
@@ -382,31 +430,38 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
         {programas.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.asignar.vacia}</p>
         ) : (
-          <ul role="list" className="space-y-2">
-            {programas.map((p) => (
-              <li key={p.id}>
-                <label className="flex min-h-11 items-start gap-3 rounded-md border border-borde p-3">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 size-5 shrink-0"
-                    checked={asignados.includes(p.id)}
-                    onChange={(e) => setAsignados(e.target.checked ? [...asignados, p.id] : asignados.filter((x) => x !== p.id))}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="cuerpo-s block font-semibold text-texto">{p.nombre}</span>
-                    <span className="nota block text-texto-suave" data-nivel-del-programa={p.nivel}>
-                      {[p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera, p.anio ? T.asignar.anio(p.anio) : T.asignar.sinAnio, p.nivel].join(' · ')}
-                    </span>
-                    {p.estado === 'borrador' && <span className="nota block font-semibold text-texto">{T.asignar.borrador}</span>}
-                    {p.enOtro && <span className="nota block font-semibold text-texto" data-en-otro>{T.asignar.enOtro(p.enOtro)}</span>}
-                  </span>
-                  <Insignia tono={p.estado === 'publicado' ? 'logrado' : p.estado === 'borrador' ? 'borrador' : 'apagado'}>{PROGRAMAS_ADMIN.estados[p.estado]}</Insignia>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-4">
+            <Campo id={`${id}-buscar`} type="search" etiqueta={T.asignar.buscar} value={busqueda} autoComplete="off" enterKeyHint="search" onChange={(e) => setBusqueda(e.target.value)} />
+            <div role="status" aria-live="polite" className="empty:sr-only">
+              {buscando && coinciden.length === 0 && <p className="cuerpo-s text-texto">{T.asignar.sinResultados}</p>}
+            </div>
+            <div role="group" aria-labelledby={`${id}-de-este`} className="space-y-2">
+              <h3 id={`${id}-de-este`} className="cuerpo-s font-semibold text-texto">
+                {T.asignar.deEste}
+              </h3>
+              {deEste.length > 0 ? (
+                <ul role="list" className="space-y-2">{deEste.map(filaDePrograma)}</ul>
+              ) : (
+                !buscando && <p className="nota text-texto-suave">{T.asignar.sinDeEste}</p>
+              )}
+            </div>
+            <div role="group" aria-labelledby={`${id}-para-sumar`} className="space-y-2">
+              <h3 id={`${id}-para-sumar`} className="cuerpo-s font-semibold text-texto">
+                {T.asignar.paraSumar}
+              </h3>
+              {libres.length > 0 && <ul role="list" className="space-y-2">{libres.map(filaDePrograma)}</ul>}
+              {!buscando && libres.length === 0 && deOtros.length === 0 && <p className="nota text-texto-suave">{T.asignar.sinParaSumar}</p>}
+              {deOtros.length > 0 && (
+                // Mientras se busca se abre solo, para que lo que coincide no quede escondido.
+                <details open={buscando || otrosAbiertos} onToggle={(e) => { if (!buscando) setOtrosAbiertos(e.currentTarget.open) }}>
+                  <summary className="cuerpo-s min-h-11 cursor-pointer py-3 font-semibold text-accion">{T.asignar.enOtros(deOtros.length)}</summary>
+                  <ul role="list" className="space-y-2">{deOtros.map(filaDePrograma)}</ul>
+                </details>
+              )}
+            </div>
+          </div>
         )}
-        <Boton disabled={ocupado} onClick={() => (quitados > 0 || movidos > 0 ? setConfirmando('programas') : guardarProgramas())}>
+        <Boton id={`${id}-boton-programas`} disabled={ocupado} onClick={() => (quitados > 0 || movidos > 0 ? setConfirmando('programas') : guardarProgramas())}>
           {ocupado ? T.asignar.guardando : T.asignar.guardar}
         </Boton>
         <Avisos seccion="programas" aviso={aviso} error={errorGeneral} />
@@ -421,6 +476,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
         ocupado={ocupado}
         alConfirmar={() => cambiarLlave(false)}
         alCancelar={() => setConfirmando(null)}
+        alCerrarFoco={devolverElFoco(`${id}-boton-llave`)}
       />
       <ConfirmarAccion
         abierto={confirmando === 'programas'}
@@ -432,6 +488,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
         ocupado={ocupado}
         alConfirmar={guardarProgramas}
         alCancelar={() => setConfirmando(null)}
+        alCerrarFoco={devolverElFoco(`${id}-boton-programas`)}
       />
       <ConfirmarAccion
         abierto={confirmando === 'link'}
@@ -443,6 +500,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
         ocupado={ocupado}
         alConfirmar={() => guardarDatos({ preventDefault() {} } as React.FormEvent)}
         alCancelar={() => setConfirmando(null)}
+        alCerrarFoco={devolverElFoco(`${id}-boton-datos`)}
       />
     </div>
   )

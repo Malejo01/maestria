@@ -4812,6 +4812,14 @@ export const ADMIN_INSTITUCIONES = {
     /** L20-c · El año de cada programa en su fila. Borrador (L20). */
     anio: (n: number) => `${n}.º año`,
     sinAnio: 'Sin año',
+    /** Borrador L39 (C530) */
+    deEste: 'De este instituto',
+    paraSumar: 'Para sumar',
+    buscar: 'Buscar materia',
+    enOtros: (n: number) => `En otro instituto (${n})`,
+    sinDeEste: 'Todavía no hay ninguno. Tildá en «Para sumar» y guardá.',
+    sinParaSumar: 'No queda ninguno para sumar.',
+    sinResultados: 'Ninguna materia coincide con lo que buscaste.',
   },
   llave: {
     titulo: 'Portal',
@@ -4855,13 +4863,13 @@ export const ADMIN_INSTITUCIONES = {
     movidos: (n: number) => (n === 1 ? 'Vas a pasar 1 programa desde otro instituto: sale de ahí.' : `Vas a pasar ${n} programas desde otros institutos: salen de ahí.`),
     /** Borrador L37 (C519): no se pudieron contar los cursos. */
     cursosSinCuenta: 'Si hay cursos del instituto sobre este programa, se cierran para siempre.',
-    /** Borrador (L37), C509: cursos abiertos sobre los programas que salen (de este instituto o del otro). */
-    cursos: (n: number, programas: number) => {
+    /** Borrador L39 (C530): cursos abiertos sobre los programas que salen, con el instituto de esos cursos. */
+    cursos: (n: number, programas: number, instituto: string) => {
       const sobre = programas === 1 ? 'este programa' : 'estos programas'
       const volver = programas === 1 ? 'asignarlo' : 'asignarlos'
       return n === 1
-        ? `El curso del instituto armado sobre ${sobre} se cierra para siempre: sus alumnos salen y dejan de compartir. Volver a ${volver} no lo reabre.`
-        : `Los ${n} cursos del instituto armados sobre ${sobre} se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a ${volver} no los reabre.`
+        ? `Se cierra para siempre 1 curso de «${instituto}» armado sobre ${sobre}: sus alumnos salen y dejan de compartir. Volver a ${volver} no lo reabre.`
+        : `Se cierran para siempre ${n} cursos de «${instituto}» armados sobre ${sobre}: sus alumnos salen y dejan de compartir. Volver a ${volver} no los reabre.`
     },
     linkTitulo: (instituto: string) => `¿Cambiar el link de «${instituto}»?`,
     linkDetalle: 'El link viejo deja de funcionar: quien lo tenga guardado va a ver página no encontrada.',
