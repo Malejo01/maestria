@@ -392,8 +392,10 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
   }
   // AG2: en un curso la unidad es el grupo, así que la acción primaria es «+ Grupo».
   if (modalidad === 'curso') {
+    // C501 · Sin materia, lo principal es crearla: este va como secundario. Sin el dato (null), como siempre.
+    const variante = materias === 0 ? 'secundario' : 'principal'
     return (
-      <Boton asChild className={cn('px-3 sm:px-4', oculto)}>
+      <Boton variante={variante} asChild className={cn('px-3 sm:px-4', oculto)}>
         <Link href="/teacher?seccion=alumnos&crear=grupo" aria-hidden={esperando || undefined} tabIndex={esperando ? -1 : undefined}>
           {vocabularioDe(modalidad)(MIS_GRUPOS.agregarCorto)}
         </Link>
