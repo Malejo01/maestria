@@ -148,3 +148,12 @@ El recorrido de ux-ui (L27) vio esto en `components/docente/correcciones.tsx:353
   - `vistaDeCoordinacion` excluye a la dueña con `m.user_id <> c.teacher_id` / `q.user_id <> c.teacher_id` en cinco cuentas: alumnos, entregas y alumnos con entrega, más los temas de cada curso y los de la institución. Las de temas también entraban en el umbral de alumnos.
   - Mientras `tests/duenia-no-es-alumna.test.ts` no llegue a esta rama, la guardia es `tests/coordinacion-sin-la-duenia.test.ts`. Cuando se junten, sumen `['lib/instituciones-server.ts', 5]` a su lista.
   - Ajusté la guardia de privacidad de `lib/instituciones-server.test.ts`: comparar con la dueña es un filtro y se descuenta antes de buscar `m.user_id`.
+
+## 22. La barra de la alumna autodidacta antes de su primera materia (28/12)
+
+El recorrido de ux-ui de «Me preparo solo» (L30) vio esto, que es de B (la barra del alumno, `lib/navegacion.ts`):
+- **Antes de crear la primera materia:** la barra dice «Mis tareas / Practicar / Mi progreso», con «Practicar» activo.
+- **Después:** dice «Mis materias».
+- **Por qué importa:** para quien recién llega, el cambio de barra parece otro lugar.
+
+Capturas fuera del repo, en el scratchpad de A (`l29-ux/01-vacio-1280.png`, `07-materia-dia1-390.png`). A no lo toca.
