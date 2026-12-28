@@ -13,6 +13,9 @@ import { hoyArgentino } from '@/lib/preparacion'
 
 type Fila = Record<string, unknown>
 
+/** Un checkout abandonado queda «pendiente» para siempre: pasado este tiempo ya no frena el borrado. */
+const DIAS_DE_UN_PENDIENTE = 30
+
 interface Esquema {
   pagos: boolean
   /** `pagos.user_id` admite NULL: los pagos se conservan sin la persona. */
@@ -72,7 +75,7 @@ export async function personaQueSeBorra(userId: string): Promise<PersonaQueSeBor
 async function leerBloqueos(esquema: Esquema, userId: string, esAdmin: boolean): Promise<MotivoDeBloqueo[]> {
   const pagos = esquema.pagos
     ? ((await sql`
-        SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE estado = 'pendiente')::int AS pendientes
+        SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE estado = 'pendiente' AND creado_el > NOW() - make_interval(days => ${DIAS_DE_UN_PENDIENTE}))::int AS pendientes
         FROM pagos WHERE user_id = ${userId}
       `) as Fila[])[0]
     : undefined
@@ -209,7 +212,7 @@ export async function borrarCuenta(persona: PersonaQueSeBorra, esAdmin: boolean)
   if (esquema.pagos) {
     consultas.push(sql`
       SELECT 1 / (CASE WHEN EXISTS (
-        SELECT 1 FROM pagos WHERE user_id = ${userId} AND (estado = 'pendiente' OR ${!esquema.pagosSeConservan}::boolean)
+        SELECT 1 FROM pagos WHERE user_id = ${userId} AND ((estado = 'pendiente' AND creado_el > NOW() - make_interval(days => ${DIAS_DE_UN_PENDIENTE})) OR ${!esquema.pagosSeConservan}::boolean)
       ) THEN 0 ELSE 1 END) AS libre
     `)
   }
