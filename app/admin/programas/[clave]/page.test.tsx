@@ -228,7 +228,8 @@ describe('L37-a · C509: la página le pasa al editor los cursos abiertos del pr
   it('si la lectura falla, la página sale igual y se registra', async () => {
     m.cursosAbiertos.mockRejectedValue(new Error('x'))
     await pagina()
-    expect(m.editor.mock.calls[0][0]).toMatchObject({ cursosAbiertos: 0 })
+    // L37-d (C519): sin la cuenta va null, no cero: el diálogo lo dice igual.
+    expect(m.editor.mock.calls[0][0]).toMatchObject({ cursosAbiertos: null })
     expect(m.capturar).toHaveBeenCalled()
   })
 })

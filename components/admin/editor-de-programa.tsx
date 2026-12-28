@@ -72,7 +72,7 @@ export function EditorDePrograma({
   /** L19-d · El instituto al que está asignado y si hoy su portal se ve. null: en ninguno (o no se pudo saber). */
   portal?: { nombre: string; visible: boolean } | null
   /** L37-a (C509): cursos del instituto abiertos sobre este programa. */
-  cursosAbiertos?: number
+  cursosAbiertos?: number | null
 }) {
   const router = useRouter()
   const prefijo = useId()
@@ -401,7 +401,7 @@ export function EditorDePrograma({
         abierto={pidiendoArchivar}
         titulo={T.estado.archivarTitulo(nombreGuardado)}
         // L19-d · La línea del portal va en el detalle: es lo que el lector de pantalla lee al abrir (y ya parte los nombres largos).
-        detalle={[T.estado.archivarDetalle, portal ? T.estado.archivarEnPortal(portal.nombre) : '', cursosAbiertos > 0 ? T.estado.archivarCursos(cursosAbiertos) : ''].filter(Boolean).join(' ')}
+        detalle={[T.estado.archivarDetalle, portal ? T.estado.archivarEnPortal(portal.nombre) : '', cursosAbiertos === null ? T.estado.archivarCursosSinCuenta : cursosAbiertos > 0 ? T.estado.archivarCursos(cursosAbiertos) : ''].filter(Boolean).join(' ')}
         textoConfirmar={T.estado.archivarConfirmar}
         textoCancelar={T.estado.archivarCancelar}
         alCancelar={() => setPidiendoArchivar(false)}

@@ -379,7 +379,7 @@ describe('L20-c · el resumen dice cuáles (C409)', () => {
 })
 
 describe('L37-a · C509: desasignar avisa qué cursos cierra', () => {
-  const sacar = (cursosAbiertos?: Record<number, number>) => {
+  const sacar = (cursosAbiertos?: Record<number, number> | null) => {
     render(<EditorDeInstitucion institucion={INST} programas={PROGRAMAS} base="https://x.test" cursosAbiertos={cursosAbiertos} />)
     fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
@@ -388,6 +388,10 @@ describe('L37-a · C509: desasignar avisa qué cursos cierra', () => {
 
   it('con cursos abiertos sobre el programa que se saca, lo dice con la cuenta', () => {
     expect(sacar({ 11: 2, 12: 9 })).toContain('Los 2 cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a asignarlo no los reabre.')
+  })
+
+  it('L37-d (C519): si la cuenta falló (null), lo avisa sin número', () => {
+    expect(sacar(null)).toContain('Si hay cursos del instituto sobre este programa, se cierran para siempre.')
   })
 
   it('sin cursos sobre lo que se saca no suma nada', () => {

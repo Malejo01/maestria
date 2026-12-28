@@ -3,6 +3,7 @@ import { tituloDelPanel } from '@/lib/titulos'
 import { PanelDelDocente, type LinkPorVencer } from '@/components/docente/panel-del-docente'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { getTeacherViewer, getViewer } from '@/lib/auth-session'
+import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
 import { cursosDeLaDocente, cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
@@ -47,6 +48,20 @@ async function conTope<T>(leer: () => Promise<T>, operation: string): Promise<T 
 }
 
 /**
+ * L37-d (C518) · Si no tiene materias propias, con el mismo criterio que la lista (`GET /api/teacher/programs`, de donde sale la cuenta
+ * del panel): activas y sin la personal.
+ */
+async function sinMateriasPropias(docenteId: string): Promise<boolean> {
+  const filas = (await sql`
+    SELECT 1 FROM teacher_programs
+    WHERE user_id = ${docenteId} AND status = 'active'
+      AND COALESCE((to_jsonb(teacher_programs) ->> 'personal')::boolean, false) = false
+    LIMIT 1
+  `) as unknown[]
+  return filas.length === 0
+}
+
+/**
  * El panel del docente. AQ1: el plan se lee acá, en el servidor, y la pantalla
  * llega con los avisos y los accesos de «Hoy» ya dibujados en el HTML. Antes la
  * página era toda del navegador: dibujaba un esqueleto, esperaba a bajar y
@@ -78,6 +93,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   const ahoraDelServidor = new Date().toISOString()
   let cursosDelInstituto = false
   let coordinacion = false
+  let coordinaSinMaterias = false
   let conCursoDelInstituto = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let linksPorVencer: LinkPorVencer[] = []
@@ -103,13 +119,14 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
     // C422: el acceso solo se dibuja en «Hoy» y cambiar de sección vuelve a pasar por acá: en las otras no se consulta nada.
     // C448: la coordinación depende solo del rol (como en Mi cuenta), no de que los cursos estén disponibles.
-    const leerInstituto = async (): Promise<{ coordina: boolean; cursos: boolean; conCurso: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
+    const leerInstituto = async (): Promise<{ coordina: boolean; sinMaterias: boolean; cursos: boolean; conCurso: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
       let coordina = false
+      let sinMaterias: Promise<boolean | undefined> = Promise.resolve(false)
       let cursos = false
       let conCurso = false
       let vencidas: { cursoId: number; curso: string }[] = []
       let links: LinkPorVencer[] = []
-      const nada = () => ({ coordina, cursos, conCurso, vencidas, links })
+      const nada = async () => ({ coordina, sinMaterias: (await sinMaterias) === true, cursos, conCurso, vencidas, links })
       if (!hoy) return nada()
       let rol: Parameters<typeof puedeDarCursos>[0] = null
       try {
@@ -119,6 +136,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
         return nada()
       }
       coordina = puedeVerLaCoordinacion(rol)
+      // C518: se lee acá para que el primer pintado ya empiece por la coordinación. Si falla, «Hoy» espera la cuenta del navegador.
+      if (coordina) sinMaterias = conTope(async () => ((await getTeacherViewer()) ? sinMateriasPropias(docente.id) : false), 'coordinacion-sin-materias')
       try {
         if (!(await cursosDisponibles())) return nada()
         cursos = puedeDarCursos(rol) // E11: docente o coordinación que da clases
@@ -163,9 +182,10 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     tareasIniciales = leidoPlan.tareas
     cursosDelInstituto = leidoInstituto.cursos
     coordinacion = leidoInstituto.coordina
+    coordinaSinMaterias = leidoInstituto.sinMaterias
     conCursoDelInstituto = leidoInstituto.conCurso
     sugerenciasVencidas = leidoInstituto.vencidas
     linksPorVencer = leidoInstituto.links
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} conCursoDelInstituto={conCursoDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
 }

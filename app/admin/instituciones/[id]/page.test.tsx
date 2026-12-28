@@ -266,7 +266,7 @@ describe('L37-a · C509: el editor del instituto recibe los cursos abiertos por 
   it('si la lectura falla, la página sale igual y se registra', async () => {
     m.cursosAbiertos.mockRejectedValue(new Error('x'))
     renderToStaticMarkup(await Pagina({ params }))
-    expect(m.editorProps.mock.calls[0][0]).toMatchObject({ cursosAbiertos: {} })
+    expect(m.editorProps.mock.calls[0][0]).toMatchObject({ cursosAbiertos: null })
     expect(m.captura).toHaveBeenCalled()
   })
 })

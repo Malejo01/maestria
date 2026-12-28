@@ -164,7 +164,7 @@ describe('BR9 · el editor de un programa publicado', () => {
 })
 
 describe('L37-a · C509: archivar avisa qué cursos cierra', () => {
-  const abrir = (cursosAbiertos?: number) => {
+  const abrir = (cursosAbiertos?: number | null) => {
     render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" cursosAbiertos={cursosAbiertos} />)
     fireEvent.click(screen.getByRole('button', { name: T.estado.archivar }))
     return screen.getByRole('alertdialog').textContent ?? ''
@@ -176,6 +176,10 @@ describe('L37-a · C509: archivar avisa qué cursos cierra', () => {
 
   it('con uno, en singular', () => {
     expect(abrir(1)).toContain('El curso del instituto armado sobre este programa se cierra para siempre: sus alumnos salen y dejan de compartir. Publicarlo de nuevo no lo reabre.')
+  })
+
+  it('L37-d (C519): si la cuenta falló (null), lo avisa sin número', () => {
+    expect(abrir(null)).toContain('Si hay cursos del instituto sobre este programa, se cierran para siempre.')
   })
 
   it.each([0, undefined])('con %s no suma nada', (n) => {

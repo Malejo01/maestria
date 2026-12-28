@@ -73,7 +73,7 @@ const cursosReales = cache(async function cursosReales(curso: string | string[] 
     const mia = await miInstitucion(viewer.id)
     return mia?.rol === 'docente' ? { cursos: [], vista: null, sugerir: null, puedeArmar: false } : null
   }
-  // E11: la coordinación que da clases ve sus cursos cuando pide uno (`?curso=`); sin él sigue el ejemplo, que es adonde lleva el enlace de su pantalla.
+  // E11: la coordinación que da clases ve sus cursos cuando pide uno (`?curso=`); sin él sigue el ejemplo (su pantalla ya no lo enlaza, C511).
   if (!curso && (await miInstitucion(viewer.id))?.rol === 'coordinacion') return null
   const pedido = typeof curso === 'string' && curso ? Number(curso) : null
   if (pedido !== null) {

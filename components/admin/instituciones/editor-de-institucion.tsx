@@ -86,7 +86,7 @@ function ProgramasNombrados({ programas }: { programas: ProgramaNombrado[] }) {
  * BV2 · El editor de un instituto: datos y carreras, programas asignados, la llave del portal y el link para copiar.
  * Cada bloque guarda por su cuenta. `base` es el origen del pedido (en staging, el link abre en staging).
  */
-export function EditorDeInstitucion({ institucion, programas, base, portalGlobal = false, antesDeProgramas = null, cursosAbiertos = {} }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string; /** L19-c · La variable global del portal. */ portalGlobal?: boolean; /** CX6 · Una sección de la página que va antes de la lista de programas (ej. «Cómo les va a los alumnos»). */ antesDeProgramas?: ReactNode; /** L37-a (C509): cursos del instituto abiertos por programa. */ cursosAbiertos?: Record<number, number> }) {
+export function EditorDeInstitucion({ institucion, programas, base, portalGlobal = false, antesDeProgramas = null, cursosAbiertos = {} }: { institucion: InstitucionParaEditar; programas: ProgramaParaAsignar[]; base: string; /** L19-c · La variable global del portal. */ portalGlobal?: boolean; /** CX6 · Una sección de la página que va antes de la lista de programas (ej. «Cómo les va a los alumnos»). */ antesDeProgramas?: ReactNode; /** L37-a (C509): cursos del instituto abiertos por programa. L37-d (C519): null si la cuenta falló. */ cursosAbiertos?: Record<number, number> | null }) {
   const router = useRouter()
   const id = useId()
   const idNueva = `${id}-nueva`
@@ -129,8 +129,10 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   const quitados = guardadosIds.filter((x) => !asignados.includes(x)).length
   const movidos = programas.filter((p) => p.enOtro && asignados.includes(p.id) && !guardadosIds.includes(p.id)).length
   // L37-a (C509): lo que sale de este instituto o del otro cierra sus cursos.
-  const conCursos = [...guardadosIds.filter((x) => !asignados.includes(x)), ...programas.filter((p) => p.enOtro && asignados.includes(p.id) && !guardadosIds.includes(p.id)).map((p) => p.id)].filter((x) => (cursosAbiertos[x] ?? 0) > 0)
-  const cursosQueSeCierran = conCursos.reduce((suma, x) => suma + cursosAbiertos[x], 0)
+  const conCursos = [...guardadosIds.filter((x) => !asignados.includes(x)), ...programas.filter((p) => p.enOtro && asignados.includes(p.id) && !guardadosIds.includes(p.id)).map((p) => p.id)].filter((x) => (cursosAbiertos?.[x] ?? 0) > 0)
+  const cursosQueSeCierran = conCursos.reduce((suma, x) => suma + (cursosAbiertos?.[x] ?? 0), 0)
+  // C519: sin la cuenta se avisa igual, sin número.
+  const avisoDeCursos = cursosAbiertos === null ? (quitados > 0 || movidos > 0 ? T.confirmar.cursosSinCuenta : '') : cursosQueSeCierran > 0 ? T.confirmar.cursos(cursosQueSeCierran, conCursos.length) : ''
   const cambiaElLink = activo && !!guardadoSlug && slug.trim() !== guardadoSlug
 
   // L19-c · El resumen sale de lo guardado; los tildes sin guardar solo se avisan.
@@ -423,7 +425,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
       <ConfirmarAccion
         abierto={confirmando === 'programas'}
         titulo={T.confirmar.programasTitulo(institucion.nombre)}
-        detalle={[quitados > 0 ? T.confirmar.quitados(quitados) : '', movidos > 0 ? T.confirmar.movidos(movidos) : '', cursosQueSeCierran > 0 ? T.confirmar.cursos(cursosQueSeCierran, conCursos.length) : ''].filter(Boolean).join(' ')}
+        detalle={[quitados > 0 ? T.confirmar.quitados(quitados) : '', movidos > 0 ? T.confirmar.movidos(movidos) : '', avisoDeCursos].filter(Boolean).join(' ')}
         textoConfirmar={T.confirmar.guardar}
         textoCancelar={T.confirmar.cancelar}
         textoOcupado={T.asignar.guardando}

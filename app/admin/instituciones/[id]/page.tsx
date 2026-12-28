@@ -55,9 +55,10 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
     // L37-a (C509): todos los programas, porque traer uno de otro instituto también cierra sus cursos.
     inst === 'sin_migracion'
       ? Promise.resolve({} as Record<number, number>)
-      : cursosAbiertosPorPrograma().catch((error: unknown): Record<number, number> => {
+      : cursosAbiertosPorPrograma().catch((error: unknown) => {
           falla(error)
-          return {}
+          // L37-d (C519): sin la cuenta el diálogo avisa igual, sin número.
+          return null
         }),
   ])
   const programas = programasR

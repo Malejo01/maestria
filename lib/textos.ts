@@ -4853,6 +4853,8 @@ export const ADMIN_INSTITUCIONES = {
     programasTitulo: (instituto: string) => `¿Guardar los programas de «${instituto}»?`,
     quitados: (n: number) => (n === 1 ? 'Vas a sacar 1 programa: deja de verse en la portada.' : `Vas a sacar ${n} programas: dejan de verse en la portada.`),
     movidos: (n: number) => (n === 1 ? 'Vas a pasar 1 programa desde otro instituto: sale de ahí.' : `Vas a pasar ${n} programas desde otros institutos: salen de ahí.`),
+    /** Borrador L37 (C519): no se pudieron contar los cursos. */
+    cursosSinCuenta: 'Si hay cursos del instituto sobre este programa, se cierran para siempre.',
     /** Borrador (L37), C509: cursos abiertos sobre los programas que salen (de este instituto o del otro). */
     cursos: (n: number, programas: number) => {
       const sobre = programas === 1 ? 'este programa' : 'estos programas'
@@ -5005,6 +5007,8 @@ export const PROGRAMAS_ADMIN = {
     archivarDetalle:
       'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
     archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
+    /** Borrador L37 (C519): no se pudieron contar los cursos. */
+    archivarCursosSinCuenta: 'Si hay cursos del instituto sobre este programa, se cierran para siempre.',
     /** Borrador (L37), C509: solo con cursos del instituto abiertos sobre el programa. */
     archivarCursos: (n: number) =>
       n === 1

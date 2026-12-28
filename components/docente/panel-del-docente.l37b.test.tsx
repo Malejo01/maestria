@@ -116,3 +116,21 @@ describe('C512 · quien coordina y no tiene materias empieza por la coordinació
     expect(document.querySelector('[data-contador]')).not.toBeNull()
   })
 })
+
+describe('L37-d · C518: el primer pintado, antes de que lleguen las materias', () => {
+  it('si el servidor dice que no tiene materias, ya sale empezando por la coordinación', () => {
+    conMaterias(null)
+    render(<PanelDelDocente coordinacion coordinaSinMaterias />)
+    expect(coordinacion().parentElement!.querySelector('a')).toBe(coordinacion())
+    expect(darClases()).not.toBeNull()
+    expect(document.querySelector('[data-contador]')).toBeNull()
+    expect(document.querySelector('[data-accesos-leyendo]')).toBeNull()
+  })
+
+  it('cuando llega la cuenta, manda la cuenta', () => {
+    conMaterias(1)
+    render(<PanelDelDocente coordinacion coordinaSinMaterias />)
+    expect(darClases()).toBeNull()
+    expect(document.querySelector('[data-contador]')).not.toBeNull()
+  })
+})
