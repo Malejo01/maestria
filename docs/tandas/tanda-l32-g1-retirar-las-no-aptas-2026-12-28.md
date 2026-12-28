@@ -43,3 +43,30 @@
 El comando de producción, en el informe, en «Para Mauro»:
 1. primero en seco;
 2. después `--aplicar`, que pide el id del proyecto.
+
+## L32-b · Los pagos sin persona (C471, para G3 de B)
+
+**De dónde sale:** B va a escribir la 086, que hace `pagos.user_id` NULL con `ON DELETE SET NULL`. Así, al borrar una cuenta, el pago queda pero sin persona (ver `para-equipo-b.md` §23). El código de A tiene que aguantar ese NULL antes de que la migración llegue a producción.
+
+**Cuando el webhook aprueba un pago con `user_id` NULL** (`lib/pagos-server.ts`):
+- no acredita plan ni pase;
+- no marca el hito `primer_pago` ni manda el Purchase a Meta;
+- deja el pago aprobado y marcado como procesado, para que no se reintente en bucle;
+- avisa a Sentry con `captureRouteFailure` y solo el id del pago, para devolverlo a mano.
+
+**En el panel de pagos del admin y en salud** (`lib/pagos-server.ts` ~593, `lib/salud-server.ts` ~57):
+- donde hoy sale `docente: null` se muestra «Cuenta borrada», un texto nuevo en `lib/textos.ts` (Borrador L32).
+- Las pantallas que lo dibujan también entran en el ítem.
+
+**Archivos:**
+- `lib/pagos-server.ts`, `lib/salud-server.ts`;
+- las pantallas del admin que muestran `docente`;
+- `lib/textos.ts`;
+- los tests de todos esos.
+
+**Aceptación:** tests con `sql` falso:
+- el webhook con `user_id: null` no llama a acreditar, ni al hito ni a Meta, y avisa;
+- el panel muestra «Cuenta borrada»;
+- con `user_id` presente, todo queda igual.
+
+**Verificación:** `npx vitest run lib/pagos lib/salud "app/api/pagos" "app/admin" tests/textos-sin-uso.test.ts --maxWorkers=1` y `tsc`.
