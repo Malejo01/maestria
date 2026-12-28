@@ -167,11 +167,10 @@ function LineaYAcciones({ grupoId, tareaId, p, tituloDeOpciones }: { grupoId: nu
           {como.boton}
           {quienes.boton}
           {quizId !== null && (
-            <Boton variante="secundario" className="min-h-11" asChild>
-              <Link href={rutaDeRevision(quizId, `/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${tareaId}`, p.indice)} data-clave-mal aria-label={T.claveMalDe(p.indice + 1)}>
-                {T.claveMal}
-              </Link>
-            </Boton>
+            // Enlace y no botón: es la acción menos frecuente de las tres.
+            <Link className="cuerpo-s inline-flex min-h-11 items-center px-1 font-semibold text-texto underline underline-offset-4" href={rutaDeRevision(quizId, `/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${tareaId}`, p.indice)} data-clave-mal aria-label={T.claveMalDe(p.indice + 1)}>
+              {T.claveMal}
+            </Link>
           )}
         </div>
         {como.panel}
