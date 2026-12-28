@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   gasto: vi.fn(),
   lotes: vi.fn(),
   estado: 'publicado' as 'borrador' | 'publicado' | 'archivado',
+  perfil: null as Record<string, unknown> | null,
   portal: vi.fn(),
   editor: vi.fn(),
   cursosAbiertos: vi.fn(),
@@ -36,7 +37,7 @@ vi.mock('@/components/admin/editor-de-programa', () => ({
 vi.mock('@/lib/portal-institucion-server', () => ({ portalDelPrograma: m.portal }))
 vi.mock('@/lib/programas-compartidos-server', () => ({
   obtenerPrograma: async () => ({
-    id: 7, slug: 'ficticio', estado: m.estado, nombre: 'Materia ficticia', carrera: 'C', anio: 1, nivel: 'Superior', archivoNombre: null, version: 'v1',
+    id: 7, slug: 'ficticio', estado: m.estado, nombre: 'Materia ficticia', carrera: 'C', anio: 1, nivel: 'Superior', archivoNombre: null, version: 'v1', perfil: m.perfil,
     temario: [{ id: 'u-1', name: 'Límites', topics: [{ id: 'u-1-t-1', name: 'Tema A' }] }],
   }),
 }))
@@ -69,6 +70,7 @@ beforeEach(() => {
   m.gasto.mockResolvedValue({ totalUsd: 1.25, guestUsd: 0 })
   m.lotes.mockResolvedValue([])
   m.estado = 'publicado'
+  m.perfil = null
   m.cursosAbiertos.mockResolvedValue({})
   m.portal.mockResolvedValue({ instituto: null })
 })
@@ -231,5 +233,47 @@ describe('L37-a · C509: la página le pasa al editor los cursos abiertos del pr
     // L37-d (C519): sin la cuenta va null, no cero: el diálogo lo dice igual.
     expect(m.editor.mock.calls[0][0]).toMatchObject({ cursosAbiertos: null })
     expect(m.capturar).toHaveBeenCalled()
+  })
+})
+
+describe('L39-b · C525: el ancla al banco en el encabezado', () => {
+  const ancla = () => screen.queryByRole('link', { name: 'Ir al banco de preguntas' })
+
+  it('lleva a la sección del banco', async () => {
+    await pagina()
+    const href = ancla()?.getAttribute('href') as string
+    expect(href.startsWith('#')).toBe(true)
+    expect(document.querySelector(href)?.hasAttribute('data-banco-del-programa')).toBe(true)
+    expect(ancla()?.closest('header')).not.toBeNull()
+  })
+
+  it('sin la sección no hay ancla', async () => {
+    m.institucionId = null
+    await pagina()
+    expect(ancla()).toBeNull()
+  })
+})
+
+describe('L39-b · C528: el detalle de un borrador pedido', () => {
+  const pedido = { pedidoDeAlumno: { fecha: '2026-12-21T15:00:00.000Z', anio: 2, carrera: 'C', nombre: 'Materia' } }
+  const linea = () => document.querySelector('[data-pedido-de-alumno]')
+
+  it('dice que lo pidió un alumno, cuándo y de qué año', async () => {
+    m.estado = 'borrador'
+    m.perfil = pedido
+    await pagina()
+    expect(linea()?.textContent).toContain('Lo pidió un alumno el 21/12/2026')
+    expect(linea()?.textContent).toContain('2.º año')
+  })
+
+  it('un borrador que no pidió nadie, o uno ya publicado, no lo dice', async () => {
+    m.estado = 'borrador'
+    await pagina()
+    expect(linea()).toBeNull()
+    cleanup()
+    m.estado = 'publicado'
+    m.perfil = pedido
+    await pagina()
+    expect(linea()).toBeNull()
   })
 })

@@ -263,6 +263,8 @@ export interface PreguntaParaAdmin {
   huella: string
   /** COM9d · La respuesta correcta en texto; vacía si el tipo no la tiene a mano. */
   respuesta?: string
+  /** L39-b (C527) · Solo en las retiradas: el motivo legible, vacío si no está anotado. */
+  motivo?: string
   /** L12.2 · La pregunta guardada entera (opciones, clave, explicación, gráfico), para «Ver completa». Solo la lee el admin. */
   completa?: Question
 }
@@ -272,14 +274,24 @@ export const MOTIVOS_DE_RETIRO = ['clave', 'confusa', 'repetida', 'tema', 'otro'
 export type MotivoDeRetiro = (typeof MOTIVOS_DE_RETIRO)[number]
 export const MAXIMO_DE_IDS_POR_RETIRO = 200
 export const MAXIMO_DEL_DETALLE_DE_RETIRO = 200
+const PREFIJO_DEL_RETIRO = 'Retirada por el admin: '
+/** Lo que guardaba el retiro de a una antes de pedir el motivo (L39-b): no dice por qué. */
+const RETIRO_SIN_MOTIVO = 'Retirada por el admin desde la pantalla del programa'
+
+/** L39-b (C527) · El motivo de `retirada_motivo` sin el prefijo; vacío si no hay ninguno anotado. */
+export function motivoDelRetiro(guardado: string | null | undefined): string {
+  const texto = guardado?.trim() ?? ''
+  if (texto === RETIRO_SIN_MOTIVO) return ''
+  return texto.startsWith(PREFIJO_DEL_RETIRO) ? texto.slice(PREFIJO_DEL_RETIRO.length) : texto
+}
 
 /** L12.2 · Lo que se guarda en `retirada_motivo`, o `null` si el motivo no vale («otro» exige el texto). */
 export function textoDelRetiro(motivo: unknown, detalle: unknown): string | null {
   const elegido = MOTIVOS_DE_RETIRO.find((m) => m === motivo)
   if (!elegido) return null
-  if (elegido !== 'otro') return `Retirada por el admin: ${BANCO_DEL_PROGRAMA.varias.motivos[elegido]}`
+  if (elegido !== 'otro') return `${PREFIJO_DEL_RETIRO}${BANCO_DEL_PROGRAMA.varias.motivos[elegido]}`
   const texto = typeof detalle === 'string' ? detalle.trim() : ''
-  return texto && texto.length <= MAXIMO_DEL_DETALLE_DE_RETIRO ? `Retirada por el admin: ${texto}` : null
+  return texto && texto.length <= MAXIMO_DEL_DETALLE_DE_RETIRO ? `${PREFIJO_DEL_RETIRO}${texto}` : null
 }
 
 /** COM9d · La respuesta correcta de una pregunta guardada, en texto, para que el admin decida con ella a la vista. */

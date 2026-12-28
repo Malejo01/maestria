@@ -317,7 +317,7 @@ describe('PATCH /api/admin/programas/[clave]/banco: retirar una pregunta (COM2g)
       if (q.includes('UPDATE banco_programa_preguntas')) return [{ id: 3 }]
       return []
     })
-    const res = await patch({ preguntaId: 3 })
+    const res = await patch({ preguntaId: 3, motivo: 'clave' })
     expect(res.status).toBe(200)
     const update = escrituras.find((e) => e.sql.includes('UPDATE banco_programa_preguntas'))
     expect(update?.valores).toContain(3)
@@ -327,7 +327,41 @@ describe('PATCH /api/admin/programas/[clave]/banco: retirar una pregunta (COM2g)
 
   it('404 si la pregunta no existe, ya estaba retirada o es de otro programa', async () => {
     sqlMock.mockImplementation(async (partes: TemplateStringsArray) => (partes.join('?').includes('to_regclass') ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }] : []))
-    expect((await patch({ preguntaId: 99 })).status).toBe(404)
+    expect((await patch({ preguntaId: 99, motivo: 'clave' })).status).toBe(404)
+  })
+})
+
+describe('PATCH: el motivo del retiro de a una (L39-b · C527)', () => {
+  const patch = (cuerpo: unknown) => PATCH(pedido(cuerpo, 'PATCH'), params())
+  const updates = () => escrituras.filter((e) => e.sql.includes('UPDATE banco_programa_preguntas'))
+  const conFila = () =>
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      escrituras.push({ sql: q, valores })
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      return q.includes('UPDATE banco_programa_preguntas') ? [{ id: 3 }] : []
+    })
+
+  it('guarda el mismo texto que el retiro en tanda', async () => {
+    conFila()
+    expect((await patch({ preguntaId: 3, motivo: 'repetida' })).status).toBe(200)
+    expect(updates()[0].valores).toContain('Retirada por el admin: Está repetida')
+    expect((await patch({ preguntaId: 3, motivo: 'otro', detalle: '  notación vieja ' })).status).toBe(200)
+    expect(updates()[1].valores).toContain('Retirada por el admin: notación vieja')
+  })
+
+  it.each([
+    {},
+    { motivo: 'porque sí' },
+    { motivo: 'toString' },
+    { motivo: 'otro' },
+    { motivo: 'otro', detalle: '   ' },
+    { motivo: 'otro', detalle: 'x'.repeat(201) },
+  ])('400 y no toca nada con %j', async (extra) => {
+    conFila()
+    const res = await patch({ preguntaId: 3, ...extra })
+    expect(res.status).toBe(400)
+    expect(updates()).toEqual([])
   })
 })
 

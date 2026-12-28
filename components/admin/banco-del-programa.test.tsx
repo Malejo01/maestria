@@ -216,12 +216,13 @@ describe('BancoDelPrograma: retirar', () => {
     expect(screen.getByText(T.preguntas.clave(5, 'abcdef1234567890'))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(T.preguntas.clave(5, 'abcdef1234567890')) }))
     expect(fetchEspiado).not.toHaveBeenCalled()
-    fireEvent.click(await screen.findByRole('button', { name: T.retirar.confirmar }))
+    fireEvent.click(await screen.findByRole('radio', { name: T.varias.motivos.clave }))
+    fireEvent.click(screen.getByRole('button', { name: T.retirar.confirmar }))
     await waitFor(() => expect(fetchEspiado).toHaveBeenCalledTimes(1))
     const [url, init] = fetchEspiado.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('/api/admin/programas/ficticio/banco')
     expect(init.method).toBe('PATCH')
-    expect(JSON.parse(String(init.body))).toEqual({ preguntaId: 5 })
+    expect(JSON.parse(String(init.body))).toEqual({ preguntaId: 5, motivo: 'clave' })
     await waitFor(() => expect(refrescar).toHaveBeenCalled())
   })
 
@@ -336,7 +337,7 @@ describe('BancoDelPrograma: el último lote y el que corre (L9-1)', () => {
   it('la unidad muestra estado, gastado y fecha en hora argentina; la que no tiene lote, nada', () => {
     const { container } = render(<BancoDelPrograma {...base} lotes={{ 1: lote }} />)
     const linea = container.querySelector('[data-unidad="1"] [data-ultimo-lote]') as HTMLElement
-    expect(linea.textContent).toBe(T.ultimoLote.linea('falló', 0, formatearUsd(0.12, 4), '26 dic · 23:05'))
+    expect(linea.textContent).toBe(T.ultimoLote.linea('falló', 0, formatearUsd(0.12, 4), '26 dic · 23:05') + T.ultimoLote.revisar)
     expect(container.querySelector('[data-unidad="2"] [data-ultimo-lote]')).toBeNull()
   })
 
@@ -650,7 +651,8 @@ describe('BancoDelPrograma: menores de la revisión (L12.2)', () => {
     const { rerender } = render(<BancoDelPrograma {...conTipos} />)
     fireEvent.click(casilla(c5))
     fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(c5) }))
-    fireEvent.click(await screen.findByRole('button', { name: T.retirar.confirmar }))
+    fireEvent.click(await screen.findByRole('radio', { name: T.varias.motivos.clave }))
+    fireEvent.click(screen.getByRole('button', { name: T.retirar.confirmar }))
     await waitFor(() => expect(refrescar).toHaveBeenCalled())
     await vaciarPromesas()
     expect(screen.queryByRole('button', { name: /^Retirar \d/ })).toBeNull()
@@ -708,5 +710,134 @@ describe('BancoDelPrograma: menores de la revisión (L12.2)', () => {
     } finally {
       maximo.valor = 200
     }
+  })
+})
+
+describe('L39-b · C525: un lote que no terminó', () => {
+  const lote = (estado: 'fallido' | 'cortado' | 'terminado') => ({ 1: { estado, gastadoUsd: 0.1, preguntasNuevas: 0, empezadoEl: '2026-12-26T17:18:00.000Z' } })
+
+  it.each(['fallido', 'cortado'] as const)('%s se ve en text-flojo y dice que se revise el stock', (estado) => {
+    const { container } = render(<BancoDelPrograma {...base} lotes={lote(estado)} />)
+    const linea = container.querySelector('[data-ultimo-lote]') as HTMLElement
+    expect(linea.className).toContain('text-flojo')
+    expect(linea.textContent).toContain('Falló: revisá el stock antes de volver a armar.')
+  })
+
+  it('terminado sigue igual', () => {
+    const { container } = render(<BancoDelPrograma {...base} lotes={lote('terminado')} />)
+    const linea = container.querySelector('[data-ultimo-lote]') as HTMLElement
+    expect(linea.className).not.toContain('text-flojo')
+    expect(linea.textContent).not.toContain('revisá el stock')
+  })
+})
+
+describe('L39-b · C527: el motivo del retiro', () => {
+  const c5 = T.preguntas.clave(5, 'abcdef1234567890')
+  const abrir = () => fireEvent.click(screen.getByRole('button', { name: T.retirar.botonDe(c5) }))
+  const confirmar = () => fireEvent.click(screen.getByRole('button', { name: T.retirar.confirmar }))
+  const conMotivo = (motivo: string) => ({ ...base, unidades: [{ ...base.unidades[0], temas: [{ ...base.unidades[0].temas[0], listaRetiradas: [{ ...base.unidades[0].temas[0].listaRetiradas[0], motivo }] }] }] })
+
+  it('una retirada muestra su motivo', () => {
+    render(<BancoDelPrograma {...conMotivo('Está repetida')} />)
+    expect(screen.getByText('Motivo: Está repetida')).toBeTruthy()
+  })
+
+  it('sin motivo dice «sin anotar», y las activas no dicen nada', () => {
+    const { container } = render(<BancoDelPrograma {...conMotivo('')} />)
+    expect(screen.getAllByText('Motivo: sin anotar').length).toBe(1)
+    expect(container.querySelector('[data-pregunta="5"]')?.textContent).not.toContain('Motivo:')
+  })
+
+  it('el retiro de a una ofrece las mismas opciones que el de tanda y sin elegir no manda nada', async () => {
+    render(<BancoDelPrograma {...base} />)
+    abrir()
+    const dialogo = await screen.findByRole('alertdialog')
+    expect(within(dialogo).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(Object.values(T.varias.motivos))
+    confirmar()
+    expect(within(dialogo).getByRole('alert').textContent).toBe(T.varias.faltaMotivo)
+    expect(fetchEspiado).not.toHaveBeenCalled()
+  })
+
+  it('«Otro» pide el texto, con el tope del servidor, y Enter lo manda', async () => {
+    render(<BancoDelPrograma {...base} />)
+    abrir()
+    fireEvent.click(await screen.findByRole('radio', { name: T.varias.motivos.otro }))
+    confirmar()
+    expect(screen.getByRole('alert').textContent).toBe(T.varias.faltaDetalle)
+    const campo = screen.getByLabelText(T.varias.detalleOtro) as HTMLInputElement
+    expect(campo.maxLength).toBe(200)
+    fireEvent.change(campo, { target: { value: '  notación vieja  ' } })
+    fireEvent.submit(campo.closest('form')!)
+    await waitFor(() => expect(fetchEspiado).toHaveBeenCalledTimes(1))
+    const [, init] = fetchEspiado.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({ preguntaId: 5, motivo: 'otro', detalle: 'notación vieja' })
+    await waitFor(() => expect(refrescar).toHaveBeenCalled())
+  })
+
+  it('al volver a abrir no queda el motivo anterior', async () => {
+    render(<BancoDelPrograma {...base} />)
+    abrir()
+    fireEvent.click(await screen.findByRole('radio', { name: T.varias.motivos.clave }))
+    fireEvent.click(screen.getByRole('button', { name: T.retirar.cancelar }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    abrir()
+    expect((await screen.findByRole('radio', { name: T.varias.motivos.clave }) as HTMLInputElement).checked).toBe(false)
+  })
+})
+
+describe('L39-b · C529: el foco vuelve al cerrar un diálogo', () => {
+  const c5 = T.preguntas.clave(5, 'abcdef1234567890')
+  const abrirDesde = (nombre: string) => {
+    const boton = screen.getByRole('button', { name: nombre })
+    boton.focus()
+    fireEvent.click(boton)
+    return boton
+  }
+  const cerrado = () => waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
+  it.each(['Escape', 'Cancelar'])('retirar, cerrado con %s, vuelve a su botón', async (como) => {
+    render(<BancoDelPrograma {...base} />)
+    const boton = abrirDesde(T.retirar.botonDe(c5))
+    const dialogo = await screen.findByRole('alertdialog')
+    if (como === 'Escape') fireEvent.keyDown(dialogo, { key: 'Escape' })
+    else fireEvent.click(screen.getByRole('button', { name: T.retirar.cancelar }))
+    await cerrado()
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it('después de retirar el botón se va: el foco queda en el tema', async () => {
+    fetchEspiado.mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    const { container } = render(<BancoDelPrograma {...base} />)
+    abrirDesde(T.retirar.botonDe(c5))
+    fireEvent.click(await screen.findByRole('radio', { name: T.varias.motivos.clave }))
+    fireEvent.click(screen.getByRole('button', { name: T.retirar.confirmar }))
+    await cerrado()
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('[data-tema="tema a"]')))
+  })
+
+  it('armar, cancelado, vuelve a «Armar banco»', async () => {
+    render(<BancoDelPrograma {...base} />)
+    const boton = abrirDesde(T.armarUnidad(2))
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.cancelar }))
+    await cerrado()
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it('armar, confirmado, vuelve a «Armar banco»; si aparece un lote corriendo el foco no se pierde', async () => {
+    const { rerender } = render(<BancoDelPrograma {...base} />)
+    const boton = abrirDesde(T.armarUnidad(2))
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.confirmar }))
+    await cerrado()
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+    rerender(<BancoDelPrograma {...base} corriendoDesde="2026-12-26T17:18:00.000Z" />)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.ultimoLote.volverALeerDe(2) })))
+  })
+
+  it('el diálogo sin margen vuelve a «Armar banco»', async () => {
+    render(<BancoDelPrograma {...base} topeDiarioUsd={1} />)
+    const boton = abrirDesde(T.armarUnidad(2))
+    fireEvent.click(await screen.findByRole('button', { name: T.dialogo.cancelar }))
+    await cerrado()
+    await waitFor(() => expect(document.activeElement).toBe(boton))
   })
 })
