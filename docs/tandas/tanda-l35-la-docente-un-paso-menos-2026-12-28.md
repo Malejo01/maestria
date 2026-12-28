@@ -171,3 +171,11 @@
   - `npx vitest run components/docente lib/inicio-docente* lib/esta-semana* "app/(app)/teacher" app/api/teacher/esta-semana tests --maxWorkers=2`;
   - `tsc`;
   - eslint.
+
+### L36-d · Un filtro sin resultados no es «no tenés materias» (C507)
+- **El problema:** qa lo vio con una materia cargada y el filtro `zzz-ninguna`. «Mis materias» (`components/docente/mis-materias.tsx`, cerca de las líneas 454 y 554) dice «Todavía no cargaste ninguna materia», porque mira la lista filtrada.
+- **Qué cambia:** con algún filtro puesto y la lista vacía, se dice «Ninguna materia coincide con lo que buscaste.», con el botón secundario «Sacar los filtros», que vacía los filtros del store. Sin filtros, queda como hoy.
+- **Archivos:** `components/docente/mis-materias.tsx`, su test y `lib/textos.ts`, en Borrador L36.
+- **Aceptación:** un test con filtro y lista vacía; otro sin filtro y lista vacía, donde queda como hoy; y uno de que «Sacar los filtros» vuelve a pedir la lista sin filtros.
+- **Verificación:** `npx vitest run components/docente tests --maxWorkers=2`, `tsc` y eslint.
+- **Medido por qa, sin cambios:** al pasar del esqueleto de C500 a «sin materia», lo de abajo sube 80 px a 1280 y 24 px a 390. Queda para revisar.
