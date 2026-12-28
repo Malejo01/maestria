@@ -4,11 +4,13 @@ import { cleanup, render, screen } from '@testing-library/react'
 import MiCuentaPage from './page'
 
 const getTeacherViewer = vi.fn()
-vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: () => getTeacherViewer() }))
+const getViewer = vi.fn()
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: () => getTeacherViewer(), getViewer: () => getViewer() }))
+vi.mock('@/lib/db', () => ({ sql: async () => [{ name: 'Irina Ejemplo', email: 'irina@x.com' }] }))
 const redirect = vi.fn((destino: string) => {
   throw new Error(`REDIRECT ${destino}`)
 })
-vi.mock('next/navigation', () => ({ redirect: (d: string) => redirect(d), useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ redirect: (d: string) => redirect(d), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 const miInstitucion = vi.fn()
 vi.mock('@/lib/instituciones-server', async (original) => ({ ...(await original<typeof import('@/lib/instituciones-server')>()), miInstitucion: (...a: unknown[]) => miInstitucion(...a) }))
 const cursosDisponibles = vi.fn()
@@ -19,6 +21,7 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'au
 
 beforeEach(() => {
   delete process.env.ADMIN_EMAILS
+  getViewer.mockResolvedValue({ id: 'd1', isGuest: false })
   miInstitucion.mockResolvedValue(null)
   cursosDisponibles.mockResolvedValue(false)
 })
@@ -30,9 +33,27 @@ afterEach(() => {
 const docente = { id: 'd1', role: 'DOCENTE', isGuest: false, displayName: 'Irina Ejemplo', email: 'irina@x.com' }
 
 describe('/cuenta · «Mi cuenta» (AT1)', () => {
-  it('quien no es docente vuelve al inicio', async () => {
-    getTeacherViewer.mockResolvedValue(null)
+  it.each([[null], [{ id: 'guest_1', isGuest: true }]])('sin cuenta (%j) vuelve al inicio', async (viewer) => {
+    getViewer.mockResolvedValue(viewer)
     await expect(MiCuentaPage()).rejects.toThrow('REDIRECT /')
+  })
+
+  it('EQE2.2: el alumno ve sus datos y «Borrar mi cuenta», y nada de avisos ni planes de docente', async () => {
+    getTeacherViewer.mockResolvedValue(null)
+    render(await MiCuentaPage())
+    expect((screen.getByLabelText('Tu nombre') as HTMLInputElement).value).toBe('Irina Ejemplo')
+    expect((screen.getByLabelText('Email') as HTMLInputElement).readOnly).toBe(true)
+    expect(screen.getByRole('link', { name: /^Borrar mi cuenta/ }).getAttribute('href')).toBe('/cuenta/borrar')
+    expect(document.querySelector('a[href="/cuenta/avisos"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Usar mi cuenta como alumno' })).toBeNull()
+    expect(miInstitucion).not.toHaveBeenCalled()
+  })
+
+  it('EQE2.2: el docente también ve sus datos y «Borrar mi cuenta»', async () => {
+    getTeacherViewer.mockResolvedValue(docente)
+    render(await MiCuentaPage())
+    expect(screen.getByLabelText('Tu nombre')).toBeTruthy()
+    expect(screen.getByRole('link', { name: /^Borrar mi cuenta/ })).toBeTruthy()
   })
 
   it('junta lo que salió del menú: Cómo das clases, Mails que recibís y Novedades, más el cambio de rol', async () => {
