@@ -19,6 +19,7 @@ import {
   sumarAlBanco,
   tieneLa080,
   type PreguntaParaSumar,
+  preguntasRetiradasDelPrograma,
 } from './programas-compartidos-banco-server'
 
 const texto = (llamada: unknown[]) => (llamada[0] as TemplateStringsArray).join('?')
@@ -265,6 +266,21 @@ describe('lecturas', () => {
     expect(await retirar(5, 'clave dudosa')).toBe(true)
     const q = sqlMock.mock.calls.map(texto).find((t) => t.includes('UPDATE banco_programa_preguntas')) as string
     expect(q).toMatch(/estado = 'retirada'/)
+  })
+})
+
+describe('preguntasRetiradasDelPrograma: el motivo (L39-b · C527)', () => {
+  const fila = (id: number, retirada_motivo: string | null) => ({ id, tema_clave: 'tema a', tipo: 'true_false', pregunta: { question: '¿Par?' }, huella: 'h', retirada_motivo })
+  it('lo trae legible, vacío si no está anotado, y la consulta tiene tope', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) =>
+      partes.join('?').includes('to_regclass')
+        ? [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+        : [fila(1, 'Retirada por el admin: Está repetida'), fila(2, null), fila(3, 'Retirada por el admin desde la pantalla del programa'), fila(4, 'texto viejo')],
+    )
+    expect((await preguntasRetiradasDelPrograma(7)).map((p) => p.motivo)).toEqual(['Está repetida', '', '', 'texto viejo'])
+    const q = sqlMock.mock.calls.map(texto).find((t) => t.includes("estado = 'retirada'")) as string
+    expect(q).toContain('retirada_motivo')
+    expect(q).toMatch(/\bLIMIT\b/)
   })
 })
 

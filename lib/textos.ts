@@ -4947,9 +4947,15 @@ export const PROGRAMAS_ADMIN = {
     portal: (instituto: string) => `Portal: ${instituto}`,
     /** BW1b · La marca de un borrador que pidió un alumno desde el portal. */
     pedido: (fecha: string, anio: number | null) => ['Pedido por un alumno', fecha, anio ? `${anio}.º año` : null].filter(Boolean).join(' · '),
+    /** Borrador L39 (C528): la sección de arriba con los borradores que pidieron. */
+    pedidos: 'Pedidos de materia',
   },
   editor: {
     volver: 'Volver a Programas',
+    /** Borrador L39 (C525). */
+    irAlBanco: 'Ir al banco de preguntas',
+    /** Borrador L39 (C528): solo en un borrador que pidió un alumno desde el portal. */
+    pedidoDeAlumno: (fecha: string, anio: number | null) => `Lo pidió un alumno el ${fecha}${anio ? ` (${anio}.º año)` : ''}. Revisá las unidades y los temas antes de publicarlo.`,
     alumnosYNumeros: 'Ver cómo les va a los alumnos',
     datos: 'Datos de la materia',
     nombre: 'Nombre de la materia',
@@ -9634,6 +9640,8 @@ export const BANCO_DEL_PROGRAMA = {
     corriendo: (hora: string) => `Hay un lote corriendo desde las ${hora}. Hasta que termine no se puede armar otro.`,
     volverALeer: 'Volver a leer',
     volverALeerDe: (numero: number) => `Volver a leer el estado del lote (unidad ${numero})`,
+    /** Borrador L39 (C525): debajo de un lote que no terminó (falló o se cortó). */
+    revisar: 'Falló: revisá el stock antes de volver a armar.',
   },
   errores: {
     generico: 'No se pudo armar el banco. No se confirmó ningún gasto.',
@@ -9684,6 +9692,9 @@ export const BANCO_DEL_PROGRAMA = {
     reactivarDe: (clave: string) => `Reactivar la pregunta ${clave}`,
     reactivando: 'Reactivando…',
     reactivada: 'Pregunta reactivada: se sirve otra vez a las alumnas.',
+    /** Borrador L39 (C527). */
+    motivo: (motivo: string) => `Motivo: ${motivo}`,
+    sinMotivo: 'Motivo: sin anotar',
     primeras: (n: number) => `Se ven las primeras ${n}.`,
   },
   // Borrador (L12): para que Mauro lo apruebe. Desde acá hasta el final del bloque.
