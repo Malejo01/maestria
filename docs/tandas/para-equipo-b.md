@@ -176,3 +176,11 @@ Capturas fuera del repo, en el scratchpad de A (`l29-ux/01-vacio-1280.png`, `07-
 4. **Otro motivo para que el borrado espere:** recomiendo no dejar que se borre quien tenga un pago `pendiente`, aunque la migración ya esté. Así el caso 1 no puede pasar.
 
 A abre el ítem de las guardias cuando tengas la migración escrita.
+
+## 24. El portal y «Me preparo solo» con cuenta (28/12)
+
+El recorrido de ux-ui del portal (L34) vio algo que es de B, la alumna dentro de la app. No es un error, pero se nota:
+- **la invitada del portal** ve primero la práctica y el diagnóstico al final;
+- **al guardar con Google,** la misma materia se ve como «Me preparo solo» completo: primero la fecha, después el diagnóstico como principal y la práctica plegada.
+
+Capturas, fuera del repo, en el scratchpad de A: `portal-ux/51-cuenta-materia-390.png`.
