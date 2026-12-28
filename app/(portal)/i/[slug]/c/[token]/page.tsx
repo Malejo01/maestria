@@ -44,5 +44,5 @@ export default async function CursoDelInstitutoPage({ params }: { params: Promis
       }
     }
   }
-  return <SumarseAlCurso slug={slug} token={token} curso={curso.nombre} docente={curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
+  return <SumarseAlCurso slug={slug} token={token} curso={curso.nombre} materia={curso.programa} docente={estado === 'sin_cuenta' ? '' : curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
 }

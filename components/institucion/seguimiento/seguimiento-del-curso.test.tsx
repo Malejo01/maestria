@@ -671,6 +671,40 @@ describe('L22-d (C424) · el seguimiento dice si el link del curso no sirve', ()
     expect(linea(container)).toBeNull()
   })
 
+  it('L28-c (C453) · por vencer: pregunta antes, y recién al confirmar pide el link; el foco va al campo', async () => {
+    pedirJson.mockResolvedValue(renovado)
+    const { container } = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencePronto', venceEl }} />)
+    await userEvent.click(botonNuevo())
+    const dialogo = await screen.findByRole('alertdialog')
+    expect(within(dialogo).getByText(LINK.confirmar.titulo)).toBeTruthy()
+    expect(within(dialogo).getByText(LINK.confirmar.detalle)).toBeTruthy()
+    expect(pedirJson).not.toHaveBeenCalled()
+    await userEvent.click(within(dialogo).getByRole('button', { name: LINK.confirmar.si }))
+    await waitFor(() => expect(container.querySelector('[data-link-nuevo]')).toBeTruthy())
+    expect(pedirJson).toHaveBeenCalledTimes(1)
+    const campo = container.querySelector('[data-link-nuevo] input') as HTMLInputElement
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+  })
+
+  it.each(['Cancelar', 'Escape'])('L28-c (C453) · al salir con %s no pide nada y el foco vuelve a «Nuevo link»', async (como) => {
+    render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencePronto', venceEl }} />)
+    const boton = botonNuevo()
+    await userEvent.click(boton)
+    await screen.findByRole('alertdialog')
+    if (como === 'Escape') await userEvent.keyboard('{Escape}')
+    else await userEvent.click(screen.getByRole('button', { name: LINK.confirmar.no }))
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it.each(['vencido', 'vencidoViejo'] as const)('L28-c (C453) · %s: no pregunta', async (estado) => {
+    pedirJson.mockResolvedValue(renovado)
+    render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado, venceEl }} />)
+    await userEvent.click(botonNuevo())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(pedirJson).toHaveBeenCalledTimes(1)
+  })
+
   it('con 200: pide renovar, muestra el link nuevo con el foco en él y la línea se va', async () => {
     pedirJson.mockResolvedValue(renovado)
     const { container } = render(<SeguimientoDelCurso vista={vista()} linkDelCurso={{ estado: 'vencido', venceEl }} />)

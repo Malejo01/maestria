@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -31,6 +31,8 @@ export function QuitarAlumno({
   const [abierto, setAbierto] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const botonQueAbrio = useRef<HTMLButtonElement | null>(null)
+  const seQuito = useRef(false)
 
   async function quitar(conLinkNuevo: boolean) {
     setOcupado(true)
@@ -52,13 +54,18 @@ export function QuitarAlumno({
     const res = await pedirJson<{ ok: true }>(`/api/teacher/institucion/cursos/${cursoId}/alumnos/${materiaId}`, { method: 'DELETE' })
     setOcupado(false)
     if ('error' in res) return setError(T.docente.quitar.error)
+    seQuito.current = true
     setAbierto(false)
     alQuitar(materiaId)
   }
 
   return (
     <>
-      <Boton variante={suave ? 'terciario' : 'secundario'} className={suave ? 'text-flojo hover:text-flojo' : undefined} aria-label={T.docente.quitar.boton(nombre)} onClick={() => setAbierto(true)}>
+      <Boton variante={suave ? 'terciario' : 'secundario'} className={suave ? 'text-flojo hover:text-flojo' : undefined} aria-label={T.docente.quitar.boton(nombre)} onClick={(e) => {
+        botonQueAbrio.current = e.currentTarget
+        seQuito.current = false
+        setAbierto(true)
+      }}>
         {T.docente.quitar.corto}
       </Boton>
       {error && !abierto && <p role="alert" className="nota text-flojo">{error}</p>}
@@ -74,6 +81,12 @@ export function QuitarAlumno({
         alCancelar={() => {
           setAbierto(false)
           setError(null)
+        }}
+        // L28-c (C453): al cancelar, el foco vuelve al botón. Si se quitó, no se toca: la fila se va y lo maneja quien la usa.
+        alCerrarFoco={(evento) => {
+          if (seQuito.current) return
+          evento.preventDefault()
+          botonQueAbrio.current?.focus()
         }}
         // BZ5 (P2-3): «Quitar y armar un link nuevo» es la principal, «Solo quitar» un secundario neutro y «Cancelar» el terciario.
         confirmarComo="secundario"

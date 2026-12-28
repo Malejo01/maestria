@@ -33,6 +33,9 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   // El último nombre: el título no se vacía mientras el diálogo se cierra con su animación.
   const [ultimoNombre, setUltimoNombre] = useState('')
   const tituloDeDocentes = useRef<HTMLHeadingElement>(null)
+  /** L28-c (C453): el «Quitar» que abrió el diálogo, y si de verdad se quitó (entonces el botón desaparece). */
+  const botonDeQuitar = useRef<HTMLButtonElement | null>(null)
+  const seQuito = useRef(false)
   // LS444 · Revocar una invitación no se deshace (el link deja de abrir): se confirma, con la fecha en que se creó.
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
   const [avisoDeRevocada, setAvisoDeRevocada] = useState<string | null>(null)
@@ -68,11 +71,15 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
       if (res.status === 404 || res.status === 409) {
         // La lista quedó vieja (ya la quitaron, o es coordinación): se muestra el motivo y se recarga.
         setFallo(res.status === 409 ? 'coordinacion' : null)
-        if (res.status === 404) setPorQuitar(null)
+        if (res.status === 404) {
+          seQuito.current = true
+          setPorQuitar(null)
+        }
         router.refresh()
         return
       }
       if (!res.ok) throw new Error(String(res.status))
+      seQuito.current = true
       setPorQuitar(null)
       router.refresh()
     } catch {
@@ -119,7 +126,13 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
                 {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}
               </span>
               {!d.esCoordinacion && (
-                <Boton variante="secundario" aria-label={g.docentes.quitarA(d.nombre)} disabled={ocupado !== null} onClick={() => { setFallo(null); setUltimoNombre(d.nombre); setPorQuitar(d) }}>
+                <Boton variante="secundario" aria-label={g.docentes.quitarA(d.nombre)} disabled={ocupado !== null} onClick={(e) => {
+                  botonDeQuitar.current = e.currentTarget
+                  seQuito.current = false
+                  setFallo(null)
+                  setUltimoNombre(d.nombre)
+                  setPorQuitar(d)
+                }}>
                   {g.docentes.quitar}
                 </Boton>
               )}
@@ -152,10 +165,12 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
         error={fallo === 'coordinacion' ? g.docentes.noSePuede : fallo === 'quitar' ? g.docentes.error : null}
         alCancelar={() => setPorQuitar(null)}
         alConfirmar={quitar}
-        // El botón que abrió el diálogo puede ya no existir (la docente se quitó): el foco vuelve al título de la sección.
+        // L28-c (C453): al cancelar vuelve al botón. Solo si de verdad se quitó (o el botón ya no está) va al título de la sección.
         alCerrarFoco={(evento) => {
           evento.preventDefault()
-          tituloDeDocentes.current?.focus()
+          const boton = botonDeQuitar.current
+          if (!seQuito.current && boton?.isConnected) boton.focus()
+          else tituloDeDocentes.current?.focus()
         }}
       />
     </>

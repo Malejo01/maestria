@@ -43,6 +43,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   const [cerrando, setCerrando] = useState(false)
   const [errorDeCerrar, setErrorDeCerrar] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
+  /** L28-c (C453): el curso con link vigente cuyo «Nuevo link» espera confirmación. */
+  const [aRenovar, setARenovar] = useState<CursoDeLaDocente | null>(null)
+  /** El «Nuevo link» que abrió el diálogo, para devolverle el foco si se cancela. */
+  const botonQueAbrio = useRef<HTMLButtonElement | null>(null)
+  const confirmado = useRef(false)
   /** El curso recién creado: se resalta y el foco va a su link. */
   const [nuevoId, setNuevoId] = useState<number | null>(null)
   const campoDelLink = useRef<HTMLInputElement>(null)
@@ -82,7 +87,8 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     const boton = botonNuevoDe(enfocar.id)
     // El foco solo se mueve si está en el botón de ese curso o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
     const activo = document.activeElement
-    if (activo && activo !== document.body && activo !== boton) return
+    // El diálogo de confirmación todavía puede estar cerrándose: su botón no es «otro control» que ella eligió.
+    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]')) return
     if (enfocar.destino === 'boton') return boton?.focus()
     const campo = campoDe(enfocar.id)
     if (!campo) return
@@ -245,7 +251,13 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
             )
             const alertaDelLink = errorDeLink?.id === curso.id && <p role="alert" className="cuerpo-s text-flojo">{errorDeLink.texto}</p>
             const botonNuevo = (
-              <Boton variante="secundario" aria-describedby={porVencer ? `${tituloDe(curso.id)} ${idAviso}` : tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={() => void renovar(curso)}>
+              <Boton variante="secundario" aria-describedby={porVencer ? `${tituloDe(curso.id)} ${idAviso}` : tituloDe(curso.id)} data-nuevo-link disabled={ocupados.has(curso.id)} onClick={(e) => {
+                // Un link vencido ya no sirve: no hay nada que perder y no se pregunta.
+                if (!conAviso) return void renovar(curso)
+                botonQueAbrio.current = e.currentTarget
+                confirmado.current = false
+                setARenovar(curso)
+              }}>
                 {ocupados.has(curso.id) ? T.docente.link.generando : T.docente.link.nuevo}
               </Boton>
             )
@@ -320,6 +332,26 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
           })}
         </ul>
       )}
+
+      <ConfirmarAccion
+        abierto={aRenovar !== null}
+        titulo={T.docente.link.confirmar.titulo}
+        detalle={T.docente.link.confirmar.detalle}
+        textoConfirmar={T.docente.link.confirmar.si}
+        textoCancelar={T.docente.link.confirmar.no}
+        alConfirmar={() => {
+          if (!aRenovar) return
+          confirmado.current = true
+          setARenovar(null)
+          void renovar(aRenovar)
+        }}
+        alCancelar={() => setARenovar(null)}
+        // Sin `Trigger`, Radix no sabe a dónde volver. Si confirmó, el foco lo lleva el efecto de arriba al link nuevo.
+        alCerrarFoco={(evento) => {
+          evento.preventDefault()
+          if (!confirmado.current) botonQueAbrio.current?.focus()
+        }}
+      />
 
       <ConfirmarAccion
         abierto={aCerrar !== null}

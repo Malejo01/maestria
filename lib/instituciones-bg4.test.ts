@@ -23,7 +23,7 @@ describe('BG4 · resumen de ocultos', () => {
     expect(t.temasDetalle).toContain('Se calcula con los cursos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.')
     expect(t.temasDetalle).not.toContain('solo de los cursos que se muestran')
     expect(t.casiTodoOculto).toContain('Casi todo está oculto')
-    expect(t.cursosTitulo).toBe('Cursos de la institución')
+    expect(t.cursosTitulo).toBe('Grupos de la institución')
   })
 })
 

@@ -3668,7 +3668,8 @@ export const REGIONES = {
   /** LS422/LS460 · La tabla de aciertos por tipo de pregunta del reporte de diagnóstico, de una unidad (región y caption). */
   aciertosPorTipo: (unidad: string) => `Aciertos por tipo de pregunta: ${unidad}`,
   intentosDelAlumno: 'Cuestionarios que resolvió',
-  cursosDeLaInstitucion: 'Cursos de la institución',
+  /** Borrador (L28), C450 */
+  cursosDeLaInstitucion: 'Grupos de la institución',
   codigoDeLaExplicacion: 'Código',
   formulaDeLaExplicacion: 'Fórmula',
 } as const
@@ -7792,7 +7793,10 @@ export const INSTITUCION = {
     detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
     soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un curso con menos de 5 alumnos se muestra en rangos, no en números exactos.',
-    cursosTitulo: 'Cursos de la institución',
+    /** Borrador (L28), C450 */
+    cursosTitulo: 'Grupos de la institución',
+    /** Borrador (L28), C452: sin otros docentes, arriba de «Invitar». */
+    empezaPorInvitar: 'Empezá por invitar a tus docentes.',
     // CP2 · Buscar un curso cuando son muchos.
     buscar: {
       etiqueta: 'Buscar un curso',
@@ -7801,7 +7805,8 @@ export const INSTITUCION = {
       ninguno: (texto: string) => `Ningún curso coincide con «${texto}».`,
       borrar: 'Borrar la búsqueda',
     },
-    cursosVacio: { titulo: 'Todavía no hay cursos', detalle: 'Cuando los docentes que invites creen sus cursos, van a aparecer acá.' },
+    /** Borrador (L28), C450 */
+    cursosVacio: { titulo: 'Todavía no hay grupos', detalle: 'Acá se cuentan los grupos donde tus docentes mandan tareas. Los cursos con link del programa todavía no aparecen.' },
     oculto: 'Oculto',
     ocultoAccesible: 'Oculto por privacidad',
     sinTotal: '—',
@@ -9115,6 +9120,8 @@ export const CURSOS_INSTITUTO = {
       copiar: 'Copiar link',
       copiado: 'Link copiado',
       nuevo: 'Nuevo link',
+      /** Borrador (L28), C453: antes de matar un link vigente. */
+      confirmar: { titulo: '¿Armar un link nuevo?', detalle: 'El que ya pasaste deja de servir. No saca a nadie que ya se sumó.', si: 'Sí, armar uno nuevo', no: 'Cancelar' },
       generando: 'Armando el link…',
       listo: 'Este es el link del curso. Copialo ahora: después no lo podés volver a ver, pero podés armar uno nuevo.',
       etiqueta: 'Link del curso',
@@ -9147,7 +9154,10 @@ export const CURSOS_INSTITUTO = {
   sumarse: {
     titulo: 'Sumarte a un curso',
     invitado: 'Guardá tu progreso con Google para sumarte',
-    invitadoDetalle: 'Para sumarte a un curso necesitás una cuenta, así tu docente puede ver tu avance solo si vos querés.',
+    /** Borrador (L28), C451: el título sin cuenta nombra el curso y la materia, no a la docente. */
+    invitadoTitulo: (curso: string, materia?: string) => `Sumate al curso «${curso}»${materia ? ` de ${materia}` : ''}`,
+    /** Borrador (L28), C451 */
+    invitadoDetalle: 'Entrá con Google para sumarte. Tu docente ve tu avance solo si después vos querés.',
     entrar: 'Entrar con Google',
     sumarte: (curso: string, docente: string) => `Sumarte a ${curso} con ${docente}`,
     detalle: 'Al sumarte no compartís nada: vas a poder elegir después, desde tu materia, si tu docente ve tu avance. Podés salir del curso cuando quieras.',

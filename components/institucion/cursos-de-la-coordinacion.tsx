@@ -17,9 +17,12 @@ const b = T.coordinacion.buscar
 export function CursosDeLaCoordinacion({
   vista,
   conTemasPorCurso,
+  sinTemas,
 }: {
   vista: Pick<VistaDeCoordinacion, 'cursos' | 'totales'>
   conTemasPorCurso?: boolean
+  /** L28-c (C452): sin la sección de temas debajo. */
+  sinTemas?: boolean
 }) {
   const id = useId()
   const campo = useRef<HTMLInputElement>(null)
@@ -67,7 +70,7 @@ export function CursosDeLaCoordinacion({
           </Boton>
         </div>
       ) : (
-        <TablaDeCursos vista={vista} conTemasPorCurso={conTemasPorCurso} filas={textoBuscado ? visibles : undefined} />
+        <TablaDeCursos vista={vista} conTemasPorCurso={conTemasPorCurso} sinTemas={sinTemas} filas={textoBuscado ? visibles : undefined} />
       )}
     </div>
   )

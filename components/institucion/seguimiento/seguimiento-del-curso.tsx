@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronDown, Clock } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { QuitarAlumno } from '@/components/institucion/quitar-alumno'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { ArmarConTemas } from '@/components/institucion/seguimiento/armar-con-temas'
 import { Boton } from '@/components/sistema/boton'
 import { CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
@@ -82,6 +83,10 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
   const estadoDelLink = link ? 'vigente' : (linkDelCurso?.estado ?? 'vigente')
   const avisaDelLink = estadoDelLink === 'vencePronto' || estadoDelLink === 'vencido'
   const [generando, setGenerando] = useState(false)
+  // L28-c (C453): con el link vigente, «Nuevo link» pregunta antes. El botón se guarda para devolverle el foco si se cancela.
+  const [confirmando, setConfirmando] = useState(false)
+  const botonQueAbrio = useRef<HTMLButtonElement | null>(null)
+  const confirmado = useRef(false)
   const [errorDeLink, setErrorDeLink] = useState(false)
   /** Dónde queda el foco al terminar «Nuevo link» (un objeto nuevo en cada intento). */
   const [enfocar, setEnfocar] = useState<{ destino: 'campo' | 'boton' } | null>(null)
@@ -152,7 +157,8 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
     const boton = document.querySelector<HTMLButtonElement>(`[data-seguimiento-del-curso="${vista.cursoId}"] [data-nuevo-link]`)
     // El foco solo se mueve si está en ese botón o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
     const activo = document.activeElement
-    if (activo && activo !== document.body && activo !== boton) return
+    // El diálogo de confirmación todavía puede estar cerrándose: su botón no es «otro control» que ella eligió.
+    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]')) return
     if (enfocar.destino === 'boton') boton?.focus()
     else campoDelLink.current?.focus()
   }, [enfocar, vista.cursoId])
@@ -243,7 +249,13 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
           {/* L23-a (C427): el link todavía sirve, así que antes del botón se dice que uno nuevo lo mata. */}
           {estadoDelLink === 'vencePronto' && <p id={idAvisoDelLink} className="nota text-texto-suave">{CURSOS_INSTITUTO.docente.link.aviso}</p>}
           {errorDeLink && <p role="alert" className="cuerpo-s text-flojo">{CURSOS_INSTITUTO.docente.link.error}</p>}
-          <Boton variante="secundario" aria-describedby={estadoDelLink === 'vencePronto' ? `${idCurso} ${idAvisoDelLink}` : idCurso} data-nuevo-link disabled={generando} onClick={() => void renovarElLink()}>
+          <Boton variante="secundario" aria-describedby={estadoDelLink === 'vencePronto' ? `${idCurso} ${idAvisoDelLink}` : idCurso} data-nuevo-link disabled={generando} onClick={(e) => {
+            // Un link vencido ya no sirve: no hay nada que perder y no se pregunta.
+            if (estadoDelLink !== 'vencePronto') return void renovarElLink()
+            botonQueAbrio.current = e.currentTarget
+            confirmado.current = false
+            setConfirmando(true)
+          }}>
             {generando ? CURSOS_INSTITUTO.docente.link.generando : CURSOS_INSTITUTO.docente.link.nuevo}
           </Boton>
         </div>
@@ -412,6 +424,25 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
           )}
         </>
       )}
+
+      <ConfirmarAccion
+        abierto={confirmando}
+        titulo={CURSOS_INSTITUTO.docente.link.confirmar.titulo}
+        detalle={CURSOS_INSTITUTO.docente.link.confirmar.detalle}
+        textoConfirmar={CURSOS_INSTITUTO.docente.link.confirmar.si}
+        textoCancelar={CURSOS_INSTITUTO.docente.link.confirmar.no}
+        alConfirmar={() => {
+          confirmado.current = true
+          setConfirmando(false)
+          void renovarElLink()
+        }}
+        alCancelar={() => setConfirmando(false)}
+        // Sin `Trigger`, Radix no sabe a dónde volver. Si confirmó, el foco lo lleva el efecto de arriba al link nuevo.
+        alCerrarFoco={(evento) => {
+          evento.preventDefault()
+          if (!confirmado.current) botonQueAbrio.current?.focus()
+        }}
+      />
     </div>
   )
 }
