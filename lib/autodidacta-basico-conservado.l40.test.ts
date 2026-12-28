@@ -32,7 +32,7 @@ describe('marcaDeCuentaBorrada', () => {
 
 describe('usosDelBasicoParaConservar', () => {
   it('devuelve la materia del instituto, el tipo y la fecha en ISO; sin user_id ni program_id; con LIMIT', async () => {
-    sqlMock.mockResolvedValue([{ programa_compartido_id: '7', tipo: 'practica', creado_el: new Date('2027-05-02T10:00:00Z') }])
+    sqlMock.mockResolvedValue([{ compartido: '7', tipo: 'practica', creado_el: new Date('2027-05-02T10:00:00Z') }])
     expect(await usosDelBasicoParaConservar('u-ficticio')).toEqual([uso(7, 'practica', '2027-05-02T10:00:00.000Z')])
     const q = consulta(sqlMock.mock.calls[0][0])
     expect(q).toMatch(/LIMIT/)

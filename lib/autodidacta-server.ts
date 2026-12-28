@@ -561,15 +561,16 @@ const TIPOS_DE_USO: readonly string[] = ['diagnostico', 'practica', 'simulacro']
 export async function usosDelBasicoParaConservar(userId: string): Promise<UsoDelBasico[]> {
   try {
     const filas = (await sql`
-      SELECT to_jsonb(p) ->> 'programa_compartido_id' AS programa_compartido_id, u.tipo, u.creado_el
+      SELECT to_jsonb(p) ->> 'programa_compartido_id' AS compartido, u.tipo, u.creado_el
       FROM autodidacta_usos u
       JOIN teacher_programs p ON p.id = u.program_id AND p.user_id = u.user_id
       WHERE u.user_id = ${userId} AND to_jsonb(p) ->> 'programa_compartido_id' IS NOT NULL
+        AND p.personal = TRUE
         AND u.creado_el > NOW() - make_interval(days => ${DIAS_DE_USOS_QUE_SE_CONSERVAN})
       ORDER BY u.creado_el DESC
       LIMIT ${TOPE_DE_USOS_CONSERVADOS}
-    `) as { programa_compartido_id: string | number; tipo: TipoDeResultado; creado_el: string | Date }[]
-    return filas.map((f) => ({ programa_compartido_id: Number(f.programa_compartido_id), tipo: f.tipo, creado_el: new Date(f.creado_el).toISOString() }))
+    `) as { compartido: string | number; tipo: TipoDeResultado; creado_el: string | Date }[]
+    return filas.map((f) => ({ programa_compartido_id: Number(f.compartido), tipo: f.tipo, creado_el: new Date(f.creado_el).toISOString() }))
   } catch (error) {
     if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'autodidacta-basico', operation: 'usos-para-conservar' })
     return []
@@ -601,7 +602,7 @@ async function tiposConservadosDelMes(userId: string, programId: number, ahora: 
     if (conservados.length === 0) return []
     const [materia] = (await sql`
       SELECT to_jsonb(teacher_programs) ->> 'programa_compartido_id' AS programa_compartido_id
-      FROM teacher_programs WHERE id = ${programId} LIMIT 1
+      FROM teacher_programs WHERE id = ${programId} AND personal = TRUE LIMIT 1
     `) as { programa_compartido_id: string | null }[]
     const desde = Date.parse(inicioDelMesAR(ahora))
     return conservados
