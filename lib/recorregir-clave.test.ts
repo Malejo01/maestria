@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { clavesCambiadas } from '@/lib/clave-cambiada'
-import { recorregirFila, type FilaPorRecorregir } from '@/lib/recorregir-clave'
+import { OTRA_VERSION, recorregirFila as recorregir, type FilaPorRecorregir, type FilaRecorregida } from '@/lib/recorregir-clave'
 import { payloadDeRespuesta } from '@/lib/tipos-moodle'
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import type { Question } from '@/lib/types'
 
+/** Para mirar los campos de la que sí se recorrige. */
+const recorregirFila = (f: FilaPorRecorregir, q: Question) => recorregir(f, q) as FilaRecorregida | null
 const comun = { id: 'q1', topic: 't', topicName: 'Tema', question: '¿Cuánto es 2 + 2?', explanation: 'Se suma.' }
 const mc = (correctAnswer: number, extra = {}) => ({ ...comun, type: 'multiple_choice', options: ['3', '4', '5', '6'], correctAnswer, ...extra }) as unknown as Question
 const fila = (f: Partial<FilaPorRecorregir>): FilaPorRecorregir => ({
@@ -21,6 +23,7 @@ describe('clavesCambiadas', () => {
     expect([...clavesCambiadas([mc(0)], [mc(1)]).recorregibles.keys()]).toEqual(['q1'])
     expect(clavesCambiadas([mc(0)], [mc(1, { question: '¿Cuánto es 2 + 3?' })])).toMatchObject({ distintas: 1 })
     expect(clavesCambiadas([mc(0)], [mc(1, { options: ['3', '4', '5', '7'] })]).distintas).toBe(1)
+    expect(clavesCambiadas([mc(0, { grafico: { a: 1 } })], [mc(1, { grafico: { a: 2 } })]).distintas).toBe(1)
   })
   it('no cuenta la que no cambió, la nueva, la quitada ni la larga', () => {
     const larga = (criterio: string) => ({ ...comun, type: 'essay', rubrica: [{ criterio, puntos: 1 }] }) as unknown as Question
@@ -45,10 +48,10 @@ describe('recorregirFila', () => {
     expect(recorregirFila({ ...guardada(1, true), correct_answer: 1 }, mc(1))).toBeNull()
   })
   it('no toca una fila de otra versión de la pregunta, de otro tipo ni sin calificar', () => {
-    expect(recorregirFila({ ...guardada(1, false), question_text: 'Otra' }, mc(1))).toBeNull()
-    expect(recorregirFila({ ...guardada(1, false), options: ['4', '3', '5', '6'] }, mc(1))).toBeNull()
-    expect(recorregirFila({ ...guardada(1, false), question_type: 'numeric' }, mc(1))).toBeNull()
-    expect(recorregirFila({ ...guardada(1, false), is_correct: null }, mc(1))).toBeNull()
+    expect(recorregirFila({ ...guardada(1, false), question_text: 'Otra' }, mc(1))).toBe(OTRA_VERSION)
+    expect(recorregirFila({ ...guardada(1, false), options: ['4', '3', '5', '6'] }, mc(1))).toBe(OTRA_VERSION)
+    expect(recorregirFila({ ...guardada(1, false), question_type: 'numeric' }, mc(1))).toBe(OTRA_VERSION)
+    expect(recorregirFila({ ...guardada(1, false), is_correct: null }, mc(1))).toBe(OTRA_VERSION)
   })
   it('verdadero o falso', () => {
     const q = { ...comun, type: 'true_false', correctAnswer: true } as unknown as Question
@@ -74,7 +77,7 @@ describe('recorregirFila', () => {
     const q = (d: string[]) => ({ ...comun, type: 'matching', pairs: ['x', 'y', 'z'].map((left, i) => ({ left, right: d[i] })) }) as unknown as Question
     const vieja = filaMoodle(q(['1', '2', '3']), { type: 'matching', value: ['2', '1', '3'] }, false)
     expect(recorregirFila(vieja, q(['2', '1', '3']))).toMatchObject({ isCorrect: true })
-    expect(recorregirFila(vieja, q(['2', '9', '3']))).toBeNull()
+    expect(recorregirFila(vieja, q(['2', '9', '3']))).toBe(OTRA_VERSION)
   })
   it('completar: con las mismas palabras en otro lugar', () => {
     const q = (choices: string[]) => ({ ...comun, type: 'gapselect', text: '[[1]] y [[2]] y [[3]]', choices }) as unknown as Question
@@ -99,6 +102,13 @@ describe('recorregirFila', () => {
     })
     it('la que estaba bien solo por una aceptada que se sacó vuelve a esperar a la docente, sin IA', () => {
       expect(recorregirFila(f({ selectedText: 'Lyon' }, true), corta(['París']))).toMatchObject({ isCorrect: null, payload: { gradingStatus: 'ungraded' } })
+    })
+    it('agregar una aceptada no toca la que la IA había dado por buena, aunque no haya quedado su marca', () => {
+      expect(recorregirFila(f({ selectedText: 'la ciudad luz' }, true), corta(['Lyon', 'París']))).toMatchObject({ isCorrect: true })
+    })
+    it('ni la baja cuando la lista nueva ya no la dejaría pasar', () => {
+      const ia = { isCorrect: true, feedback: null }
+      expect(recorregirFila(f({ selectedText: '¿Capital de Francia?', correccionIa: ia }, true), corta(['París']))).toMatchObject({ isCorrect: true, payload: { correccionIa: ia } })
     })
     it('la que corrigió la IA y sigue sin coincidir queda como estaba', () => {
       expect(recorregirFila(f({ selectedText: 'no sé', correccionIa: { isCorrect: false, feedback: null } }, false), corta(['París']))).toMatchObject({ isCorrect: false })

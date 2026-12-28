@@ -7076,10 +7076,14 @@ export const AVISOS_DE_EXITO = {
         ? 'La versión anterior quedó guardada.'
         : `La versión anterior quedó guardada. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
     /** EQE2.3 (G4) · Qué pasó con las notas ya puestas. */
-    notas: ({ notas, subieron, bajaron, porCorregir }: { notas: number; subieron: number; bajaron: number; porCorregir: number }) => {
+    notas: ({ notas, subieron, bajaron, porCorregir, quedaron }: { notas: number; subieron: number; bajaron: number; porCorregir: number; quedaron: number }) => {
       const detalle = [subieron > 0 && contar(subieron, 'subió', 'subieron'), bajaron > 0 && contar(bajaron, 'bajó', 'bajaron')].filter(Boolean).join(' y ')
       const cambio = detalle ? `${contar(notas, 'nota cambió', 'notas cambiaron')}: ${detalle}.` : 'Ninguna nota cambió.'
-      return porCorregir > 0 ? `${cambio} ${contar(porCorregir, 'respuesta corta espera', 'respuestas cortas esperan')} tu corrección.` : cambio
+      return [
+        cambio,
+        porCorregir > 0 && `${contar(porCorregir, 'respuesta corta espera', 'respuestas cortas esperan')} tu corrección.`,
+        quedaron > 0 && `${contar(quedaron, 'respuesta era de una versión anterior de la pregunta y quedó como estaba', 'respuestas eran de una versión anterior de la pregunta y quedaron como estaban')}.`,
+      ].filter(Boolean).join(' ')
     },
   },
 } as const
@@ -9066,8 +9070,8 @@ export const REVISION_DEL_CUESTIONARIO = {
   /** EQE2.3 · También cambió lo que se leía: lo que respondieron era sobre otra pregunta. */
   noSeRecalculan: (n: number) =>
     n === 1
-      ? 'En una pregunta cambiaste la respuesta correcta y también el enunciado, las opciones o el tipo: quienes ya la respondieron conservan su nota.'
-      : `En ${n} preguntas cambiaste la respuesta correcta y también el enunciado, las opciones o el tipo: quienes ya las respondieron conservan su nota.`,
+      ? 'En una pregunta cambió más que cuál es la correcta (el enunciado, las opciones, el gráfico o el tipo): quienes ya la respondieron conservan su nota.'
+      : `En ${n} preguntas cambió más que cuál es la correcta (el enunciado, las opciones, el gráfico o el tipo): quienes ya las respondieron conservan su nota.`,
   copiaDetalle: 'Guardar como copia conserva la versión anterior, y hace que los grupos pasen a usar la versión corregida de acá en adelante.',
   notasQuietas: 'Las notas ya puestas no se mueven.',
   /** EQC12.3 · La particular no tiene grupos. */

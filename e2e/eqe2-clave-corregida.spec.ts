@@ -131,7 +131,7 @@ test('corregir la correcta rehace las notas, avisa cuántas cambiaron y la alumn
   const [{ teacher_quiz_id: copiaId }] = (await sql`SELECT teacher_quiz_id FROM classroom_assignments WHERE id = ${asignacion}`) as { teacher_quiz_id: number }[]
   expect(copiaId).not.toBe(quiz.id)
   const r = await pedir<{ recalculo: object }>(page, `/api/teacher/quizzes/${copiaId}`, { questions: preguntas(true), strategy: 'copy' }, 'PATCH')
-  expect(r.recalculo).toEqual({ notas: 2, subieron: 1, bajaron: 1, porCorregir: 0, distintas: 0 })
+  expect(r.recalculo).toEqual({ notas: 2, subieron: 1, bajaron: 1, porCorregir: 0, quedaron: 0, distintas: 0 })
   expect(await notas()).toEqual({ [sabe.id]: [10, 4, true], [copio.id]: [2.5, 1, false] })
 
   // La alumna: la nota nueva en su progreso.

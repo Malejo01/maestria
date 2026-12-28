@@ -66,7 +66,7 @@ async function conLosDeUltimoMomento(docenteId: string, copiaId: number, claves:
   try {
     const lote = await loteDeRecalculo(docenteId, copiaId, claves.recorregibles)
     if (!lote) return { ...hasta, distintas: claves.distintas }
-    const resultados = (await sql.transaction(lote.pasos)) as unknown[][]
+    const resultados = lote.pasos.length > 0 ? ((await sql.transaction(lote.pasos)) as unknown[][]) : [[]]
     return { ...sumarResumenes(hasta, lote.resumir(resultados[resultados.length - 1])), distintas: claves.distintas }
   } catch (error) {
     // La copia y las notas de antes ya están guardadas.
@@ -239,7 +239,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           RETURNING id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at
         `
 
-        const claves = clavesCambiadas((preguntasGuardadas ?? []) as Question[], questions as Question[])
+        const claves = clavesCambiadas(conIdsUnicos(preguntasGuardadas ?? []) as Question[], questions as Question[])
         const { copia, tipo, reasignadas, recalculo } = await pasarALaCopia(userId, quizId, copiaId, existing, insertar, claves)
 
         // EQC12.2: que no queden dos tareas con el mismo nombre. Si no se puede, la copia ya está guardada igual.

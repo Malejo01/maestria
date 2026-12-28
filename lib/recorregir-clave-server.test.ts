@@ -29,7 +29,10 @@ describe('loteDeRecalculo', () => {
     expect(await loteDeRecalculo('doc', 5, new Map())).toBeNull()
     expect(m.consultas).toHaveLength(0)
     m.filas = [fila(1, 9, 1, { correct_answer: 1, is_correct: true })]
-    expect(await loteDeRecalculo('doc', 5, nuevas)).toBeNull()
+    m.filas.push(fila(2, 8, 0, { question_text: 'Otra versión' }))
+    const lote = (await loteDeRecalculo('doc', 5, nuevas))!
+    expect(lote.pasos).toEqual([])
+    expect(lote.resumir([])).toMatchObject({ notas: 0, quedaron: 1 })
   })
 
   it('lee solo lo de la docente y la tarea, y arma bloqueo, cambio y cuenta, en ese orden', async () => {
@@ -51,6 +54,6 @@ describe('loteDeRecalculo', () => {
   it('cuenta las notas que cambiaron, no las respuestas', async () => {
     m.filas = [fila(1, 9, 1)]
     const lote = (await loteDeRecalculo('doc', 5, nuevas))!
-    expect(lote.resumir([{ score: '10.00', antes: '7.50' }, { score: '5.00', antes: '7.50' }, { score: '3.33', antes: '3.33' }])).toEqual({ notas: 2, subieron: 1, bajaron: 1, porCorregir: 0 })
+    expect(lote.resumir([{ score: '10.00', antes: '7.50' }, { score: '5.00', antes: '7.50' }, { score: '3.33', antes: '3.33' }])).toEqual({ notas: 2, subieron: 1, bajaron: 1, porCorregir: 0, quedaron: 0 })
   })
 })

@@ -110,7 +110,8 @@ function seleccionGuardada(f: FilaPorRecorregir, q: Question): AnswerSelection |
 
 /**
  * Una corta. Lo que valoró la docente no se toca, y lo que corrigió la IA tampoco, salvo que ahora coincida con una
- * respuesta aceptada. Si estaba bien solo porque coincidía con una aceptada que ella sacó, vuelve a esperar su corrección.
+ * respuesta aceptada. Si estaba bien solo porque coincidía con una aceptada que ella sacó, vuelve a esperar su corrección
+ * (las que la IA dio por buenas antes de la 070 no tienen `correccionIa`: por eso se mira contra las aceptadas de antes).
  */
 function recorregirCorta(f: FilaPorRecorregir, q: Extract<Question, { type: 'short_answer' }>): FilaRecorregida | null {
   const p = comoPayload(f.answer_payload)
@@ -121,27 +122,34 @@ function recorregirCorta(f: FilaPorRecorregir, q: Extract<Question, { type: 'sho
 
   const local = corregirCortaLocal(q, p.selectedText)
   const { gradingStatus: _estado, gradingReason: _motivo, correccionIa: _ia, puntaje: _puntaje, ...limpia } = base
-  if (local.resuelta) return queda(local.isCorrect === true, limpia)
-  if (f.is_correct === true && !leerCorreccionIa(p)) return queda(null, { ...limpia, gradingStatus: 'ungraded', gradingReason: 'clave_corregida' })
+  if (local.resuelta && local.isCorrect === true) return queda(true, limpia)
+  const deLaIa = leerCorreccionIa(p) !== null
+  const antes = corregirCortaLocal({ ...q, acceptedAnswers: lista(p.acceptedAnswers) }, p.selectedText)
+  const bienPorLaLista = f.is_correct === true && !deLaIa && antes.resuelta && antes.isCorrect === true
+  if (local.resuelta && bienPorLaLista) return queda(false, limpia)
+  if (bienPorLaLista) return queda(null, { ...limpia, gradingStatus: 'ungraded', gradingReason: 'clave_corregida' })
   return queda(f.is_correct, base)
 }
 
-/** Cómo queda la fila con la pregunta nueva; `null` si no hay nada que cambiar o si la fila es de otra pregunta. */
-export function recorregirFila(f: FilaPorRecorregir, q: Question): FilaRecorregida | null {
+/** La fila responde a otra versión de la pregunta, o no se puede leer qué eligió: queda como estaba. */
+export const OTRA_VERSION = 'otra-version'
+
+/** Cómo queda la fila con la pregunta nueva; `null` si no hay nada que cambiar. */
+export function recorregirFila(f: FilaPorRecorregir, q: Question): FilaRecorregida | null | typeof OTRA_VERSION {
   const p = comoPayload(f.answer_payload)
   const guardado = f.question_type || 'multiple_choice'
   // Sin la 042, un tipo como en Moodle quedó guardado como corta: el de verdad está en el payload.
   const tipo = guardado === 'short_answer' && esTipoMoodle(p.tipo) ? p.tipo : guardado
-  if (tipo !== q.type || q.type === 'essay' || texto(f.question_text) !== texto(q.question)) return null
+  if (tipo !== q.type || q.type === 'essay' || texto(f.question_text) !== texto(q.question)) return OTRA_VERSION
 
   let nueva: FilaRecorregida | null
   if (q.type === 'short_answer') {
     nueva = recorregirCorta(f, q)
   } else {
     // Sin calificar y no es corta: un navegador viejo no pudo decir qué eligió.
-    if (f.is_correct === null) return null
+    if (f.is_correct === null) return OTRA_VERSION
     const seleccion = seleccionGuardada(f, q)
-    if (!seleccion) return null
+    if (!seleccion) return OTRA_VERSION
     const isCorrect = corregirDeterminista(q, seleccion)
     if (isCorrect === null) return null
     const respuesta = construirRespuesta(q, seleccion, isCorrect)
@@ -159,7 +167,7 @@ export function recorregirFila(f: FilaPorRecorregir, q: Question): FilaRecorregi
       explicacion: q.explanation || '',
     }
   }
-  if (!nueva) return null
+  if (!nueva) return OTRA_VERSION
   const igual =
     nueva.isCorrect === f.is_correct &&
     (q.type !== 'multiple_choice' || nueva.correctAnswer === f.correct_answer) &&

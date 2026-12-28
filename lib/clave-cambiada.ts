@@ -1,5 +1,6 @@
 import { respuestaCorrectaLegible } from '@/lib/programas-compartidos-banco'
 import { cantidadDeHuecos, correctaEnTexto } from '@/lib/tipos-moodle'
+import { stableStringify } from '@/lib/stable-json'
 import type { Question } from '@/lib/types'
 
 /**
@@ -38,6 +39,7 @@ export const mismos = (a: readonly string[], b: readonly string[]) => iguales([.
 /** ¿Lo que se leía es lo mismo? Lo que cambia en `clave()` queda afuera a propósito. */
 export function mismaPregunta(a: Question, b: Question): boolean {
   if (a.type !== b.type || texto(a.question) !== texto(b.question)) return false
+  if (stableStringify(a.grafico ?? null) !== stableStringify(b.grafico ?? null)) return false
   switch (a.type) {
     case 'multiple_choice':
     case 'multiple_response':
@@ -119,6 +121,8 @@ export interface ResumenDelRecalculo {
   bajaron: number
   /** Cortas que volvieron a esperar su corrección. */
   porCorregir: number
+  /** Respuestas a una versión anterior de la pregunta: quedaron como estaban. */
+  quedaron: number
   /** Preguntas en las que también cambió lo que se leía: sus notas quedaron como estaban. */
   distintas: number
 }

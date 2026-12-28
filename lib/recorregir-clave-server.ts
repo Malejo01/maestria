@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { consultaDeRecalculo } from '@/lib/recalcular-intento-server'
 import type { ResumenDelRecalculo } from '@/lib/clave-cambiada'
-import { recorregirFila, type FilaPorRecorregir } from '@/lib/recorregir-clave'
+import { OTRA_VERSION, recorregirFila, type FilaPorRecorregir } from '@/lib/recorregir-clave'
 import type { Question } from '@/lib/types'
 
 /**
@@ -16,12 +16,13 @@ type Consulta = ReturnType<typeof sql>
 type FilaLeida = FilaPorRecorregir & { id: number; intento_id: number; question_id: string }
 
 export interface LoteDeRecalculo {
+  /** Vacío si no hay nada que cambiar. */
   pasos: Consulta[]
   /** Lee el resultado del último paso del lote. */
   resumir: (delUltimoPaso: unknown[]) => Omit<ResumenDelRecalculo, 'distintas'>
 }
 
-const NADA = { notas: 0, subieron: 0, bajaron: 0, porCorregir: 0 }
+const NADA = { notas: 0, subieron: 0, bajaron: 0, porCorregir: 0, quedaron: 0 }
 
 export async function loteDeRecalculo(teacherId: string, quizId: number, preguntas: ReadonlyMap<string, Question>): Promise<LoteDeRecalculo | null> {
   if (preguntas.size === 0) return null
@@ -35,11 +36,13 @@ export async function loteDeRecalculo(teacherId: string, quizId: number, pregunt
     WHERE a.teacher_quiz_id = ${quizId} AND x.question_id = ANY(${[...preguntas.keys()]}::text[])
   `) as FilaLeida[]
 
+  let quedaron = 0
   const cambios = filas.flatMap((fila) => {
     const nueva = recorregirFila(fila, preguntas.get(fila.question_id)!)
-    return nueva ? [{ fila, nueva }] : []
+    if (nueva === OTRA_VERSION) quedaron += 1
+    return nueva && nueva !== OTRA_VERSION ? [{ fila, nueva }] : []
   })
-  if (cambios.length === 0) return null
+  if (cambios.length === 0) return { pasos: [], resumir: () => ({ ...NADA, quedaron }) }
   const intentos = [...new Set(cambios.map((c) => Number(c.fila.intento_id)))].sort((a, b) => a - b)
   const porCorregir = cambios.filter((c) => c.nueva.isCorrect === null && c.fila.is_correct !== null).length
 
@@ -61,7 +64,7 @@ export async function loteDeRecalculo(teacherId: string, quizId: number, pregunt
       consultaDeRecalculo(teacherId, intentos),
     ],
     resumir: (filasRecalculadas) => {
-      const resumen = { ...NADA, porCorregir }
+      const resumen = { ...NADA, porCorregir, quedaron }
       for (const f of filasRecalculadas as { score: unknown; antes: unknown }[]) {
         const diferencia = Number(f.score) - Number(f.antes ?? 0)
         if (Math.abs(diferencia) < 0.005) continue
@@ -82,5 +85,7 @@ function marcaDe(payload: unknown): string | null {
 
 export const sumarResumenes = (a: Omit<ResumenDelRecalculo, 'distintas'>, b: Omit<ResumenDelRecalculo, 'distintas'>) => ({
   notas: a.notas + b.notas, subieron: a.subieron + b.subieron, bajaron: a.bajaron + b.bajaron, porCorregir: a.porCorregir + b.porCorregir,
+  // La segunda pasada vuelve a leer las mismas: no se suman.
+  quedaron: b.quedaron,
 })
 export const SIN_RECALCULO = NADA
