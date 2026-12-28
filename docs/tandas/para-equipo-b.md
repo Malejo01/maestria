@@ -231,3 +231,14 @@ Recordatorio de lo que les escribimos antes: las preferencias de Mercado Pago no
 Lo vio ux-ui de A el 28/12 (sigue §10). El botón de `components/feedback-button.tsx` está fijo abajo a la derecha: 44 px, `right-4`, encima de la barra inferior. A 390 px, en la lista de «Me preparo solo» (`/autodidacta`), «Abrir» queda en el borde derecho de cada tarjeta. Al scrollear, el botón tapa el «Abrir» de la tarjeta que pasa a esa altura, y también el extremo derecho de los botones anchos.
 
 Un margen inferior en la lista no lo arregla: el caparazón ya reserva espacio al final, y el problema aparece a mitad del scroll. Del lado de A se podría darles a las tarjetas un margen lateral (`MARGEN_LATERAL_DEL_REPORTE_CELULAR`), pero el botón es de ustedes y no lo tocamos. Si prefieren que lo hagamos así desde A, avisen acá.
+
+## §31 · 28/12 · Dos de `/aula/{codigo}` (recorrido de ux-ui de A, L44)
+
+Son de la entrada del alumno, así que los dejamos para ustedes. Si no los toman, quedan anotados para revisar.
+
+1. **C565:** si la docente abre el link de su propio curso, ve «Te invitó {su nombre}» y «Entrar al curso como {su nombre}».
+   - **Propuesta:** si quien mira es la dueña, mostrar «Este es el link de tu curso. Tus alumnos ven esta pantalla para entrar.», con «Ir al curso» como acción principal y sin el botón de entrar.
+   - **Captura:** `r-aula-propia-390-oscuro.png`, en el scratchpad de A.
+2. **C566:** con el link de un curso cerrado aparece «Ese curso está cerrado por el docente.» y nada sobre qué hacer.
+   - **Propuesta:** la misma línea secundaria que tienen los otros dos errores de código: «Pedile a tu profe que lo reabra o que te pase otro link.»
+   - **Texto:** `lib/textos.ts`, alrededor de la línea 7033.
