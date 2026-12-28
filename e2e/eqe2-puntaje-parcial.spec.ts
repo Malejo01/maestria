@@ -128,6 +128,6 @@ test('la corta parcial y el ensayo de 7,5 dan la misma nota en todas las pantall
   // Y en el informe para la familia.
   const { link } = await pedir<{ link: string }>(docente, `/api/teacher/alumnos/${alumnaId}/informes`, { proximosPasos: '' })
   await alumna.goto(new URL(link).pathname, { timeout: 90_000 })
-  await expect(alumna.locator('main')).toContainText('5 de 10', { timeout: 60_000 })
-  await expect(alumna.locator('main')).not.toContainText('10 de 10')
+  await expect(alumna.locator('main')).toContainText('nota 5,0 de 10', { timeout: 60_000 })
+  await expect(alumna.locator('main')).not.toContainText('nota 10')
 })
