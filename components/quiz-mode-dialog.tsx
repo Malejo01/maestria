@@ -175,15 +175,13 @@ function QuizModeDialogConEstado({
     ? cantidadValida(questionCountValue, minQuestionCount, maxQuestionCount)
     : null
   const cantidadOk = !showQuestionCountSelector || (isQuestionCountValid && cantidad !== null)
-  // CQ7b · (P2-3) Con la cantidad igual a lo cargado no se genera nada: sin enfoque, y el botón dice que se revisa.
-  const soloLoCargado = Boolean(repasoLlegaron) && showQuestionCountSelector && cantidadOk && cantidad === repasoLlegaron
+  // CQ7b · (P2-3) Mientras la cantidad no pase lo cargado no se genera nada: sin enfoque, y el botón dice que se revisa (L27, C443).
+  const soloLoCargado = Boolean(repasoLlegaron) && showQuestionCountSelector && cantidadOk && cantidad !== null && cantidad <= repasoLlegaron!
   const textosDelRepaso = PAGINA_DEL_GRUPO.tareas.masErradas
   const descripcionDelRepaso = repasoLlegaron && showQuestionCountSelector && cantidadOk && cantidad !== null
     ? soloLoCargado
       ? textosDelRepaso.dialogoSoloCargadas
-      : cantidad > repasoLlegaron
-        ? textosDelRepaso.dialogoArmaMas(cantidad - repasoLlegaron, repasoLlegaron)
-        : null
+      : textosDelRepaso.dialogoArmaMas(cantidad - repasoLlegaron, repasoLlegaron)
     : null
   const sinEnfoque = soloLoCargado || Boolean(fuente?.sinEnfoque)
   const motivo = (cantidadOk && fuente?.motivo) || motivoDeshabilitado(sinEnfoque ? 'mixto' : modo, cantidadOk, minQuestionCount, maxQuestionCount)
@@ -488,7 +486,7 @@ function QuizModeDialogConEstado({
             )}
           >
             {isLoading ? <Cargando className="h-5 w-5" /> : null}
-            {soloLoCargado && repasoLlegaron ? textosDelRepaso.revisarCargadas(repasoLlegaron) : (fuente?.textoDelBoton ?? (modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar))}
+            {soloLoCargado && cantidad !== null ? textosDelRepaso.revisarCargadas(cantidad) : (fuente?.textoDelBoton ?? (modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar))}
           </Button>
           {motivo && (
             <p

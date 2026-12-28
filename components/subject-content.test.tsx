@@ -45,6 +45,7 @@ vi.mock('./quiz-mode-dialog-perezoso', () => ({
         <button onClick={() => onSelectMode('mixto')}>modo mixto</button>
         <button onClick={() => onQuestionCountValueChange?.('6')}>cantidad 6</button>
         <button onClick={() => onQuestionCountValueChange?.('20')}>cantidad 20</button>
+        <button onClick={() => onQuestionCountValueChange?.('')}>borrar cantidad</button>
         <button onClick={() => onOpenChange(false)}>cerrar</button>
         {fuente && (
           <div data-fuente data-sin-enfoque={String(Boolean(fuente.sinEnfoque))} data-boton={fuente.textoDelBoton ?? ''} data-motivo={fuente.motivo ?? ''} data-anunciado={String(Boolean(fuente.motivoYaAnunciado))} data-titulo={fuente.tituloDelEnfoque ?? ''}>
@@ -626,6 +627,14 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
       expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
       expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: 'cantidad 3' }))
+      expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
+    })
+
+    it('L27 (C443) · con el campo de cantidad vacío no dice «Armar la tarea» mientras se tipea', async () => {
+      await abrir(repaso(2))
+      fireEvent.click(screen.getByRole('button', { name: /Armar la tarea/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'borrar cantidad' }))
+      expect(screen.queryByRole('button', { name: /Armar la tarea/ })).toBeNull()
       expect(screen.getByRole('button', { name: /Generar la tarea/ })).toBeTruthy()
     })
 

@@ -333,7 +333,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   // L17-d · Sin tema y con lo cargado alcanzando, la tarjeta no puede seguir pidiendo uno.
   const sinTemaYAlcanza = sePuedeSinTema && selectedTopics.length === 0
   // L27 (C443): con lo que llegó cargado no hace falta IA («armar»); si la cantidad lo pasa, sí («generar»).
-  const armaConLoCargado = bancoEnteroSinIA || (repasoLlegaron !== undefined && parsedQuestionCount <= repasoLlegaron)
+  const armaConLoCargado = bancoEnteroSinIA || (repasoLlegaron !== undefined && isQuestionCountValid && parsedQuestionCount <= repasoLlegaron)
   const tituloDeArmar = armaConLoCargado ? BANCO_T.armarLaTarea : esDocente ? TEXTOS_SUELTOS.generarLaTarea : TEXTOS_SUELTOS.generarCuestionario
   /** Los temas de la tarea: los elegidos; sin ninguno, los propios de las preguntas cargadas, tal como están en el Banco (C380). */
   const temasDeLaTarea = (cantidad: number) => {
@@ -546,7 +546,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       setShowModeDialog(false)
 
       if (esDocente) {
-        const soloLoCargado = repasoLlegaron !== undefined && parsedQuestionCount === repasoLlegaron
+        const soloLoCargado = repasoLlegaron !== undefined && parsedQuestionCount <= repasoLlegaron
         // L11-2: «Solo del banco» nunca llama a la IA.
         empezarRevision(mode, parsedQuestionCount, soloLoCargado || (hayBanco && fuente === 'solo'), hayBanco ? delBancoDelPrograma.slice(0, reparto.delPrograma) : [])
         return
