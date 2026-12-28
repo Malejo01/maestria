@@ -574,3 +574,41 @@ describe('CursosDocente · L29 (C454) el foco de «Cerrar curso»', () => {
     expect(document.activeElement).toBe(document.body)
   })
 })
+
+describe('CursosDocente · L37-a (C510) los cerrados', () => {
+  const cerrados = [
+    { id: 2, nombre: 'Comisión A', programa: 'Álgebra', cerradoEl: '2026-12-01T12:00:00.000Z', motivo: 'archivo' as const },
+    { id: 3, nombre: 'Comisión C', programa: 'Álgebra', cerradoEl: '2026-11-02T12:00:00.000Z', motivo: null },
+  ]
+  const lista = () => document.querySelector('[data-cursos-cerrados]') as HTMLDetailsElement
+  const fila = (id: number) => document.querySelector(`[data-curso-cerrado="${id}"]`)!.textContent
+
+  it('sin cursos cerrados no hay lista', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    expect(lista()).toBeNull()
+  })
+
+  it('van en una lista plegada «Cerrados», con el motivo cuando se sabe y si no solo la fecha', () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} cerradosIniciales={cerrados} />)
+    expect(lista().open).toBe(false)
+    expect(lista().querySelector('summary')!.textContent).toContain('Cerrados (2)')
+    expect(fila(2)).toContain('Cerrado el 1 de diciembre de 2026: se archivó el programa.')
+    expect(fila(3)).toContain('Cerrado el 2 de noviembre de 2026.')
+    expect(fila(3)).not.toContain(':')
+  })
+
+  it('con solo cerrados no dice que nunca armó un curso', () => {
+    render(<CursosDocente cursosIniciales={[]} programas={programas} cerradosIniciales={cerrados} />)
+    expect(screen.queryByText(T.docente.vacio.titulo)).toBeNull()
+    expect(screen.getByRole('heading', { name: 'No tenés cursos abiertos' })).toBeTruthy()
+  })
+
+  it('el que cerrás pasa a la lista como «lo cerraste vos»', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.boton }))
+    await userEvent.click(await screen.findByRole('button', { name: T.docente.cerrar.confirmar }))
+    await waitFor(() => expect(lista()).not.toBeNull())
+    expect(fila(4)).toContain('lo cerraste vos.')
+  })
+})

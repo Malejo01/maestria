@@ -88,3 +88,18 @@ describe('GestionDeLaInstitucion · L29 (C454) el foco de «Revocar»', () => {
     expect(document.activeElement).toBe(document.body)
   })
 })
+
+describe('GestionDeLaInstitucion · L37-a (C508) quitar dice lo que pasa', () => {
+  it('la lista dice que los cursos del instituto se cierran', () => {
+    render(<GestionDeLaInstitucion invitaciones={[]} docentes={docentes} />)
+    expect(screen.getByText('Si quitás a un docente, sus grupos siguen siendo suyos; sus cursos del instituto se cierran.')).toBeTruthy()
+  })
+
+  it('el diálogo dice que los cursos con link se cierran para siempre', async () => {
+    render(<GestionDeLaInstitucion invitaciones={[]} docentes={docentes} />)
+    await abrir()
+    const dialogo = screen.getByRole('alertdialog')
+    expect(dialogo.textContent).toContain('Conserva sus grupos y sus alumnos. Sus cursos del instituto (los que tienen link) se cierran para siempre: los alumnos salen del curso, dejan de compartir su avance y el link deja de servir.')
+    expect(dialogo.textContent).not.toContain('no se borra nada')
+  })
+})

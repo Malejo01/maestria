@@ -4853,6 +4853,14 @@ export const ADMIN_INSTITUCIONES = {
     programasTitulo: (instituto: string) => `¿Guardar los programas de «${instituto}»?`,
     quitados: (n: number) => (n === 1 ? 'Vas a sacar 1 programa: deja de verse en la portada.' : `Vas a sacar ${n} programas: dejan de verse en la portada.`),
     movidos: (n: number) => (n === 1 ? 'Vas a pasar 1 programa desde otro instituto: sale de ahí.' : `Vas a pasar ${n} programas desde otros institutos: salen de ahí.`),
+    /** Borrador (L37), C509: cursos abiertos sobre los programas que salen (de este instituto o del otro). */
+    cursos: (n: number, programas: number) => {
+      const sobre = programas === 1 ? 'este programa' : 'estos programas'
+      const volver = programas === 1 ? 'asignarlo' : 'asignarlos'
+      return n === 1
+        ? `El curso del instituto armado sobre ${sobre} se cierra para siempre: sus alumnos salen y dejan de compartir. Volver a ${volver} no lo reabre.`
+        : `Los ${n} cursos del instituto armados sobre ${sobre} se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a ${volver} no los reabre.`
+    },
     linkTitulo: (instituto: string) => `¿Cambiar el link de «${instituto}»?`,
     linkDetalle: 'El link viejo deja de funcionar: quien lo tenga guardado va a ver página no encontrada.',
     linkBoton: 'Sí, cambiar el link',
@@ -4997,6 +5005,11 @@ export const PROGRAMAS_ADMIN = {
     archivarDetalle:
       'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
     archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
+    /** Borrador (L37), C509: solo con cursos del instituto abiertos sobre el programa. */
+    archivarCursos: (n: number) =>
+      n === 1
+        ? 'El curso del instituto armado sobre este programa se cierra para siempre: sus alumnos salen y dejan de compartir. Publicarlo de nuevo no lo reabre.'
+        : `Los ${n} cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Publicarlo de nuevo no los reabre.`,
     archivarCancelar: 'Cancelar',
     archivarConfirmar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',
@@ -7975,7 +7988,8 @@ export const INSTITUCION = {
     },
     docentes: {
       titulo: 'Docentes de la institución',
-      detalle: 'Si quitás a un docente, conserva sus cursos y sus alumnos: deja de aparecer acá y de sumar a los totales.',
+      /** Borrador (L37), C508 */
+      detalle: 'Si quitás a un docente, sus grupos siguen siendo suyos; sus cursos del instituto se cierran.',
       coordinacion: 'Coordinación',
       quitar: 'Quitar',
       quitarA: (nombre: string) => `Quitar a ${nombre}`,
@@ -7984,7 +7998,8 @@ export const INSTITUCION = {
     },
     confirmar: {
       titulo: (nombre: string) => `¿Quitar a ${nombre} de la institución?`,
-      detalle: 'Sigue teniendo sus cursos y sus alumnos: no se borra nada de lo suyo. Deja de aparecer en esta pantalla y de sumar a los totales, y ya no puede ver la página de la institución. Para volver, necesita una invitación nueva.',
+      /** Borrador (L37), C508 */
+      detalle: 'Conserva sus grupos y sus alumnos. Sus cursos del instituto (los que tienen link) se cierran para siempre: los alumnos salen del curso, dejan de compartir su avance y el link deja de servir.',
       cancelar: 'Cancelar',
       confirmar: 'Sí, quitar',
       quitando: 'Quitando…',
@@ -9214,6 +9229,13 @@ export const CURSOS_INSTITUTO = {
     nota: 'Acá no ves quién se sumó: solo ves a quienes eligieron compartir con vos, y eso va a estar en el seguimiento.',
     sinProgramas: 'Todavía no hay programas de nivel Superior publicados para tu instituto. Cuando haya, vas a poder armar un curso.',
     vacio: { titulo: 'Todavía no armaste ningún curso', detalle: 'Elegí un programa y poné un nombre para crear el primero.' },
+    /** Borrador (L37), C510: la lista plegada de los cursos cerrados. */
+    cerrados: {
+      titulo: (n: number) => `Cerrados (${n})`,
+      sinAbiertos: { titulo: 'No tenés cursos abiertos', detalle: 'Elegí un programa y poné un nombre para crear uno nuevo.' },
+      cerrado: (fecha: string, motivo?: string) => (motivo ? `Cerrado el ${fecha}: ${motivo}.` : `Cerrado el ${fecha}.`),
+      motivos: { archivo: 'se archivó el programa', vos: 'lo cerraste vos' },
+    },
     crear: {
       titulo: 'Crear un curso',
       nombre: 'Nombre del curso',

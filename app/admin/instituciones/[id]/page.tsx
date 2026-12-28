@@ -8,6 +8,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DocentesDelInstituto } from '@/components/admin/instituciones/docentes-del-instituto'
 import { ComoVaElInstituto } from '@/components/admin/instituciones/como-va-el-instituto'
 import { getAdminViewer } from '@/lib/auth-session'
+import { cursosAbiertosPorPrograma } from '@/lib/cerrar-cursos-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { comoVaElInstituto, type FilaDelInstituto } from '@/lib/como-va-el-instituto-server'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -39,10 +40,10 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
   const conDocentes = conSlug && institucionesActivas()
   const id_ = inst === 'sin_migracion' ? 0 : inst.id
 
-  // DB5 · Las seis lecturas salen juntas, cada una con su degradación de siempre. El admin ya se pidió arriba.
+  // DB5 · Las lecturas salen juntas, cada una con su degradación de siempre. El admin ya se pidió arriba.
   type Fallo = { fallo: unknown }
   const esFallo = (v: unknown): v is Fallo => typeof v === 'object' && v !== null && !Array.isArray(v) && 'fallo' in v
-  const [programasR, duenosR, invitacionesR, docentesR, cursosR, comoVaR] = await Promise.all([
+  const [programasR, duenosR, invitacionesR, docentesR, cursosR, comoVaR, abiertos] = await Promise.all([
     inst === 'sin_migracion' ? Promise.resolve('sin_migracion' as const) : listarProgramas(),
     // Si `programas` resulta 'sin_migracion', esta lectura se descarta (y su error también).
     inst === 'sin_migracion' ? Promise.resolve({} as Awaited<ReturnType<typeof institutoDeLosProgramas>>) : institutoDeLosProgramas().catch((fallo): Fallo => ({ fallo })),
@@ -51,6 +52,13 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
     // Se descarta si no hay docentes.
     conDocentes ? cursosDeLasDocentes(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
     conSlug ? comoVaElInstituto(id_).catch((fallo): Fallo => ({ fallo })) : Promise.resolve(null),
+    // L37-a (C509): todos los programas, porque traer uno de otro instituto también cierra sus cursos.
+    inst === 'sin_migracion'
+      ? Promise.resolve({} as Record<number, number>)
+      : cursosAbiertosPorPrograma().catch((error: unknown): Record<number, number> => {
+          falla(error)
+          return {}
+        }),
   ])
   const programas = programasR
   let duenos: Awaited<ReturnType<typeof institutoDeLosProgramas>> = {}
@@ -117,6 +125,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             institucion={inst}
             base={base}
             portalGlobal={portalGlobalActivo()}
+            cursosAbiertos={abiertos}
             antesDeProgramas={comoVa ? <ComoVaElInstituto filas={comoVa} /> : null}
             programas={programas.map((p) => ({ id: p.id, clave: p.slug ?? String(p.id), nombre: p.nombre, carrera: p.carrera, anio: p.anio, nivel: p.nivel, estado: p.estado, enOtro: duenos[p.id] && duenos[p.id].institucionId !== inst.id ? duenos[p.id].nombre : null }))}
           />

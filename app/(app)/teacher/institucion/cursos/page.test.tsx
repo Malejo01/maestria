@@ -12,7 +12,7 @@ const m = vi.hoisted(() => ({
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, programasParaCurso: m.programas, sugerenciasDeMisCursos: m.sugerencias }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, cursosCerradosDeLaDocente: async () => [], programasParaCurso: m.programas, sugerenciasDeMisCursos: m.sugerencias }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))

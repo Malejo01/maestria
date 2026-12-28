@@ -53,6 +53,15 @@ export interface CursoDeLaDocente {
   creadoEl: string
 }
 
+export interface CursoCerrado {
+  id: number
+  nombre: string
+  programa: string
+  cerradoEl: string
+  /** Solo cuando no hay duda. «vos» lo pone la pantalla al cerrarlo: la base no guarda quién cerró. */
+  motivo: 'archivo' | 'vos' | null
+}
+
 export interface ProgramaParaCurso {
   id: number
   nombre: string
@@ -81,6 +90,30 @@ export async function cursosDeLaDocente(docenteId: string): Promise<CursoDeLaDoc
     linkVigente: f.link_vigente === true,
     venceEl: iso(f.vence_el),
     creadoEl: iso(f.creado_el) as string,
+  }))
+}
+
+/**
+ * L37-a (C510) · Los cursos cerrados de la docente en el instituto donde está. La base no guarda el motivo: «se archivó el programa»
+ * solo si sigue archivado y el curso se cerró en el mismo momento del archivo (el cierre corre justo después). Si no, va solo la fecha.
+ */
+export async function cursosCerradosDeLaDocente(docenteId: string): Promise<CursoCerrado[]> {
+  const filas = (await sql`
+    SELECT c.id, c.nombre, p.nombre AS programa, c.cerrado_el,
+           (p.estado = 'archivado' AND c.cerrado_el >= p.actualizado_el AND c.cerrado_el < p.actualizado_el + INTERVAL '1 minute') AS por_archivo
+    FROM cursos_institucion c
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id
+    WHERE c.docente_id = ${docenteId} AND c.cerrado_el IS NOT NULL
+    ORDER BY c.cerrado_el DESC
+    LIMIT 50
+  `) as Record<string, unknown>[]
+  return filas.map((f) => ({
+    id: Number(f.id),
+    nombre: String(f.nombre),
+    programa: String(f.programa),
+    cerradoEl: iso(f.cerrado_el) as string,
+    motivo: f.por_archivo === true ? 'archivo' : null,
   }))
 }
 

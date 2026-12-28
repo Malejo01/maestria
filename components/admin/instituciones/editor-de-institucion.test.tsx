@@ -377,3 +377,28 @@ describe('L20-c · el resumen dice cuáles (C409)', () => {
     expect(filas[2]).toBe('C · Sin año · Superior')
   })
 })
+
+describe('L37-a · C509: desasignar avisa qué cursos cierra', () => {
+  const sacar = (cursosAbiertos?: Record<number, number>) => {
+    render(<EditorDeInstitucion institucion={INST} programas={PROGRAMAS} base="https://x.test" cursosAbiertos={cursosAbiertos} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    return screen.getByRole('alertdialog').textContent ?? ''
+  }
+
+  it('con cursos abiertos sobre el programa que se saca, lo dice con la cuenta', () => {
+    expect(sacar({ 11: 2, 12: 9 })).toContain('Los 2 cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a asignarlo no los reabre.')
+  })
+
+  it('sin cursos sobre lo que se saca no suma nada', () => {
+    expect(sacar({ 12: 9 })).not.toContain('se cierra')
+  })
+
+  it('el programa que viene de otro instituto también cierra los suyos', () => {
+    const programas = [PROGRAMAS[0], { ...PROGRAMAS[1], enOtro: 'Otro instituto' }]
+    render(<EditorDeInstitucion institucion={INST} programas={programas} base="https://x.test" cursosAbiertos={{ 12: 1 }} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Física I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    expect(screen.getByRole('alertdialog').textContent).toContain('El curso del instituto armado sobre este programa se cierra para siempre')
+  })
+})

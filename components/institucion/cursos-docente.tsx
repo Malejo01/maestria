@@ -9,9 +9,9 @@ import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import type { CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-institucion-server'
+import type { CursoCerrado, CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-institucion-server'
 import { estadoDelLinkDelCurso, LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/cursos-institucion'
-import { fechaLargaAR } from '@/lib/fecha-ar'
+import { fechaLargaAR, fechaLargaConAnioAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { cn } from '@/lib/utils'
 import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
@@ -24,9 +24,10 @@ import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string }) {
+export function CursosDocente({ cursosIniciales, cerradosIniciales = [], programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor }: { cursosIniciales: CursoDeLaDocente[]; /** L37-a (C510). */ cerradosIniciales?: CursoCerrado[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string }) {
   const router = useRouter()
   const [cursos, setCursos] = useState(cursosIniciales)
+  const [cerrados, setCerrados] = useState(cerradosIniciales)
   const [links, setLinks] = useState<Record<number, LinkNuevo>>({})
   const [copiado, setCopiado] = useState<number | null>(null)
   const [nombre, setNombre] = useState('')
@@ -203,6 +204,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     const cerrado = aCerrar
     seCerro.current = true
     setCursos((previos) => previos.filter((c) => c.id !== cerrado.id))
+    setCerrados((previos) => [{ id: cerrado.id, nombre: cerrado.nombre, programa: cerrado.programa, cerradoEl: new Date().toISOString(), motivo: 'vos' }, ...previos])
     setACerrar(null)
     setAviso(T.docente.cerrar.listo(cerrado.nombre))
   }
@@ -234,7 +236,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
       <div role="status" className="sr-only">{aviso}</div>
 
       {cursos.length === 0 ? (
-        <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
+        cerrados.length === 0 ? (
+          <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
+        ) : (
+          <EstadoVacio titulo={T.docente.cerrados.sinAbiertos.titulo} detalle={programas.length > 0 ? T.docente.cerrados.sinAbiertos.detalle : undefined} nivel="h2" />
+        )
       ) : (
         <ul role="list" className="space-y-4">
           {[...cursos].sort((a, b) => urgencia(b.id) - urgencia(a.id)).map((curso) => {
@@ -339,6 +345,21 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
             )
           })}
         </ul>
+      )}
+
+      {cerrados.length > 0 && (
+        <details className="rounded-lg border border-borde bg-superficie-tarjeta px-4" data-cursos-cerrados>
+          <summary className="cuerpo-s min-h-11 cursor-pointer content-center font-semibold text-texto">{T.docente.cerrados.titulo(cerrados.length)}</summary>
+          <ul role="list" className="divide-y divide-borde border-t border-borde">
+            {cerrados.map((c) => (
+              <li key={c.id} className="py-3" data-curso-cerrado={c.id}>
+                <p className="cuerpo-s break-words wrap-anywhere text-texto">{c.nombre}</p>
+                <p className="nota break-words text-texto-suave">{c.programa}</p>
+                <p className="nota text-texto-suave">{T.docente.cerrados.cerrado(fechaLargaConAnioAR(c.cerradoEl), c.motivo ? T.docente.cerrados.motivos[c.motivo] : undefined)}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <ConfirmarAccion
