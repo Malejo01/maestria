@@ -3,15 +3,16 @@ import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { BASE } from './base'
-import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA } from '../lib/textos'
+import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA, CURSOS_INSTITUTO } from '../lib/textos'
 
 /**
- * L33 · El día del examen y el día después (C472 a C478), a 390 y 1280 px. SIN IA (USD 0): materias creadas por la API;
+ * L33 · El día del examen y el día después (C472 a C478, y C480 de L33-b), a 390 y 1280 px. SIN IA (USD 0): materias creadas por la API;
  * fecha, resultados, usos y pase sembrados por SQL; nunca se aprieta «Generar» y las rutas de IA se cortan.
  *
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/l33-el-dia-del-examen.spec.ts --workers=1
  *
- * Datos «eqa-l33e2e-» (una alumna ficticia por caso), que se borran en el `afterAll`.
+ * Datos «eqa-l33e2e-» (una alumna ficticia por caso; para el curso y las ofertas, un instituto, un programa y una docente propios),
+ * que se borran en el `afterAll`.
  */
 const PREFIJO = 'eqa-l33e2e-'
 const SUFIJO = Date.now().toString(36)
@@ -29,6 +30,9 @@ function dia(n: number): string {
 let sql: Awaited<ReturnType<typeof sqlDeStaging>>
 const alumnas: string[] = []
 const contextos: BrowserContext[] = []
+const docentes: string[] = []
+const institutos: number[] = []
+const programas: number[] = []
 
 test.beforeAll(async () => {
   sql = await sqlDeStaging()
@@ -37,6 +41,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   for (const c of contextos) await c.close().catch(() => {})
   if (!sql || alumnas.length === 0) return
+  await sql`UPDATE teacher_programs SET curso_id = NULL WHERE user_id = ANY(${alumnas}::text[]) AND curso_id IS NOT NULL`
   // Contado ANTES de borrar a las personas (`ai_usage_log` se va en cascada).
   const [uso] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log WHERE user_id = ANY(${alumnas}::text[])`) as { n: number }[]
   await sql`DELETE FROM autodidacta_resultados WHERE user_id = ANY(${alumnas}::text[])`
@@ -44,6 +49,12 @@ test.afterAll(async () => {
   await sql`DELETE FROM opiniones_materia WHERE user_id = ANY(${alumnas}::text[])`.catch(() => {})
   await sql`DELETE FROM teacher_programs WHERE user_id = ANY(${alumnas}::text[])`
   await sql`DELETE FROM users WHERE id = ANY(${alumnas}::text[])`
+  // Lo del instituto propio de la corrida, por id.
+  await sql`DELETE FROM cursos_institucion WHERE institucion_id = ANY(${institutos}::int[])`
+  await sql`DELETE FROM miembros_institucion WHERE institucion_id = ANY(${institutos}::int[])`
+  await sql`DELETE FROM programas_compartidos WHERE id = ANY(${programas}::int[])`
+  await sql`DELETE FROM instituciones WHERE id = ANY(${institutos}::int[])`
+  await sql`DELETE FROM users WHERE id = ANY(${docentes}::text[])`
   expect(uso.n, 'IA en 0 para las alumnas del spec').toBe(0)
 })
 
@@ -67,8 +78,10 @@ async function alumna(browser: Browser, caso: string, tam: (typeof ANCHOS)[numbe
   return { id, page }
 }
 
-async function materia(a: { id: string; page: Page }, opciones: { examenEn?: number | null; conResultados?: boolean; practicas?: number; sinCupo?: boolean; pase?: boolean; flojos?: boolean } = {}): Promise<number> {
-  const { examenEn = 20, conResultados = true, practicas = 0, sinCupo = false, pase = false, flojos = true } = opciones
+type Opciones = { examenEn?: number | null; conResultados?: boolean; practicas?: number; sinCupo?: boolean; pase?: boolean; flojos?: boolean; porTema?: { tema: string; correctas: number; total: number }[]; diagnosticoUsado?: boolean }
+
+async function materia(a: { id: string; page: Page }, opciones: Opciones = {}): Promise<number> {
+  const { examenEn = 20, conResultados = true, practicas = 0, sinCupo = false, pase = false, flojos = true, porTema, diagnosticoUsado = false } = opciones
   const res = await a.page.request.post('/api/autodidacta/materias', {
     data: { nombre: `E2E L33 · Biología ${Math.random().toString(36).slice(2, 7)}`, fechaExamen: dia(20), unidades: UNIDADES, area: 'ciencias_naturales' },
   })
@@ -76,7 +89,7 @@ async function materia(a: { id: string; page: Page }, opciones: { examenEn?: num
   const id = ((await res.json()) as { id: number }).id
   // La fecha va por SQL: la API no deja crear una materia con el examen pasado.
   await sql`UPDATE teacher_programs SET fecha_examen = ${examenEn === null ? null : dia(examenEn)}::date, pase_hasta = ${pase ? dia(40) : null}::date WHERE id = ${id} AND user_id = ${a.id}`
-  const por = JSON.stringify(['Organelas', 'Membrana'].map((tema) => ({ tema, correctas: flojos ? 0 : 3, total: 3 })))
+  const por = JSON.stringify(porTema ?? ['Organelas', 'Membrana'].map((tema) => ({ tema, correctas: flojos ? 0 : 3, total: 3 })))
   if (conResultados) {
     await sql`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, creado_el) VALUES (${a.id}, ${id}, 'diagnostico', ${por}::jsonb, NOW() - INTERVAL '2 days')`
   }
@@ -84,7 +97,32 @@ async function materia(a: { id: string; page: Page }, opciones: { examenEn?: num
     await sql`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, creado_el) VALUES (${a.id}, ${id}, 'practica', ${por}::jsonb, NOW() - INTERVAL '1 day')`
   }
   if (sinCupo) await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${a.id}, ${id}, 'practica'), (${a.id}, ${id}, 'practica')`
+  // Son dos diagnósticos gratis (GRATIS en lib/autodidacta.ts).
+  if (diagnosticoUsado) await sql`INSERT INTO autodidacta_usos (user_id, program_id, tipo) VALUES (${a.id}, ${id}, 'diagnostico'), (${a.id}, ${id}, 'diagnostico')`
   return id
+}
+
+/** Un instituto propio de la corrida (calendario ficticio lejano) con un programa publicado de los mismos temas. */
+async function instituto(marca: string): Promise<{ institutoId: number; programaId: number }> {
+  const slug = `eqa-l33e2e-${marca}-${SUFIJO}`
+  const calendario = [
+    { tipo: 'mesa', nombre: 'Mesa de prueba L33', desde: '2031-02-08', hasta: '2031-03-12' },
+    { tipo: 'cuatrimestre', nombre: 'Cuatrimestre de prueba L33', desde: '2031-03-15', hasta: '2031-07-02' },
+  ]
+  const temario = UNIDADES.map((u) => ({ id: 'u-1', name: u.name, topics: u.topics.map((t, i) => ({ id: `u-1-t-${i + 1}`, name: t.name })) }))
+  const [inst] = (await sql`
+    INSERT INTO instituciones (nombre, slug, descripcion, portal_activo, calendario)
+    VALUES (${`Instituto Prueba L33 ${marca} ${SUFIJO}`}, ${slug}, '', TRUE, ${JSON.stringify(calendario)}::jsonb)
+    RETURNING id
+  `) as { id: number }[]
+  institutos.push(Number(inst.id))
+  const [prog] = (await sql`
+    INSERT INTO programas_compartidos (slug, nombre, carrera, anio, nivel, temario, estado, creado_por, publicado_el, institucion_id)
+    VALUES (${`l33${marca}${SUFIJO}`.slice(0, 20)}, ${`Materia ficticia L33 ${marca}`}, 'Carrera ficticia', 1, 'Superior', ${JSON.stringify(temario)}::jsonb, 'publicado', ${`eqa-l33e2e-${SUFIJO}`}, NOW(), ${Number(inst.id)})
+    RETURNING id
+  `) as { id: number }[]
+  programas.push(Number(prog.id))
+  return { institutoId: Number(inst.id), programaId: Number(prog.id) }
 }
 
 async function abrir(page: Page, id: number) {
@@ -255,6 +293,119 @@ for (const tam of ANCHOS) {
       await a.page.reload()
       await expect(contenido(a.page).locator('[data-materia]')).toHaveCount(5, { timeout: 60_000 })
       await expect(contenido(a.page).getByText(T.entradaDetalle, { exact: true })).toHaveCount(0)
+    })
+
+    test('C480 · pasado el examen, el aviso de temas sin datos no pide el diagnóstico (y si queda vacío no se dibuja)', async ({ browser }) => {
+      test.setTimeout(180_000)
+      const a = await alumna(browser, 'c480a', tam)
+      const parrafo = contenido(a.page).locator('[data-sin-evaluar]')
+      // Un tema bien practicado y el otro sin tocar: lo único que habría para decir es «hacé el diagnóstico».
+      const soloSinEvaluar = { conResultados: false, practicas: 1, porTema: [{ tema: 'Organelas', correctas: 3, total: 3 }] }
+      // Con una sola respuesta, además, ese tema tiene «pocas respuestas».
+      const conPocas = { conResultados: false, practicas: 1, porTema: [{ tema: 'Organelas', correctas: 1, total: 1 }] }
+
+      await abrir(a.page, await materia(a, soloSinEvaluar))
+      await expect(parrafo).toContainText(T.sinDatosSinDiagnostico(1, 2))
+      await abrir(a.page, await materia(a, { ...soloSinEvaluar, examenEn: -1 }))
+      await expect(contenido(a.page).locator('#progreso-unidades')).toBeVisible()
+      await expect(parrafo).toHaveCount(0)
+
+      await abrir(a.page, await materia(a, { ...conPocas, examenEn: -1 }))
+      await expect(parrafo).toHaveText(T.sinDatosAviso(0, 1))
+      await expect(parrafo).not.toContainText(/diagnóstico/i)
+    })
+
+    test('C480 · con la fecha pedida y resultados, la sugerencia de la docente no es principal', async ({ browser }) => {
+      test.setTimeout(180_000)
+      const a = await alumna(browser, 'c480b', tam)
+      const { institutoId, programaId } = await instituto(`s${tam.ancho}`)
+      const docente = `${PREFIJO}docente-${tam.ancho}-${SUFIJO}`
+      await sql`INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at) VALUES (${docente}, ${`${docente}@example.com`}, 'Docente Prueba AE', 'DOCENTE', true, NOW(), NOW())`
+      docentes.push(docente)
+      await sql`INSERT INTO miembros_institucion (institucion_id, user_id, rol) VALUES (${institutoId}, ${docente}, 'docente')`
+      const sugerida = JSON.stringify({ temas: [{ id: 'u-1-t-1', nombre: 'Organelas' }] })
+      const [curso] = (await sql`
+        INSERT INTO cursos_institucion (institucion_id, docente_id, programa_compartido_id, nombre, sugerencia, sugerida_el)
+        VALUES (${institutoId}, ${docente}, ${programaId}, 'Curso Prueba L33', ${sugerida}::jsonb, NOW())
+        RETURNING id
+      `) as { id: number }[]
+      const id = await materia(a, { examenEn: null })
+      await sql`UPDATE teacher_programs SET programa_compartido_id = ${programaId}, curso_id = ${Number(curso.id)} WHERE id = ${id} AND user_id = ${a.id}`
+
+      await abrir(a.page, id)
+      const sugerencia = contenido(a.page).locator('[data-sugerencia-del-docente]')
+      const practicar = sugerencia.getByRole('button', { name: CURSOS_INSTITUTO.sugerencia.practicar })
+      const guardar = contenido(a.page).locator('[data-poner-la-fecha]').getByRole('button', { name: AUTODIDACTA_SIN_FECHA.boton })
+      await expect(practicar).toBeEnabled({ timeout: 60_000 })
+      await expect(guardar).toHaveClass(PRIMARIO)
+      await expect(practicar).not.toHaveClass(PRIMARIO)
+
+      // Control: sin la tarjeta de la fecha, la sugerencia vuelve a ser la principal.
+      await contenido(a.page).getByRole('button', { name: AUTODIDACTA_SIN_FECHA.todaviaNo }).click()
+      await expect(guardar).toHaveCount(0)
+      await expect(practicar).toHaveClass(PRIMARIO)
+      await sinDesborde(a.page)
+    })
+
+    test('C480 · pasado el examen y sin resultados, el plegado no llega abierto', async ({ browser }) => {
+      test.setTimeout(180_000)
+      const a = await alumna(browser, 'c480c', tam)
+      const sinDiagnosticoDisponible = { conResultados: false, diagnosticoUsado: true }
+      // Control: con el examen por delante y el diagnóstico ya usado, llega abierto.
+      await abrir(a.page, await materia(a, sinDiagnosticoDisponible))
+      await expect(plegado(a.page)).toHaveAttribute('open', '')
+
+      await abrir(a.page, await materia(a, { ...sinDiagnosticoDisponible, examenEn: -1 }))
+      await expect(contenido(a.page).locator('[data-post-examen]')).toBeVisible()
+      await expect(plegado(a.page)).not.toHaveAttribute('open', /.*/)
+      await expect(formulario(a.page)).toBeHidden()
+    })
+
+    test('C480 · el día del examen sin temas flojos la caja es neutra', async ({ browser }) => {
+      test.setTimeout(180_000)
+      const a = await alumna(browser, 'c480d', tam)
+      const caja = contenido(a.page).locator('[data-semana-del-final="examen"]')
+      await abrir(a.page, await materia(a, { examenEn: 0 }))
+      await esDeAccion(caja)
+
+      await abrir(a.page, await materia(a, { examenEn: 0, flojos: false }))
+      await expect(caja.getByText(T.semanaDelFinal.hoyEsElExamenSinFlojos, { exact: true })).toBeVisible()
+      await expect(caja.getByRole('button')).toHaveCount(0)
+      await esNeutra(caja)
+    })
+
+    test('C480 · pasado el examen, «Gratis» no nombra el diagnóstico (ofertas simuladas)', async ({ browser }) => {
+      test.setTimeout(180_000)
+      const a = await alumna(browser, 'c480e', tam)
+      /*
+       * La línea «Gratis» después del examen solo se dibuja con los pases del instituto, y con el piloto vigente en el servidor no hay
+       * ofertas. Se simulan en la relectura de la materia (la que sigue a «Cambiar el nombre»); el resto de la respuesta es el real.
+       */
+      const oferta = { alcance: 'mesa_materia', montoLista: 4000, monto: 4000, descuentoInstituto: null, turno: 'Mesa de prueba L33', hasta: '2031-03-12' }
+      await a.page.route(/\/api\/autodidacta\/\d+$/, async (ruta) => {
+        if (ruta.request().method() !== 'GET') return ruta.continue()
+        const respuesta = await ruta.fetch()
+        await ruta.fulfill({ response: respuesta, json: { ...((await respuesta.json()) as object), ofertas: [oferta] } })
+      })
+      const releerConOfertas = async (examenEn: number) => {
+        await abrir(a.page, await materia(a, { examenEn, conResultados: false, practicas: 1 }))
+        await contenido(a.page).locator('[data-ajustes-de-la-materia] > summary').click()
+        await contenido(a.page).getByRole('button', { name: T.cambiarNombre }).click()
+        await contenido(a.page).getByLabel(T.nombreDeLaMateria).fill('E2E L33 · Biología renombrada')
+        await contenido(a.page).getByRole('button', { name: T.guardarNombre }).click()
+        await expect(contenido(a.page).getByRole('heading', { level: 1, name: 'E2E L33 · Biología renombrada' })).toBeVisible()
+      }
+      const caja = contenido(a.page).locator('[data-pase="gratis"]')
+
+      // Control: con el examen por delante, lo gratis nombra el diagnóstico.
+      await releerConOfertas(20)
+      await expect(contenido(a.page).locator('[data-pases-del-instituto]')).toBeVisible()
+      await expect(caja.getByText(T.gratis(2, true), { exact: true })).toBeVisible()
+
+      await releerConOfertas(-1)
+      await expect(contenido(a.page).locator('[data-pases-del-instituto]')).toBeVisible()
+      await expect(caja.getByText(T.gratis(2, false), { exact: true })).toBeVisible()
+      await expect(caja).not.toContainText(/diagnóstico/i)
     })
   })
 }
