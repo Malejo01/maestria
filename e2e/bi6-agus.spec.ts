@@ -326,7 +326,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     // Una navegación nueva y no `reload()`, como en autodidacta.spec.ts:77: la app todavía navega después de `pase=bi6` y el reload sale ERR_ABORTED.
     // Lo que se afirma sale del servidor (`acceso.pase`), no del `?pase=` de la URL.
     await page.goto(`/autodidacta/${materiaId}`)
-    await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
+    await expect(contenido(page).getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
 
     // BK7: sin grupo y con una materia, «Mis tareas» (/aulas) la lleva a «Mis materias».
     await page.goto('/aulas')
