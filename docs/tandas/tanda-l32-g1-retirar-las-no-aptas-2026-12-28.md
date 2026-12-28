@@ -70,3 +70,14 @@ El comando de producción, en el informe, en «Para Mauro»:
 - con `user_id` presente, todo queda igual.
 
 **Verificación:** `npx vitest run lib/pagos lib/salud "app/api/pagos" "app/admin" tests/textos-sin-uso.test.ts --maxWorkers=1` y `tsc`.
+
+## L32-c · Lo que encontró la revisión de L32 (C479)
+- **La devolución de un pago sin persona:**
+  - **Qué pasa:** cuando llega el `refunded`/`cancelado` de un pago con `detalle.sin_persona`, hoy no se avisa a Sentry como «acreditado». En lugar de eso se marca `detalle.devuelto = true`.
+  - **Qué muestra `/admin/planes`:** «Devuelto», en lugar de «Sin acreditar · hay que devolverlo».
+- **La marca atómica:** `sin_persona` se escribe en el mismo `UPDATE` que aprueba el pago (`CASE WHEN user_id IS NULL …`). Así, el `UPDATE` aparte que podía fallar desaparece.
+- **Salud:** `/admin/salud` lista los pagos con `sin_persona` y sin `devuelto` como «Para devolver», hasta que llega la devolución.
+  - Lo decidió el consejo: la resolución la marca el propio webhook de la devolución, no hace falta un botón y es reversible.
+- **`retirar-del-banco`:**
+  - si un lote falla a mitad, el error dice «quedaron N retiradas; volvé a correr»;
+  - el JSON de `--salida` se reescribe al final con `retiradas`.
