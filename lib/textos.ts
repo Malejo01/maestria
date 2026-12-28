@@ -331,7 +331,8 @@ export const PRIMEROS_PASOS = {
   },
   pasos: {
     temario: {
-      titulo: 'Cargá tu temario',
+      /** Borrador L35 (C498) · El paso dice lo que se hace: crear la materia. */
+      titulo: 'Creá tu materia con su temario',
       detalle: 'Escribí o subí la lista de temas que das. Con eso MaestrIA sabe sobre qué hacer las preguntas.',
       globo: 'Tocá este botón para crear tu materia y cargar los temas que das.',
       sinObjetivo: 'No vemos el botón para cargar el temario en esta pantalla. Entrá a «Mis materias» y buscalo ahí.',

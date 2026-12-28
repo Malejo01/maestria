@@ -264,7 +264,7 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
 
     // ── 4 · Sube el programa de Lengua (PDF) ────────────────────────────────
     abrirPaso(4, 'sube-el-programa-pdf')
-    await clic(lista.getByRole('button', { name: /^Mostrame dónde: Cargá tu temario/ }), 'Mostrame dónde: Cargá tu temario')
+    await clic(lista.getByRole('button', { name: /^Mostrame dónde: Creá tu materia con su temario/ }), 'Mostrame dónde: Creá tu materia con su temario')
     await page.waitForURL(/seccion=materias/)
     const globo = page.getByRole('dialog', { name: 'Guía paso a paso' })
     await expect(globo).toBeVisible()
