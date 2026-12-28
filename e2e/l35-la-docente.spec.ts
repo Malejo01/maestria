@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { contenido, entrarConId, MODO_PRACTICO, sqlDeStaging } from './ayudas'
 import { HAY_STAGING, MOTIVO_SIN_STAGING } from './az-ayudas'
-import { DEMO, ESTA_SEMANA, MIS_TAREAS, PRIMEROS_PASOS, REVISA_Y_APROBA, vocabularioDe } from '../lib/textos'
+import { DEMO, ESTA_SEMANA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS, MIS_TAREAS, PRIMEROS_PASOS, REVISA_Y_APROBA, vocabularioDe } from '../lib/textos'
 
 /**
  * L35 · La docente: un paso menos (docs/tandas/tanda-l35-la-docente-un-paso-menos-2026-12-28.md): C492 a C497, lado docente.
+ * Más abajo, L36 (C500 a C506), con sus propios datos `eqa-l36e2e-`.
  * Docente nueva, modalidad curso, plan gratis, a 390 y 1280 px. Sin IA: todo sembrado por SQL y las rutas de IA cortadas.
  *
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/l35-la-docente.spec.ts --workers=1
@@ -14,6 +15,9 @@ import { DEMO, ESTA_SEMANA, MIS_TAREAS, PRIMEROS_PASOS, REVISA_Y_APROBA, vocabul
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 
 const PREFIJO = 'eqa-l35e2e-'
+/** L36 (C500 a C503): sus datos llevan este otro prefijo. */
+const PREFIJO_L36 = 'eqa-l36e2e-'
+const PREFIJOS = [PREFIJO, PREFIJO_L36]
 const SUFIJO = Date.now().toString(36)
 const ANCHOS = [390, 1280] as const
 const RUTAS_DE_IA = /\/api\/(generate-quiz|explain-error|quiz\/grade|quiz\/pista|curriculum\/parse-program|teacher\/programs\/extract|teacher\/quizzes\/\d+\/regenerate-question)/
@@ -25,7 +29,11 @@ const sqlPromesa = sqlDeStaging()
 type Sql = Awaited<typeof sqlPromesa>
 
 async function limpiar(sql: Sql) {
-  const ids = `${PREFIJO}%`
+  for (const prefijo of PREFIJOS) await limpiarPrefijo(sql, prefijo)
+}
+
+async function limpiarPrefijo(sql: Sql, prefijo: string) {
+  const ids = `${prefijo}%`
   await sql`DELETE FROM quiz_attempts WHERE user_id LIKE ${ids}`
   await sql`DELETE FROM teacher_quizzes WHERE user_id LIKE ${ids}`
   await sql`DELETE FROM classrooms WHERE teacher_id LIKE ${ids}`
@@ -121,20 +129,28 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const sql = await sqlPromesa
-  const ids = `${PREFIJO}%`
   const [uso] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log`) as { n: number }[]
-  const [usoPropio] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log a WHERE to_jsonb(a) ->> 'user_id' LIKE ${ids}`) as { n: number }[]
-  console.log(`[L35] ai_usage_log: ${usoDeIaAntes} antes, ${uso.n} después; de estos datos: ${usoPropio.n}`)
+  let propios = 0
+  for (const prefijo of PREFIJOS) {
+    const [fila] = (await sql`SELECT COUNT(*)::int AS n FROM ai_usage_log a WHERE to_jsonb(a) ->> 'user_id' LIKE ${`${prefijo}%`}`) as { n: number }[]
+    propios += fila.n
+  }
+  console.log(`[L35] ai_usage_log: ${usoDeIaAntes} antes, ${uso.n} después; de estos datos: ${propios}`)
   await limpiar(sql)
-  const [queda] = (await sql`
-    SELECT (SELECT COUNT(*) FROM users WHERE id LIKE ${ids})::int
-         + (SELECT COUNT(*) FROM teacher_programs WHERE user_id LIKE ${ids})::int
-         + (SELECT COUNT(*) FROM teacher_quizzes WHERE user_id LIKE ${ids})::int
-         + (SELECT COUNT(*) FROM classrooms WHERE teacher_id LIKE ${ids})::int
-         + (SELECT COUNT(*) FROM quiz_attempts WHERE user_id LIKE ${ids})::int AS n
-  `) as { n: number }[]
-  expect(usoPropio.n, 'sin IA').toBe(0)
-  expect(queda.n, 'no quedan filas de prueba').toBe(0)
+  let quedan = 0
+  for (const prefijo of PREFIJOS) {
+    const ids = `${prefijo}%`
+    const [queda] = (await sql`
+      SELECT (SELECT COUNT(*) FROM users WHERE id LIKE ${ids})::int
+           + (SELECT COUNT(*) FROM teacher_programs WHERE user_id LIKE ${ids})::int
+           + (SELECT COUNT(*) FROM teacher_quizzes WHERE user_id LIKE ${ids})::int
+           + (SELECT COUNT(*) FROM classrooms WHERE teacher_id LIKE ${ids})::int
+           + (SELECT COUNT(*) FROM quiz_attempts WHERE user_id LIKE ${ids})::int AS n
+    `) as { n: number }[]
+    quedan += queda.n
+  }
+  expect(propios, 'sin IA').toBe(0)
+  expect(quedan, 'no quedan filas de prueba').toBe(0)
 })
 
 for (const ancho of ANCHOS) {
@@ -329,5 +345,342 @@ for (const ancho of ANCHOS) {
     await expect(hoy.locator('[data-reserva="para-hoy"]')).toHaveCount(0)
     await expect(hoy.locator('[data-urgente="entregaron"]')).toHaveCount(0)
     await foto(page, `c494-${ancho}`)
+  })
+}
+
+// ---------------------------------------------------------------------------
+// L36 · Lo que quedó de L35: C500 a C505 (misma tanda, sección «Tanda L36»).
+// ---------------------------------------------------------------------------
+
+const BARRA_MAS_CURSO = 'a[href="/teacher?seccion=alumnos&crear=grupo"]'
+const esLunes = () => new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()) === 'Mon'
+
+async function docenteL36(sql: Sql, clave: string) {
+  const id = `${PREFIJO_L36}${clave}-${SUFIJO}`
+  await sql`
+    INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
+    VALUES (${id}, ${`${id}@example.com`}, 'Docente Prueba EQA L36', 'DOCENTE', true, 'curso', NOW(), NOW())
+  `
+  return id
+}
+
+/** Un grupo con `cuantas` alumnas que están desde hace 5 días (antes de que venza la tarea). */
+async function grupoL36(sql: Sql, docenteId: string, programaId: number, nombre: string, cuantas: number) {
+  const codigo = `Q${Math.random().toString(36).slice(2, 7).toUpperCase()}`
+  const [grupo] = (await sql`
+    INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
+    VALUES (${docenteId}, ${programaId}, ${nombre}, ${codigo}, 'open') RETURNING id
+  `) as { id: number }[]
+  const alumnas: string[] = []
+  for (let i = 0; i < cuantas; i++) {
+    const id = `${PREFIJO_L36}alu${i}-${Math.random().toString(36).slice(2, 8)}-${SUFIJO}`
+    const quien = `Alumna Prueba EQA L36 ${i + 1}`
+    await sql`INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at) VALUES (${id}, ${`${id}@example.com`}, ${quien}, 'ALUMNO', true, NOW(), NOW())`
+    await sql`INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status, joined_at) VALUES (${grupo.id}, ${id}, ${quien}, true, 'active', NOW() - INTERVAL '5 days')`
+    alumnas.push(id)
+  }
+  return { grupoId: Number(grupo.id), alumnas }
+}
+
+/** La tarea cerrada ayer, con los intentos de `quienes`: todas erran la primera pregunta y aciertan el resto. */
+async function tareaCerrada(sql: Sql, docenteId: string, programaId: number, titulo: string, materiaNombre: string, grupoId: number, quienes: readonly string[]) {
+  const t = await tarea(sql, docenteId, programaId, titulo, materiaNombre, grupoId)
+  await sql`UPDATE classroom_assignments SET created_at = NOW() - INTERVAL '4 days', due_at = NOW() - INTERVAL '1 day' WHERE id = ${t.asignacion}`
+  for (const alumna of quienes) {
+    const [intento] = (await sql`
+      INSERT INTO quiz_attempts (user_id, subject, mode, topics, total_questions, correct_answers, incorrect_answers, score, passed, completed_at, classroom_id, assignment_id)
+      VALUES (${alumna}, ${materiaNombre}, 'practico', ARRAY[${TEMA}], 5, 4, 1, 8, true, NOW() - INTERVAL '2 days', ${grupoId}, ${t.asignacion})
+      RETURNING id
+    `) as { id: number }[]
+    for (const [i, p] of PREGUNTAS.entries()) {
+      const marcada = i === 0 ? 1 : 0
+      await sql`
+        INSERT INTO quiz_answers (quiz_attempt_id, question_index, question_id, question_text, question_type, options, selected_answer, correct_answer, is_correct, explanation, topic_name)
+        VALUES (${intento.id}, ${i}, ${p.id}, ${p.question}, 'multiple_choice', ${JSON.stringify(p.options)}::jsonb, ${marcada}, 0, ${marcada === 0}, ${p.explanation}, ${TEMA})
+      `
+    }
+  }
+  return t
+}
+
+/** Una abierta más nueva en el grupo: los lunes es la que nombra el resumen, y la cerrada queda libre para «Para hoy». */
+const tareaAbierta = (sql: Sql, docenteId: string, programaId: number, titulo: string, materiaNombre: string, grupoId: number) =>
+  tarea(sql, docenteId, programaId, titulo, materiaNombre, grupoId)
+
+async function cerradasDelServidor(page: Page) {
+  const res = await page.request.get('/api/teacher/esta-semana')
+  expect(res.status()).toBe(200)
+  return ((await res.json()) as { cerradas?: { id: number; porLaMitad: number }[] }).cerradas ?? []
+}
+
+async function hoyLeido(page: Page) {
+  await page.goto('/teacher')
+  const hoy = contenido(page)
+  await expect(hoy.locator('[data-esta-semana]')).toBeVisible({ timeout: 90_000 })
+  await expect(hoy.locator('[data-reserva="para-hoy"]')).toHaveCount(0, { timeout: 60_000 })
+  return hoy
+}
+
+const medidas = (el: Element, conEnvoltorio: boolean) => {
+  const bloque = conEnvoltorio ? (el.parentElement as Element) : el
+  const caja = bloque.getBoundingClientRect()
+  const sigue = bloque.nextElementSibling
+  return { arriba: Math.round(caja.top), alto: Math.round(caja.height), sigueEn: sigue ? Math.round(sigue.getBoundingClientRect().top) : null }
+}
+
+for (const ancho of ANCHOS) {
+  test(`C500 y C501 · ${ancho} · mientras se leen las materias, esqueleto sin botones; sin materia, «+ Curso» secundario`, async ({ page }) => {
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `salto${ancho}`)
+    await preparar(page, docente, ancho)
+    let soltar = () => {}
+    const compuerta = new Promise<void>((listo) => (soltar = listo))
+    let retenidos = 0
+    await page.route(
+      (url) => url.pathname === '/api/teacher/programs',
+      async (ruta) => {
+        if (ruta.request().method() === 'GET') {
+          retenidos++
+          await compuerta
+        }
+        await ruta.continue()
+      },
+    )
+    await page.goto('/teacher')
+    const hoy = contenido(page)
+    const esqueleto = hoy.locator('[data-accesos-leyendo]')
+    await expect(esqueleto).toBeVisible({ timeout: 90_000 })
+    await expect.poll(() => retenidos).toBeGreaterThan(0)
+    // Un respiro para que lo demás se acomode. Corto a propósito: si la lectura se demora demasiado, el panel la da por fallida y pone los accesos.
+    await page.waitForTimeout(3_000)
+    await expect(esqueleto).toHaveAttribute('aria-busy', 'true')
+    await expect(esqueleto.locator('a, button')).toHaveCount(0)
+    await expect(hoy.locator('[data-accesos-grandes]')).toHaveCount(0)
+    await expect(hoy.locator('a[data-recorrido^="acceso-"], a[data-recorrido="alumno"]')).toHaveCount(0)
+    await expect(hoy.locator('[data-sin-materia]')).toHaveCount(0)
+    await sinDesborde(page)
+    await foto(page, `c500-leyendo-${ancho}`)
+    const antes = await esqueleto.evaluate(medidas, true)
+
+    soltar()
+    const sinMateriaBloque = hoy.locator('[data-sin-materia]')
+    await expect(sinMateriaBloque).toBeVisible({ timeout: 60_000 })
+    await expect(sinMateriaBloque.getByRole('link', { name: PRIMEROS_PASOS.pasos.temario.titulo, exact: true })).toBeVisible()
+    await expect(sinMateriaBloque.getByRole('button', { name: DEMO.oferta.ver, exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(esqueleto).toHaveCount(0)
+    await page.waitForTimeout(1_500)
+    const despues = await sinMateriaBloque.evaluate(medidas, false)
+    console.log(`[L36] C500 ${ancho}: esqueleto ${JSON.stringify(antes)}; sin materia ${JSON.stringify(despues)}; lo de abajo sube ${antes.alto - despues.alto} px por el cambio de bloque`)
+    await foto(page, `c500-sin-materia-${ancho}`)
+
+    // C501: sin materia, el de la barra está y no es el principal.
+    const masCurso = page.locator(BARRA_MAS_CURSO).filter({ visible: true })
+    await expect(masCurso).toHaveCount(1)
+    await expect(masCurso).not.toHaveClass(/(^|\s)bg-accion(\s|$)/)
+  })
+
+  test(`C501 · ${ancho} · con materia, «+ Curso» de la barra es principal`, async ({ page }) => {
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `conmat${ancho}`)
+    await materia(sql, docente, `${PREFIJO_L36}Física ${ancho}`)
+    await preparar(page, docente, ancho)
+    await page.goto('/teacher')
+    await expect(contenido(page).locator('[data-accesos-grandes]')).toBeVisible({ timeout: 90_000 })
+    const masCurso = page.locator(BARRA_MAS_CURSO).filter({ visible: true })
+    await expect(masCurso).toHaveCount(1, { timeout: 30_000 })
+    await expect(masCurso).toHaveClass(/(^|\s)bg-accion(\s|$)/)
+  })
+
+  test(`C502 · ${ancho} · «Para hoy» dice que cerró y «Armar un repaso» lleva a Armar con la pregunta y el grupo`, async ({ page }) => {
+    test.setTimeout(240_000)
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `cerro${ancho}`)
+    const nombre = `${PREFIJO_L36}Química ${ancho}`
+    const programa = await materia(sql, docente, nombre)
+    // Un segundo grupo de la materia: así el diálogo de mandar no puede elegir solo.
+    await grupoL36(sql, docente, programa, `${PREFIJO_L36}Otro curso ${ancho}`, 0)
+    const { grupoId, alumnas } = await grupoL36(sql, docente, programa, `${PREFIJO_L36}Curso ${ancho}`, 2)
+    const titulo = `${PREFIJO_L36}Tarea cerrada ${ancho}`
+    const cerrada = await tareaCerrada(sql, docente, programa, titulo, nombre, grupoId, alumnas)
+    await tareaAbierta(sql, docente, programa, `${PREFIJO_L36}Tarea abierta ${ancho}`, nombre, grupoId)
+    await preparar(page, docente, ancho)
+    let pedidosDeIa = 0
+    page.on('request', (r) => {
+      if (RUTAS_DE_IA.test(r.url())) pedidosDeIa++
+    })
+
+    const hoy = await hoyLeido(page)
+    const fila = hoy.locator('[data-urgente="cerro"]')
+    await expect(fila).toHaveCount(1)
+    await expect(fila.locator('p')).toHaveText(`Cerró «${titulo}»: 1 pregunta la erró la mitad o más.`)
+    const boton = fila.getByRole('link', { name: `Armar un repaso de «${titulo}»`, exact: true })
+    await expect(boton).toHaveText('Armar un repaso')
+    await expect(hoy.locator('[data-urgente="vencida"]')).toHaveCount(0)
+    await sinDesborde(page)
+    await foto(page, `c502-${ancho}`)
+
+    await boton.click()
+    await page.waitForURL(/\/teacher\?.*armar=1/, { timeout: 60_000 })
+    const q = new URL(page.url()).searchParams
+    expect(q.get('banco')).toBe('1')
+    expect(q.get('origen')).toBe('repaso')
+    expect(q.getAll('preguntas')).toEqual([`${cerrada.id}:0`])
+    expect(q.get('grupo')).toBe(String(grupoId))
+    await expect(contenido(page).locator('[data-armar-con-banco] [data-sumar-del-banco]')).toHaveText('Del banco: 1 pregunta', { timeout: 90_000 })
+    await foto(page, `c502-armar-${ancho}`)
+
+    // El grupo elegido solo se ve al mandar: la tarea se arma con la del Banco, sin IA, y el envío no se confirma.
+    await page.getByRole('button', { name: /^Armar la tarea/ }).click()
+    await expect(page.getByRole('dialog').getByText('Son las preguntas que ya cargamos: no se usa IA.')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Revisar la pregunta' }).click()
+    await expect(page.getByRole('heading', { name: /^Revisá y aprobá \(1\)/ })).toBeVisible({ timeout: 120_000 })
+    await page.getByRole('button', { name: 'Listo: guardar' }).click()
+    const mandar = page.getByRole('button', { name: 'Mandar la tarea', exact: true })
+    const igual = page.getByRole('button', { name: /^(Aprobar|Guardar).*igual|^Aprobar (la|las) / })
+    await expect(mandar.or(igual).first()).toBeVisible({ timeout: 60_000 })
+    if (await igual.first().isVisible()) await igual.first().click()
+    await mandar.click()
+    const dialogo = page.getByRole('dialog')
+    const elegido = dialogo.locator('button[aria-pressed="true"]').filter({ hasText: `${PREFIJO_L36}Curso ${ancho}` })
+    await expect(elegido).toHaveCount(1, { timeout: 60_000 })
+    await expect(dialogo.locator('button[aria-pressed="true"]').filter({ hasText: `${PREFIJO_L36}Otro curso ${ancho}` })).toHaveCount(0)
+    await foto(page, `c502-mandar-${ancho}`)
+    expect(pedidosDeIa, 'nada se generó').toBe(0)
+    const [mandadas] = (await sql`SELECT COUNT(*)::int AS n FROM classroom_assignments a JOIN classrooms c ON c.id = a.classroom_id WHERE c.teacher_id = ${docente}`) as { n: number }[]
+    expect(mandadas.n, 'no se mandó nada nuevo').toBe(2)
+  })
+
+  test(`C503 · ${ancho} · la que sale como vencida no tiene además su fila «Cerró»`, async ({ page }) => {
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `venc${ancho}`)
+    const nombre = `${PREFIJO_L36}Música ${ancho}`
+    const programa = await materia(sql, docente, nombre)
+    const { grupoId, alumnas } = await grupoL36(sql, docente, programa, `${PREFIJO_L36}Curso ${ancho}`, 3)
+    const titulo = `${PREFIJO_L36}Tarea vencida ${ancho}`
+    const cerrada = await tareaCerrada(sql, docente, programa, titulo, nombre, grupoId, alumnas.slice(0, 2))
+    await tareaAbierta(sql, docente, programa, `${PREFIJO_L36}Tarea abierta ${ancho}`, nombre, grupoId)
+    await preparar(page, docente, ancho)
+    // El servidor la manda como cerrada con erradas: quien la calla es el inicio.
+    expect((await cerradasDelServidor(page)).map((c) => c.id)).toEqual([cerrada.asignacion])
+
+    const hoy = await hoyLeido(page)
+    const vencida = hoy.locator('[data-urgente="vencida"]')
+    await expect(vencida).toHaveCount(1)
+    await expect(vencida).toContainText(titulo)
+    await expect(hoy.locator('[data-urgente="cerro"]')).toHaveCount(0)
+    await foto(page, `c503-vencida-${ancho}`)
+  })
+
+  test(`C503 · ${ancho} · el mismo título en dos grupos: cada fila dice dónde`, async ({ page }) => {
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `dos${ancho}`)
+    const nombre = `${PREFIJO_L36}Plástica ${ancho}`
+    const programa = await materia(sql, docente, nombre)
+    const titulo = `${PREFIJO_L36}Tarea repetida ${ancho}`
+    const grupos = [`${PREFIJO_L36}A ${ancho}`, `${PREFIJO_L36}B ${ancho}`]
+    for (const g of grupos) {
+      const { grupoId, alumnas } = await grupoL36(sql, docente, programa, g, 2)
+      await tareaCerrada(sql, docente, programa, titulo, nombre, grupoId, alumnas)
+      await tareaAbierta(sql, docente, programa, `${PREFIJO_L36}Abierta de ${g}`, nombre, grupoId)
+    }
+    await preparar(page, docente, ancho)
+
+    const hoy = await hoyLeido(page)
+    const filas = hoy.locator('[data-urgente="cerro"]')
+    await expect(filas).toHaveCount(2)
+    for (const g of grupos) {
+      await expect(filas.getByText(`Cerró «${titulo}» en el curso ${g}: 1 pregunta la erró la mitad o más.`, { exact: true })).toBeVisible()
+      await expect(filas.getByRole('link', { name: `Armar un repaso de «${titulo}» en el curso ${g}`, exact: true })).toBeVisible()
+    }
+    await sinDesborde(page)
+    await foto(page, `c503-dos-${ancho}`)
+  })
+
+  test(`C502 · ${ancho} · un lunes, la que ya cuenta el resumen no se repite como «Cerró»`, async ({ page }) => {
+    test.skip(!esLunes(), 'El resumen del lunes solo se dibuja los lunes (Argentina)')
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `lunes${ancho}`)
+    const nombre = `${PREFIJO_L36}Inglés ${ancho}`
+    const programa = await materia(sql, docente, nombre)
+    const { grupoId, alumnas } = await grupoL36(sql, docente, programa, `${PREFIJO_L36}Curso ${ancho}`, 2)
+    const cerrada = await tareaCerrada(sql, docente, programa, `${PREFIJO_L36}Única ${ancho}`, nombre, grupoId, alumnas)
+    await preparar(page, docente, ancho)
+    expect((await cerradasDelServidor(page)).map((c) => c.id)).toEqual([cerrada.asignacion])
+
+    const hoy = await hoyLeido(page)
+    await expect(hoy.locator('[data-resumen-lunes]')).toContainText(/entreg/, { timeout: 60_000 })
+    await expect(hoy.locator('[data-urgente="cerro"]')).toHaveCount(0)
+    await foto(page, `c502-lunes-${ancho}`)
+  })
+}
+
+for (const ancho of ANCHOS) {
+  test(`C504 · ${ancho} · un filtro de «Mis materias» que no deja ninguna no convierte «Hoy» en «sin materia»`, async ({ page }) => {
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `filtro${ancho}`)
+    await materia(sql, docente, `${PREFIJO_L36}Geometría ${ancho}`)
+    await preparar(page, docente, ancho)
+    await page.goto('/teacher')
+    const hoy = contenido(page)
+    await expect(hoy.locator('[data-accesos-grandes]')).toBeVisible({ timeout: 90_000 })
+    const enLaBarra = (nombre: string) => page.getByRole('link', { name: nombre, exact: true }).filter({ visible: true }).first()
+    const filtro = page.getByRole('textbox', { name: ETIQUETAS_ACCESIBLES.filtrosDeMaterias.nombre })
+
+    // Sin recargar: el filtro queda puesto en el panel al volver.
+    await enLaBarra('Materias').click()
+    await page.getByRole('button', { name: MIS_MATERIAS.filtros }).click({ timeout: 60_000 })
+    const filtrada = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/teacher/programs' && new URL(r.url()).searchParams.get('name') === 'zzz-ninguna')
+    await filtro.fill('zzz-ninguna')
+    expect(((await (await filtrada).json()) as { programs: unknown[] }).programs).toHaveLength(0)
+    await expect(hoy.getByText(`${PREFIJO_L36}Geometría ${ancho}`)).toHaveCount(0)
+
+    // Con el teclado: a 390 el indicador de `next dev` queda encima de «Hoy» en la barra de abajo.
+    await enLaBarra('Hoy').press('Enter')
+    await expect(hoy.locator('[data-accesos-grandes]')).toBeVisible({ timeout: 60_000 })
+    await page.waitForTimeout(2_000)
+    await expect(hoy.locator('[data-accesos-grandes]')).toBeVisible()
+    await expect(hoy.locator('[data-sin-materia]')).toHaveCount(0)
+    await expect(hoy.locator('[data-accesos-leyendo]')).toHaveCount(0)
+    await expect(page.locator(BARRA_MAS_CURSO).filter({ visible: true })).toHaveClass(/(^|\s)bg-accion(\s|$)/)
+    await foto(page, `c504-${ancho}`)
+
+    // El filtro seguía puesto: el caso no pasó porque el panel se hubiera vuelto a montar.
+    await enLaBarra('Materias').click()
+    const botonDeFiltros = page.getByRole('button', { name: MIS_MATERIAS.filtros })
+    await expect(botonDeFiltros).toBeVisible({ timeout: 60_000 })
+    if ((await botonDeFiltros.getAttribute('aria-expanded')) !== 'true') await botonDeFiltros.click()
+    await expect(filtro).toHaveValue('zzz-ninguna')
+  })
+
+  test(`C505 · ${ancho} · la que sale en «Cerró» no se vuelve a nombrar en «entregaron»`, async ({ page }) => {
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `entr${ancho}`)
+    const nombre = `${PREFIJO_L36}Ciencias ${ancho}`
+    const programa = await materia(sql, docente, nombre)
+    const { grupoId, alumnas } = await grupoL36(sql, docente, programa, `${PREFIJO_L36}Curso ${ancho}`, 2)
+    // Títulos sin prefijo común: la frase de «entregaron» recorta lo que las tareas comparten al principio.
+    const [cerro, otra, ultima] = ['Alfa', 'Beta', 'Gama'].map((n) => `${n} ${PREFIJO_L36}${ancho}`)
+    const cerrada = await tareaCerrada(sql, docente, programa, cerro, nombre, grupoId, alumnas)
+    // Otra con una entrega, que no es la última del grupo (los lunes el resumen nombra la última).
+    const conEntrega = await tarea(sql, docente, programa, otra, nombre, grupoId)
+    await sql`UPDATE classroom_assignments SET created_at = NOW() - INTERVAL '2 days' WHERE id = ${conEntrega.asignacion}`
+    await sql`
+      INSERT INTO quiz_attempts (user_id, subject, mode, topics, total_questions, correct_answers, incorrect_answers, score, passed, completed_at, classroom_id, assignment_id)
+      VALUES (${alumnas[0]}, ${nombre}, 'practico', ARRAY[${TEMA}], 5, 5, 0, 10, true, NOW() - INTERVAL '1 hour', ${grupoId}, ${conEntrega.asignacion})
+    `
+    await tareaAbierta(sql, docente, programa, ultima, nombre, grupoId)
+    await preparar(page, docente, ancho)
+
+    const res = await page.request.get('/api/teacher/esta-semana')
+    const semana = (await res.json()) as { entregasPorTarea?: { id: number }[] }
+    expect(semana.entregasPorTarea?.map((t) => t.id), 'el dato de entregas trae la cerrada').toContain(cerrada.asignacion)
+
+    const hoy = await hoyLeido(page)
+    await expect(hoy.locator('[data-urgente="cerro"] p')).toHaveText(`Cerró «${cerro}»: 1 pregunta la erró la mitad o más.`)
+    const entregaron = hoy.locator('[data-urgente="entregaron"] p')
+    await expect(entregaron).toContainText(otra)
+    await expect(entregaron).not.toContainText(cerro)
+    console.log(`[L36] C505 ${ancho}: «${await entregaron.innerText()}»`)
+    await foto(page, `c505-${ancho}`)
   })
 }
