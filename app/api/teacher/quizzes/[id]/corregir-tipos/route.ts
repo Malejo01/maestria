@@ -64,7 +64,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     let alRespaldo: (AlRespaldo) | undefined
     let finish: ((usage?: AiSdkUsage | null) => Promise<void>) | null = null
     if (necesitaIa) {
-      const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email)
+      const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { curso: { cuestionarioId: quizId } })
       if (bloqueo) return bloqueo
       const guard = await guardAiCall({ bucket: 'quiz_generation', uso: 'corregir_tipos', errorBody: () => ({ propuestas: [] }) })
       if (!guard.ok) return guard.response

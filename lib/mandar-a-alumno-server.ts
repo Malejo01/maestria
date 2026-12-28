@@ -52,7 +52,10 @@ export async function leerGruposParaMandar(teacher: { id: string; email: string 
         `
   ) as Fila[]
 
-  const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
+  const bloqueo = await bloqueoIndividual(teacher.id, teacher.email, {
+    alumnoId: 'userId' in destino ? destino.userId : null,
+    invitacionId: 'invitacionId' in destino ? destino.invitacionId : null,
+  })
   return {
     disponible: true,
     permitido: bloqueo === null,

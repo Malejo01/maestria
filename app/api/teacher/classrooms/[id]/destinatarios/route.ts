@@ -50,7 +50,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         ORDER BY display_name ASC, id ASC
       ` as Promise<Record<string, unknown>[]>,
       pendientesDelGrupo(classroomId),
-      bloqueoIndividual(teacher.id, teacher.email),
+      bloqueoIndividual(teacher.id, teacher.email, { grupoId: classroomId }),
     ])
 
     // CE4 · Su tema flojo y su última actividad, solo de los miembros de ESTE grupo y leídos de una vez (sin una consulta por alumno).

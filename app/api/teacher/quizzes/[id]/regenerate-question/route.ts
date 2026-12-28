@@ -72,11 +72,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: ERRORES_API.soloDocentesPuedenRegenerarPreguntas }, { status: 403 })
   }
 
+  const { id } = await params
   // Plan vencido: solo lectura; en el gratis, cuenta para el tope de cuestionarios (lib/planes.ts).
-  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
+  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true, curso: { cuestionarioId: Number(id) } })
   if (bloqueo) return bloqueo
 
-  const { id } = await params
   const quizId = Number(id)
   if (!esIdDeLaBase(quizId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosLaTareaDeLaLista }, { status: 400 })

@@ -161,3 +161,20 @@ describe('EstadoDelPlan', () => {
     expect(container.textContent).toBe('')
   })
 })
+
+describe('L40-c (H4) · EstadoDelPlan y los cursos del instituto', () => {
+  const vencido: ResumenDelPlan = { ...base, estado: 'vencido', nivel: 0, cupo: 10, alumnos: 7, diasRestantes: 0 }
+
+  it('el plan de un curso del instituto (exento) no dibuja ni «Terminó tu prueba» ni el bloqueo', () => {
+    const { container } = render(<EstadoDelPlan datos={{ plan: { ...vencido, estado: 'exento' }, renovar: null }} />)
+    expect(container.textContent).toBe('')
+  })
+
+  it('vencido por lo propio y con un curso del instituto: dice que ahí no aplica; sin curso, igual que siempre', () => {
+    const { unmount } = render(<EstadoDelPlan datos={{ plan: vencido, renovar: null, sinPlan: { materias: [1], grupos: [] } }} />)
+    expect(screen.getByText(PLAN.vencimiento.cursosDelInstituto)).toBeTruthy()
+    unmount()
+    render(<EstadoDelPlan datos={{ plan: vencido, renovar: null }} />)
+    expect(screen.queryByText(PLAN.vencimiento.cursosDelInstituto)).toBeNull()
+  })
+})

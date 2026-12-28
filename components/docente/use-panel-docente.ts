@@ -585,7 +585,7 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
 
   const handleExportQuiz = async (quiz: TeacherQuiz, formato: FormatoMoodle = 'xml') => {
     // B1: en el plan gratis, la exportación a Moodle viene con un plan pago.
-    if (!(await puedeExportarAMoodle())) {
+    if (!(await puedeExportarAMoodle(quiz.teacherProgramId))) {
       toast({ title: MENSAJE_CON_UN_PLAN, description: PLAN_TEXTOS.verPlanes })
       return
     }

@@ -484,7 +484,7 @@ export function PaginaDelGrupo({
           alCambiar={releerTodo}
           particular={particular}
           vocabulario={v}
-          permiteSueltos={planCargado ? plan?.plan.permiteIndividual !== false : null}
+          permiteSueltos={planCargado ? plan?.sinPlan?.grupos.includes(grupo.id) || plan?.plan.permiteIndividual !== false : null}
           sinLink={!particular && Boolean(sinLink)}
         />
       ) : mostrada === 'tareas' ? (

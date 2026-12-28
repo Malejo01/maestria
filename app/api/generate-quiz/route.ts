@@ -128,7 +128,7 @@ export async function POST(req: Request) {
   }
 
   if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {
-    const bloqueo = await bloqueoParaGenerar(viewer.id, viewer.email, { questions: [] }, { cuestionario: true })
+    const bloqueo = await bloqueoParaGenerar(viewer.id, viewer.email, { questions: [] }, { cuestionario: true, curso: { materiaId: params.teacherProgramId } })
     if (bloqueo) return bloqueo
     // J3: si genera para una materia suya, lo pedagógico de las fichas de los
     // alumnos de ese grupo entra al prompt. Se carga acá, nunca del cuerpo.
