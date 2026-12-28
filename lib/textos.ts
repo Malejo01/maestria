@@ -502,7 +502,8 @@ export const ESTA_SEMANA = {
     renglon: (nombre: string, entregaron: number, no: number, tarea: string) =>
       `${nombre}: ${entregaron} de ${entregaron + no} ${entregaron === 1 ? 'entregó' : 'entregaron'} ${tarea}.`,
   },
-  detalle: 'Los últimos 7 días en tus grupos.',
+  /** C493 · Dice lo que cuenta: las entregas de la última tarea no se filtran por fecha. Borrador (L35) */
+  detalle: 'La última tarea de cada grupo y la práctica de los últimos 7 días.',
   /** AR0 · Con alumnos solo particulares, sin grupos. */
   detalleSinGrupos: 'Los últimos 7 días de tus alumnos.',
   /** AR0 · Si nadie entró todavía: el link está en la ficha de la invitación. */
@@ -3438,6 +3439,8 @@ export const PLAN = {
     vencio: (fecha: string) => `tu plan venció el ${fecha}`,
     pruebaTermino: (fecha: string) => `tu prueba terminó el ${fecha}`,
     soloAlumnos: (alumnos: number) => (alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`),
+    /** C497 · Por qué está en aviso quien tiene más de los que entran en el gratis. Borrador (L35) */
+    permite: (cupo: number) => `(permite ${cupo})`,
     /** AC3: el gratis con curso (regla B1), cada cupo por separado. */
     porTipo: (particulares: number, cupo: number, curso: number, porCurso: number) =>
       `Particulares ${particulares} de ${cupo} · Curso ${curso} de ${porCurso}`,
@@ -9775,10 +9778,16 @@ export const GRUPO_DE_CURSO = {
   entrarComo: (nombre: string) => `Entrar al curso como ${nombre}`,
 } as const
 
-/** EQB28.3 · El contador del gratis con curso: cada cupo por cómo entró el alumno. */
+/**
+ * C497 · El contador del gratis con curso: cuántos alumnos hay y hasta cuántos entran con el link. El cupo por nombre se
+ * explica en el diálogo de importar; acá sólo se nombra cuando es el motivo del aviso. Borrador (L35)
+ */
 export const CONTADOR_DE_CURSO = {
-  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) =>
-    `${porNombre} de ${cupo} por nombre · ${porLink} de ${porCurso} por link`,
+  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) => {
+    const base = `${contar(porNombre + porLink, 'alumno', 'alumnos')} ${vocabularioDe('curso')('en tu grupo')} (entran hasta ${porCurso} con el link) · ${PLAN.contador.gratis}`
+    if (porNombre > cupo) return `${base} (cargaste ${porNombre} por nombre; el plan gratis permite ${cupo})`
+    return porLink >= porCurso ? `${base} (el link ya está completo)` : base
+  },
 } as const
 
 /**

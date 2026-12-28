@@ -88,7 +88,26 @@ describe('AC3 · el contador del gratis según la modalidad', () => {
   })
 
   it('curso: los dos cupos se llaman por cómo entraron, no «Particulares» (EQB28.3)', () => {
-    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('1 de 2 por nombre · 18 de 35 por link')
+    expect(texto({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('19 alumnos en tu curso (entran hasta 35 con el link) · plan gratis')
+  })
+
+  it('C497 · con uno solo, en singular; el cupo por nombre no se dice', () => {
+    expect(texto({ modalidad: 'curso', alumnos: 1, lugares: { particulares: 0, curso: 1 } })).toBe('1 alumno en tu curso (entran hasta 35 con el link) · plan gratis')
+    expect(texto({ modalidad: 'curso', alumnos: 3, lugares: { particulares: 2, curso: 1 } })).not.toMatch(/por nombre|grupo/)
+  })
+
+  it('C497 · curso sin nadie por link (la docente recién llegada): la misma frase, sin el cupo por nombre', () => {
+    expect(texto({ modalidad: 'curso', alumnos: 0, lugares: { particulares: 0, curso: 0 } })).toBe('0 alumnos en tu curso (entran hasta 35 con el link) · plan gratis')
+    expect(texto({ modalidad: 'curso', alumnos: 2, lugares: { particulares: 2, curso: 0 } })).toBe('2 alumnos en tu curso (entran hasta 35 con el link) · plan gratis')
+  })
+
+  it('C497 · en aviso, el texto dice por qué', () => {
+    expect(texto({ modalidad: 'curso', alumnos: 4, lugares: { particulares: 3, curso: 1 } })).toBe(
+      '4 alumnos en tu curso (entran hasta 35 con el link) · plan gratis (cargaste 3 por nombre; el plan gratis permite 2)',
+    )
+    expect(texto({ modalidad: 'curso', alumnos: 37, lugares: { particulares: 2, curso: 35 } })).toBe(
+      '37 alumnos en tu curso (entran hasta 35 con el link) · plan gratis (el link ya está completo)',
+    )
   })
 
   it('sin dato (null), la regla B1: igual que curso; sin alumnos de curso, como antes', () => {
@@ -100,7 +119,7 @@ describe('AC3 · el contador del gratis según la modalidad', () => {
 
   it('nunca «5 de 2»: el particular que conserva más de 2 ve cuántos tiene, sin el cupo', () => {
     const t = texto({ modalidad: 'particular', alumnos: 5, lugares: { particulares: 5, curso: 0 } })
-    expect(t).toBe('5 alumnos · plan gratis')
+    expect(t).toBe('5 alumnos · plan gratis (permite 2)')
     for (const caso of [
       { modalidad: null, alumnos: 5, lugares: { particulares: 2, curso: 3 } },
       { modalidad: 'curso' as const, alumnos: 5, lugares: { particulares: 2, curso: 3 } },

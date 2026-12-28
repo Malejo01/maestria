@@ -349,3 +349,29 @@ describe('armarInicio · EQC8.2 · «entregaron» no nombra la tarea de la fila 
     expect(fila?.href).toBe(urlDeVerQuien(4, 9))
   })
 })
+
+describe('C494 · lo que ya dice «El resumen del lunes» no se repite', () => {
+  const porTarea = [
+    { id: 7, titulo: 'Fracciones', entregaron: 1, de: 3 },
+    { id: 8, titulo: 'Decimales', entregaron: 2, de: 3 },
+  ]
+  const conEntregas = { alumnosTotal: 3, entregaron: ['Ana'] }
+
+  it('si el resumen ya cuenta la única tarea, no hay fila de entregas', () => {
+    expect(tipos({ ...conEntregas, entregasPorTarea: [porTarea[0]], tareasDelResumen: [7] })).toEqual([])
+  })
+
+  it('con otra tarea que el resumen no cuenta, se habla sólo de esa', () => {
+    const [fila] = armarInicio({ ...base, ...conEntregas, entregasPorTarea: porTarea, tareasDelResumen: [7] }).urgentes
+    expect(fila.texto).toBe('2 de 3 entregaron «Decimales»')
+  })
+
+  it('sin el detalle por tarea, con curso en el resumen no se repite la frase por nombres', () => {
+    expect(tipos({ ...conEntregas, tareasDelResumen: [7] })).toEqual([])
+  })
+
+  it('sin resumen (cualquier otro día, o sin cursos) queda como antes', () => {
+    expect(tipos({ ...conEntregas, entregasPorTarea: [porTarea[0]], tareasDelResumen: [] })).toEqual(['entregaron'])
+    expect(tipos({ ...conEntregas })).toEqual(['entregaron'])
+  })
+})
