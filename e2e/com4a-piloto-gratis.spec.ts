@@ -120,9 +120,10 @@ test('3 · generate-quiz con autodidactaTipo practica no da 402 y sale del banco
   await contenido(page).getByText('Prefiero practicar sin diagnóstico', { exact: true }).click()
   const practicar = contenido(page).locator('[data-practicar-a-medida]')
   await expect(practicar).toBeVisible()
-  // En una cuenta no arranca nada tildado (solo el portal arranca con «Todo el programa»): el 0 es «Todo el programa», el 1 la unidad 1.
-  await expect(practicar.getByRole('checkbox').nth(0)).not.toBeChecked()
+  // L20 (C408): también en la cuenta arranca elegido «Todo el programa»; tocar la unidad 1 (casilla 1) deja solo esa.
+  await expect(practicar.getByRole('checkbox').nth(0)).toBeChecked()
   await practicar.getByRole('checkbox').nth(1).check()
+  await expect(practicar.getByRole('checkbox').nth(0)).not.toBeChecked()
   await practicar.getByLabel(/^Otra cantidad/).fill(String(PIDE))
   // El cuerpo es un stream: Playwright no puede leerlo de la respuesta del navegador. Se atrapa la ruta, se pide con `route.fetch()`,
   // se lee el texto entero y se devuelve igual al navegador.

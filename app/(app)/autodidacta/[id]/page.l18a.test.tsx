@@ -131,7 +131,7 @@ describe('L18-a · «Para hoy» siempre tiene una acción', () => {
 })
 
 describe('L18-a · el encabezado y «Ajustes y calendario»', () => {
-  it('arriba queda la fecha; lo demás va después de «Para hoy», en un plegado cerrado', async () => {
+  it('arriba queda la fecha; lo demás va después de la acción del día, en un plegado cerrado', async () => {
     const { container } = await montar()
     const header = container.querySelector('header') as HTMLElement
     expect(header.textContent).toContain('Faltan 5 días')
@@ -141,7 +141,7 @@ describe('L18-a · el encabezado y «Ajustes y calendario»', () => {
     expect(ajustes.open).toBe(false)
     expect(ajustes.querySelector('summary')?.textContent).toBe(T.ajustesYCalendario)
     for (const texto of [T.cambiarNombre, T.editarTemas.boton, T.sumarTemas.boton, T.calendario.boton]) expect(ajustes.textContent).toContain(texto)
-    expect(despues(container.querySelector('[data-para-hoy]') as Element, ajustes)).toBe(true)
+    expect(despues(container.querySelector('[data-semana-del-final]') as Element, ajustes)).toBe(true)
   })
 
   it('el aviso de volver a agendar no sale si la fecha no cambió; la región ya está montada', async () => {

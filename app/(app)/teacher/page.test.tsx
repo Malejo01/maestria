@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({ getViewer: vi.fn(), getTeacherViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn(), semana: vi.fn(), tareas: vi.fn() }))
 vi.mock('@/lib/tareas-del-docente-server', () => ({ leerTareasDelDocente: m.tareas }))
@@ -45,6 +45,25 @@ describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
   })
 })
 
+describe('/teacher · lo del instituto se lee solo en «Hoy» (L22-c, C422)', () => {
+  const lecturas = () => [m.disponibles, m.mia, m.estados, m.cursos]
+  it('en las otras secciones no hace ninguna de las cuatro lecturas', async () => {
+    for (const q of [{ seccion: 'tareas' }, { seccion: 'alumnos' }, { seccion: 'materias' }, { vista: 'grupos' }, { agregar: '1' }]) {
+      vi.clearAllMocks()
+      const { props } = await Pagina({ searchParams: Promise.resolve(q) })
+      for (const lectura of lecturas()) expect(lectura, JSON.stringify(q)).not.toHaveBeenCalled()
+      expect(props).toMatchObject({ cursosDelInstituto: false, sugerenciasVencidas: [], linksPorVencer: [] })
+    }
+  })
+  it('sin sección y con ?seccion=hoy las hace', async () => {
+    for (const q of [{}, { seccion: 'hoy' }]) {
+      vi.clearAllMocks()
+      expect((await Pagina({ searchParams: Promise.resolve(q) })).props.cursosDelInstituto).toBe(true)
+      for (const lectura of lecturas()) expect(lectura, JSON.stringify(q)).toHaveBeenCalledTimes(1)
+    }
+  })
+})
+
 describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
   const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString()
   it('pasa solo las vencidas en los últimos 7 días, con el nombre del curso', async () => {
@@ -54,8 +73,6 @@ describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
       [3, { estado: 'vigente', venceEl: hace(-2), curso: 'Tres' }],
     ]))
     expect((await Pagina({ searchParams: Promise.resolve({}) })).props.sugerenciasVencidas).toEqual([{ cursoId: 1, curso: 'Uno' }])
-    // CR2 (N1): el nombre viene con la sugerencia; no hace falta leer los cursos aparte.
-    expect(m.cursos).not.toHaveBeenCalled()
   })
   it('con dos vencidas recientes pasan las dos', async () => {
     m.estados.mockResolvedValue(new Map([[1, { estado: 'vencida', vencioEl: hace(1), curso: 'Uno' }], [2, { estado: 'vencida', vencioEl: hace(6), curso: 'Dos' }]]))
@@ -72,6 +89,51 @@ describe('/teacher · sugerencias vencidas en «Hoy» (CR2)', () => {
     const el = await Pagina({ searchParams: Promise.resolve({}) })
     expect(el.props.cursosDelInstituto).toBe(true)
     expect(el.props.sugerenciasVencidas).toEqual([])
+  })
+})
+
+describe('/teacher · links de curso por vencer en «Hoy» (L21-b)', () => {
+  const curso = (id: number, venceEl: string, linkVigente: boolean) => ({ id, nombre: `Curso ${id}`, programaId: 5, programa: 'P', linkVigente, venceEl, creadoEl: '2026-12-01T00:00:00.000Z' })
+  const leer = async () => (await Pagina({ searchParams: Promise.resolve({}) })).props
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-27T15:00:00.000Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('pasa los que están por vencer y los vencidos hace hasta 7 días, sin nada más', async () => {
+    m.cursos.mockResolvedValue([
+      curso(1, '2026-12-30T15:00:00.000Z', true),
+      curso(2, '2027-01-16T15:00:00.000Z', true),
+      curso(3, '2026-12-25T15:00:00.000Z', false),
+      curso(4, '2026-12-17T15:00:00.000Z', false),
+    ])
+    expect((await leer()).linksPorVencer).toEqual([
+      { cursoId: 1, curso: 'Curso 1', estado: 'vencePronto', venceEl: '2026-12-30T15:00:00.000Z' },
+      { cursoId: 3, curso: 'Curso 3', estado: 'vencido', venceEl: '2026-12-25T15:00:00.000Z' },
+    ])
+    expect(m.cursos).toHaveBeenCalledWith('doc-1')
+  })
+  it('sin cursosDelInstituto no se lee nada', async () => {
+    m.mia.mockResolvedValue(null)
+    expect((await leer()).linksPorVencer).toEqual([])
+    expect(m.cursos).not.toHaveBeenCalled()
+  })
+  it('si la lectura falla, «Hoy» queda como estaba (con las sugerencias) y se avisa', async () => {
+    m.cursos.mockRejectedValue(new Error('x'))
+    m.estados.mockResolvedValue(new Map([[1, { estado: 'vencida', vencioEl: '2026-12-25T15:00:00.000Z', curso: 'Uno' }]]))
+    const props = await leer()
+    expect(props.cursosDelInstituto).toBe(true)
+    expect(props.linksPorVencer).toEqual([])
+    expect(props.sugerenciasVencidas).toEqual([{ cursoId: 1, curso: 'Uno' }])
+    expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'links-por-vencer' }))
+  })
+  it('si fallan las sugerencias, los links llegan igual', async () => {
+    m.estados.mockRejectedValue(new Error('x'))
+    m.cursos.mockResolvedValue([curso(1, '2026-12-30T15:00:00.000Z', true)])
+    expect((await leer()).linksPorVencer).toHaveLength(1)
   })
 })
 
@@ -178,7 +240,7 @@ describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
     m.tareas.mockRejectedValue(new Error('x'))
     const el = await Pagina({ searchParams: Promise.resolve(tareas) })
     expect(el.props.tareasIniciales).toBeUndefined()
-    expect(el.props.cursosDelInstituto).toBe(true)
+    expect(el.props.planInicial).toEqual({})
     expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'tareas-iniciales' }))
   })
   it('pasado el tope, sin tareas y sin avisar a Sentry', async () => {
@@ -198,5 +260,36 @@ describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
     m.plan.mockImplementation(() => new Promise(() => {}))
     void Pagina({ searchParams: Promise.resolve(tareas) })
     await vi.waitFor(() => expect(m.tareas).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('/teacher · coordinación y curso del instituto en «Hoy» (L28-b, C448 y C449)', () => {
+  const leer = async (q: Record<string, string> = {}) => (await Pagina({ searchParams: Promise.resolve(q) })).props
+  const curso = { id: 1, nombre: 'Curso 1', programaId: 5, programa: 'P', linkVigente: true, venceEl: null, creadoEl: '2026-12-01T00:00:00.000Z' }
+  it('la coordinación lo recibe; la docente y quien no integra, no', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect((await leer()).coordinacion).toBe(true)
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
+    expect((await leer()).coordinacion).toBe(false)
+    m.mia.mockResolvedValue(null)
+    expect((await leer()).coordinacion).toBe(false)
+  })
+  it('como en Mi cuenta, la coordinación no depende de que los cursos estén disponibles', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    m.disponibles.mockResolvedValue(false)
+    expect(await leer()).toMatchObject({ coordinacion: true, cursosDelInstituto: false, conCursoDelInstituto: false })
+    m.disponibles.mockRejectedValue(new Error('x'))
+    expect(await leer()).toMatchObject({ coordinacion: true, cursosDelInstituto: false })
+  })
+  it('con al menos un curso abierto lo avisa; sin cursos o si la lectura falla, no', async () => {
+    expect((await leer()).conCursoDelInstituto).toBe(false)
+    m.cursos.mockResolvedValue([curso])
+    expect((await leer()).conCursoDelInstituto).toBe(true)
+    m.cursos.mockRejectedValue(new Error('x'))
+    expect((await leer()).conCursoDelInstituto).toBe(false)
+  })
+  it('fuera de «Hoy» no se pasa nada', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect(await leer({ seccion: 'tareas' })).toMatchObject({ coordinacion: false, conCursoDelInstituto: false })
   })
 })

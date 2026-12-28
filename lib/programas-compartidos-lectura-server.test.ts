@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('ai', () => ({ generateObject: vi.fn() }))
+const { captureFileParsingFailure } = vi.hoisted(() => ({ captureFileParsingFailure: vi.fn() }))
+vi.mock('@/lib/observability', async (original) => ({ ...(await original<typeof import('@/lib/observability')>()), captureFileParsingFailure }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
 vi.mock('@/lib/modelos-ia', () => ({ modeloPara: () => ({ modelo: {}, id: 'x', proveedor: 'x' }) }))
 
 import { leerArchivoDePrograma, type DependenciasDeLectura } from './programas-compartidos-lectura-server'
 import { extraerTextoDePrograma } from './lectura-programa-server'
 import { docxConBomba } from '@/tests/docx-bomba'
+import { pdfDePrueba } from '@/tests/pdf-sintetico'
+import { LECTURA_DE_PROGRAMA } from './textos'
 
 const TEXTO = 'Unidad 1: Fundamentos. Concepto de número, operaciones y propiedades. '.repeat(8)
 const PDF = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200)])
@@ -109,5 +113,34 @@ describe('hotfix 14/12 · si el parser del PDF falla, el modelo lee el archivo e
     const r = await leerArchivoDePrograma(archivo({ nombre: 'p.docx', tipo: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx }), d)
     expect(r).toMatchObject({ ok: false, status: 422 })
     expect(d.guard).not.toHaveBeenCalled()
+  })
+})
+
+describe('L26-a (C438, C439) · los topes del PDF (lectura REAL del texto)', () => {
+  it('601 páginas: 422 con el texto, sin guard (no abre uso) y sin llamar al modelo', async () => {
+    const { d, leerTexto, leerArchivo } = deps({ extraerTexto: extraerTextoDePrograma })
+    const r = await leerArchivoDePrograma(archivo({ buffer: pdfDePrueba({ paginas: 601 }) }), d)
+    expect(r).toEqual({ ok: false, status: 422, error: LECTURA_DE_PROGRAMA.pdfConDemasiadasPaginas(601, 600, LECTURA_DE_PROGRAMA.seguirConMenos), pdfGrande: true })
+    expect(d.guard).not.toHaveBeenCalled()
+    expect(leerTexto).not.toHaveBeenCalled()
+    expect(leerArchivo).not.toHaveBeenCalled()
+  })
+
+  it('un PDF chico se lee como hoy', async () => {
+    const { d, leerTexto, finish } = deps({ extraerTexto: extraerTextoDePrograma })
+    const contenido = `BT /F1 10 Tf 14 TL 40 760 Td ${'(Unidad 1: Fracciones y decimales) Tj T* '.repeat(20)}ET`
+    const r = await leerArchivoDePrograma(archivo({ buffer: pdfDePrueba({ paginas: 2, contenido }) }), d)
+    expect(r).toMatchObject({ ok: true, metodo: 'ai' })
+    expect(leerTexto).toHaveBeenCalledTimes(1)
+    expect(finish).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('L26-a · el PDF grande queda registrado', () => {
+  it('con el parser y el peso, sin el nombre del archivo', async () => {
+    const { d } = deps({ extraerTexto: extraerTextoDePrograma })
+    const buffer = pdfDePrueba({ paginas: 601 })
+    await leerArchivoDePrograma(archivo({ buffer }), d)
+    expect(captureFileParsingFailure).toHaveBeenCalledWith(expect.objectContaining({ name: 'PdfDemasiadoGrande' }), { parser: 'pdf-parse', mimeType: 'application/pdf', sizeBytes: buffer.length })
   })
 })

@@ -3,7 +3,7 @@ import { entrarConId, sqlDeStaging } from './ayudas'
 
 /**
  * AN3 · El inicio del docente a 390 × 844: los cuatro accesos grandes se ven
- * sin scroll y «Generar» lleva a armar una tarea. La IA no se llama.
+ * sin scroll y «Armar tarea» (antes «Generar», L27) lleva a armar una tarea. La IA no se llama.
  *
  * Docente propio y fijo de staging (`stg-an3-docente`, @staging.invalid), se
  * borra y se vuelve a armar al empezar y se borra al terminar (idempotente).
@@ -30,7 +30,7 @@ test.afterAll(async () => {
   await sql`DELETE FROM users WHERE id = ${DOCENTE_ID}`
 })
 
-test('AN3 · cuatro accesos sin scroll a 390 × 844 y «Generar» lleva a armar una tarea', async ({ page }) => {
+test('AN3 · cuatro accesos sin scroll a 390 × 844 y «Armar tarea» lleva a armar una tarea', async ({ page }) => {
   // Si algo dispara la generación, no gasta: responde vacío y el spec no la espera.
   let generaciones = 0
   await page.route('**/api/generate-quiz', async (ruta) => {
@@ -44,9 +44,9 @@ test('AN3 · cuatro accesos sin scroll a 390 × 844 y «Generar» lleva a armar 
 
   const accesos = page.locator('[data-accesos-grandes]')
   await expect(accesos).toBeVisible({ timeout: 60_000 })
-  const generar = accesos.getByRole('link', { name: 'Generar' })
+  const generar = accesos.getByRole('link', { name: 'Armar tarea' })
   // EQB29.2: con modalidad curso el segundo acceso es «Crear curso».
-  const nombres = ['Generar', 'Crear curso', 'Mis tareas', /^Mis (alumnos|cursos)$/]
+  const nombres = ['Armar tarea', 'Crear curso', 'Mis tareas', /^Mis (alumnos|cursos)$/]
   const viewport = page.viewportSize()!
 
   for (const nombre of nombres) {

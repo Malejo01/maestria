@@ -34,6 +34,8 @@ export default async function CursosDelInstitutoPage() {
     // L11-3: sobre qué programas se ofrece armar una tarea (nunca lanza).
     programasConPuenteAArmar(viewer.id),
   ])
+  // L21-b: una sola hora, la del servidor, para el aviso del link (como en /teacher, EQB9.1b).
+  const ahoraDelServidor = new Date().toISOString()
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 py-6" data-cursos-del-instituto>
       <Link href="/cuenta" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
@@ -45,7 +47,7 @@ export default async function CursosDelInstitutoPage() {
         <p className="cuerpo-s text-texto-suave">{T.docente.detalle}</p>
         <p className="nota text-texto-suave">{T.docente.nota}</p>
       </header>
-      <CursosDocente cursosIniciales={cursos} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} />
+      <CursosDocente cursosIniciales={cursos} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} ahoraDelServidor={ahoraDelServidor} />
     </div>
   )
 }

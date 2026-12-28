@@ -46,11 +46,11 @@ export const ACCEPT_DEL_EXAMEN = [
 
 /**
  * Al elegir el archivo: `null` si sirve, o por qué no. Sirve por la extensión O por el tipo que manda el navegador
- * (una foto de celular puede venir sin extensión); vacío no sirve; más de 4 MB, tampoco.
+ * (una foto de celular puede venir sin extensión); vacío (0 bytes) no sirve; más de 4 MB, tampoco.
  */
-export function problemaDelArchivo(archivo: { name: string; size: number; type?: string } | null): 'archivo' | 'pesa' | null {
+export function problemaDelArchivo(archivo: { name: string; size: number; type?: string } | null): 'archivo' | 'vacio' | 'pesa' | null {
   if (!archivo) return null
-  if (archivo.size === 0) return 'archivo'
+  if (archivo.size === 0) return 'vacio'
   const nombre = archivo.name.toLowerCase()
   const extension = nombre.includes('.') ? (nombre.split('.').pop() ?? '') : ''
   const porExtension = TIPOS_DEL_EXAMEN.some((t) => (t.extensiones as readonly string[]).includes(extension))

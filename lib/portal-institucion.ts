@@ -91,6 +91,12 @@ export interface PortalDeInstituto {
   materias: number
 }
 
+/** L20-c · Un programa que el resumen del admin nombra. `clave` es la de `/admin/programas/<clave>`. */
+export interface ProgramaNombrado {
+  clave: string
+  nombre: string
+}
+
 export interface LoQueVeElPortal {
   /** Los asignados publicados: los que salen en la portada. */
   visibles: number
@@ -98,6 +104,10 @@ export interface LoQueVeElPortal {
   noSeVen: number
   /** De los visibles, los que no dicen el año: caen en «Otras materias». */
   otrasMaterias: number
+  /** L20-c · Cuáles son los de `noSeVen`. */
+  noSeVenProgramas: ProgramaNombrado[]
+  /** L20-c · Cuáles son los de `otrasMaterias`. */
+  otrasProgramas: ProgramaNombrado[]
 }
 
 /** L19-c · El resumen para el admin de lo que muestra la portada con los programas asignados. */
@@ -105,15 +115,20 @@ export function loQueVeElPortal({
   programas,
   asignados,
 }: {
-  programas: readonly { id: number; anio: number | null; estado: 'publicado' | 'borrador' | 'archivado' }[]
+  programas: readonly (ProgramaNombrado & { id: number; anio: number | null; estado: 'publicado' | 'borrador' | 'archivado' })[]
   asignados: readonly number[]
 }): LoQueVeElPortal {
   const delInstituto = programas.filter((p) => asignados.includes(p.id))
   const visibles = delInstituto.filter((p) => p.estado === 'publicado')
+  const nombrar = ({ clave, nombre }: ProgramaNombrado): ProgramaNombrado => ({ clave, nombre })
+  const noSeVen = delInstituto.filter((p) => p.estado !== 'publicado').map(nombrar)
+  const otras = visibles.filter((p) => p.anio === null).map(nombrar)
   return {
     visibles: visibles.length,
-    noSeVen: delInstituto.length - visibles.length,
-    otrasMaterias: visibles.filter((p) => p.anio === null).length,
+    noSeVen: noSeVen.length,
+    otrasMaterias: otras.length,
+    noSeVenProgramas: noSeVen,
+    otrasProgramas: otras,
   }
 }
 

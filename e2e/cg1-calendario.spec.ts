@@ -137,10 +137,14 @@ test('CK2 · cambiar la fecha pide agendar de nuevo, y el archivo nuevo trae SEQ
   await expect(aviso.getByText(AUTODIDACTA.calendario.agendarDeNuevo)).toBeVisible({ timeout: 30_000 })
   await expect(ajustes, 'los ajustes siguen plegados').not.toHaveAttribute('open')
   await page.screenshot({ path: `${DIR}/ck2-01-agendar-de-nuevo-390.png`, fullPage: true })
+  // L21-a (C412): con la fecha cambiada, «Agendar» está junto al aviso, a la vista, y ya no en el plegado.
+  const agendar = contenido(page).locator('[data-agendar-examen]')
+  await expect(agendar, 'un solo «Agendar»').toHaveCount(1)
+  await expect(agendar).toBeVisible()
+  await expect(ajustes.locator('[data-agendar-examen]'), '«Agendar» queda fuera de «Ajustes y calendario»').toHaveCount(0)
   // Un minuto de diferencia alcanza para un SEQUENCE mayor.
   await page.waitForTimeout(61_000)
 
-  await abrirAjustes(page)
   const despues = await bajarIcs(page)
   expect(valores(despues, 'UID')).toEqual(uidAntes)
   const secDespues = valores(despues, 'SEQUENCE').map((l) => Number(l.split(':')[1]))

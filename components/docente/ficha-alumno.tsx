@@ -61,6 +61,7 @@ import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { agruparIntentos } from '@/lib/agrupar-intentos'
 import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
+import { ID_DE_LO_QUE_ERRO } from '@/lib/preguntas-erradas'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useSearchParams } from 'next/navigation'
 import { useOrigen } from '@/hooks/use-origen'
@@ -566,6 +567,15 @@ function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos'];
                   )}
                   {intento.sinCalificar > 0 && (
                     <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
+                  )}
+                  {(intento.erradasALaVista ?? 0) > 0 && intento.asignacionId !== null && !intento.diagnostico && (
+                    <Link
+                      href={`${urlDeRevisionDelAlumno(userId, intento.asignacionId)}#${ID_DE_LO_QUE_ERRO}`}
+                      aria-label={T.planilla.verLoQueErro.etiqueta(intento.tarea ?? intento.materia)}
+                      className="flex min-h-11 items-center rounded-sm font-semibold text-accion underline hover:text-accion-hover"
+                    >
+                      {T.planilla.verLoQueErro.boton}
+                    </Link>
                   )}
                 </td>
               </tr>

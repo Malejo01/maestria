@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { Campo } from '@/components/sistema/campo'
@@ -80,6 +80,16 @@ export function ListaDeCarreras({
   const q = conBuscador ? textoParaBuscar(busqueda) : ''
   const visibles = q ? materias.filter((m) => textoParaBuscar(m.nombre).includes(q)) : materias
 
+  // L20-d · Al cambiar de paso (también con «atrás»), el foco va al título del paso. Al entrar no se mueve.
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const pasoALaVista = `${carrera ? claveDeCarrera(carrera) : ''}|${anioElegido ?? ''}`
+  const pasoAnterior = useRef(pasoALaVista)
+  useEffect(() => {
+    if (pasoAnterior.current === pasoALaVista) return
+    pasoAnterior.current = pasoALaVista
+    titulo.current?.focus()
+  }, [pasoALaVista])
+
   if (carreras.length === 0) {
     return <p className="cuerpo text-texto-suave">{PORTAL.portada.vacio}</p>
   }
@@ -104,7 +114,7 @@ export function ListaDeCarreras({
     // Paso 0: la carrera.
     cuerpo = (
       <>
-        <h2 className="titulo-m text-texto">{PORTAL.pasos.carrera}</h2>
+        <h2 ref={titulo} tabIndex={-1} className="titulo-m text-texto">{PORTAL.pasos.carrera}</h2>
         <ul role="list" className="flex flex-col gap-3">
           {carreras.map((c) => {
             const nombre = c.nombre || PORTAL.portada.otrasMaterias
@@ -126,7 +136,7 @@ export function ListaDeCarreras({
       <>
         {variasCarreras && volver({ carrera: null, anio: null }, 'carrera')}
         {variasCarreras && carrera && <p className="cuerpo-s break-words text-texto-suave">{carrera.nombre || PORTAL.portada.otrasMaterias}</p>}
-        <h2 className="titulo-m text-texto">{PORTAL.pasos.anio}</h2>
+        <h2 ref={titulo} tabIndex={-1} className="titulo-m text-texto">{PORTAL.pasos.anio}</h2>
         <ul role="list" className="grid grid-cols-2 gap-3">
           {anios.map((a) => (
             <li key={claveDeAnio(a.anio)}>
@@ -144,7 +154,7 @@ export function ListaDeCarreras({
     cuerpo = (
       <>
         {!unSoloAnio ? volver({ carrera: paso.carrera, anio: null }, 'anio') : variasCarreras && volver({ carrera: null, anio: null }, 'carrera')}
-        <h2 className="titulo-m text-texto break-words">{PORTAL.pasos.dondeEstas(variasCarreras && carrera ? carrera.nombre || PORTAL.portada.otrasMaterias : null, nombre)}</h2>
+        <h2 ref={titulo} tabIndex={-1} className="titulo-m text-texto break-words">{PORTAL.pasos.dondeEstas(variasCarreras && carrera ? carrera.nombre || PORTAL.portada.otrasMaterias : null, nombre)}</h2>
         {materias.length === 0 ? (
           <div className="flex flex-col gap-2">
             <p className="cuerpo text-texto">{PORTAL.pasos.anioVacio(nombre)}</p>

@@ -59,7 +59,8 @@ for (const ancho of ANCHOS) {
       await page.goto('/teacher?seccion=tareas')
       // Geografía (las tareas E2E) no tiene alumnos: no se dibuja «A quién» y no hay radios.
       // Hay una por cada corrida de docente-e-invitado y la más nueva puede ser de una corrida que falló antes de armar la tarea: se prueba con cada una hasta dar con una que tenga tareas.
-      const mandar = () => page.getByRole('button', { name: /^Mandar (a mi curso|de nuevo)(:| ·|$)/ }).first()
+      // Solo el «Mandar» de una tarjeta de Geografía: hasta que llega el filtro siguen a la vista las de las otras materias (con alumnos y radios).
+      const mandar = () => page.getByRole('listitem').filter({ hasText: /E2E · Geografía/ }).getByRole('button', { name: /^Mandar (a mi curso|de nuevo)(:| ·|$)/ }).first()
       const geografias = page.getByRole('button', { name: /^E2E · Geografía/ })
       await expect(geografias.first()).toBeVisible({ timeout: 30_000 })
       const cuantas = await geografias.count()

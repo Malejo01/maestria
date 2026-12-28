@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { AgendarExamen } from '@/components/autodidacta/agendar-examen'
 import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { limitesDeLaFechaDeExamen, diaArgentino } from '@/lib/autodidacta'
@@ -39,6 +40,7 @@ export function PonerLaFecha({
   proximaMesa,
   alGuardar,
   alCambiarVisible,
+  sinAgendar = false,
 }: {
   materiaId: number
   fechaExamen: string | null
@@ -52,10 +54,13 @@ export function PonerLaFecha({
   alGuardar?: () => void
   /** L13.4-c: mientras la tarjeta pide la fecha, la pantalla no ofrece además «Cambiar la fecha». */
   alCambiarVisible?: (visible: boolean) => void
+  /** L23-b (C428): la pantalla ya ofrece «Agendar» en otro lado (la fecha volvió a cambiar): acá no se repite. */
+  sinAgendar?: boolean
 }) {
   const router = useRouter()
   const idCampo = useId()
   const idTitulo = useId()
+  const idAgendar = useId()
   const lineaDeListo = useRef<HTMLParagraphElement>(null)
   const [fecha, setFecha] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -133,9 +138,18 @@ export function PonerLaFecha({
         {T.titulo}
       </h2>
       {textoListo ? (
-        <p ref={lineaDeListo} tabIndex={-1} className="cuerpo-s text-texto">
-          {textoListo}
-        </p>
+        <>
+          <p ref={lineaDeListo} tabIndex={-1} aria-describedby={sinAgendar ? undefined : idAgendar} className="cuerpo-s text-texto">
+            {textoListo}
+          </p>
+          {/* L23-b (C428): lo siguiente al «Listo», en la misma tarjeta, así el Tab lo encuentra. */}
+          {!sinAgendar && (
+            <>
+              <p id={idAgendar} className="cuerpo-s text-texto">{AUTODIDACTA.calendario.agendarPrimera}</p>
+              <AgendarExamen materiaId={materiaId} fechaExamen={guardada} />
+            </>
+          )}
+        </>
       ) : (
         <>
           <p className="cuerpo-s text-texto">{T.detalle}</p>

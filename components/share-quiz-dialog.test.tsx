@@ -362,17 +362,18 @@ describe('ShareQuizDialog · LS9', () => {
       </>
     )
   }
-  it('el POST del grupo sale una sola vez por apertura, y al reabrir vuelve a prepararse, una vez más', async () => {
+  it('se prepara una sola vez por apertura, al reabrir una vez más, y abrir no escribe nada', async () => {
     const llamadas: string[] = []
     render(<ConApertura llamadas={llamadas} />)
     await screen.findByRole('button', { name: 'Mandar la tarea' })
     await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
-    expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(1)
+    expect(llamadas.filter((l) => l === 'GET /api/teacher/classrooms')).toHaveLength(1)
     fireEvent.click(screen.getByText('alternar'))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull())
     fireEvent.click(screen.getByText('alternar'))
     await screen.findByRole('button', { name: 'Mandar la tarea' })
-    await waitFor(() => expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(2))
+    await waitFor(() => expect(llamadas.filter((l) => l === 'GET /api/teacher/classrooms')).toHaveLength(2))
+    expect(llamadas.filter((l) => l.startsWith('POST'))).toEqual([])
   })
 })
 
@@ -538,8 +539,13 @@ describe('ShareQuizDialog · CG6: ya está en el grupo', () => {
   })
 })
 
-/** EQB2.1 · El 402 del cupo trae su texto: el diálogo lo muestra, no el genérico. */
-describe('ShareQuizDialog · EQB2.1: error del servidor al preparar el grupo', () => {
+/** EQB2.1 · El 402 del cupo trae su texto: el diálogo lo muestra, no el genérico. L28: el grupo se crea al confirmar. */
+const confirmar = async () => {
+  const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+  await waitFor(() => expect(boton.disabled).toBe(false))
+  fireEvent.click(boton)
+}
+describe('ShareQuizDialog · EQB2.1: error del servidor al crear el grupo', () => {
   it('con un 402 que trae «error», muestra ese texto', async () => {
     vi.stubGlobal(
       'fetch',
@@ -550,6 +556,7 @@ describe('ShareQuizDialog · EQB2.1: error del servidor al preparar el grupo', (
       ),
     )
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    await confirmar()
     expect(await screen.findByText('Ya usaste todos los cursos de tu plan.')).toBeTruthy()
   })
   it('sin texto del servidor, el genérico', async () => {
@@ -562,6 +569,7 @@ describe('ShareQuizDialog · EQB2.1: error del servidor al preparar el grupo', (
       ),
     )
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    await confirmar()
     expect(await screen.findByText(/No pudimos mandarla/)).toBeTruthy()
   })
 })
@@ -1359,3 +1367,114 @@ describe('ShareQuizDialog · EQC12.1: un «Hasta» que ya pasó', () => {
     expect(mandar.disabled).toBe(false)
   })
 })
+
+/** L28 (C447) · Abrir no escribe: el grupo nace al confirmar. Con curso del instituto, se dice adónde no llega. */
+describe('ShareQuizDialog · L28', () => {
+  const GRUPO = { id: 4, name: 'M', join_code: 'ABC234', status: 'open', teacher_program_id: 3, member_count: 0 }
+  const OTRO = { id: 8, name: '3.º A', join_code: 'XYZ789', status: 'open', teacher_program_id: 8, member_count: 3, student_count: 3, recibePorLink: true }
+  const SIN_LINK = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
+  const AVISO = 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.'
+  const simular = ({ curso = false, existe = false, fallaAsignar = false, delGet = {} as object, fallaRelectura = false } = {}) => {
+    olvidarLecturas()
+    let creado = existe
+    const llamadas: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const metodo = init?.method ?? 'GET'
+        llamadas.push(`${metodo} ${url}`)
+        const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+        if (url.startsWith('/api/teacher/onboarding/grupo')) {
+          if (metodo === 'GET') return json({ cursoDelInstituto: curso, ...delGet })
+          creado = true
+          return json({ grupo: { id: 4, nombre: 'M', codigo: 'ABC234' } })
+        }
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url.includes('/assignments')) return fallaAsignar ? json({ error: 'No se pudo asignar.' }, 500) : json({ ok: true })
+        if (url === '/api/teacher/classrooms') {
+          if (creado && !existe && fallaRelectura) return json({}, 500)
+          return json({ classrooms: creado ? [GRUPO, OTRO] : [OTRO] })
+        }
+        return json({ alumnos: [] })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    return llamadas
+  }
+  const boton = async () => {
+    const b = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(b.disabled).toBe(false))
+    return b
+  }
+  const escrituras = (llamadas: string[]) => llamadas.filter((l) => l.startsWith('POST'))
+
+  it('abrir no hace ningún POST; «Mandar» crea el grupo y manda, en ese orden, con el link del grupo nuevo', async () => {
+    const llamadas = simular()
+    const b = await boton()
+    expect(escrituras(llamadas)).toEqual([])
+    expect(screen.getByText('Este curso todavía no tiene alumnos. Te damos un link para que entren con su nombre.')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(b))
+    fireEvent.click(b)
+    expect(((await screen.findByLabelText('Mensaje para WhatsApp')) as HTMLTextAreaElement).value).toContain('/aula/ABC234')
+    expect(escrituras(llamadas)).toEqual(['POST /api/teacher/onboarding/grupo', 'POST /api/teacher/classrooms/4/assignments'])
+  })
+
+  it('si falla al asignar, el grupo ya creado queda y el reintento no crea otro', async () => {
+    const llamadas = simular({ fallaAsignar: true })
+    fireEvent.click(await boton())
+    expect(await screen.findByText('No se pudo asignar.')).toBeTruthy()
+    fireEvent.click(await boton())
+    await waitFor(() => expect(escrituras(llamadas).filter((l) => l.includes('/assignments'))).toHaveLength(2))
+    expect(escrituras(llamadas).filter((l) => l.includes('onboarding/grupo'))).toHaveLength(1)
+  })
+
+  it('con curso del instituto dice que no le llega y las dos salidas, sin «Va para»', async () => {
+    const llamadas = simular({ curso: true })
+    expect(await screen.findByText(AVISO)).toBeTruthy()
+    expect(llamadas).toContain('GET /api/teacher/onboarding/grupo?teacherProgramId=3')
+    expect(screen.queryByText(/Va para|Te damos un link/)).toBeNull()
+    expect(screen.getByRole('button', { name: /Moodle/ })).toBeTruthy()
+    await boton()
+    expect(escrituras(llamadas)).toEqual([])
+  })
+
+  it('con curso del instituto y un grupo aparte ya creado, también lo dice', async () => {
+    simular({ curso: true, existe: true })
+    await boton()
+    expect(screen.getByText(AVISO)).toBeTruthy()
+    expect(screen.queryByText(/Va para/)).toBeNull()
+  })
+
+  it('sin curso del instituto, como siempre', async () => {
+    simular({ existe: true })
+    await boton()
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+  it('plan gratis con otro curso que recibe: antes de confirmar avisa y no promete un link', async () => {
+    const llamadas = simular({ delGet: { recibePorLink: false } })
+    await boton()
+    expect(screen.getByText(SIN_LINK)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver los planes' }).getAttribute('href')).toBe('/precios')
+    expect(screen.getByText('Este curso todavía no tiene alumnos.')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/te damos (el|un) link/i)
+    expect(escrituras(llamadas)).toEqual([])
+  })
+
+  it('si falla la relectura después de crear, el grupo de reserva tampoco muestra el link', async () => {
+    simular({ delGet: { recibePorLink: false }, fallaRelectura: true })
+    fireEvent.click(await boton())
+    expect(await screen.findByRole('dialog', { name: 'La tarea ya está en el curso.' })).toBeTruthy()
+    expect(screen.getByText(SIN_LINK)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Copiar el link' })).toBeNull()
+    expect(screen.queryByDisplayValue(/\/aula\//)).toBeNull()
+  })
+
+  it('cupo lleno: el texto se ve antes de confirmar, sin botón de mandar ni escrituras', async () => {
+    const llamadas = simular({ delGet: { bloqueo: 'Ya usaste todos los cursos de tu plan.' } })
+    expect(await screen.findByText('Ya usaste todos los cursos de tu plan.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
+    expect(screen.getByRole('button', { name: /Moodle/ })).toBeTruthy()
+    expect(escrituras(llamadas)).toEqual([])
+  })
+})
+

@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({ filas: [] as Record<string, unknown>[], consultas: [] as { texto: string; valores: unknown[] }[] }))
 vi.mock('@/lib/db', () => ({
   sql: vi.fn(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
-    m.consultas.push({ texto: partes.join('?'), valores })
+    const crudo = (v: unknown) => (v as { sql?: string } | null)?.sql
+    const texto = partes.reduce((t, parte, i) => t + (crudo(valores[i - 1]) ?? '?') + parte)
+    m.consultas.push({ texto, valores: valores.filter((v) => crudo(v) === undefined) })
     return m.filas
   }),
 }))

@@ -16,8 +16,9 @@ import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
 import { Building2, ChevronRight, Flag } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { fechaLargaAR } from '@/lib/fecha-ar'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { CURSOS_INSTITUTO, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
+import { CURSOS_INSTITUTO, INSTITUCION, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -36,11 +37,23 @@ const Recomendar = dynamic(() => import('@/components/docente/recomendar').then(
 const ComoDasClases = dynamic(() => import('@/components/docente/como-das-clases').then((x) => x.ComoDasClases), { ssr: false })
 const MuroDesdeElAviso = dynamic(() => import('@/components/docente/muro-del-tercer-alumno').then((x) => x.MuroDesdeElAviso), { ssr: false })
 const CLAVE_PRIMEROS_PASOS_ABIERTOS = 'maestria:primeros-pasos-abiertos'
+// Las tarjetas del instituto en «Hoy» (coordinación y cursos) comparten la forma; el color lo pone cada una.
+const TARJETA_DEL_INSTITUTO =
+  'flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco'
+const TARJETA_DISCRETA = 'border-borde bg-superficie-tarjeta'
 const MisAlumnos = dynamic(() => import('@/components/docente/mis-alumnos').then((x) => x.MisAlumnos), { ssr: false })
 const MisGrupos = dynamic(() => import('@/components/docente/mis-grupos').then((x) => x.MisGrupos), { ssr: false })
 const MisMaterias = dynamic(() => import('@/components/docente/mis-materias').then((x) => x.MisMaterias), { ssr: false })
 // EQB9.1: MisTareas se dibuja también en el servidor (sin `ssr: false`): con `?seccion=tareas` y las tareas leídas ahí, la lista sale en el HTML.
 const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((x) => x.MisTareas))
+
+/** L21-b: un curso cuyo link vence en pocos días o venció hace poco. */
+export interface LinkPorVencer {
+  cursoId: number
+  curso: string
+  estado: 'vencePronto' | 'vencido'
+  venceEl: string
+}
 
 /**
  * El panel del docente, como contenedor: tres pestañas (Mis alumnos, Mis
@@ -50,37 +63,75 @@ const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, sugerenciasVencidas = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[] }) {
+export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, coordinacion = false, conCursoDelInstituto = false, sugerenciasVencidas = [], linksPorVencer = [] }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** C448: coordina un instituto: la tarjeta que lleva a su coordinación. */ coordinacion?: boolean; /** C449: tiene al menos un curso abierto del instituto: las tarjetas van primeras y la guía, plegada. */ conCursoDelInstituto?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia (C423: con las dos se muestran las dos). */ linksPorVencer?: readonly LinkPorVencer[] }) {
   const panel = usePanelDocente({ tareasIniciales, ahoraDelServidor })
-  const detalle =
+  const enHoy = CURSOS_INSTITUTO.docente.enHoy
+  const [link] = linksPorVencer
+  const detalleDelLink = !link
+    ? null
+    : linksPorVencer.length > 1
+      ? enHoy.linksPorVencer(linksPorVencer.length)
+      : link.estado === 'vencido'
+        ? enHoy.linkVencido(link.curso)
+        : enHoy.linkPorVencer(link.curso, fechaLargaAR(link.venceEl))
+  const detalleDeLaSugerencia =
     sugerenciasVencidas.length === 0
-      ? CURSOS_INSTITUTO.docente.enHoy.detalle
+      ? null
       : sugerenciasVencidas.length === 1
-        ? CURSOS_INSTITUTO.docente.enHoy.vencida(sugerenciasVencidas[0].curso)
-        : CURSOS_INSTITUTO.docente.enHoy.vencidas(sugerenciasVencidas.length)
-  const hayVencida = sugerenciasVencidas.length > 0
-  // CR2 · Con una vencida el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
+        ? enHoy.vencida(sugerenciasVencidas[0].curso)
+        : enHoy.vencidas(sugerenciasVencidas.length)
+  // C423 · El link no tapa la sugerencia vencida: con las dos van dos líneas (primero el link).
+  const avisos = [detalleDelLink, detalleDeLaSugerencia].filter((aviso) => aviso !== null)
+  const lineas = avisos.length > 0 ? avisos : [enHoy.detalle]
+  const hayUrgente = Boolean(link) || sugerenciasVencidas.length > 0
+  // L23-a (C427) · Si lo urgente es de un solo curso, el acceso va a su seguimiento, que muestra el link y la sugerencia.
+  const cursosUrgentes = [...new Set([...linksPorVencer, ...sugerenciasVencidas].map((c) => c.cursoId))]
+  const destino =
+    cursosUrgentes.length === 1
+      ? `/teacher/institucion/seguimiento?curso=${cursosUrgentes[0]}${link ? '' : '#sugerir'}`
+      : '/teacher/institucion/cursos'
+  // CR2 · Con una vencida (o un link por vencer o recién vencido, L21-b) el acceso se marca (borde y fondo de «flojo», ícono y texto fuerte); sin ella es el discreto de siempre.
   const accesoACursos = (
     <Link
-      href={sugerenciasVencidas.length === 1 ? `/teacher/institucion/seguimiento?curso=${sugerenciasVencidas[0].cursoId}#sugerir` : '/teacher/institucion/cursos'}
+      href={destino}
       data-acceso-cursos-del-instituto
-      data-con-vencida={hayVencida ? '' : undefined}
+      data-con-urgente={hayUrgente ? '' : undefined}
       className={cn(
-        'flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-texto hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
-        hayVencida ? 'border-flojo/40 bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta',
+        TARJETA_DEL_INSTITUTO,
+        hayUrgente ? 'border-flojo/40 bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta',
       )}
     >
-      {hayVencida ? (
-        <Flag aria-hidden="true" data-icono-vencida className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+      {hayUrgente ? (
+        <Flag aria-hidden="true" data-icono-urgente className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
       ) : (
         <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
       )}
       <span className="min-w-0 flex-1">
         <span className="cuerpo-s block font-semibold">{CURSOS_INSTITUTO.docente.enHoy.titulo}</span>
-        <span className={cn('nota block', hayVencida ? 'text-texto' : 'text-texto-suave')}>{detalle}</span>
+        {lineas.map((linea) => (
+          <span key={linea} className={cn('nota block', hayUrgente ? 'text-texto' : 'text-texto-suave')}>
+            {linea}
+          </span>
+        ))}
       </span>
       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
     </Link>
+  )
+  // C448 y C449 · Coordinación antes que los cursos; con un curso ya creado las dos van arriba de todo.
+  const tarjetasDelInstituto = (
+    <>
+      {coordinacion && (
+        <Link href="/teacher/institucion" data-acceso-coordinacion className={cn(TARJETA_DEL_INSTITUTO, TARJETA_DISCRETA)}>
+          <Building2 aria-hidden="true" className="size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+          <span className="min-w-0 flex-1">
+            <span className="cuerpo-s block font-semibold">{INSTITUCION.enHoy.titulo}</span>
+            <span className="nota block text-texto-suave">{INSTITUCION.enHoy.detalle}</span>
+          </span>
+          <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+        </Link>
+      )}
+      {cursosDelInstituto && accesoACursos}
+    </>
   )
   const {
     isSignedIn,
@@ -132,10 +183,11 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   // BF5 · Sin elección guardada, arranca desplegada mientras haya pasos sin hacer y no haya mandado ninguna tarea.
   const [eleccionDePasos, setEleccionDePasos] = useState<boolean | null>(null)
   const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number; mandada: boolean } | null>(null)
-  const primerosPasosAbiertos = conteoDePasos
+  // C449 · Con un curso del instituto arranca plegada (ya no hay que crear nada); si la abrió, vale su elección.
+  const primerosPasosAbiertos = conteoDePasos && !conCursoDelInstituto
     ? primerosPasosAbiertosPorDefecto({ hechos: conteoDePasos.hechos, total: conteoDePasos.total, tareasMandadas: conteoDePasos.mandada ? 1 : 0 }, eleccionDePasos)
     : eleccionDePasos === true
-  const reservaDePasos = arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
+  const reservaDePasos = !conCursoDelInstituto && arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
   useEffect(() => {
     try {
       const guardado = window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS)
@@ -221,10 +273,11 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
       {seccionDeLaBarra === 'hoy' && (
         <div className="space-y-4">
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
+          {conCursoDelInstituto && tarjetasDelInstituto}
           {/* AN3 · La primera pantalla: los accesos grandes. BD4: van primero y no dependen de nada que llegue tarde; lo que llega después (el arranque, «Para hoy», la semana) va debajo y con su lugar reservado, así no corren nada. */}
           <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
           {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
-          {cursosDelInstituto && accesoACursos}
+          {!conCursoDelInstituto && tarjetasDelInstituto}
           {/* AN3 · «Tus primeros pasos», plegada. */}
           {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
           {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}

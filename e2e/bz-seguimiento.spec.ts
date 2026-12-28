@@ -17,7 +17,7 @@ import { carpetaDeCapturas } from './capturas'
  *   5. El alumno 1 deja de compartir: la docente deja de verlo.
  *   6. El alumno 2 se suma y no comparte: sigue sin aparecer.
  *   7. El alumno 1 vuelve a compartir; la docente lo quita: sale del seguimiento y su materia queda sin curso.
- *   8. Un invitado que abre el link ve «Guardá tu progreso con Google para sumarte»; la API responde 401.
+ *   8. Un invitado que abre el link ve el curso y la materia, sin el nombre de la docente; la API responde 401.
  *   9. Un link con el token mal da 404.
  *   +  Por SQL: sumarse deja `compartir_con_profe = FALSE`.
  *
@@ -58,6 +58,7 @@ let invitado: Page
 
 let institucionId = 0
 let programaId = 0
+let programaNombre = ''
 let programaCreado = false
 let temas: string[] = []
 let miembroCreado = false
@@ -97,16 +98,19 @@ test.beforeAll(async ({ browser }) => {
 
   // El programa: uno Superior, publicado y asignado al instituto; si no hay, se crea uno ficticio.
   const [existente] = (await sql`
-    SELECT id, temario FROM programas_compartidos
+    SELECT id, nombre, temario FROM programas_compartidos
     WHERE institucion_id = ${institucionId} AND nivel = 'Superior' AND estado = 'publicado' ORDER BY (nombre = 'Análisis Matemático I') DESC, id LIMIT 1
-  `) as { id: number; temario: { topics?: { name?: string }[] }[] }[]
+  `) as { id: number; nombre: string; temario: { topics?: { name?: string }[] }[] }[]
   let temario = existente?.temario
-  if (existente) programaId = Number(existente.id)
-  else {
+  if (existente) {
+    programaId = Number(existente.id)
+    programaNombre = existente.nombre
+  } else {
+    programaNombre = `Programa Prueba BZ ${SUFIJO}`
     temario = [{ topics: [{ name: 'Límites' }, { name: 'Derivadas' }] }]
     const [nuevo] = (await sql`
       INSERT INTO programas_compartidos (slug, nombre, carrera, nivel, temario, estado, creado_por, institucion_id)
-      VALUES (${`stgbz${SUFIJO}`.slice(0, 20)}, ${`Programa Prueba BZ ${SUFIJO}`}, 'Carrera ficticia', 'Superior', ${JSON.stringify(temario)}::jsonb, 'publicado', ${DOCENTE_ID}, ${institucionId})
+      VALUES (${`stgbz${SUFIJO}`.slice(0, 20)}, ${programaNombre}, 'Carrera ficticia', 'Superior', ${JSON.stringify(temario)}::jsonb, 'publicado', ${DOCENTE_ID}, ${institucionId})
       RETURNING id
     `) as { id: number }[]
     programaId = Number(nuevo.id)
@@ -333,14 +337,15 @@ test('7 · la docente quita al alumno 1 (que comparte de nuevo) y su materia que
   await expect(docente.getByText(ALUMNO1_NOMBRE)).toHaveCount(0)
 })
 
-test('8 · un invitado ve «Guardá tu progreso con Google para sumarte» y la API le responde 401', async () => {
+test('8 · un invitado ve el curso y la materia, sin la docente, y la API le responde 401', async () => {
   test.setTimeout(120_000)
   const entrada = await invitado.request.post(`/api/i/${INSTITUTO_SLUG}/entrar`, { data: { nombre: INVITADO_NOMBRE } })
   expect(entrada.ok(), `el portal tiene que dejar entrar a un invitado: ${entrada.status()}`).toBe(true)
   expect(((await entrada.json()) as { esInvitado: boolean }).esInvitado).toBe(true)
 
   await invitado.goto(urlDeLink.pathname)
-  await expect(invitado.getByRole('heading', { name: C.sumarse.invitado, level: 1 })).toBeVisible({ timeout: 60_000 })
+  await expect(invitado.getByRole('heading', { name: C.sumarse.invitadoTitulo(CURSO, programaNombre), level: 1 })).toBeVisible({ timeout: 60_000 })
+  await expect(invitado.getByText(DOCENTE_NOMBRE), 'sin cuenta no se muestra la docente').toHaveCount(0)
   await expect(invitado.getByRole('button', { name: C.sumarse.entrar })).toBeVisible()
   await expect(invitado.getByRole('button', { name: C.sumarse.boton }), 'no hay botón para sumarse').toHaveCount(0)
   await foto(invitado, '15-invitado-guarda-tu-progreso-390')

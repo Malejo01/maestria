@@ -92,6 +92,17 @@ describe('POST /api/teacher/banco-del-programa', () => {
     expect(consultas.find((c) => c.texto.includes('FROM teacher_quizzes'))?.valores).toEqual(['docente-1', 57, 20])
   })
 
+  it('L28: avisa `usadas` solo si las de sus tareas le restan', async () => {
+    tareas = [{ questions: [{ question: `${ENUNCIADOS[0]}?` }] }]
+    expect((await (await pedir()).json()).usadas).toBe(true)
+    // Sacar una elegida a mano no es «ya usada»; y una tarea que no toca el stock tampoco.
+    tareas = [{ questions: [{ question: 'Otra consigna que no está en el banco del programa' }] }]
+    expect((await (await pedir({ ...PEDIDO, previas: [{ question: `${ENUNCIADOS[1]}?` }] })).json()).usadas).toBeUndefined()
+    // Si alcanza para lo pedido aun sin las usadas, no hace falta decirlo.
+    tareas = [{ questions: [{ question: `${ENUNCIADOS[0]}?` }] }]
+    expect((await (await pedir({ ...PEDIDO, cantidad: 2 })).json()).usadas).toBeUndefined()
+  })
+
   it('las previas de sus tareas llevan opciones y explicación, y tienen tope', async () => {
     tareas = [{ questions: Array.from({ length: 250 }, (_, i) => ({ question: `Previa ${i}`, options: ['a', 'b'], explanation: 'porque' })) }]
     const previas = await enunciadosDeSusTareas('docente-1', 57)

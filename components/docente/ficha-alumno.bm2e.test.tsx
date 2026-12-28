@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { FICHA_ALUMNO } from '@/lib/textos'
 import { FichaAlumno } from './ficha-alumno'
+import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 
 vi.mock('next/navigation', () => ({
@@ -18,7 +19,7 @@ afterEach(cleanup)
 const tema = (nombre: string, correctas: number, calificadas: number, estado: 'flojo' | 'dominado' | 'sin_datos') => ({ tema: nombre, correctas, calificadas, estado })
 const intento = (id: number, tarea: string | null, dia: number) => ({
   id, tarea, tareaId: tarea ? 1 : null, materia: 'Física', temas: ['Fuerza'], correctas: 1, calificadas: 2, sinCalificar: 0,
-  completadoEl: `2026-12-0${dia}T10:00:00.000Z`, deTarea: Boolean(tarea), diagnostico: false, asignacionId: tarea ? 5 : null, pistas: null,
+  completadoEl: `2026-12-0${dia}T10:00:00.000Z`, deTarea: Boolean(tarea), diagnostico: false, asignacionId: tarea ? 5 : null, pistas: null, erradasALaVista: 1,
 })
 
 const inicial = {
@@ -163,5 +164,34 @@ describe('CE5 · las filas de «Lo que hizo» abren las respuestas', () => {
     expect(enlaces).toHaveLength(1)
     expect(enlaces[0].getAttribute('href')).toBe('/teacher/correcciones?alumno=alu-1&tarea=5')
     expect(enlaces[0].getAttribute('aria-label')).toBe('Ver las respuestas en Tarea de Física')
+  })
+})
+
+describe('L27 · C444 · «Ver lo que erró» en «Lo que hizo»', () => {
+  const con = (cambios: Record<string, unknown>) => ({ ...inicial, ficha: { ...inicial.ficha, intentos: [{ ...intento(3, 'Tarea de Física', 5), ...cambios }] } }) as unknown as FichaInicial
+  const link = () => screen.queryByRole('link', { name: FICHA_ALUMNO.planilla.verLoQueErro.etiqueta('Tarea de Física') })
+
+  it('si el único error es de un tipo que la sección no muestra (corta, larga, de Moodle), no hay link', () => {
+    // 1 de 2 bien, pero la consulta no contó ninguna errada a la vista.
+    render(<FichaAlumno userId="alu-1" inicial={con({ erradasALaVista: 0 })} />)
+    expect(link()).toBeNull()
+  })
+
+  it('con erradas y asignación, va a la revisión de este alumno en esa tarea, a «Lo que erró»', () => {
+    render(<FichaAlumno userId="alu-1" inicial={con({})} />)
+    const enlace = link() as HTMLElement
+    expect(enlace.textContent).toBe('Ver lo que erró')
+    expect(enlace.getAttribute('href')).toBe(`${urlDeRevisionDelAlumno('alu-1', 5)}#lo-que-erro`)
+    expect(enlace.className).toContain('min-h-11')
+  })
+
+  it.each([
+    ['sin erradas', { correctas: 2, erradasALaVista: 0 }],
+    ['sin asignación', { asignacionId: null }],
+    ['diagnóstico', { diagnostico: true }],
+  ])('%s: no aparece', (_caso, cambios) => {
+    render(<FichaAlumno userId="alu-1" inicial={con(cambios)} />)
+    expect(link()).toBeNull()
+    expect(screen.queryByText('Ver lo que erró')).toBeNull()
   })
 })

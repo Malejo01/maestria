@@ -314,7 +314,11 @@ describe('la resta: un curso oculto no aporta a ningún agregado', () => {
 describe('la coordinación nunca pide personas ni respuestas', () => {
   const fuente = readFileSync(join(process.cwd(), 'lib', 'instituciones-server.ts'), 'utf8')
   // Solo el SQL de la vista de coordinación.
-  const sqlDeLaVista = fuente.slice(fuente.indexOf('export async function vistaDeCoordinacion'), fuente.indexOf('BG2 · Gestión de la institución'))
+  // Nota 22 de B · Comparar con la dueña del curso (`m.user_id <> c.teacher_id`) es un filtro, no selecciona a nadie: se descuenta
+  // antes de buscar lo prohibido. Lo que sí se selecciona sigue sin poder ser una persona.
+  const sqlDeLaVista = fuente
+    .slice(fuente.indexOf('export async function vistaDeCoordinacion'), fuente.indexOf('BG2 · Gestión de la institución'))
+    .replace(/\b(m|q)\.user_id <> c\.teacher_id/g, 'sin_la_duenia')
 
   it('el SQL no selecciona nombres, mails, ids de alumnos, respuestas ni textos de preguntas', () => {
     for (const prohibida of ['display_name', 'm.user_id', 'q.user_id,', 'email', 'selected_answer', 'correct_answer', 'question_text', 'answer_payload', 'explanation']) {

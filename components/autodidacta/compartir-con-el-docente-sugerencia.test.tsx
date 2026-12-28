@@ -6,7 +6,8 @@ import userEvent from '@testing-library/user-event'
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
 
-import { CompartirConElDocente } from './compartir-con-el-docente'
+import { CompartirConElDocente, olvidarCambiosDelCurso } from './compartir-con-el-docente'
+import { CURSOS_INSTITUTO } from '@/lib/textos'
 
 const SUGERENCIA = { temas: ['Límites', 'Derivadas'], hasta: '2026-12-27T15:00:00.000Z' }
 const lectura = (extra: Record<string, unknown> = {}, compartir = false) => ({ data: { curso: { nombre: 'Análisis I', docente: 'Ana Docente', activo: true }, compartir, respondio: true, ...extra } })
@@ -75,6 +76,31 @@ describe('CompartirConElDocente · la sugerencia de la docente (CI3)', () => {
     expect(screen.getByText(/sugiere practicar/)).toBeTruthy()
   })
 
+  it('L24-a (C431) · avisa qué temas dibuja, y `null` si no dibuja (salir, o la dibuja la página)', async () => {
+    const avisa = vi.fn()
+    const { unmount } = render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} alMostrarSugerencia={avisa} />)
+    await screen.findByText(/sugiere practicar/)
+    await waitFor(() => expect(avisa).toHaveBeenLastCalledWith(['Límites', 'Derivadas']))
+    await userEvent.click(screen.getByRole('button', { name: 'Salir del curso' }))
+    await userEvent.click(await screen.findByRole('button', { name: CURSOS_INSTITUTO.consentimiento.salirConfirmar }))
+    await waitFor(() => expect(avisa).toHaveBeenLastCalledWith(null))
+    unmount()
+    avisa.mockClear()
+    olvidarCambiosDelCurso()
+    render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} sinSugerencia alMostrarSugerencia={avisa} />)
+    await screen.findByRole('heading', { name: 'Compartir con tu docente: Análisis I' })
+    expect(avisa).toHaveBeenLastCalledWith(null)
+  })
+
+  it('L22-b (C421) · pasa `secundario` a la sugerencia', async () => {
+    const { rerender } = render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
+    const boton = () => screen.getByRole('button', { name: 'Practicar estos temas' })
+    await screen.findByText(/sugiere practicar/)
+    expect(boton().className).toContain('bg-accion ')
+    rerender(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} secundario />)
+    expect(boton().className).not.toContain('bg-accion ')
+    expect(boton().className).toContain('border-borde-control')
+  })
   it('al salir del curso la sugerencia desaparece', async () => {
     render(<CompartirConElDocente materiaId={70} alPracticar={vi.fn()} />)
     await screen.findByText(/sugiere practicar/)

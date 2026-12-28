@@ -13,6 +13,8 @@ const RAIZ = join(__dirname, '..')
 
 /** Lo que se traga el error o delega el chequeo A PROPÓSITO. Clave: «archivo | comienzo del fetch». Esta lista solo se achica. */
 const EXCEPCIONES: Record<string, string> = {
+  'components/share-quiz-dialog.tsx | fetch(\'/api/teacher/onboarding/grupo\'':
+    'L28-a (C447) · `crearElGrupo` mira `res.ok` y tira el error; solo la llama `mandar`, dentro de su try/catch, que muestra el error y destraba el botón.',
   'components/docente/corregir-tipos-dialog.tsx | fetch(`/api/teacher/quizzes/${quizId}/corregir-tipos`':
     'El pedido se guarda como promesa (para no repetir la llamada de IA en StrictMode) y quien la espera mira `res.status`/`res.ok` y atrapa el error (try/catch con setError).',
   'app/(app)/practicar/practicar-cliente.tsx | fetch(\'/api/generate-quiz\'':

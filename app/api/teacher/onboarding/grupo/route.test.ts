@@ -8,14 +8,23 @@ const m = vi.hoisted(() => ({
   asegurar: vi.fn(),
   abierto: vi.fn(),
   bloqueoLlamado: vi.fn(),
+  disponibles: vi.fn(),
+  cursos: vi.fn(),
+  sql: vi.fn(),
+  lugares: vi.fn(),
+  resumen: vi.fn(),
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => m.docente) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn(async () => m.bloqueoGenerar), bloqueoParaCrearGrupo: vi.fn(async () => { m.bloqueoLlamado(); return m.bloqueoGrupo }) }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ lugaresDeLosCursos: m.lugares }))
+vi.mock('@/lib/planes-server', () => ({ resumenDelPlan: m.resumen, bloqueoParaGenerar: vi.fn(async () => m.bloqueoGenerar), bloqueoParaCrearGrupo: vi.fn(async () => { m.bloqueoLlamado(); return m.bloqueoGrupo }) }))
 vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurar, grupoAbiertoDe: m.abierto }))
 
-import { POST } from './route'
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos }))
+vi.mock('@/lib/db', () => ({ sql: m.sql }))
+
+import { GET, POST } from './route'
 
 const pedir = (c: unknown) => POST(new Request('http://x.test/api', { method: 'POST', body: typeof c === 'string' ? c : JSON.stringify(c) }))
 
@@ -81,3 +90,93 @@ describe('POST /api/teacher/onboarding/grupo', () => {
     expect((await pedir({ teacherProgramId: 3 })).status).toBe(500)
   })
 })
+
+describe('L28 · GET /api/teacher/onboarding/grupo · si la materia es de un curso del instituto', () => {
+  const leer = (q = '?teacherProgramId=3') => GET(new Request(`http://x.test/api${q}`))
+  beforeEach(() => {
+    m.disponibles.mockReset().mockResolvedValue(true)
+    m.cursos.mockReset().mockResolvedValue([{ id: 1, programaId: 40 }])
+    m.sql.mockReset().mockResolvedValue([{ programa_compartido_id: 40 }])
+  })
+
+  it('el programa de la materia tiene un curso suyo abierto: true, sin escribir', async () => {
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: true })
+    expect(m.cursos).toHaveBeenCalledWith('docente-1')
+    expect(m.sql.mock.calls[0].slice(1)).toEqual([3, 'docente-1'])
+    expect(m.asegurar).not.toHaveBeenCalled()
+  })
+
+  it('otro programa, materia sin programa o ajena: false', async () => {
+    for (const filas of [[{ programa_compartido_id: 41 }], [{ programa_compartido_id: null }], []]) {
+      m.sql.mockResolvedValue(filas)
+      expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+    }
+  })
+
+  it('sin cursos (o apagados): false sin consultar la materia', async () => {
+    m.cursos.mockResolvedValue([])
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+    m.disponibles.mockResolvedValue(false)
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+    expect(m.sql).not.toHaveBeenCalled()
+  })
+
+  it('si la lectura falla: false (la app queda como antes)', async () => {
+    m.sql.mockRejectedValue(new Error('no existe la columna'))
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+  })
+
+  it('sin docente 403; materia inválida 400', async () => {
+    expect((await leer('?teacherProgramId=x')).status).toBe(400)
+    m.docente = null
+    expect((await leer()).status).toBe(403)
+  })
+})
+
+/** L28 · Antes de confirmar, el diálogo necesita lo que diría el POST (el 402) y si el grupo nuevo recibiría por link. */
+describe('L28 · GET /api/teacher/onboarding/grupo · el grupo que se crearía', () => {
+  const leer = async () => (await GET(new Request('http://x.test/api?teacherProgramId=3'))).json()
+  const bloqueo = (error: string) => new Response(JSON.stringify({ error }), { status: 402 })
+  beforeEach(() => {
+    m.disponibles.mockReset().mockResolvedValue(false)
+    m.lugares.mockReset().mockResolvedValue({ porGrupo: new Map(), porCodigo: new Map([[8, 3]]) })
+    m.resumen.mockReset().mockResolvedValue({ estado: 'gratis', tipo: 'aula', modalidad: 'curso' })
+  })
+
+  it('plan gratis con otro curso que ya tiene alumnos: el nuevo no recibe por link', async () => {
+    expect(await leer()).toEqual({ cursoDelInstituto: false, recibePorLink: false })
+    expect(m.asegurar).not.toHaveBeenCalled()
+  })
+
+  it('sin otro curso con alumnos, con plan pago o particular: recibe (no se manda el campo)', async () => {
+    m.lugares.mockResolvedValue({ porGrupo: new Map(), porCodigo: new Map() })
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
+    m.lugares.mockResolvedValue({ porGrupo: new Map(), porCodigo: new Map([[8, 3]]) })
+    for (const plan of [{ estado: 'activo', tipo: 'aula', modalidad: 'curso' }, { estado: 'gratis', tipo: 'aula', modalidad: 'particular' }]) {
+      m.resumen.mockResolvedValue(plan)
+      expect(await leer()).toEqual({ cursoDelInstituto: false })
+    }
+  })
+
+  it('cupo de cursos lleno: el mismo texto que daría el POST', async () => {
+    m.bloqueoGrupo = bloqueo('Ya usaste todos los cursos de tu plan.')
+    expect(await leer()).toEqual({ cursoDelInstituto: false, bloqueo: 'Ya usaste todos los cursos de tu plan.' })
+  })
+
+  it('plan vencido: el texto, también con el grupo ya creado; el cupo de cursos no se mira si ya existe', async () => {
+    m.abierto.mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: { id: 5 } })
+    m.bloqueoGrupo = bloqueo('cupo')
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
+    m.bloqueoGenerar = bloqueo('Tu plan venció.')
+    expect(await leer()).toEqual({ cursoDelInstituto: false, bloqueo: 'Tu plan venció.' })
+  })
+
+  it('materia ajena: nada; si la lectura del plan falla, como antes', async () => {
+    m.abierto.mockResolvedValue({ materia: null, grupo: null })
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
+    m.abierto.mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: null })
+    m.resumen.mockRejectedValue(new Error('caída'))
+    expect(await leer()).toEqual({ cursoDelInstituto: false })
+  })
+})
+

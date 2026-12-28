@@ -59,6 +59,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const liberar = reservarPedido(portal.id, viewer.id)
     try {
       const lectura = await leerProgramaDelPedido({ nombre: archivo.name, tipo: archivo.type, buffer: Buffer.from(await archivo.arrayBuffer()) })
+      if (!lectura.ok && lectura.pdfGrande) return error(lectura.error, lectura.status)
       if (!lectura.ok) return error(lectura.status === 429 || lectura.status === 503 ? T.errores.topeLectura : T.errores.noSePudoLeer, lectura.status === 400 ? 400 : lectura.status)
       const { respuesta } = lectura
       const temario = validarTemario(respuesta.units)
