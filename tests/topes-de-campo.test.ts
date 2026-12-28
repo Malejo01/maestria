@@ -189,7 +189,7 @@ const TABLA: Record<string, Fila> = {
   'components/admin/acreditar-plan.tsx|300': { fuera: ADMIN },
   'components/admin/banco-del-programa.tsx|MAXIMO_DEL_DETALLE_DE_RETIRO': {
     cliente: constante('lib/programas-compartidos-banco.ts', 'MAXIMO_DEL_DETALLE_DE_RETIRO'),
-    servidores: [{ campo: 'motivo «otro» del retiro', valor: constante('lib/programas-compartidos-banco.ts', 'MAXIMO_DEL_DETALLE_DE_RETIRO'), aplicadoEn: { archivo: 'app/api/admin/programas/[clave]/banco/route.ts', contiene: 'texto.length <= MAXIMO_DEL_DETALLE_DE_RETIRO' } }],
+    servidores: [{ campo: 'motivo «otro» del retiro', valor: constante('lib/programas-compartidos-banco.ts', 'MAXIMO_DEL_DETALLE_DE_RETIRO'), aplicadoEn: { archivo: 'lib/programas-compartidos-banco.ts', contiene: 'texto.length <= MAXIMO_DEL_DETALLE_DE_RETIRO' } }],
   },
   'components/admin/buzon-de-reportes.tsx|1000': { fuera: ADMIN },
   'components/admin/instituciones/calendario-del-instituto.tsx|NOMBRE_MAXIMO_DEL_TURNO': { fuera: ADMIN + ' COM4b: el calendario lo valida calendarioValido (nombre de 2 a 60), que usa la ruta PATCH.' },
