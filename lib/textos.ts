@@ -3764,6 +3764,15 @@ export const AUTODIDACTA = {
     practicarHoy: 'Practicar hoy',
     /** CI2 · La tarjeta cuando ya practicó hoy: «Hoy: listo · Mañana: X». */
     hoyListo: 'Hoy: listo',
+    /** C457 · Sin cupo no se ofrece «Practicar hoy»: la tarjeta dice por qué. */
+    /** Borrador (L30) */
+    sinCupo: 'Ya usaste las prácticas gratis.',
+    /** C457 · El cupo mensual del básico del instituto. */
+    /** Borrador (L30) */
+    sinCupoDelMes: 'Ya usaste las prácticas de este mes.',
+    /** C462 · El día del examen: el encabezado de la tarjeta ya dice que es hoy. */
+    /** Borrador (L30) */
+    muchaSuerte: 'Mucha suerte.',
     ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
     todaviaNoPracticaste: 'Todavía no practicaste',
     hace: (dias: number) =>

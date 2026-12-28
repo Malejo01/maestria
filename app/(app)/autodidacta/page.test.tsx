@@ -686,3 +686,22 @@ describe('/autodidacta · L13.1-a · «Poné la fecha» en la materia sin fecha'
     expect(enlace()).toBeNull()
   })
 })
+
+describe('L30-a · C463 · la lista vacía: el código va después del formulario', () => {
+  const enlace = () => screen.getByRole('link', { name: AUTODIDACTA.tengoCodigo })
+  const antes = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  it('sin materias, el formulario va primero y el enlace después', async () => {
+    sesion.rol = 'ALUMNO'
+    estadoDeLaLista = { disponible: true, materias: [], archivadas: [] }
+    render(<Pagina />)
+    const nombre = await screen.findByLabelText(AUTODIDACTA.nombre)
+    expect(antes(nombre, enlace())).toBe(true)
+    expect(screen.getAllByRole('link', { name: AUTODIDACTA.tengoCodigo })).toHaveLength(1)
+  })
+  it('con materias, sigue al pie de la lista, antes de «Agregar otra materia»', async () => {
+    sesion.rol = 'ALUMNO'
+    render(<Pagina />)
+    await screen.findByText('Historia')
+    expect(antes(enlace(), screen.getByRole('button', { name: AUTODIDACTA.lista.agregarOtra }))).toBe(true)
+  })
+})

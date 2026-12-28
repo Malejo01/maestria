@@ -111,3 +111,44 @@ describe('CI2 · la tarjeta con la práctica de hoy hecha', () => {
     expect(textoDeManana(m)).toBe('Mañana: A · B · C')
   })
 })
+
+describe('L30-a · C457 · sin cupo, la lista no ofrece «Practicar hoy»', () => {
+  const sinCupo = { ...base, sinCupo: true }
+  it('sin «Practicar hoy» y la línea dice por qué', () => {
+    expect(tarjetaDeMateria(sinCupo, AHORA)).toMatchObject({ lineaDeHoy: 'Ya usaste las prácticas gratis.', puedePracticarHoy: false, sinCupo: true })
+  })
+  it('también en el día de simulacro sin pase (C437)', () => {
+    const t = tarjetaDeMateria({ ...sinCupo, hoy: { temas: ['A'], simulacro: true, corto: true }, sinPase: true }, AHORA)
+    expect(t).toMatchObject({ lineaDeHoy: 'Ya usaste las prácticas gratis.', puedePracticarHoy: false })
+  })
+  it('con lo de hoy hecho no promete la de mañana: «Hoy: listo» y el motivo', () => {
+    const listo = { ...sinCupo, practicoHoy: true }
+    const linea = 'Hoy: listo · Ya usaste las prácticas gratis.'
+    expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'temas', temas: ['X'] } }, AHORA)).toMatchObject({ lineaDeHoy: linea, puedePracticarHoy: false })
+    expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'simulacro' }, sinPase: true }, AHORA).lineaDeHoy).toBe(linea)
+    expect(tarjetaDeMateria({ ...listo, manana: null }, AHORA).lineaDeHoy).toBe(linea)
+    expect(tarjetaDeMateria({ ...listo, manana: { tipo: 'examen' } }, AHORA).lineaDeHoy).toBe('Hoy: listo · Mañana es el examen · Ya usaste las prácticas gratis.')
+  })
+  it('con el cupo mensual del básico, «de este mes»', () => {
+    expect(tarjetaDeMateria({ ...sinCupo, cupoDelMes: true }, AHORA).lineaDeHoy).toBe('Ya usaste las prácticas de este mes.')
+    expect(tarjetaDeMateria({ ...sinCupo, cupoDelMes: true, practicoHoy: true }, AHORA).lineaDeHoy).toBe('Hoy: listo · Ya usaste las prácticas de este mes.')
+  })
+  it('sin plan o sin resultados no cambia la línea', () => {
+    expect(tarjetaDeMateria({ ...sinCupo, hoy: null }, AHORA).lineaDeHoy).toBeNull()
+    expect(tarjetaDeMateria({ ...sinCupo, hayResultados: false }, AHORA).lineaDeHoy).toBeNull()
+  })
+})
+
+describe('L30-a · C462 · el día del examen, en la lista', () => {
+  // AHORA es el 20/12 al mediodía en Argentina.
+  it('con 0 días: «Mucha suerte.» (el encabezado ya dice que es hoy), con y sin resultados', () => {
+    const t = tarjetaDeMateria({ ...base, hoy: null, fechaExamen: '2026-12-20' }, AHORA)
+    expect(t).toMatchObject({ lineaDeHoy: 'Mucha suerte.', puedePracticarHoy: false })
+    expect(tarjetaDeMateria({ ...base, hoy: null, hayResultados: false, fechaExamen: '2026-12-20' }, AHORA).lineaDeHoy).toBe('Mucha suerte.')
+  })
+  it('el día antes, el día después y sin fecha: no', () => {
+    for (const fechaExamen of ['2026-12-19', '2026-12-21', null]) {
+      expect(tarjetaDeMateria({ ...base, hoy: null, fechaExamen }, AHORA).lineaDeHoy).toBeNull()
+    }
+  })
+})
