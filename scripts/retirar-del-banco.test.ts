@@ -250,6 +250,36 @@ describe('--no-aptas · ejecutar', () => {
     }
   })
 
+  /** Que el UPDATE número `cual` falle: los anteriores quedan escritos. */
+  const fallarEnElLote = (d: Deps, cual: number) => {
+    const sql = d.sql as unknown as (p: TemplateStringsArray, ...v: unknown[]) => unknown
+    let lotes = 0
+    d.sql = ((partes: TemplateStringsArray, ...valores: unknown[]) => {
+      if (/UPDATE/.test(partes.join('?')) && ++lotes === cual) return Promise.reject(new Error('se cortó la base'))
+      return sql(partes, ...valores)
+    }) as unknown as Sql
+  }
+
+  it('si un lote falla a mitad, el error dice cuántas quedaron retiradas y el JSON también', async () => {
+    const n = MAXIMO_DE_IDS_POR_RETIRO + 1
+    const a = armarBanco(programa(1, 1, n * 3, n))
+    fallarEnElLote(a.d, 2)
+    await expect(ejecutarNoAptas(opciones({ aplicar: true, salida: join(tmpdir(), 'x') }), a.d)).rejects.toThrow(
+      new RegExp(`quedaron ${MAXIMO_DE_IDS_POR_RETIRO} retiradas; volvé a correr.*se cortó la base`),
+    )
+    const ultimo = a.guardados[a.guardados.length - 1]
+    expect(ultimo.ruta).toBe(a.guardados[0].ruta)
+    expect(JSON.parse(ultimo.contenido).retiradas).toBe(MAXIMO_DE_IDS_POR_RETIRO)
+  })
+
+  it('al terminar, el mismo JSON se reescribe con las retiradas', async () => {
+    const a = armarBanco(base())
+    await ejecutarNoAptas(opciones({ aplicar: true, salida: join(tmpdir(), 'x') }), a.d)
+    expect(a.guardados.map((g) => g.ruta)).toEqual([a.guardados[0].ruta, a.guardados[0].ruta])
+    expect(JSON.parse(a.guardados[1].contenido)).toMatchObject({ retiradas: 2, activas: 15 })
+    expect(a.guardados[1].contenido).not.toContain('ENUNCIADO')
+  })
+
   it('--programa revisa solo ese, por id o por slug', async () => {
     for (const p of ['2', 'programa-2']) {
       const a = armarBanco([...programa(1, 1, 10, 2), ...programa(2, 101, 5, 1)])
