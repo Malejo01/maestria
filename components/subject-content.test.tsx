@@ -35,10 +35,10 @@ vi.mock('@/lib/store', () => ({
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 vi.mock('./quiz-mode-dialog-perezoso', () => ({
-  QuizModeDialog: ({ open, onSelectMode, repasoLlegaron, questionCountValue, minQuestionCount, isQuestionCountValid, onQuestionCountValueChange, onOpenChange, fuente }: { onOpenChange: (v: boolean) => void; fuente?: { bloque: import('react').ReactNode; sinEnfoque?: boolean; textoDelBoton?: string; motivo?: string; motivoYaAnunciado?: boolean; tituloDelEnfoque?: string }; open: boolean; repasoLlegaron?: number; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void; questionCountValue?: string; minQuestionCount?: number; isQuestionCountValid?: boolean; onQuestionCountValueChange?: (v: string) => void }) =>
+  QuizModeDialog: ({ open, enfoqueDeLaMateria, onSelectMode, repasoLlegaron, questionCountValue, minQuestionCount, isQuestionCountValid, onQuestionCountValueChange, onOpenChange, fuente }: { enfoqueDeLaMateria?: string | null; onOpenChange: (v: boolean) => void; fuente?: { bloque: import('react').ReactNode; sinEnfoque?: boolean; textoDelBoton?: string; motivo?: string; motivoYaAnunciado?: boolean; tituloDelEnfoque?: string }; open: boolean; repasoLlegaron?: number; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void; questionCountValue?: string; minQuestionCount?: number; isQuestionCountValid?: boolean; onQuestionCountValueChange?: (v: string) => void }) =>
     open ? (
       <div>
-        <output data-repaso-llegaron={repasoLlegaron ?? ''} data-cantidad data-minimo={minQuestionCount} data-valida={String(isQuestionCountValid)}>{questionCountValue}</output>
+        <output data-enfoque={enfoqueDeLaMateria ?? ''} data-repaso-llegaron={repasoLlegaron ?? ''} data-cantidad data-minimo={minQuestionCount} data-valida={String(isQuestionCountValid)}>{questionCountValue}</output>
         <button onClick={() => onQuestionCountValueChange?.('4')}>cantidad 4</button>
         <button onClick={() => onQuestionCountValueChange?.('3')}>cantidad 3</button>
         <button onClick={() => onSelectMode('teorico')}>modo teórico</button>
@@ -1068,5 +1068,23 @@ describe('L17-d · el repaso sin tema: la tarjeta de la materia', () => {
     expect(screen.getByText('1 tema elegido')).toBeTruthy()
     expect(screen.getByText('Elegí los temas que quieras incluir.')).toBeTruthy()
     expect(screen.queryByText(/opcional/)).toBeNull()
+  })
+})
+
+describe('C492 · el diálogo recibe el enfoque de la materia', () => {
+  const conEnfoque = { ...subject, pedagogyProfile: { assessmentStyle: 'practico' } } as unknown as Subject
+  const enfoque = () => document.querySelector('[data-enfoque]')?.getAttribute('data-enfoque')
+
+  it('a la docente se le pasa el de su materia', () => {
+    render(<SubjectContent subject={conEnfoque} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    expect(enfoque()).toBe('practico')
+  })
+
+  it('al alumno no', () => {
+    tienda.rol = 'ALUMNO'
+    render(<SubjectContent subject={conEnfoque} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    expect(enfoque()).toBe('')
   })
 })

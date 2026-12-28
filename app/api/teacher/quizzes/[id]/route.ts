@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
+import { leerMandadas } from '@/lib/mandadas-server'
 import { tituloDelOriginal } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
@@ -82,7 +83,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: ERRORES_API.tareaNoEncontrada }, { status: 404 })
     }
 
-    return NextResponse.json({ quiz: rows[0] })
+    // C496 · A quién se mandó: la pantalla de edición no habla de aprobar lo ya mandado. Si falla, la tarea se abre igual.
+    const mandadas = await leerMandadas(userId, quizId)
+      .then((m) => m.get(quizId))
+      .catch((error) => {
+        captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'GET mandadas' })
+        return undefined
+      })
+
+    return NextResponse.json({ quiz: mandadas ? { ...rows[0], mandadas } : rows[0] })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'GET' })
     return NextResponse.json(
