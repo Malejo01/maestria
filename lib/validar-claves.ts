@@ -21,6 +21,9 @@ export type ReglaDeClave =
   | 'distractor_igual_a_clave'
   | 'ninguna_o_todas_con_otra_correcta'
   | 'verdadero_falso_clave_no_booleana'
+  | 'verdadero_falso_explicacion_contradice'
+  | 'verdadero_falso_dos_afirmaciones'
+  | 'verdadero_falso_doble_negacion'
   | 'numerica_sin_numero'
   | 'numerica_tolerancia_absurda'
   | 'explicacion_nombra_otra_opcion'
@@ -36,6 +39,9 @@ export const REGLAS_DE_CLAVE: readonly ReglaDeClave[] = [
   'distractor_igual_a_clave',
   'ninguna_o_todas_con_otra_correcta',
   'verdadero_falso_clave_no_booleana',
+  'verdadero_falso_explicacion_contradice',
+  'verdadero_falso_dos_afirmaciones',
+  'verdadero_falso_doble_negacion',
   'numerica_sin_numero',
   'numerica_tolerancia_absurda',
   'explicacion_nombra_otra_opcion',
@@ -52,6 +58,9 @@ export const MOTIVO_DE_CLAVE: Record<ReglaDeClave, string> = {
   distractor_igual_a_clave: 'un distractor es igual a la clave',
   ninguna_o_todas_con_otra_correcta: '«ninguna» o «todas» conviven con otra opción correcta',
   verdadero_falso_clave_no_booleana: 'verdadero o falso con una clave que no es verdadero ni falso',
+  verdadero_falso_explicacion_contradice: 'la explicación dice lo contrario de la respuesta marcada',
+  verdadero_falso_dos_afirmaciones: 'hay dos afirmaciones en una sola',
+  verdadero_falso_doble_negacion: 'la afirmación tiene una doble negación',
   numerica_sin_numero: 'numérica sin un número legible como clave',
   numerica_tolerancia_absurda: 'numérica con una tolerancia que acepta cualquier cosa o es inválida',
   explicacion_nombra_otra_opcion: 'la explicación nombra a otra opción como la correcta',
@@ -248,6 +257,81 @@ function verdaderoFalso(l: Leida): HallazgoDeClave[] {
   return typeof l.clave === 'boolean'
     ? []
     : [{ regla: 'verdadero_falso_clave_no_booleana', detalle: `clave de tipo ${l.clave === null ? 'null' : typeof l.clave}` }]
+}
+
+// ─── L31 (C467) · Verdadero/falso ────────────────────────────────────────────
+// Salen de lo que encontró F8. Valen para toda la generación, así que ante la duda no marcan.
+
+/** Lo que va entre comillas es una cita: no dice nada de la afirmación. */
+const CITA = /«[^»]*»|“[^”]*”|"[^"]*"/g
+/** El veredicto puede ir seguido de puntuación o de su porqué; «es falsa la idea de…» o «sería falsa si…» no cuentan. */
+const FIN_DE_VEREDICTO = String.raw`(?=\s*(?:$|[.,;:!)*_])|\s+(?:porque|ya que|pues|dado que|puesto que)(?!\p{L}))`
+const PALABRA_DE_VEREDICTO = String.raw`(falsa|falso|incorrecta|incorrecto|verdadera|verdadero|correcta|correcto|cierta|cierto)`
+/** La primera palabra de la explicación: «Falso.», «Verdadero:», «No es cierto.», «Es falsa, porque…». */
+const VEREDICTO_AL_EMPEZAR = new RegExp(String.raw`^[\s*_]*(?:(no)\s+es\s+|es\s+)?${PALABRA_DE_VEREDICTO}[*_]*(?=\s*(?:$|[.,;:!]))`, 'iu')
+/** «La afirmación es falsa», al principio de una oración (así «quien diga que la afirmación es falsa» no cuenta). */
+const VEREDICTO_SOBRE_LA_AFIRMACION = new RegExp(
+  String.raw`(?:^|[.!?\n])[\s*_]*(?:(?:por lo tanto|por eso|entonces|así que|en consecuencia|por ende),?\s+)?` +
+    String.raw`(?:(?:la|esta)\s+(?:afirmación|proposición|frase|oración)|(?:el|este)\s+enunciado)\s+(no\s+)?(?:es|resulta)\s+` +
+    PALABRA_DE_VEREDICTO +
+    FIN_DE_VEREDICTO,
+  'giu',
+)
+
+/** ¿La explicación da la afirmación por verdadera (`true`) o por falsa (`false`)? Una entrada por cada vez que lo dice. */
+function veredictosDeLaExplicacion(explicacion: string): boolean[] {
+  const t = explicacion.trim()
+  const sinCitas = t.replace(CITA, ' … ')
+  const dichos: RegExpMatchArray[] = [...sinCitas.matchAll(VEREDICTO_SOBRE_LA_AFIRMACION)]
+  const primero = sinCitas.match(VEREDICTO_AL_EMPEZAR)
+  if (primero) dichos.push(primero)
+  return dichos.map((m) => /^(?:verdader|correct|ciert)/iu.test(m[2]) !== Boolean(m[1]))
+}
+
+/** Verbos conjugados frecuentes en una afirmación. Lista cerrada a propósito: un sustantivo tomado por verbo frena de más. */
+const VERBO = new RegExp(
+  String.raw`(?<!\p{L})(?:es|son|era|eran|fue|fueron|está|están|estaba|tiene|tienen|tenía|hay|había|existe|existen|existía|puede|pueden|` +
+    String.raw`produce|producen|consume|consumen|absorbe|absorben|libera|liberan|forma|forman|contiene|contienen|posee|poseen|ocurre|ocurren|` +
+    String.raw`necesita|necesitan|realiza|realizan|permite|permiten|aumenta|aumentan|disminuye|disminuyen|transforma|transforman|` +
+    String.raw`pertenece|pertenecen|presenta|presentan|genera|generan|se\s+\p{L}+[ae]n?|\p{L}{3,}(?:ó|aron|ieron))(?!\p{L})`,
+  'u',
+)
+/** El segundo lado trae su verbo, con su sujeto («y el azufre es…») o sin él («y libera…»), sin una relativa en el medio. */
+const OTRA_AFIRMACION = new RegExp(String.raw`^\s*(?:(?!que(?!\p{L}))[^\s,.]+\s+){0,4}?` + VERBO.source, 'u')
+/** En una condición o una comparación, el «y» no separa dos afirmaciones. */
+const ATA_LAS_DOS_PARTES = /(?<!\p{L})(?:si|cuando|mientras|tanto|entre|aunque|porque)(?!\p{L})/u
+
+function sonDosAfirmaciones(afirmacion: string): boolean {
+  const t = afirmacion.toLowerCase().replace(CITA, ' … ').replace(/\$[^$]*\$/g, ' … ')
+  if (ATA_LAS_DOS_PARTES.test(t)) return false
+  for (const corte of t.matchAll(/;|,?\s+pero\s+|\s+y\s+/gu)) {
+    const antes = t.slice(0, corte.index)
+    const despues = t.slice(corte.index + corte[0].length)
+    // Con un «que» antes, el «y» puede ser de la relativa («el número que es par y mayor que 2 no es primo»).
+    if (corte[0].trim() === 'y' && /(?<!\p{L})que(?!\p{L})/u.test(antes)) continue
+    if (VERBO.test(antes) && OTRA_AFIRMACION.test(despues)) return true
+  }
+  return false
+}
+
+const DOBLE_NEGACION: readonly RegExp[] = [
+  // «no … nunca», dentro de la misma cláusula
+  /(?<!\p{L})no\s+(?:[^\s.,;:]+\s+){0,6}?(?:nunca|jamás)(?!\p{L})/u,
+  /(?<!\p{L})(?:nunca|jamás)\s+(?:[^\s.,;:]+\s+){0,4}?no(?!\p{L})/u,
+  /(?<!\p{L})no\s+es\s+(?:falso|falsa|incorrecto|incorrecta|imposible)(?!\p{L})/u,
+  /(?<!\p{L})no\s+es\s+(?:cierto|verdad)\s+que\s+[^.;]*?(?<!\p{L})no(?!\p{L})/u,
+]
+
+function redaccionDeVerdaderoFalso(l: Leida): HallazgoDeClave[] {
+  if (l.tipo !== 'true_false') return []
+  const afirmacion = String(l.cruda.question ?? '')
+  const hallazgos: HallazgoDeClave[] = []
+  if (typeof l.clave === 'boolean' && veredictosDeLaExplicacion(l.explicacion).some((v) => v !== l.clave)) {
+    hallazgos.push({ regla: 'verdadero_falso_explicacion_contradice', detalle: `la clave es ${l.clave ? 'verdadero' : 'falso'} y la explicación dice lo contrario` })
+  }
+  if (sonDosAfirmaciones(afirmacion)) hallazgos.push({ regla: 'verdadero_falso_dos_afirmaciones', detalle: 'dos afirmaciones unidas' })
+  if (DOBLE_NEGACION.some((p) => p.test(afirmacion.toLowerCase()))) hallazgos.push({ regla: 'verdadero_falso_doble_negacion', detalle: 'doble negación' })
+  return hallazgos
 }
 
 function numerica(l: Leida): HallazgoDeClave[] {
@@ -465,6 +549,7 @@ export function auditarClave(pregunta: unknown): HallazgoDeClave[] {
     ...duplicadas(l),
     ...ningunaOTodas(l),
     ...verdaderoFalso(l),
+    ...redaccionDeVerdaderoFalso(l),
     ...numerica(l),
     ...explicacion(l),
     ...cortaConDosNumeros(l),
