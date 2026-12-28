@@ -635,6 +635,14 @@ describe('/autodidacta · CQ2 · el tope de 5 materias', () => {
     expect(await screen.findByRole('button', { name: 'Agregar otra materia' })).toBeTruthy()
     expect(screen.queryByText(AUTODIDACTA.topeDeMaterias)).toBeNull()
   })
+  it('C478: con el tope alcanzado el subtítulo no pide subir otro programa', async () => {
+    render(<Pagina inicial={{ estado: estadoDeLaLista as never, puedeAgregar: false }} />)
+    await screen.findByRole('note')
+    expect(screen.queryByText(AUTODIDACTA.entradaDetalle)).toBeNull()
+    cleanup()
+    render(<Pagina inicial={{ estado: estadoDeLaLista as never, puedeAgregar: true }} />)
+    expect(await screen.findByText(AUTODIDACTA.entradaDetalle)).toBeTruthy()
+  })
   it('CQ7c: el texto del tope dice que no se pueden borrar y que las archivadas cuentan', () => {
     expect(AUTODIDACTA.topeDeMaterias).toBe('Llegaste a 5 materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.')
   })

@@ -135,3 +135,22 @@ describe('L30-a · C457 · la tarjeta sin cupo', () => {
     expect(screen.getByRole('link', { name: 'Seguir donde estaba: Biología (3 de 5 respondidas)' }).getAttribute('href')).toBe('/autodidacta/4')
   })
 })
+
+describe('C473 · pasado el examen la tarjeta no ofrece el diagnóstico', () => {
+  const sinResultados = { ...datos, hayResultados: false }
+  const nombre = { name: /^Empezar con el diagnóstico/ }
+  it('pasado el examen no está; el día del examen y sin fecha, sí', () => {
+    render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: '2026-12-19' }} ahora={AHORA} datos={sinResultados} />)
+    expect(screen.queryByRole('link', nombre)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Contar cómo me fue: Biología' })).toBeTruthy()
+    for (const fechaExamen of ['2026-12-20', null]) {
+      cleanup()
+      render(<TarjetaDeMateria materia={{ ...materia, fechaExamen }} ahora={AHORA} datos={sinResultados} />)
+      expect(screen.getByRole('link', nombre)).toBeTruthy()
+    }
+  })
+  it('lo que quedó empezado se sigue ofreciendo', () => {
+    render(<TarjetaDeMateria materia={{ ...materia, fechaExamen: '2026-12-19' }} ahora={AHORA} datos={sinResultados} empezado={{ tipo: 'cuestionario', respondidas: 1, total: 5 }} />)
+    expect(screen.getByRole('link', { name: /^Seguir donde estaba/ })).toBeTruthy()
+  })
+})

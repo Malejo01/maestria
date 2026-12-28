@@ -3,7 +3,7 @@ import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { BASE } from './base'
-import { AUTODIDACTA as T, ENCUESTA } from '../lib/textos'
+import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA, ENCUESTA } from '../lib/textos'
 import { SIMULACROS } from '../lib/autodidacta'
 
 /**
@@ -131,12 +131,14 @@ for (const tam of ANCHOS) {
       await sinDesborde(a.page)
     })
 
-    test('C458 · pasado el examen ningún «Generar» ni el diagnóstico van como primarios', async ({ browser }) => {
+    test('C458 · pasado el examen ningún «Generar» va como primario, y el diagnóstico no se ofrece (C473)', async ({ browser }) => {
       test.setTimeout(180_000)
       const a = await alumna(browser, 'c458', tam)
-      // Control: sin fecha no hay otra acción del día y «Generar» es el primario.
+      // Control: sin fecha y con «Todavía no sé» no hay otra acción del día: el plegado se abre y «Generar» es primario (C477).
       const sinFecha = await materia(a, { examenEn: null })
       await abrir(a.page, sinFecha)
+      await contenido(a.page).getByRole('button', { name: AUTODIDACTA_SIN_FECHA.todaviaNo }).click()
+      await expect(plegado(a.page)).toHaveAttribute('open', '')
       await expect(formulario(a.page).getByRole('button', { name: /^Generar/ })).toHaveClass(PRIMARIO)
 
       const vencida = await materia(a, { examenEn: -1 })
@@ -149,9 +151,9 @@ for (const tam of ANCHOS) {
 
       const vencidaSinResultados = await materia(a, { examenEn: -1, conResultados: false })
       await abrir(a.page, vencidaSinResultados)
-      const diagnostico = contenido(a.page).getByRole('button', { name: T.hacerDiagnostico })
-      await expect(diagnostico).toBeEnabled()
-      await expect(diagnostico).not.toHaveClass(PRIMARIO)
+      await expect(contenido(a.page).locator('[data-post-examen]')).toBeVisible()
+      await expect(contenido(a.page).locator('[data-para-empezar]')).toHaveCount(0)
+      await expect(contenido(a.page).getByRole('button', { name: T.hacerDiagnostico })).toHaveCount(0)
     })
 
     test('C459 · la encuesta va al pie, y no aparece en la semana del final ni el día del examen', async ({ browser }) => {
@@ -182,7 +184,7 @@ for (const tam of ANCHOS) {
       }
     })
 
-    test('C460 · «Elegí qué practicar» llega plegado, y abierto con ?practicar o sin otra acción del día', async ({ browser }) => {
+    test('C460 · «Elegí qué practicar» llega plegado (también sin fecha, C477), y abierto con ?practicar', async ({ browser }) => {
       test.setTimeout(180_000)
       const a = await alumna(browser, 'c460', tam)
       const id = await materia(a)
@@ -208,10 +210,12 @@ for (const tam of ANCHOS) {
       await expect(formulario(a.page)).toBeVisible()
       await expect(a.page).toHaveURL(new RegExp(`/autodidacta/${id}$`))
 
+      // C477: sin fecha, poner la fecha es la acción del día.
       const sinFecha = await materia(a, { examenEn: null })
       await abrir(a.page, sinFecha)
-      await expect(plegado(a.page)).toHaveAttribute('open', '')
-      await expect(formulario(a.page)).toBeVisible()
+      await expect(contenido(a.page).locator('[data-poner-la-fecha]')).toBeVisible()
+      await expect(plegado(a.page)).not.toHaveAttribute('open', /.*/)
+      await expect(formulario(a.page)).toBeHidden()
       await sinDesborde(a.page)
     })
 

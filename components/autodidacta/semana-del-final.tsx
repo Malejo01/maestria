@@ -2,6 +2,7 @@ import { Boton } from '@/components/sistema/boton'
 import { SIMULACRO_CORTO, avisoDeLaSemanaDelFinal, type MananaDelPlan } from '@/lib/autodidacta'
 import { textoDeManana } from '@/lib/autodidacta-lista'
 import { AUTODIDACTA } from '@/lib/textos'
+import { cn } from '@/lib/utils'
 
 const T = AUTODIDACTA.semanaDelFinal
 
@@ -69,10 +70,14 @@ export function SemanaDelFinal({
   const aviso = avisoDeLaSemanaDelFinal(dias)
   if (!aviso) return null
   const elExamen = aviso.tipo === 'hoy-es-el-examen'
+  // C398 · Sin simulacro y sin cupo la caja no invita a practicar: ni botones ni «cuenta como gratis». El motivo lo da «Para hoy».
+  const sinCupo = !puedeSimulacro && !puedePracticar
+  // C475 · Sin nada que apretar, la caja no lleva el marco de acción.
+  const marco = cn('scroll-mt-24 space-y-2 rounded-lg p-4', sinCupo ? 'border border-borde bg-superficie-tarjeta' : 'border-2 border-accion bg-accion-tenue')
   // CJ2 · El día del examen sin flojos no hay qué repasar: un texto propio y sin botón.
   if (elExamen && !hayFlojos) {
     return (
-      <section className="scroll-mt-24 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final="examen">
+      <section className={marco} data-semana-del-final="examen">
         <p className="cuerpo font-semibold text-texto">{T.hoyEsElExamenSinFlojos}</p>
       </section>
     )
@@ -80,16 +85,14 @@ export function SemanaDelFinal({
   const listo = !elExamen && practicoHoy
   const textoMañana = listo ? textoDeManana(manana, undefined, sinPase) : null
   const simulacro = !elExamen && puedeSimulacro
-  // C398 · Sin simulacro y sin cupo la caja no invita a practicar: ni botones ni «cuenta como gratis». El motivo lo da «Para hoy».
-  const sinCupo = !puedeSimulacro && !puedePracticar
   const todoElPrograma = !elExamen && !puedeSimulacro && !hayFlojos && !sinCupo
   const repasar = !simulacro && hayFlojos && !sinCupo
   // Con lo de hoy hecho, los botones pasan a secundarios (los mismos apagados).
   const variante = primarioDeLaSemana({ dias, puedeSimulacro, puedePracticar, hayFlojos, practicoHoy }) ? undefined : 'secundario'
   return (
-    <section className="scroll-mt-24 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" data-semana-del-final={elExamen ? 'examen' : aviso.dias}>
+    <section className={marco} data-semana-del-final={elExamen ? 'examen' : aviso.dias}>
       <p className="cuerpo font-semibold text-texto">
-        {elExamen ? T.hoyEsElExamen : sinCupo && !listo ? T.faltan(aviso.dias) : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : todoElPrograma ? T.hoyTodoElPrograma : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
+        {elExamen ? (sinCupo ? T.hoyEsElExamenSinCupo : T.hoyEsElExamen) : sinCupo && !listo ? T.faltan(aviso.dias) : `${T.faltan(aviso.dias)}: ${listo ? T.listoPorHoy : todoElPrograma ? T.hoyTodoElPrograma : sinPase ? T.hoyRepasar : T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
       </p>
       {textoMañana && (
         <p className="cuerpo-s text-texto" data-manana="">

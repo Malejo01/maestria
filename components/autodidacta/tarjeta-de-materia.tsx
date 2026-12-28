@@ -77,7 +77,8 @@ export function TarjetaDeMateria({
           )}
         </div>
       )}
-      {datos && !datos.hayResultados && (
+      {/* C473: pasado el examen no hay plan posible, así que no se ofrece el diagnóstico (lo empezado sí se sigue). */}
+      {datos && !datos.hayResultados && (progresoEmpezado || !(dias !== null && dias < 0)) && (
         <Boton asChild variante="secundario" className="w-full sm:w-auto">
           {progresoEmpezado ? (
             <Link href={`/autodidacta/${materia.id}`} aria-label={T.lista.seguirDe(materia.nombre, progresoEmpezado)} data-seguir="">
