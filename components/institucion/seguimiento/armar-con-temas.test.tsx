@@ -27,6 +27,13 @@ describe('ArmarConTemas', () => {
     expect(boton().className).toContain('min-h-11')
   })
 
+  it('L28: debajo del botón dice que no les llega sola, y el botón lo describe', () => {
+    montar()
+    const nota = screen.getByText('No les llega sola a las alumnas del curso.')
+    expect(boton().compareDocumentPosition(nota) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(boton().getAttribute('aria-describedby')?.split(' ')).toContain(nota.id)
+  })
+
   it('pide la materia del curso y va a Armar con los temas; un segundo clic no vuelve a pedir', async () => {
     pedirJson.mockResolvedValue({ data: { materiaId: 9 } })
     montar()

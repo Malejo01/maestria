@@ -338,7 +338,8 @@ describe('L13.2 · armar con los temas sugeridos', () => {
     const boton = screen.getByRole('button', { name: nombre })
     expect(boton.closest('[data-sugerencia-vigente]')).toBeTruthy()
     expect(boton.textContent).toBe('Armar una tarea con los temas sugeridos')
-    expect(document.getElementById(boton.getAttribute('aria-describedby')!)?.textContent).toBe('La tarea empieza con los temas que sugeriste.')
+    // L28: además de su nota, el botón lleva la de que no les llega sola.
+    expect(boton.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)?.textContent)).toEqual(['La tarea empieza con los temas que sugeriste.', 'No les llega sola a las alumnas del curso.'])
   })
 
   it('sin permiso, o sin sugerencia vigente, no hay botón', () => {

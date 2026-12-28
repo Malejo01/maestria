@@ -8,6 +8,9 @@ const m = vi.hoisted(() => ({
   asegurar: vi.fn(),
   abierto: vi.fn(),
   bloqueoLlamado: vi.fn(),
+  disponibles: vi.fn(),
+  cursos: vi.fn(),
+  sql: vi.fn(),
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => m.docente) }))
@@ -15,7 +18,10 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn(async () => m.bloqueoGenerar), bloqueoParaCrearGrupo: vi.fn(async () => { m.bloqueoLlamado(); return m.bloqueoGrupo }) }))
 vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurar, grupoAbiertoDe: m.abierto }))
 
-import { POST } from './route'
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos }))
+vi.mock('@/lib/db', () => ({ sql: m.sql }))
+
+import { GET, POST } from './route'
 
 const pedir = (c: unknown) => POST(new Request('http://x.test/api', { method: 'POST', body: typeof c === 'string' ? c : JSON.stringify(c) }))
 
@@ -81,3 +87,47 @@ describe('POST /api/teacher/onboarding/grupo', () => {
     expect((await pedir({ teacherProgramId: 3 })).status).toBe(500)
   })
 })
+
+describe('L28 · GET /api/teacher/onboarding/grupo · si la materia es de un curso del instituto', () => {
+  const leer = (q = '?teacherProgramId=3') => GET(new Request(`http://x.test/api${q}`))
+  beforeEach(() => {
+    m.disponibles.mockReset().mockResolvedValue(true)
+    m.cursos.mockReset().mockResolvedValue([{ id: 1, programaId: 40 }])
+    m.sql.mockReset().mockResolvedValue([{ programa_compartido_id: 40 }])
+  })
+
+  it('el programa de la materia tiene un curso suyo abierto: true, sin escribir ni mirar el plan', async () => {
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: true })
+    expect(m.cursos).toHaveBeenCalledWith('docente-1')
+    expect(m.sql.mock.calls[0].slice(1)).toEqual([3, 'docente-1'])
+    expect(m.asegurar).not.toHaveBeenCalled()
+    expect(m.bloqueoLlamado).not.toHaveBeenCalled()
+  })
+
+  it('otro programa, materia sin programa o ajena: false', async () => {
+    for (const filas of [[{ programa_compartido_id: 41 }], [{ programa_compartido_id: null }], []]) {
+      m.sql.mockResolvedValue(filas)
+      expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+    }
+  })
+
+  it('sin cursos (o apagados): false sin consultar la materia', async () => {
+    m.cursos.mockResolvedValue([])
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+    m.disponibles.mockResolvedValue(false)
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+    expect(m.sql).not.toHaveBeenCalled()
+  })
+
+  it('si la lectura falla: false (la app queda como antes)', async () => {
+    m.sql.mockRejectedValue(new Error('no existe la columna'))
+    expect(await (await leer()).json()).toEqual({ cursoDelInstituto: false })
+  })
+
+  it('sin docente 403; materia inválida 400', async () => {
+    expect((await leer('?teacherProgramId=x')).status).toBe(400)
+    m.docente = null
+    expect((await leer()).status).toBe(403)
+  })
+})
+

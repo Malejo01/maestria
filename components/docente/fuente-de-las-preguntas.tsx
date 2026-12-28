@@ -17,6 +17,7 @@ export function FuenteDeLasPreguntas({
   onFuente,
   estado,
   cuantas,
+  usadas = false,
   cantidad,
   manuales,
   reparto,
@@ -30,6 +31,8 @@ export function FuenteDeLasPreguntas({
   estado: 'cargando' | 'listo' | 'falla'
   /** Cuántas devolvió el banco: como mucho, la cantidad pedida. */
   cuantas: number
+  /** El número de arriba descontó preguntas que ya puso en sus tareas. */
+  usadas?: boolean
   /** `null` con la cantidad a medio escribir. */
   cantidad: number | null
   /** Las elegidas a mano: van en la tarea además de las del banco del programa. */
@@ -123,13 +126,13 @@ export function FuenteDeLasPreguntas({
         {montada && fallo && <p>{T.noSePudoLeer}</p>}
         {montada && hayCuenta && !noAlcanza && (
           <>
-            {sabeCuantas && <p>{T.hay(cuantas)}</p>}
+            {sabeCuantas && <p>{T.hay(cuantas, usadas)}</p>}
             <p className="font-semibold text-texto">{T.reparto(reparto.delPrograma, reparto.ia)}</p>
           </>
         )}
         {montada && noAlcanza && (
           <>
-            <p className="font-semibold text-texto">{cuantas === 0 ? T.hay(0) : T.noAlcanza(cuantas, cantidad)}</p>
+            <p className="font-semibold text-texto">{cuantas === 0 ? T.hay(0, usadas) : T.noAlcanza(cuantas, cantidad, usadas)}</p>
             {!reparto.llegaAlMinimo && <p>{T.noLlegaAlMinimo(minimo)}</p>}
           </>
         )}
