@@ -49,7 +49,7 @@ describe('LS403 · foco después de navegar', () => {
 })
 
 import { vi } from 'vitest'
-import { focoAlEncabezado, instalarRescateDeFoco } from '@/lib/foco-al-navegar'
+import { focoAlEncabezado, focoDejadoPorElRescate, instalarRescateDeFoco } from '@/lib/foco-al-navegar'
 
 describe('LS444 · rescate del foco', () => {
   it('focoAlEncabezado va al h1 del contenido, y si no hay, al contenido', () => {
@@ -78,6 +78,18 @@ describe('LS444 · rescate del foco', () => {
       document.getElementById('a')!.closest('li')!.remove()
       await vi.advanceTimersByTimeAsync(300)
       expect(document.activeElement?.tagName).toBe('H1')
+      desinstalar()
+    })
+
+    it('C520 · el encabezado al que lo llevó el rescate queda marcado; un control que ella eligió, no', async () => {
+      const desinstalar = armar()
+      document.getElementById('a')!.focus()
+      document.getElementById('a')!.closest('li')!.remove()
+      await vi.advanceTimersByTimeAsync(300)
+      expect(focoDejadoPorElRescate(document.activeElement)).toBe(true)
+      document.getElementById('b')!.focus()
+      expect(focoDejadoPorElRescate(document.activeElement)).toBe(false)
+      expect(focoDejadoPorElRescate(null)).toBe(false)
       desinstalar()
     })
 

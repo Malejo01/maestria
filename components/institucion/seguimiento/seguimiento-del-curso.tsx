@@ -1,5 +1,6 @@
 'use client'
 
+import { focoDejadoPorElRescate } from '@/lib/foco-al-navegar'
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, Clock } from 'lucide-react'
@@ -160,7 +161,8 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
     // El foco solo se mueve si está en ese botón o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
     const activo = document.activeElement
     // El diálogo de confirmación todavía puede estar cerrándose: su botón no es «otro control» que ella eligió.
-    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]')) return
+    // L37 (C520): con el servidor lento, el rescate ya lo llevó al encabezado; ese tampoco es un lugar que ella eligió.
+    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]') && !focoDejadoPorElRescate(activo)) return
     if (enfocar.destino === 'boton') boton?.focus()
     else campoDelLink.current?.focus()
   }, [enfocar, vista.cursoId])

@@ -39,6 +39,17 @@ export function focoAlEncabezado(doc: Pick<Document, 'getElementById'>, idDelCon
   return true
 }
 
+/** L37 (C520): el último elemento al que el rescate llevó el foco. No es un lugar que la persona eligió. */
+let rescatado: WeakRef<Element> | null = null
+
+/**
+ * L37 (C520) · `true` si el foco está donde lo dejó el rescate (y no donde lo puso la persona). Sirve a quien quiere mover el foco
+ * después de una respuesta lenta: el encabezado al que lo llevó el rescate no es «otro control que ella eligió».
+ */
+export function focoDejadoPorElRescate(el: Element | null): boolean {
+  return Boolean(el && rescatado?.deref() === el)
+}
+
 /** Cuánto se espera después de un cambio del DOM antes de mirar dónde quedó el foco (que Radix termine de devolverlo). */
 const ESPERA_DEL_RESCATE_MS = 120
 
@@ -65,7 +76,7 @@ export function instalarRescateDeFoco(win: Window & typeof globalThis): () => vo
     }
     if (ultimo && !ultimo.isConnected && focoPerdido(doc)) {
       ultimo = null
-      focoAlEncabezado(doc)
+      if (focoAlEncabezado(doc)) rescatado = doc.activeElement ? new WeakRef(doc.activeElement) : null
     }
   }
   const alCambiar = () => {
