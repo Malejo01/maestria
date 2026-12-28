@@ -124,7 +124,7 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
         </Boton>
       </div>
     ) : (
-      <p role="status" className="cuerpo-s flex items-center gap-2 text-texto-suave">
+      <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
         <Cargando />
         {T.contando}
       </p>
@@ -189,6 +189,7 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
             id={`${id}-confirmacion`}
             etiqueta={T.dialogo.etiqueta(PALABRA_DE_BAJA)}
             value={escrito}
+            aria-required="true"
             aria-invalid={error ? true : undefined}
             autoComplete="off"
             autoCapitalize="characters"
