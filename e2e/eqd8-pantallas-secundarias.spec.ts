@@ -220,9 +220,11 @@ for (const ancho of ANCHOS) {
     const pedidos: string[] = []
     inv.page.on('response', (r) => { if (/\/api\/|\/aulas/.test(r.url())) pedidos.push(`${r.request().method()} ${r.url().replace(BASE, '')} ${r.status()}`) })
     await inv.page.getByRole('button', { name: ONBOARDING_ALUMNO.seguir, exact: true }).click()
+    await vigilar(inv.page, 'Todavía no estás en ningún grupo')
     await inv.page.getByRole('button', { name: ONBOARDING_ALUMNO.tareas.boton }).click()
     await inv.page.waitForURL(/\/aulas/, { timeout: 120_000 })
     await inv.page.waitForTimeout(8_000)
+    expect.soft(await seVio(inv.page), '«Todavía no estás en ningún grupo» no se vio ni un instante').toBe(false)
     console.log(`[eqd8 1 ${ancho}] pedidos tras «Ir a mis tareas»: ${pedidos.join(' | ')}`)
     console.log(`[eqd8 1 ${ancho}] base: ${JSON.stringify(await sql`SELECT role, is_onboarded FROM users WHERE id = ${yo.id}`)}`)
     await captura(inv.page, `eqd8-1-mis-tareas-${ancho}${desde === '/' ? '' : '-aulas'}`)
@@ -320,7 +322,7 @@ for (const ancho of ANCHOS) {
       const texto = await cuerpo(c.page)
       console.log(`[eqd8 2 ${ancho}] ${c.quien}: ${texto.slice(0, 300)}`)
       expect.soft(texto, `${c.quien}: dice que está cerrado`).toMatch(/cerrado/i)
-      expect.soft(texto.includes(GRUPO.cerradoEraParte), `${c.quien}: «${GRUPO.cerradoEraParte}»`).toBe(c.era)
+      expect.soft(texto.includes('Tus tareas de este grupo siguen en Mis tareas.'), `${c.quien}: «Tus tareas de este grupo siguen en Mis tareas.»`).toBe(c.era)
       if (!c.era) expect.soft(texto, `${c.quien}: nada de Mis tareas`).not.toMatch(/Mis tareas/)
       expect.soft(texto, `${c.quien}: no filtra la materia ni las tareas`).not.toContain(e.titulo)
       expect.soft(await desborde(c.page), c.quien).toBeLessThanOrEqual(0)
@@ -655,6 +657,18 @@ for (const ancho of ANCHOS) {
     await buscarYElegir(d.page, 'puma', /Mandada puma/)
     await revisar('otra vez, desde «Hechas»', mandada)
 
+    // Lo mismo entrando por carga entera con `?destacar=`: después, buscar otra vez la misma desde «Las que probé yo».
+    await ir(d.page, `/teacher?seccion=tareas&destacar=${mandada}`)
+    await revisar('carga entera', mandada)
+    await contenido(d.page).getByRole('tab').nth(1).click()
+    await buscarYElegir(d.page, 'puma', /Mandada puma/)
+    await revisar('carga entera y otra vez, desde «Las que probé yo»', mandada)
+    await ir(d.page, `/teacher?seccion=tareas&destacar=${borrador}`)
+    await revisar('carga entera, sin terminar', borrador)
+    await contenido(d.page).getByRole('tab').nth(1).click()
+    await buscarYElegir(d.page, 'tapir', /Borrador tapir/)
+    await revisar('sin terminar otra vez, desde «Las que probé yo»', borrador)
+
     // Materia, con los filtros de materias puestos.
     await ir(d.page, '/teacher?seccion=materias')
     await buscarYElegir(d.page, 'Beta', new RegExp(`^${b.materia}`))
@@ -663,7 +677,7 @@ for (const ancho of ANCHOS) {
 
     // Ya no está: la lista como siempre.
     await ir(d.page, '/teacher?seccion=tareas&destacar=999999999')
-    await d.page.waitForTimeout(2_000)
+    await expect.soft.poll(() => d.page.url(), { message: 'la tarea inexistente sale de la URL', timeout: 60_000 }).not.toContain('destacar')
     expect.soft((await estado(d.page)).destacadas).toEqual([])
     await expect.soft(contenido(d.page).getByRole('listitem').filter({ hasText: 'zorro' }).first()).toBeVisible()
   })
