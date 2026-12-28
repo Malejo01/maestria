@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { MAXIMO_DE_IDS_POR_RETIRO, MAXIMO_DEL_DETALLE_DE_RETIRO, type MotivoDeRetiro } from '@/lib/programas-compartidos-banco'
+import { describe, expect, it, vi } from 'vitest'
+import { MAXIMO_DE_IDS_POR_RETIRO, MAXIMO_DEL_DETALLE_DE_RETIRO, motivoDeNoAptaParaElBanco, textoDelRetiro, type MotivoDeRetiro } from '@/lib/programas-compartidos-banco'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
-import { ejecutar, leerArgumentos, leerFilas, motivoDeLaFila, type Deps } from './retirar-del-banco'
+import { ejecutar, ejecutarNoAptas, leerArgumentos, leerFilas, motivoDeLaFila, type Deps, type OpcionesNoAptas } from './retirar-del-banco'
 import type { Sql } from './lib/db-target'
 
 const fila = (id: number, tipo = 'short_answer', motivo: MotivoDeRetiro = 'confusa', detalle = 'F8: caso inventado') => ({ id, tipo, motivo, detalle })
@@ -130,5 +131,180 @@ describe('el script y su archivo de F8', () => {
     expect(de('numeric')).toEqual([1150, 960])
     for (const f of filas) expect(f.motivo).toBe(f.tipo === 'true_false' ? 'clave' : 'confusa')
     for (const f of filas) expect(motivoDeLaFila(f)).toMatch(/^Retirada por el admin: F8: /)
+  })
+})
+
+// ─── --no-aptas (C470) ───────────────────────────────────────────────────────
+
+const comun = (id: number) => ({ id: `q${id}`, topic: 't', topicName: 'Tema', question: `ENUNCIADO-${id}: ¿cuánto es ${id} más ${id}?`, explanation: 'Se suma.' })
+const apta = (id: number) => ({ ...comun(id), type: 'numeric', correctAnswer: 2 * id })
+const abierta = (id: number) => ({ ...comun(id), type: 'short_answer', question: `Nombrá un ejemplo de ENUNCIADO-${id}.`, acceptedAnswers: ['uno'] })
+
+const delBanco = (id: number, programa: number, pregunta: Record<string, unknown>) => ({
+  id, programa_id: programa, programa_slug: `programa-${programa}`, programa_nombre: `Materia ${programa}`, tipo: String(pregunta.type), pregunta, estado: 'activa',
+})
+/** `n` preguntas de un programa desde el id `desde`, de las cuales las primeras `malas` no son aptas. */
+const programa = (id: number, desde: number, n: number, malas: number) =>
+  Array.from({ length: n }, (_, i) => delBanco(desde + i, id, i < malas ? abierta(desde + i) : apta(desde + i)))
+
+const opciones = (o: Partial<OpcionesNoAptas> = {}): OpcionesNoAptas => ({ aplicar: false, programa: null, aceptarMasDel40: false, salida: null, ...o })
+
+function armarBanco(base: ReturnType<typeof delBanco>[]) {
+  const consultas: { sql: string; valores: unknown[] }[] = []
+  const sql = ((partes: TemplateStringsArray, ...valores: unknown[]) => {
+    const q = partes.join('?')
+    consultas.push({ sql: q, valores })
+    if (/^\s*SELECT/i.test(q)) return Promise.resolve(base.filter((f) => f.estado === 'activa').map((f) => ({ ...f })))
+    const [ids, , tipos] = valores as [number[], string[], string[]]
+    const cambian = base.filter((f) => f.estado === 'activa' && ids.some((id, i) => id === f.id && tipos[i] === f.tipo))
+    for (const f of cambian) f.estado = 'retirada'
+    return Promise.resolve(cambian.map((f) => ({ id: f.id })))
+  }) as unknown as Sql
+  const lineas: string[] = []
+  const guardados: { ruta: string; contenido: string }[] = []
+  const d: Deps = { sql, log: (m) => lineas.push(m), guardar: (ruta, contenido) => guardados.push({ ruta, contenido }) }
+  const updates = () => consultas.filter((c) => /UPDATE/.test(c.sql))
+  return { d, consultas, updates, lineas, guardados, salida: () => lineas.join('\n') }
+}
+
+const MOTIVO = textoDelRetiro('otro', 'G1 · reglas de L31: corta-abierta') as string
+
+describe('--no-aptas · argumentos', () => {
+  it('por defecto va en seco, sobre todos los programas y sin JSON', () => {
+    expect(leerArgumentos(['--no-aptas', '--env=staging'])).toEqual({ noAptas: true, ...opciones() })
+    expect(leerArgumentos(['--no-aptas', '--programa=algebra', '--aplicar', '--aceptar-mas-del-40'])).toEqual({
+      noAptas: true, ...opciones({ programa: 'algebra', aplicar: true, aceptarMasDel40: true }),
+    })
+  })
+  it('--archivo junto con --no-aptas es un error', () => {
+    expect(() => leerArgumentos(['--no-aptas', '--archivo=x.json'])).toThrow(/--archivo.*--no-aptas/)
+    expect(() => leerArgumentos(['--archivo=x.json', '--no-aptas'])).toThrow(/--archivo.*--no-aptas/)
+  })
+  it('las opciones del modo no van con --archivo, y no se aceptan vacías', () => {
+    for (const a of ['--programa=1', '--aceptar-mas-del-40', `--salida=${tmpdir()}`]) {
+      expect(() => leerArgumentos(['--archivo=x.json', a])).toThrow(/--no-aptas/)
+    }
+    expect(() => leerArgumentos(['--no-aptas', '--programa='])).toThrow()
+    expect(() => leerArgumentos(['--no-aptas', '--salida='])).toThrow()
+  })
+  it('--salida tiene que estar fuera del repo', () => {
+    expect(() => leerArgumentos(['--no-aptas', `--salida=${join(__dirname, '..', 'docs')}`])).toThrow(/repo/)
+    expect(leerArgumentos(['--no-aptas', `--salida=${join(tmpdir(), 'x')}`])).toMatchObject({ salida: join(tmpdir(), 'x') })
+  })
+})
+
+describe('--no-aptas · ejecutar', () => {
+  const base = () => [...programa(1, 1, 10, 2), ...programa(2, 101, 5, 0)]
+
+  it('las preguntas del caso son lo que dicen ser', () => {
+    expect(motivoDeNoAptaParaElBanco(apta(3))).toBeNull()
+    expect(motivoDeNoAptaParaElBanco(abierta(3))).toBe('corta-abierta')
+  })
+
+  it('en seco no escribe y cuenta por programa, tipo y motivo, con los ids', async () => {
+    const a = armarBanco(base())
+    const r = await ejecutarNoAptas(opciones(), a.d)
+    expect(a.updates()).toHaveLength(0)
+    expect(a.consultas).toHaveLength(1)
+    expect(a.consultas[0].sql).toMatch(/estado = 'activa'/)
+    expect(r).toEqual({ aRetirar: [1, 2], retiradas: 0, excedidos: [] })
+    expect(a.salida()).toContain('programa 1 (Materia 1): 2 de 10 activas (20.0 %)')
+    expect(a.salida()).toContain('programa 2 (Materia 2): 0 de 5 activas (0.0 %)')
+    expect(a.salida()).toContain('Por tipo: short_answer 2')
+    expect(a.salida()).toContain('Por motivo: corta-abierta 2')
+    expect(a.salida()).toContain('programa 1 · corta-abierta: 1, 2')
+    expect(a.salida()).toContain('--aplicar')
+    expect(a.guardados).toHaveLength(0)
+  })
+
+  it('aplicado: una sentencia, con los motivos y los tipos; las aptas no se tocan; repetirlo da 0', async () => {
+    const tabla = base()
+    const a = armarBanco(tabla)
+    const r = await ejecutarNoAptas(opciones({ aplicar: true }), a.d)
+    expect(r.retiradas).toBe(2)
+    expect(a.updates()).toHaveLength(1)
+    const u = a.updates()[0]
+    expect(u.valores).toEqual([[1, 2], [MOTIVO, MOTIVO], ['short_answer', 'short_answer']])
+    expect(u.sql).toMatch(/r\(id, motivo, tipo\)/)
+    expect(u.sql).toMatch(/b\.tipo = r\.tipo/)
+    expect(u.sql).toMatch(/b\.estado = 'activa'/)
+    expect(u.sql).not.toMatch(/DELETE|banco_programa_servidas/)
+    expect(tabla.filter((f) => f.estado === 'retirada').map((f) => f.id)).toEqual([1, 2])
+    expect(a.salida()).toContain('Retiradas: 2 de 2')
+
+    const otra = armarBanco(tabla)
+    expect(await ejecutarNoAptas(opciones({ aplicar: true }), otra.d)).toMatchObject({ aRetirar: [], retiradas: 0 })
+    expect(otra.updates()).toHaveLength(0)
+  })
+
+  it('con más del tope por vez, escribe una sola vez por lote', async () => {
+    const n = MAXIMO_DE_IDS_POR_RETIRO + 1
+    const a = armarBanco(programa(1, 1, n * 3, n))
+    const r = await ejecutarNoAptas(opciones({ aplicar: true }), a.d)
+    expect(r.retiradas).toBe(n)
+    expect(a.updates().map((u) => (u.valores[0] as number[]).length)).toEqual([MAXIMO_DE_IDS_POR_RETIRO, 1])
+    for (const u of a.updates()) {
+      const [ids, motivos, tipos] = u.valores as [number[], string[], string[]]
+      expect(motivos).toEqual(ids.map(() => MOTIVO))
+      expect(tipos).toEqual(ids.map(() => 'short_answer'))
+    }
+  })
+
+  it('--programa revisa solo ese, por id o por slug', async () => {
+    for (const p of ['2', 'programa-2']) {
+      const a = armarBanco([...programa(1, 1, 10, 2), ...programa(2, 101, 5, 1)])
+      expect((await ejecutarNoAptas(opciones({ programa: p, aplicar: true }), a.d)).aRetirar).toEqual([101])
+      expect(a.salida()).not.toContain('Materia 1')
+    }
+    const a = armarBanco(base())
+    await ejecutarNoAptas(opciones({ programa: 'no-esta' }), a.d)
+    expect(a.salida()).toMatch(/no-esta.*id o el slug/)
+  })
+
+  it('más del 40 % de un programa: en seco avisa', async () => {
+    const a = armarBanco([...programa(1, 1, 10, 1), ...programa(2, 101, 10, 5)])
+    const r = await ejecutarNoAptas(opciones(), a.d)
+    expect(r.excedidos).toEqual([2])
+    expect(a.salida()).toMatch(/programa 2 .*40 %/)
+    expect(a.salida()).toContain('--aceptar-mas-del-40')
+  })
+
+  it('más del 40 %: con --aplicar se niega y no escribe nada, tampoco en los otros programas', async () => {
+    const tabla = [...programa(1, 1, 10, 1), ...programa(2, 101, 10, 5)]
+    const a = armarBanco(tabla)
+    await expect(ejecutarNoAptas(opciones({ aplicar: true }), a.d)).rejects.toThrow(/--aceptar-mas-del-40/)
+    expect(a.updates()).toHaveLength(0)
+    expect(tabla.every((f) => f.estado === 'activa')).toBe(true)
+  })
+
+  it('justo el 40 % no frena', async () => {
+    const a = armarBanco(programa(1, 1, 10, 4))
+    expect((await ejecutarNoAptas(opciones({ aplicar: true }), a.d)).retiradas).toBe(4)
+  })
+
+  it('--aceptar-mas-del-40 deja pasar', async () => {
+    const a = armarBanco(programa(1, 1, 10, 5))
+    expect((await ejecutarNoAptas(opciones({ aplicar: true, aceptarMasDel40: true }), a.d)).retiradas).toBe(5)
+  })
+
+  it('el JSON es opcional, lleva ids y motivos y no trae el texto', async () => {
+    const a = armarBanco(base())
+    await ejecutarNoAptas(opciones({ salida: join(tmpdir(), 'x') }), a.d)
+    expect(a.guardados).toHaveLength(1)
+    expect(a.guardados[0].ruta.startsWith(join(tmpdir(), 'x'))).toBe(true)
+    expect(JSON.parse(a.guardados[0].contenido).retiros).toEqual([
+      { id: 1, programaId: 1, tipo: 'short_answer', motivo: 'corta-abierta' },
+      { id: 2, programaId: 1, tipo: 'short_answer', motivo: 'corta-abierta' },
+    ])
+    expect(a.guardados[0].contenido).not.toContain('ENUNCIADO')
+  })
+
+  it('la consola nunca imprime el texto de ninguna pregunta', async () => {
+    const a = armarBanco(base())
+    const consola = (['log', 'warn', 'error', 'info'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}))
+    await ejecutarNoAptas(opciones({ aplicar: true }), a.d)
+    expect(a.salida()).not.toContain('ENUNCIADO')
+    expect(JSON.stringify(consola.flatMap((c) => c.mock.calls))).not.toContain('ENUNCIADO')
+    for (const c of consola) c.mockRestore()
   })
 })
