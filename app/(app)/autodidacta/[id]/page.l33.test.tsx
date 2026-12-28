@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** L33-a (C472, C473–C478) · El día del examen y el día después. Datos ficticios. */
-const { pedirJson, curso } = vi.hoisted(() => ({ pedirJson: vi.fn(), curso: { avisar: null as null | ((temas: string[]) => void), practicar: undefined as undefined | ((temas: string[]) => void) } }))
+const { pedirJson, curso } = vi.hoisted(() => ({ pedirJson: vi.fn(), curso: { avisar: null as null | ((temas: string[]) => void), practicar: undefined as undefined | ((temas: string[]) => void), secundario: undefined as undefined | boolean } }))
 vi.mock('@/components/quiz-borrador', () => ({ BorradorDePractica: () => null }))
 vi.mock('@/components/autodidacta/borrador-del-trabajo-practico', () => ({ BorradorDelTrabajoPractico: () => null }))
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
@@ -13,7 +13,8 @@ vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz: vi.fn(), setAct
 vi.mock('@/components/alumno/repasar-hoy', () => ({ RepasarHoy: () => <div data-testid="repaso" /> }))
 vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => <p data-pase-con-codigo="">el pase</p> }))
 vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: () => null }))
-vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ LUGAR_DE_LA_TARJETA_DEL_CURSO: 'lugar-de-la-tarjeta-del-curso', CompartirConElDocente: (p: { alMostrarSugerencia: (t: string[]) => void; alPracticar?: (t: string[]) => void }) => {
+vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ LUGAR_DE_LA_TARJETA_DEL_CURSO: 'lugar-de-la-tarjeta-del-curso', CompartirConElDocente: (p: { alMostrarSugerencia: (t: string[]) => void; alPracticar?: (t: string[]) => void; secundario?: boolean }) => {
+  curso.secundario = p.secundario
   curso.avisar = p.alMostrarSugerencia
   curso.practicar = p.alPracticar
   return <div data-testid="curso" />
@@ -257,5 +258,71 @@ describe('C475 · la etiqueta «Hoy»', () => {
   it('con cupo sigue en el color de acción', async () => {
     const c = await montar()
     expect(etiqueta(c)).toContain('text-accion')
+  })
+})
+
+describe('C480 · lo que encontró la revisión', () => {
+  const vencido = { fechaExamen: enDias(-1), plan: [] }
+  const parrafo = (c: Element) => c.querySelector('[data-sin-evaluar]')
+  const sinDiagnostico = { hizoDiagnostico: false }
+
+  it('pasado el examen, el párrafo de los temas sin datos no se dibuja si solo pedía el diagnóstico', async () => {
+    const c = await montar({ ...vencido, ...sinDiagnostico, estados: [{ tema: 'A', estado: 'reforzar', correctas: 0, total: 3 }] })
+    expect(parrafo(c)).toBeNull()
+  })
+
+  it('pasado el examen, con temas de pocas respuestas queda solo esa frase', async () => {
+    const c = await montar({ ...vencido, ...sinDiagnostico, estados: [{ tema: 'A', estado: 'sin_datos', correctas: 1, total: 1 }] })
+    expect(parrafo(c)?.textContent).toBe(T.sinDatosAviso(0, 1))
+  })
+
+  it('pasado el examen, en el portal tampoco lo pide', async () => {
+    const c = await montar({ ...vencido, ...sinDiagnostico, ...portal })
+    expect(parrafo(c)).toBeNull()
+  })
+
+  it('antes del examen el párrafo sigue pidiendo el diagnóstico', async () => {
+    const c = await montar(sinDiagnostico)
+    expect(parrafo(c)?.textContent).toContain(T.sinDatosSinDiagnostico(1, 2))
+  })
+
+  it.each([
+    ['con la fecha pedida', null, true],
+    ['con la fecha puesta y sin primario del día', enDias(20), false],
+  ])('%s, la sugerencia de la docente va como corresponde', async (_caso, fechaExamen, secundaria) => {
+    const c = await montar({ fechaExamen, plan: [] })
+    await act(async () => curso.avisar?.(['A']))
+    expect(curso.secundario).toBe(secundaria)
+    if (secundaria) expect(esPrimario(q(c, '[data-poner-la-fecha] button[type="submit"]'))).toBe(true)
+  })
+
+  it.each([
+    ['con el diagnóstico usado', { acceso: quedan(2, 0, 0) }],
+    ['sin diagnóstico disponible y sin prácticas de simulacro', { acceso: quedan(1, 0, 0) }],
+  ])('pasado el examen y sin resultados, %s el plegado llega cerrado', async (_caso, extra) => {
+    const c = await montar({ ...vencido, ...sinResultados, ...extra })
+    expect(plegado(c).open).toBe(false)
+  })
+
+  it('antes del examen, con el diagnóstico usado, el plegado sigue llegando abierto', async () => {
+    const c = await montar({ ...sinResultados, acceso: quedan(2, 0, 0) })
+    expect(plegado(c).open).toBe(true)
+  })
+
+  it('el día del examen sin temas a reforzar, la caja sin botón va sin marco de acción', async () => {
+    const c = await montar({ fechaExamen: enDias(0), plan: [], estados: [] })
+    const caja = q(c, '[data-semana-del-final="examen"]')
+    expect(caja.querySelector('button')).toBeNull()
+    neutra(caja)
+  })
+
+  const oferta = { ofertas: [{ id: 1, alcance: 'materia', precio: 1000, hasta: enDias(60), turno: 'Diciembre' }] }
+
+  it.each([
+    ['pasado el examen no menciona el diagnóstico', enDias(-1), false],
+    ['antes del examen lo menciona', enDias(20), true],
+  ])('lo gratis, %s', async (_caso, fechaExamen, conDiagnostico) => {
+    const c = await montar({ ...oferta, fechaExamen, plan: [] })
+    expect(q(c, '[data-pase="gratis"]').textContent).toContain(T.gratis(2, conDiagnostico))
   })
 })
