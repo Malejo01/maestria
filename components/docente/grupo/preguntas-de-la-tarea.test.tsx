@@ -40,7 +40,7 @@ describe('CL3 · PreguntasDeLaTarea', () => {
     const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
     await screen.findByText(T.titulo)
     const enlaces = [...container.querySelectorAll('[data-clave-mal]')]
-    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(['/teacher/tareas/40/revisar?volver=%2Fteacher%2Fgrupos%2F1&pregunta=3'])
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([`/teacher/tareas/40/revisar?volver=${encodeURIComponent('/teacher/grupos/1?pestaña=tareas&tarea=5')}&pregunta=3`])
   })
 
   it('vacío: su texto', async () => {

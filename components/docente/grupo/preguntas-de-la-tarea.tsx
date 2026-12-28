@@ -168,7 +168,7 @@ function LineaYAcciones({ grupoId, tareaId, p, tituloDeOpciones }: { grupoId: nu
           {quienes.boton}
           {quizId !== null && (
             <Boton variante="secundario" className="min-h-11" asChild>
-              <Link href={rutaDeRevision(quizId, `/teacher/grupos/${grupoId}`, p.indice)} data-clave-mal aria-label={T.claveMalDe(p.indice + 1)}>
+              <Link href={rutaDeRevision(quizId, `/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${tareaId}`, p.indice)} data-clave-mal aria-label={T.claveMalDe(p.indice + 1)}>
                 {T.claveMal}
               </Link>
             </Boton>
