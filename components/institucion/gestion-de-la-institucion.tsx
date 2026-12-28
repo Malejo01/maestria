@@ -41,11 +41,13 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   const [avisoDeRevocada, setAvisoDeRevocada] = useState<string | null>(null)
   /** L29 (C454): el «Revocar» que abrió el diálogo, y si la invitación de verdad ya no está. */
   const botonDeRevocar = useRef<HTMLButtonElement | null>(null)
+  const tituloDePendientes = useRef<HTMLHeadingElement>(null)
   const seRevoco = useRef(false)
 
   async function revocar(id: number) {
     setOcupado(`inv-${id}`)
     setFallo(null)
+    setAvisoDeRevocada(null)
     try {
       const res = await fetch(`/api/teacher/institucion/invitaciones/${id}`, { method: 'DELETE' })
       if (res.status === 404) {
@@ -98,7 +100,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   return (
     <>
       <section aria-labelledby="gestion-pendientes" className="space-y-3" data-invitaciones-pendientes>
-        <h2 id="gestion-pendientes" className="titulo-m text-texto">{g.pendientes.titulo}</h2>
+        <h2 id="gestion-pendientes" ref={tituloDePendientes} tabIndex={-1} className="titulo-m text-texto outline-none">{g.pendientes.titulo}</h2>
         <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.length > 0 && ` ${g.pendientes.revocarAviso}`}</p>
         {invitaciones.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
@@ -122,6 +124,8 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
           </ul>
         )}
         {fallo === 'revocar' && <p role="alert" className="cuerpo-s text-texto">{g.pendientes.error}</p>}
+        {/* L37 (C514): el aviso a la vista; al lector se lo dice `Anuncio`. */}
+        {avisoDeRevocada && <p aria-hidden="true" className="cuerpo-s text-texto">{avisoDeRevocada}</p>}
       </section>
 
       <section aria-labelledby="gestion-docentes" className="space-y-3" data-docentes-de-la-institucion>
@@ -161,11 +165,11 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
         ocupado={ocupado !== null}
         alCancelar={() => setPorRevocar(null)}
         alConfirmar={() => porRevocar && void revocar(porRevocar.id)}
-        // L29 (C454): al cancelar (o si falló) vuelve al botón; si de verdad se revocó, no se toca.
+        // L29 (C454): al cancelar (o si falló) vuelve al botón. L37 (C514): si ya no está, el botón desaparece y va al título.
         alCerrarFoco={(evento) => {
-          if (seRevoco.current) return
           evento.preventDefault()
-          botonDeRevocar.current?.focus()
+          if (seRevoco.current) tituloDePendientes.current?.focus()
+          else botonDeRevocar.current?.focus()
         }}
       />
 

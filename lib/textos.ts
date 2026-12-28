@@ -7888,6 +7888,10 @@ export const IA_NO_DISPONIBLE = {
  * agregados de los cursos de los docentes que se sumaron: nunca alumnos ni respuestas.
  */
 export const INSTITUCION = {
+  /** Borrador L37 (C514): falló el portapapeles, en la invitación y en el link del curso. */
+  noPudimosCopiar: 'No pudimos copiarlo. Mantené apretado el link para copiarlo a mano.',
+  /** Borrador L37 (C516): la docente a la que quitaron, en lugar del 404. */
+  yaNoEsDocente: { detalle: (nombre: string) => `Ya no sos docente de ${nombre}. Tus grupos siguen en Cursos.`, irACursos: 'Ir a Cursos' },
   /** El renglón de «Mi cuenta», solo para quien integra una institución. */
   enCuenta: { titulo: 'Mi institución', detalle: 'Los cursos de tu escuela o instituto, en conjunto.' },
   /** Borrador (L28), C448: la tarjeta de «Hoy» que lleva a la coordinación. */
@@ -7991,6 +7995,8 @@ export const INSTITUCION = {
     },
   },
   unirse: {
+    /** Borrador L37 (C516): la bajada del ingreso cuando se llega desde el link de invitación. */
+    sinSesion: 'Te invitaron a un instituto. Entrá con la cuenta con la que das clases.',
     titulo: (nombre: string) => `Te invitaron a ${nombre}`,
     detalle: 'Quien administra el instituto en MaestrIA va a ver el conjunto de tus cursos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus cursos siguen siendo tuyos.',
     boton: 'Sumarme',
