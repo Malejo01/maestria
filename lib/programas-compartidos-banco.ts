@@ -240,6 +240,15 @@ export type MotivoDeRetiro = (typeof MOTIVOS_DE_RETIRO)[number]
 export const MAXIMO_DE_IDS_POR_RETIRO = 200
 export const MAXIMO_DEL_DETALLE_DE_RETIRO = 200
 
+/** L12.2 · Lo que se guarda en `retirada_motivo`, o `null` si el motivo no vale («otro» exige el texto). */
+export function textoDelRetiro(motivo: unknown, detalle: unknown): string | null {
+  const elegido = MOTIVOS_DE_RETIRO.find((m) => m === motivo)
+  if (!elegido) return null
+  if (elegido !== 'otro') return `Retirada por el admin: ${BANCO_DEL_PROGRAMA.varias.motivos[elegido]}`
+  const texto = typeof detalle === 'string' ? detalle.trim() : ''
+  return texto && texto.length <= MAXIMO_DEL_DETALLE_DE_RETIRO ? `Retirada por el admin: ${texto}` : null
+}
+
 /** COM9d · La respuesta correcta de una pregunta guardada, en texto, para que el admin decida con ella a la vista. */
 export function respuestaCorrectaLegible(pregunta: unknown): string {
   if (!pregunta || typeof pregunta !== 'object') return ''

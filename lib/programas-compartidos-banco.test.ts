@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { CostosPorUso } from '@/lib/capacidad-del-piloto'
+import { BANCO_DEL_PROGRAMA } from '@/lib/textos'
 import {
   aptaParaElBanco, claveDeTema, costosPorTarifa, estimarCostoDelBanco, fuenteDeLaPractica, motivoDeNoAptaParaElBanco, PREGUNTAS_POR_TEMA_DEL_BANCO, temasDelPrograma,
+  MAXIMO_DEL_DETALLE_DE_RETIRO, textoDelRetiro,
 } from './programas-compartidos-banco'
 
 const buena = {
@@ -151,5 +153,15 @@ describe('COM2d · fuenteDeLaPractica (C265)', () => {
   it("da 'generar' con el simulacro, y con el pase vigente de una cuenta", () => {
     expect(fuenteDeLaPractica({ ...base, tipo: 'simulacro' })).toBe('generar')
     expect(fuenteDeLaPractica({ ...base, esInvitadoDelPortal: false, paseVigente: true })).toBe('generar')
+  })
+})
+
+describe('textoDelRetiro (L12.2 y L31-a)', () => {
+  it('arma lo que se guarda, y «otro» exige el texto', () => {
+    expect(textoDelRetiro('tema', 'se ignora')).toBe(`Retirada por el admin: ${BANCO_DEL_PROGRAMA.varias.motivos.tema}`)
+    expect(textoDelRetiro('otro', '  a mano  ')).toBe('Retirada por el admin: a mano')
+    expect(textoDelRetiro('otro', '')).toBeNull()
+    expect(textoDelRetiro('otro', 'x'.repeat(MAXIMO_DEL_DETALLE_DE_RETIRO + 1))).toBeNull()
+    expect(textoDelRetiro('nada', 'x')).toBeNull()
   })
 })
