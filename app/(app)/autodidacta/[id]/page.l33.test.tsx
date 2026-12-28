@@ -326,3 +326,22 @@ describe('C480 · lo que encontró la revisión', () => {
     expect(q(c, '[data-pase="gratis"]').textContent).toContain(T.gratis(2, conDiagnostico))
   })
 })
+
+describe('C481 · el tope del básico después del examen', () => {
+  // Pasado el examen la caja solo se dibuja con pases del instituto.
+  const basico = {
+    acceso: { ...quedan(2), basico: { cupo: { practica: 4, diagnostico: 1 }, renuevaEl: enDias(10) } },
+    ofertas: [{ id: 1, alcance: 'materia', precio: 1000, hasta: enDias(60), turno: 'Diciembre' }],
+    plan: [],
+  }
+
+  it.each([
+    ['pasado el examen no nombra el diagnóstico', enDias(-1), false],
+    ['antes del examen lo nombra', enDias(20), true],
+  ])('%s', async (_caso, fechaExamen, conDiagnostico) => {
+    const c = await montar({ ...basico, fechaExamen })
+    const texto = q(c, '[data-pase="gratis"]').textContent
+    expect(texto).toContain('Este mes te quedan 2 prácticas gratis')
+    expect(texto?.includes('1 diagnóstico')).toBe(conDiagnostico)
+  })
+})
