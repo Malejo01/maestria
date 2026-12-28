@@ -142,7 +142,8 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
     <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
-        <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
+        {/* C478: con el tope de materias no se pide subir otro programa. */}
+        {(sinNinguna || inicial?.puedeAgregar !== false) && <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>}
       </header>
       {aprobada && (
         <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto">

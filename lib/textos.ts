@@ -3933,8 +3933,8 @@ export const AUTODIDACTA = {
   paraHoyOtraVez: 'Practicar otra vez',
   /** L18-a · El día de repaso del plan. Borrador (L18) */
   repasoDeHoy: 'Hacer el repaso de hoy',
-  /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. Borrador (L18) */
-  sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Mientras, mirá cómo vas en `,
+  /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. C475 · Borrador (L33) */
+  sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Podés mirar cómo vas en `,
   /** Borrador (L18) */
   sinCupoHoyEnlace: 'Mi progreso',
   /** L18-a · El plegado con el nombre, los temas y el calendario. Borrador (L18) */
@@ -4063,6 +4063,8 @@ export const AUTODIDACTA = {
     sinPaseTodo: 'El simulacro viene con el pase. Mientras, practicá de todo el programa.',
     /** Borrador (L16) */
     hoyEsElExamen: 'Hoy es el examen: repasá lo que tenés que reforzar',
+    /** C472 · El día del examen sin cupo: no hay botón, así que no pide repasar. Borrador (L33) */
+    hoyEsElExamenSinCupo: 'Hoy es el examen. Abajo tenés lo que conviene mirar antes de entrar. Mucha suerte.',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
     /** Borrador (L16) */
     hoyEsElExamenSinFlojos: 'Hoy es el examen. Ya repasaste lo que tenías que reforzar: mucha suerte.',

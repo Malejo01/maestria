@@ -69,6 +69,7 @@ export function PracticarAMedida({
   area = null,
   conDatos = true,
   tituloOculto = false,
+  enPlegado = false,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[]; caracter?: unknown; caracterManual?: unknown }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -102,6 +103,8 @@ export function PracticarAMedida({
   conDatos?: boolean
   /** C460 · El plegado que lo contiene ya dice el título en su h2: acá no se repite (el formulario queda nombrado con `aria-label`). */
   tituloOculto?: boolean
+  /** C476 · Dentro de un plegado, que ya es la caja: el formulario va sin borde ni relleno propios. */
+  enPlegado?: boolean
 }) {
   const base = useId()
   const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
@@ -168,7 +171,7 @@ export function PracticarAMedida({
 
   return (
     <form
-      className="scroll-mt-24 space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4"
+      className={cn('scroll-mt-24 space-y-4', !enPlegado && 'rounded-lg border border-borde bg-superficie-tarjeta p-4')}
       aria-labelledby={tituloOculto ? undefined : `${base}-t`}
       aria-label={tituloOculto ? T.titulo : undefined}
       data-practicar-a-medida
