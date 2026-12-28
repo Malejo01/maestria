@@ -30,7 +30,7 @@ describe('EQE1.1 · la bienvenida no vuelve a preguntar a quien ya tiene rol en 
   it('si se recupera, no muestra ninguna pregunta', async () => {
     m.recuperar.mockResolvedValue(true)
     render(<Bienvenida />)
-    await waitFor(() => expect(m.recuperar).toHaveBeenCalledWith(m.perfil, m.usuario, expect.any(Function), undefined))
+    await waitFor(() => expect(m.recuperar).toHaveBeenCalledWith(m.perfil, m.usuario, expect.any(Function)))
     expect(seguir()).toBeNull()
   })
   it('una cuenta nueva la ve como siempre', async () => {

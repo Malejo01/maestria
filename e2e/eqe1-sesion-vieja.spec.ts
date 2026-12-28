@@ -35,8 +35,6 @@ test('de docente a alumno y de vuelta: la cookie vieja no deja a la cuenta en la
   await expect.poll(() => rolDeLaSesion(page)).toBe('ALUMNO')
 
   await sql`UPDATE users SET role = 'DOCENTE' WHERE id = ${id}`
-  // El freno contra bucles deja un intento por minuto y pestaña.
-  await page.evaluate(() => sessionStorage.removeItem('maestria:rol-recuperado'))
   await page.goto('/aulas', { timeout: 120_000 })
   await expect(page).toHaveURL(/\/teacher/, { timeout: 60_000 })
   await expect.poll(() => rolDeLaSesion(page)).toBe('DOCENTE')

@@ -276,9 +276,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
             setPaso('leyendo')
             return actualizarSesion()
           }
-          // Tapando una pantalla (la compuerta) se recarga esa misma: puede ser el link que abrió. En la portada, a su inicio.
-          const ir = onComplete ? () => window.location.reload() : undefined
-          if (montada.current && !guardoAca.current && (await recuperarRol(perfil, sesion?.user, refrescar, ir))) return
+          if (montada.current && !guardoAca.current && (await recuperarRol(perfil, sesion?.user, refrescar))) return
           seguir()
           return
         }

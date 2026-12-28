@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { recuperarRol } from './recuperar-rol'
+import { destinoAlRecuperar, recuperarRol } from './recuperar-rol'
 import { rolQueFaltaEnLaSesion } from './session-profile-sync'
 
 const DOCENTE = { role: 'DOCENTE', isOnboarded: true }
@@ -44,6 +44,17 @@ describe('EQE1.1 · recuperarRol', () => {
     await recuperarRol(DOCENTE, ALUMNO, refrescar, ir)
     expect(await recuperarRol(DOCENTE, ALUMNO, refrescar, ir)).toBe(false)
     expect(ir).toHaveBeenCalledOnce()
+  })
+  it('un cambio enseguida al otro rol sí se atiende', async () => {
+    await recuperarRol(DOCENTE, ALUMNO, refrescar, ir)
+    expect(await recuperarRol(ALUMNO, DOCENTE, refrescar, ir)).toBe(true)
+    expect(ir).toHaveBeenLastCalledWith('/aulas')
+  })
+  it('desde un link se recarga esa pantalla, no se pierde', () => {
+    expect(destinoAlRecuperar('DOCENTE', '/teacher/institucion/unirse/abc')).toBeNull()
+    expect(destinoAlRecuperar('ALUMNO', '/aula/ABC123')).toBeNull()
+    expect(destinoAlRecuperar('DOCENTE', '/aulas')).toBe('/teacher')
+    expect(destinoAlRecuperar('ALUMNO', '/teacher')).toBe('/aulas')
   })
   it('si el refresco falla, no navega y quien llama sigue', async () => {
     refrescar.mockRejectedValueOnce(new Error('sin red'))
