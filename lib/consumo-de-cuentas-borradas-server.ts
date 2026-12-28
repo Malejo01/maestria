@@ -33,15 +33,15 @@ export interface UsoDelBasico {
 export async function usosDelBasicoAntesDeBorrar(userId: string): Promise<UsoDelBasico[]> {
   try {
     const filas = (await sql`
-      SELECT to_jsonb(p) ->> 'programa_compartido_id' AS programa_compartido_id, u.tipo, u.creado_el
+      SELECT to_jsonb(p) ->> 'programa_compartido_id' AS programa, u.tipo, u.creado_el
       FROM autodidacta_usos u
       JOIN teacher_programs p ON p.id = u.program_id AND p.user_id = u.user_id
-      WHERE u.user_id = ${userId} AND to_jsonb(p) ->> 'programa_compartido_id' IS NOT NULL
+      WHERE u.user_id = ${userId} AND COALESCE((to_jsonb(p) ->> 'personal')::boolean, false) = true AND to_jsonb(p) ->> 'programa_compartido_id' IS NOT NULL
         AND u.creado_el > NOW() - make_interval(days => ${DIAS_CON_MARCA})
       ORDER BY u.creado_el DESC
       LIMIT 500
-    `) as { programa_compartido_id: string | number; tipo: string; creado_el: string | Date }[]
-    return filas.map((f) => ({ programa_compartido_id: Number(f.programa_compartido_id), tipo: f.tipo, creado_el: new Date(f.creado_el).toISOString() }))
+    `) as { programa: string | number; tipo: string; creado_el: string | Date }[]
+    return filas.map((f) => ({ programa_compartido_id: Number(f.programa), tipo: f.tipo, creado_el: new Date(f.creado_el).toISOString() }))
   } catch (error) {
     if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/consumo-de-cuentas-borradas-server', operation: 'usosDelBasicoAntesDeBorrar' })
     return []

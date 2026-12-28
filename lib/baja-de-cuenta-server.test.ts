@@ -31,7 +31,7 @@ beforeEach(() => {
   m.transaccion = []
   m.con087 = true
   m.falla = null
-  m.usos = [{ programa_compartido_id: '7', tipo: 'practica', creado_el: '2026-12-20T12:00:00.000Z' }]
+  m.usos = [{ programa: '7', tipo: 'practica', creado_el: '2026-12-20T12:00:00.000Z' }]
 })
 
 describe('borrarCuenta', () => {
