@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { estadoDelRespaldo } from '@/lib/respaldo-server'
 import { alertasDelSistema, MINUTOS_COLGADA, type AlertaDelSistema, type CuentaDeGeneraciones, type PagoARevisar } from '@/lib/salud'
+import { PAGAR } from '@/lib/textos'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
@@ -59,10 +60,10 @@ export async function pagosARevisar(): Promise<PagoARevisar[] | null> {
       WHERE p.estado = 'pendiente' AND (p.mp_payment_id IS NOT NULL OR p.detalle ? 'revisar')
       ORDER BY p.actualizado_el DESC
       LIMIT 20
-    `) as { id: number; monto: number; revisar: string | null; actualizado_el: string | Date; docente: string }[]
+    `) as { id: number; monto: number; revisar: string | null; actualizado_el: string | Date; docente: string | null }[]
     return filas.map((f) => ({
       id: Number(f.id),
-      docente: String(f.docente),
+      docente: String(f.docente ?? PAGAR.admin.cuentaBorrada),
       monto: Number(f.monto),
       motivo: f.revisar === 'montoDistinto' || f.revisar === 'monedaDistinta' || f.revisar === 'montoDesconocido' || f.revisar === 'falloAlAcreditar' ? f.revisar : 'pendienteEnMercadoPago',
       desde: new Date(f.actualizado_el).toISOString(),

@@ -351,7 +351,7 @@ async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuen
   }
 }
 
-export type ResultadoDeLaNotificacion = 'acreditado' | 'ya_estaba' | 'rechazado' | 'pendiente' | 'desconocido'
+export type ResultadoDeLaNotificacion = 'acreditado' | 'ya_estaba' | 'rechazado' | 'pendiente' | 'desconocido' | 'sin_persona'
 
 /**
  * El webhook: consulta el pago a la API (nunca confía en el cuerpo), busca la
@@ -406,6 +406,17 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
       WHERE id = ${pagoId} AND estado = 'aprobado'
     `
     return 'pendiente'
+  }
+
+  // L32-b (C471): la cuenta se borró (con la 086, `user_id` queda NULL). No hay a quién acreditarle, ni hito ni Meta. La fila queda
+  // «aprobada», que es lo que corta el reintento; la devolución la hace una persona. A Sentry va solo el id del pago.
+  if (fila.user_id === null) {
+    captureRouteFailure(new Error(`Pago ${pagoId}: aprobado sin persona, hay que devolverlo a mano`), { endpoint: '/api/pagos/mercadopago', operation: 'pagoSinPersona' })
+    await sinTumbarElPago(
+      () => sql`UPDATE pagos SET detalle = COALESCE(detalle, '{}'::jsonb) || '{"sin_persona": true}'::jsonb, actualizado_el = NOW() WHERE id = ${pagoId}`,
+      'marcarSinPersona',
+    )
+    return 'sin_persona'
   }
 
   try {
@@ -587,7 +598,7 @@ export async function leerPago(userId: string, pagoId: number): Promise<PagoLeid
 }
 
 /** Para /admin/planes: los últimos pagos. [] sin la 039. */
-export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docente: string; codigo: string | null; creadoEl: string })[]> {
+export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docente: string; codigo: string | null; creadoEl: string; sinPersona: boolean })[]> {
   try {
     const filas = (await sql`
       SELECT p.id, p.estado, p.monto, p.detalle, p.acreditado_el, p.codigo, p.creado_el, COALESCE(u.name, u.email, p.user_id) AS docente
@@ -600,9 +611,11 @@ export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docent
       descripcion: String((f.detalle as { descripcion?: string } | null)?.descripcion ?? ''),
       monto: Number(f.monto),
       acreditadoEl: f.acreditado_el ? new Date(String(f.acreditado_el)).toISOString() : null,
-      docente: String(f.docente ?? ''),
+      docente: String(f.docente ?? T.admin.cuentaBorrada),
       codigo: typeof f.codigo === 'string' ? f.codigo : null,
       creadoEl: new Date(String(f.creado_el)).toISOString(),
+      // L32-b: aprobado por Mercado Pago pero sin cuenta a la que acreditar.
+      sinPersona: (f.detalle as { sin_persona?: boolean } | null)?.sin_persona === true,
     }))
   } catch (error) {
     if (faltaLaTabla(error)) return []
