@@ -37,8 +37,6 @@ export default async function InstitucionPage() {
   const c = T.coordinacion
   // L28-c (C452): la primera vez de la coordinación. Sin nadie más, lo primero es invitar y todavía no hay temas que mirar.
   const sinOtrosDocentes = docentes.every((d) => d.userId === viewer.id)
-  // Con `key`: si cambia de lugar (alguien se sumó mientras tanto), el link recién generado no se pierde.
-  const invitar = <InvitarYRefrescar key="invitar" />
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-6" data-coordinacion>
       <Link href="/cuenta" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
@@ -56,7 +54,8 @@ export default async function InstitucionPage() {
       </header>
 
       {sinOtrosDocentes && <p key="empeza" className="cuerpo-l text-texto">{c.empezaPorInvitar}</p>}
-      {sinOtrosDocentes && invitar}
+      {/* Con `key`: si cambia de lugar (alguien se sumó mientras tanto), el link recién generado no se pierde. */}
+      {sinOtrosDocentes && <InvitarYRefrescar key="invitar" />}
 
       <section aria-labelledby="coordinacion-cursos" className="space-y-3">
         <h2 id="coordinacion-cursos" className="titulo-m text-texto">{c.cursosTitulo}</h2>
@@ -86,7 +85,7 @@ export default async function InstitucionPage() {
         </section>
       )}
 
-      {!sinOtrosDocentes && invitar}
+      {!sinOtrosDocentes && <InvitarYRefrescar key="invitar" />}
 
       <GestionDeLaInstitucion
         invitaciones={pendientes.map((i) => ({ id: i.id, creada: fecha(i.creadaEl), vence: fecha(i.venceEl), vencida: i.estado === 'vencida' }))}

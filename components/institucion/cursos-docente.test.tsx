@@ -501,7 +501,7 @@ describe('CursosDocente · L28-c (C453) «Nuevo link» pide confirmar', () => {
     render(<CursosDocente cursosIniciales={[vigente]} programas={programas} />)
     await userEvent.click(botonNuevo())
     const dialogo = await screen.findByRole('alertdialog')
-    expect(within(dialogo).getByText('¿Armar un link nuevo?')).toBeTruthy()
+    expect(within(dialogo).getByText(/^¿Armar un link nuevo/)).toBeTruthy()
     expect(within(dialogo).getByText('El que ya pasaste deja de servir. No saca a nadie que ya se sumó.')).toBeTruthy()
     expect(pedirJson).not.toHaveBeenCalled()
     await userEvent.click(within(dialogo).getByRole('button', { name: T.docente.link.confirmar.si }))

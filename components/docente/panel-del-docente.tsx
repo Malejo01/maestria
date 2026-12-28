@@ -96,7 +96,10 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
       href={destino}
       data-acceso-cursos-del-instituto
       data-con-urgente={hayUrgente ? '' : undefined}
-      className={cn(TARJETA_DEL_INSTITUTO, hayUrgente ? 'border-flojo/40 bg-flojo-fondo' : TARJETA_DISCRETA)}
+      className={cn(
+        TARJETA_DEL_INSTITUTO,
+        hayUrgente ? 'border-flojo/40 bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta',
+      )}
     >
       {hayUrgente ? (
         <Flag aria-hidden="true" data-icono-urgente className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />

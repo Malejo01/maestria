@@ -335,7 +335,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
 
       <ConfirmarAccion
         abierto={aRenovar !== null}
-        titulo={T.docente.link.confirmar.titulo}
+        titulo={T.docente.link.confirmar.titulo(aRenovar?.nombre ?? '')}
         detalle={T.docente.link.confirmar.detalle}
         textoConfirmar={T.docente.link.confirmar.si}
         textoCancelar={T.docente.link.confirmar.no}

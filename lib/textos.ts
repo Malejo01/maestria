@@ -9125,7 +9125,7 @@ export const CURSOS_INSTITUTO = {
       copiado: 'Link copiado',
       nuevo: 'Nuevo link',
       /** Borrador (L28), C453: antes de matar un link vigente. */
-      confirmar: { titulo: '¿Armar un link nuevo?', detalle: 'El que ya pasaste deja de servir. No saca a nadie que ya se sumó.', si: 'Sí, armar uno nuevo', no: 'Cancelar' },
+      confirmar: { titulo: (curso: string) => (curso ? `¿Armar un link nuevo para «${curso}»?` : '¿Armar un link nuevo?'), detalle: 'El que ya pasaste deja de servir. No saca a nadie que ya se sumó.', si: 'Sí, armar uno nuevo', no: 'Cancelar' },
       generando: 'Armando el link…',
       listo: 'Este es el link del curso. Copialo ahora: después no lo podés volver a ver, pero podés armar uno nuevo.',
       etiqueta: 'Link del curso',

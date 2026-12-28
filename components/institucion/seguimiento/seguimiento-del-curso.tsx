@@ -427,7 +427,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
 
       <ConfirmarAccion
         abierto={confirmando}
-        titulo={CURSOS_INSTITUTO.docente.link.confirmar.titulo}
+        titulo={CURSOS_INSTITUTO.docente.link.confirmar.titulo(vista.curso)}
         detalle={CURSOS_INSTITUTO.docente.link.confirmar.detalle}
         textoConfirmar={CURSOS_INSTITUTO.docente.link.confirmar.si}
         textoCancelar={CURSOS_INSTITUTO.docente.link.confirmar.no}

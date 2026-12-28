@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { dejarPasar } from '@/tests/lib/turnos'
 
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
@@ -101,7 +102,7 @@ describe('QuitarAlumno · L28-c (C453) el foco', () => {
     await userEvent.click(boton)
     await userEvent.click(await screen.findByRole('button', { name: 'Solo quitar' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    await new Promise((r) => setTimeout(r, 20))
+    await dejarPasar(20)
     expect(document.activeElement).not.toBe(boton)
   })
 })
