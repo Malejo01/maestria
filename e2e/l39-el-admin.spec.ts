@@ -321,7 +321,8 @@ for (const ancho of ANCHOS) {
       await expect(lotes.getByRole('heading', { name: SALUD.lotes.titulo })).toBeVisible()
       expect(Number(await lotes.getAttribute('data-lotes-sin-terminar'))).toBeGreaterThanOrEqual(1)
       const enlace = lotes.getByRole('link', { name: SALUD.lotes.ver(m.propio.nombre), exact: true })
-      await expect(enlace).toHaveAttribute('href', `/admin/programas/${m.propio.slug}`)
+      // L39-d: el enlace cae en el banco.
+      await expect(enlace).toHaveAttribute('href', `/admin/programas/${m.propio.slug}#banco-de-preguntas`)
       await sinDesborde(page, 'Salud')
       await foto(page, `c525-salud-${ancho}`)
     })
@@ -482,7 +483,8 @@ for (const ancho of ANCHOS) {
       await expect(c.locator('select'), 'ningún formulario abierto').toHaveCount(0)
       const buscador = c.getByLabel(P.buscar, { exact: true })
       const tarjeta = c.locator('li').filter({ has: page.getByText(m.docenteMail, { exact: true }) })
-      const formularios = c.getByRole('button', { name: P.abrirFormulario, exact: true })
+      // L39-d: cada botón dice de quién es («Acreditar un pago de …»).
+      const formularios = c.getByRole('button', { name: new RegExp(`^${P.abrirFormulario} de `) })
       await expect(tarjeta).toBeVisible()
       const todos = await formularios.count()
 
@@ -509,7 +511,7 @@ for (const ancho of ANCHOS) {
       urlLimpia()
       await sinDesborde(page, 'Planes filtrado')
 
-      const abrir = tarjeta.getByRole('button', { name: P.abrirFormulario, exact: true })
+      const abrir = tarjeta.getByRole('button', { name: new RegExp(`^${P.abrirFormulario} de `) })
       await expect(abrir).toHaveAttribute('aria-expanded', 'false')
       await abrir.click()
       await expect(abrir).toHaveAttribute('aria-expanded', 'true')
