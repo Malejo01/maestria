@@ -202,13 +202,16 @@ export async function ejecutarNoAptas(o: OpcionesNoAptas, d: Deps) {
     }
   }
 
-  if (o.salida !== null && d.guardar) {
-    const ruta = join(o.salida, `no-aptas-${new Date().toISOString().replace(/[:.]/g, '-')}.json`)
-    d.guardar(ruta, JSON.stringify({ aplicar: o.aplicar, programa: o.programa, activas: activas.length, excedidos, retiros }, null, 2))
+  let retiradas = 0
+  const ruta = o.salida === null ? null : join(o.salida, `no-aptas-${new Date().toISOString().replace(/[:.]/g, '-')}.json`)
+  const guardarDetalle = () => {
+    if (ruta !== null) d.guardar?.(ruta, JSON.stringify({ aplicar: o.aplicar, programa: o.programa, activas: activas.length, excedidos, retiradas, retiros }, null, 2))
+  }
+  if (ruta !== null && d.guardar) {
+    guardarDetalle()
     d.log(`Detalle (ids y motivos): ${ruta}`)
   }
 
-  let retiradas = 0
   if (!o.aplicar) {
     d.log('En seco: no se escribió nada. Para retirar: --aplicar.')
     if (excedidos.length > 0) d.log(`Con --aplicar se va a negar: hay que sumar --aceptar-mas-del-40 (programas: ${excedidos.join(', ')}).`)
@@ -219,13 +222,20 @@ export async function ejecutarNoAptas(o: OpcionesNoAptas, d: Deps) {
       `No se escribió nada: a los programas ${excedidos.join(', ')} se les retiraría más del ${PORCENTAJE_QUE_FRENA} % de las activas. Si está bien, sumá --aceptar-mas-del-40.`,
     )
   }
-  for (let i = 0; i < retiros.length; i += MAXIMO_DE_IDS_POR_RETIRO) {
-    const lote = retiros.slice(i, i + MAXIMO_DE_IDS_POR_RETIRO)
-    retiradas += await retirarLote(
-      d.sql,
-      lote.map((r) => ({ id: r.id, tipo: r.tipo, texto: textoDelRetiro('otro', `G1 · reglas de L31: ${r.motivo}`) as string })),
-    )
-    d.log(`Retiradas: ${retiradas} de ${aRetirar.length}.`)
+  try {
+    for (let i = 0; i < retiros.length; i += MAXIMO_DE_IDS_POR_RETIRO) {
+      const lote = retiros.slice(i, i + MAXIMO_DE_IDS_POR_RETIRO)
+      retiradas += await retirarLote(
+        d.sql,
+        lote.map((r) => ({ id: r.id, tipo: r.tipo, texto: textoDelRetiro('otro', `G1 · reglas de L31: ${r.motivo}`) as string })),
+      )
+      d.log(`Retiradas: ${retiradas} de ${aRetirar.length}.`)
+    }
+  } catch (error) {
+    // L32-c (C479): los lotes anteriores ya quedaron escritos; repetir la corrida solo toma las que siguen activas.
+    throw new Error(`Falló un lote: quedaron ${retiradas} retiradas; volvé a correr. Causa: ${error instanceof Error ? error.message : error}`)
+  } finally {
+    guardarDetalle()
   }
   if (retiros.length === 0) d.log('Retiradas: 0. No había nada que cambiar.')
   return { aRetirar, retiradas, excedidos }

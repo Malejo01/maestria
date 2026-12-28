@@ -4725,6 +4725,8 @@ export const PAGAR = {
     cuentaBorrada: 'Cuenta borrada',
     /** Borrador L32 · El estado de un pago aprobado que no se pudo acreditar porque la cuenta se borró. */
     sinAcreditar: 'Sin acreditar · hay que devolverlo',
+    /** Borrador L32 · El pago sin persona cuya devolución ya llegó de Mercado Pago. */
+    devuelto: 'Devuelto',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
   },
 } as const
@@ -6142,6 +6144,9 @@ export const SALUD = {
       pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
     },
     fila: (id: number, docente: string) => `Pago ${id} · ${docente}`,
+    /** Borrador L32 · Los cobrados sin cuenta a la que acreditar, hasta que llega la devolución. */
+    paraDevolver: 'Para devolver',
+    paraDevolverDetalle: 'Se cobraron y la cuenta ya no existe. Devolvelos desde Mercado Pago: salen solos de la lista cuando llega la devolución.',
   },
   errores: {
     titulo: 'Errores recientes',

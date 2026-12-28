@@ -373,14 +373,24 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
       UPDATE pagos SET estado = ${estado}, mp_payment_id = COALESCE(mp_payment_id, ${pago.id}), actualizado_el = NOW()
       WHERE id = ${pagoId} AND estado <> 'aprobado'
     `
-    // LS369: un reembolso o contracargo de un pago que YA se acreditó no desacredita (decisión pendiente): al menos se avisa.
-    if (estado === 'cancelado') await avisarSiYaEstabaAcreditado(pagoId, pago.id, 'reembolsoDeUnPagoAcreditado', `el pago ${pago.id} figura «${pago.status}»`)
+    if (estado === 'cancelado') {
+      // L32-c (C479): la devolución de un pago sin persona es lo que se esperaba; lo saca de «Para devolver». Solo la del mismo pago de
+      // Mercado Pago: devolver un segundo cobro de la misma fila no devuelve el primero.
+      await sql`
+        UPDATE pagos SET detalle = COALESCE(detalle, '{}'::jsonb) || '{"devuelto": true}'::jsonb, actualizado_el = NOW()
+        WHERE id = ${pagoId} AND detalle ->> 'sin_persona' = 'true' AND mp_payment_id = ${pago.id}
+      `
+      // LS369: un reembolso o contracargo de un pago que YA se acreditó no desacredita (decisión pendiente): al menos se avisa.
+      await avisarSiYaEstabaAcreditado(pagoId, pago.id, 'reembolsoDeUnPagoAcreditado', `el pago ${pago.id} figura «${pago.status}»`)
+    }
     return estado === 'pendiente' ? 'pendiente' : 'rechazado'
   }
 
   const filas = (await sql`
     UPDATE pagos SET estado = 'aprobado', mp_payment_id = ${pago.id}, acreditado_el = NOW(), actualizado_el = NOW(),
-      detalle = COALESCE(detalle, '{}'::jsonb) - 'revisar'
+      detalle = CASE WHEN user_id IS NULL
+        THEN (COALESCE(detalle, '{}'::jsonb) - 'revisar') || '{"sin_persona": true}'::jsonb
+        ELSE COALESCE(detalle, '{}'::jsonb) - 'revisar' END
     WHERE id = ${pagoId} AND estado <> 'aprobado'
     RETURNING id, user_id, plan, forma, cantidad, monto, codigo_id, detalle
   `) as Record<string, unknown>[]
@@ -412,10 +422,6 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   // «aprobada», que es lo que corta el reintento; la devolución la hace una persona. A Sentry va solo el id del pago.
   if (fila.user_id === null) {
     captureRouteFailure(new Error(`Pago ${pagoId}: aprobado sin persona, hay que devolverlo a mano`), { endpoint: '/api/pagos/mercadopago', operation: 'pagoSinPersona' })
-    await sinTumbarElPago(
-      () => sql`UPDATE pagos SET detalle = COALESCE(detalle, '{}'::jsonb) || '{"sin_persona": true}'::jsonb, actualizado_el = NOW() WHERE id = ${pagoId}`,
-      'marcarSinPersona',
-    )
     return 'sin_persona'
   }
 
@@ -443,14 +449,19 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
  * LS369 · Avisa (Sentry, nunca lanza) cuando la fila ya estaba acreditada y lo que llega es otra cosa: un reembolso, o un segundo pago
  * (otro `mp_payment_id`) aprobado para la misma fila. No cambia el estado: devolver la plata o quitar el plan lo decide una persona.
  * Una notificación repetida del MISMO pago (mismo id) no avisa.
+ * L32-c: una fila sin persona nunca se acreditó, así que su devolución no se avisa; un segundo cobro sí, sin decir «acreditado».
  */
 async function avisarSiYaEstabaAcreditado(pagoId: number, mpPaymentId: string, operation: string, detalle?: string): Promise<void> {
   try {
-    const filas = (await sql`SELECT mp_payment_id FROM pagos WHERE id = ${pagoId} AND estado = 'aprobado'`) as { mp_payment_id: string | null }[]
+    const filas = (await sql`
+      SELECT mp_payment_id, detalle ->> 'sin_persona' = 'true' AS sin_persona FROM pagos WHERE id = ${pagoId} AND estado = 'aprobado'
+    `) as { mp_payment_id: string | null; sin_persona?: boolean | null }[]
     const acreditado = filas[0]
     if (!acreditado) return
     if (operation === 'pagoDuplicado' && String(acreditado.mp_payment_id ?? '') === mpPaymentId) return
-    captureRouteFailure(new Error(`Pago ${pagoId} (acreditado con el pago de Mercado Pago ${acreditado.mp_payment_id}): ${detalle ?? `llegó otro pago aprobado, ${mpPaymentId}`}`), {
+    if (operation === 'reembolsoDeUnPagoAcreditado' && acreditado.sin_persona) return
+    const como = acreditado.sin_persona ? 'sin persona, cobrado' : 'acreditado'
+    captureRouteFailure(new Error(`Pago ${pagoId} (${como} con el pago de Mercado Pago ${acreditado.mp_payment_id}): ${detalle ?? `llegó otro pago aprobado, ${mpPaymentId}`}`), {
       endpoint: '/api/pagos/mercadopago',
       operation,
     })
@@ -598,7 +609,7 @@ export async function leerPago(userId: string, pagoId: number): Promise<PagoLeid
 }
 
 /** Para /admin/planes: los últimos pagos. [] sin la 039. */
-export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docente: string; codigo: string | null; creadoEl: string; sinPersona: boolean })[]> {
+export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docente: string; codigo: string | null; creadoEl: string; sinPersona: boolean; devuelto: boolean })[]> {
   try {
     const filas = (await sql`
       SELECT p.id, p.estado, p.monto, p.detalle, p.acreditado_el, p.codigo, p.creado_el, COALESCE(u.name, u.email, p.user_id) AS docente
@@ -616,6 +627,8 @@ export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docent
       creadoEl: new Date(String(f.creado_el)).toISOString(),
       // L32-b: aprobado por Mercado Pago pero sin cuenta a la que acreditar.
       sinPersona: (f.detalle as { sin_persona?: boolean } | null)?.sin_persona === true,
+      // L32-c: llegó la devolución de ese pago.
+      devuelto: (f.detalle as { devuelto?: boolean } | null)?.devuelto === true,
     }))
   } catch (error) {
     if (faltaLaTabla(error)) return []

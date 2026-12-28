@@ -5,7 +5,7 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { leerSalud } from '@/lib/salud-server'
 import { formatearUsd } from '@/lib/gasto-ia'
 import { fallanDemasiado, porcentaje, resumenDeGeneraciones } from '@/lib/salud'
-import { ADMIN, SALUD as T } from '@/lib/textos'
+import { ADMIN, GARANTIA, SALUD as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 import { fechaYHoraNumAR } from '@/lib/fecha-ar'
@@ -115,6 +115,23 @@ export default async function SaludPage() {
               </li>
             ))}
           </ul>
+        )}
+        {s.paraDevolver.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="cuerpo font-bold text-texto">{T.pagos.paraDevolver}</h3>
+            <p className="nota text-texto-suave">{T.pagos.paraDevolverDetalle}</p>
+            <ul role="list" className="space-y-2" data-pagos-para-devolver={s.paraDevolver.length}>
+              {s.paraDevolver.map((p) => (
+                <li key={p.id} className="rounded-lg border border-flojo bg-superficie-tarjeta p-3">
+                  <p className="cuerpo-s font-semibold text-texto">{T.pagos.fila(p.id, p.docente)}</p>
+                  <p className="nota text-texto-suave">
+                    {formatearPesos(p.monto)}
+                    {p.mpPaymentId ? ` · ${GARANTIA.pagoMp(p.mpPaymentId)}` : ''}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {s.sinPagar !== null && s.sinPagar > 0 && <p className="nota text-texto-suave">{T.pagos.sinPagar(s.sinPagar)}</p>}
       </section>

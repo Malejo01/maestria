@@ -36,3 +36,14 @@ describe('L32-b · el estado de un pago sin persona', () => {
     expect(html).not.toContain('Sin acreditar')
   })
 })
+
+describe('L32-c · un pago sin persona ya devuelto', () => {
+  it('dice «Devuelto», sin pedir que se devuelva y sin el color de flojo', async () => {
+    m.sql.mockResolvedValue([{ ...pago, docente: null, detalle: { sin_persona: true, devuelto: true } }])
+    const html = await dibujar()
+    expect(PAGAR.admin.devuelto).toBe('Devuelto')
+    expect(html).toContain(`<span class="text-texto-suave">${PAGAR.admin.devuelto}</span>`)
+    expect(html).not.toContain(PAGAR.admin.sinAcreditar)
+    expect(html).not.toContain(PAGAR.admin.estado.aprobado)
+  })
+})
