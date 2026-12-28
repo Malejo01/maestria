@@ -4501,6 +4501,8 @@ export const TRABAJO_PRACTICO = {
   /** CQ3: sin la migración 078 la firma vale 24 h, y el texto no puede nombrar los 7 días. */
   consignasVencidasSinRegistro: 'Pasó demasiado tiempo desde que armaste este trabajo. Armá uno nuevo.',
   faltanRespuestas: 'Falta responder alguna consigna.',
+  /** C485 · Falló el armado: el botón principal. Borrador (L34) */
+  probarDeNuevo: 'Probar de nuevo',
   noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
   /** CQ7a (P1-1): el título de la etapa de error (con el aviso debajo). */
   errorTitulo: 'No pudimos seguir con el trabajo práctico',
