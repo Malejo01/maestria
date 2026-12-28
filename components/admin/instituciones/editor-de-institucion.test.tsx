@@ -519,3 +519,16 @@ describe('L39-c · C529: al cerrar un diálogo el foco vuelve a su botón', () =
     expect(fetchSim).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('L39-d · «Apagar» mientras trabaja', () => {
+  it('el botón dice «Apagando…»', async () => {
+    let responder: (r: Response) => void = () => {}
+    fetchSim.mockReturnValue(new Promise<Response>((r) => (responder = r)))
+    montar({ ...INST, portalActivo: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar el portal' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sí, apagar el portal' }))
+    expect(screen.getByRole('button', { name: 'Apagando…' })).toBeTruthy()
+    await act(async () => responder(new Response('{}', { status: 200 })))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  })
+})

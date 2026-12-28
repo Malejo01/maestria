@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const abrir = () => fireEvent.click(screen.getByRole('button', { name: T.abrirFormulario }))
+const abrir = () => fireEvent.click(screen.getByRole('button', { name: T.abrirFormularioDe('Docente ficticia') }))
 const enviar = () => screen.getByRole('button', { name: 'Acreditar' })
 function montar() {
   render(<AcreditarPlan docenteId="d1" docenteNombre="Docente ficticia" nivelActual={null} />)
@@ -28,9 +28,9 @@ describe('C531 · acreditar', () => {
   it('el formulario arranca plegado', () => {
     montar()
     expect(screen.queryByRole('button', { name: 'Acreditar' })).toBeNull()
-    expect(screen.getByRole('button', { name: T.abrirFormulario }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: T.abrirFormularioDe('Docente ficticia') }).getAttribute('aria-expanded')).toBe('false')
     abrir()
-    expect(screen.getByRole('button', { name: T.abrirFormulario }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: T.abrirFormularioDe('Docente ficticia') }).getAttribute('aria-expanded')).toBe('true')
     expect(enviar()).toBeTruthy()
   })
 
@@ -71,5 +71,12 @@ describe('C531 · acreditar', () => {
     fireEvent.click(enviar())
     fireEvent.click(await screen.findByRole('button', { name: T.confirmar.si }))
     expect((await screen.findByRole('alert')).textContent).toBeTruthy()
+  })
+})
+
+describe('L39-d · el botón que despliega', () => {
+  it('nombra a la docente para el lector de pantalla', () => {
+    montar()
+    expect(screen.getByRole('button', { name: 'Acreditar un pago de Docente ficticia' }).textContent).toBe(T.abrirFormulario)
   })
 })

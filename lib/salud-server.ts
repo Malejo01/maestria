@@ -5,6 +5,9 @@ import { faltaParaRespaldar } from '@/lib/respaldo'
 import {
   alertasDelSistema,
   MINUTOS_COLGADA,
+  TOPE_LOTES_SIN_TERMINAR,
+  TOPE_PAGOS_A_REVISAR,
+  TOPE_PAGOS_PARA_DEVOLVER,
   type AlertaDelSistema,
   type CuentaDeGeneraciones,
   type LotesSinTerminar,
@@ -70,7 +73,7 @@ export async function pagosARevisar(): Promise<PagoARevisar[] | null> {
       FROM pagos p LEFT JOIN users u ON u.id = p.user_id
       WHERE p.estado = 'pendiente' AND (p.mp_payment_id IS NOT NULL OR p.detalle ? 'revisar')
       ORDER BY p.actualizado_el DESC
-      LIMIT 20
+      LIMIT ${TOPE_PAGOS_A_REVISAR}
     `) as { id: number; monto: number; revisar: string | null; actualizado_el: string | Date; docente: string | null }[]
     return filas.map((f) => ({
       id: Number(f.id),
@@ -94,17 +97,17 @@ export type { PagoParaDevolver }
 export async function pagosParaDevolver(): Promise<PagoParaDevolver[]> {
   try {
     const filas = (await sql`
-      SELECT id, monto, mp_payment_id, creado_el FROM pagos
+      SELECT id, monto, mp_payment_id, actualizado_el FROM pagos
       WHERE detalle ->> 'sin_persona' = 'true' AND detalle ->> 'devuelto' IS DISTINCT FROM 'true'
       ORDER BY creado_el DESC
-      LIMIT 50
-    `) as { id: number; monto: number; mp_payment_id: string | null; creado_el?: string | Date }[]
+      LIMIT ${TOPE_PAGOS_PARA_DEVOLVER}
+    `) as { id: number; monto: number; mp_payment_id: string | null; actualizado_el?: string | Date }[]
     return filas.map((f) => ({
       id: Number(f.id),
       docente: PAGAR.admin.cuentaBorrada,
       monto: Number(f.monto),
       mpPaymentId: f.mp_payment_id,
-      desde: f.creado_el ? new Date(f.creado_el).toISOString() : undefined,
+      desde: f.actualizado_el ? new Date(f.actualizado_el).toISOString() : undefined,
     }))
   } catch (error) {
     if (falta(error)) return []
@@ -137,7 +140,7 @@ export async function lotesSinTerminar(): Promise<LotesSinTerminar> {
         AND (l.estado IN ('fallido', 'cortado')
           OR (l.estado = 'corriendo' AND l.empezado_el < NOW() - make_interval(mins => ${MINUTOS_PARA_RESCATAR_UN_LOTE})))
       ORDER BY l.empezado_el DESC
-      LIMIT 50
+      LIMIT ${TOPE_LOTES_SIN_TERMINAR}
     `) as { programa_id: number; slug: string | null; nombre: string }[]
     const programas = new Map<string, string>()
     for (const f of filas) programas.set(f.slug ?? String(f.programa_id), f.nombre)
@@ -197,17 +200,24 @@ async function erroresRecientes(): Promise<{ errores: ErrorReciente[] | null; li
   }
 }
 
+/** C532: una lectura de Salud que falla queda en `undefined` y no tira la página (`null` ya quiere decir «sin la tabla»). */
+const oSinDato = <T>(lectura: Promise<T>): Promise<T | undefined> =>
+  lectura.catch((error) => {
+    console.error('[admin/salud]', error instanceof Error ? error.message : error)
+    return undefined
+  })
+
 export async function leerSalud() {
   const [dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo, lotes] = await Promise.all([
-    generaciones(24),
-    generaciones(1),
-    gasto(),
-    pagosARevisar(),
-    pagosParaDevolver(),
-    pagosSinPagar(),
-    erroresRecientes(),
+    oSinDato(generaciones(24)),
+    oSinDato(generaciones(1)),
+    oSinDato(gasto()),
+    oSinDato(pagosARevisar()),
+    oSinDato(pagosParaDevolver()),
+    oSinDato(pagosSinPagar()),
+    oSinDato(erroresRecientes()),
     // Y2: el respaldo diario (configurado o no, y el último).
-    estadoDelRespaldo(),
+    oSinDato(estadoDelRespaldo()),
     lotesSinTerminar().catch(() => null),
   ])
   return { dia, hora, ia, pagos, paraDevolver, sinPagar, sentry, respaldo, lotes }
@@ -217,7 +227,7 @@ export type Salud = Awaited<ReturnType<typeof leerSalud>>
 
 /** Las alertas de ahora (para la portada del admin y su campanita). */
 export async function alertasActuales(ahora = new Date()): Promise<AlertaDelSistema[]> {
-  const [ultimaHora, pagos, paraDevolver] = await Promise.all([generaciones(1), pagosARevisar(), pagosParaDevolver()])
+  const [ultimaHora, pagos, paraDevolver] = await Promise.all([generaciones(1), pagosARevisar(), pagosParaDevolver().catch(() => [])])
   return alertasDelSistema({ ultimaHora, pagos: pagos ?? [], paraDevolver, ahora })
 }
 

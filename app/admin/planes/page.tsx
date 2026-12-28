@@ -5,9 +5,7 @@ import { AcreditarPlan } from '@/components/admin/acreditar-plan'
 import { MarcarFundadora } from '@/components/admin/marcar-fundadora'
 import { pagosRecientes } from '@/lib/pagos-server'
 import { pagosParaDevolver } from '@/lib/salud-server'
-import Link from 'next/link'
-import { Boton } from '@/components/sistema/boton'
-import { Campo } from '@/components/sistema/campo'
+import { BuscadorDeDocentes } from './buscador-de-docentes'
 import { PLANES_ADMIN, SALUD } from '@/lib/textos'
 import { candidatosALaGarantia } from '@/lib/garantia-server'
 import { diasQueQuedan, type PagoParaLaGarantia } from '@/lib/garantia'
@@ -41,14 +39,9 @@ const ESTADO: Record<EstadoPlan, { texto: string; clase: string }> = {
 
 const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : '—')
 
-/** Para el buscador: sin acentos ni mayúsculas. */
-const plano = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-
-export default async function PlanesAdminPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[] }> }) {
+export default async function PlanesAdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
-  const { q: crudo } = (await searchParams) ?? {}
-  const q = (Array.isArray(crudo) ? (crudo[0] ?? '') : (crudo ?? '')).trim()
   // C2: los pagos desde la app, arriba (también los pendientes y rechazados).
   // AB8: los candidatos a la garantía de 14 días. Sin la 039, «sin dato».
   // LS489: después del chequeo de admin, las lecturas van juntas (cada una con su propio manejo de error).
@@ -71,9 +64,6 @@ export default async function PlanesAdminPage({ searchParams }: { searchParams?:
           ? causa.message
           : String(causa)
   }
-
-  const buscado = plano(q)
-  const visibles = docentes?.filter((d) => !buscado || plano(`${d.nombre ?? ''} ${d.email ?? ''}`).includes(buscado)) ?? []
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
@@ -168,99 +158,73 @@ export default async function PlanesAdminPage({ searchParams }: { searchParams?:
       {docentes && docentes.length === 0 && <p className="cuerpo-s text-texto-suave">Todavía no hay docentes.</p>}
 
       {docentes && docentes.length > 0 && (
-        <form method="get" action="/admin/planes" role="search" className="flex flex-wrap items-end gap-2">
-          <Campo
-            key={q}
-            id="buscar-docente"
-            etiqueta={PLANES_ADMIN.buscar}
-            type="search"
-            name="q"
-            defaultValue={q}
-            autoComplete="off"
-            enterKeyHint="search"
-            className="min-w-48 flex-1"
-          />
-          <Boton type="submit" variante="secundario">
-            {PLANES_ADMIN.buscarBoton}
-          </Boton>
-          {q && (
-            <Link href="/admin/planes" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion">
-              {PLANES_ADMIN.verTodos}
-            </Link>
-          )}
-        </form>
-      )}
-
-      {docentes && docentes.length > 0 && visibles.length === 0 && (
-        <p className="cuerpo-s text-texto-suave">
-          {PLANES_ADMIN.sinResultados(q)}
-        </p>
-      )}
-
-      {visibles.length > 0 && (
-        <ul role="list" className="space-y-3">
-          {visibles.map((docente) => {
+        <BuscadorDeDocentes
+          filas={docentes.map((docente) => {
             const estado = ESTADO[docente.resumen.estado]
-            return (
-              <li key={docente.id} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="cuerpo font-bold text-texto">
-                      {docente.resumen.fundadoraDesde && (
-                        <span className="mr-1 text-accion" aria-label={DISTINTIVO_DEL_PLAN.fundadora} title={DISTINTIVO_DEL_PLAN.fundadora}>
-                          ★
-                        </span>
-                      )}
-                      {docente.nombre || 'Sin nombre'}
-                    </p>
-                    <p className="nota break-all text-texto-suave">{docente.email ?? 'sin email'}</p>
+            return {
+              id: docente.id,
+              buscable: `${docente.nombre ?? ''} ${docente.email ?? ''}`,
+              contenido: (
+                <>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="cuerpo font-bold text-texto">
+                        {docente.resumen.fundadoraDesde && (
+                          <span className="mr-1 text-accion" aria-label={DISTINTIVO_DEL_PLAN.fundadora} title={DISTINTIVO_DEL_PLAN.fundadora}>
+                            ★
+                          </span>
+                        )}
+                        {docente.nombre || PLANES_ADMIN.sinNombre}
+                      </p>
+                      <p className="nota break-all text-texto-suave">{docente.email ?? 'sin email'}</p>
+                    </div>
+                    <dl className="flex flex-wrap gap-x-5 gap-y-1 cuerpo-s">
+                      <div>
+                        <dt className="nota inline text-texto-suave">Alumnos </dt>
+                        <dd className="inline font-semibold text-texto">
+                          {docente.alumnos}
+                          {docente.resumen.cupo !== null ? ` de ${docente.resumen.cupo}` : ''}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="nota inline text-texto-suave">Nivel </dt>
+                        <dd className="inline font-semibold text-texto">{docente.resumen.nivel ?? '—'}</dd>
+                      </div>
+                      <div>
+                        <dt className="nota inline text-texto-suave">Estado </dt>
+                        <dd className={`inline font-semibold ${estado.clase}`}>
+                          {estado.texto}
+                          {docente.resumen.avisoDePruebaPendiente ? ' (sin arrancar)' : ''}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="nota inline text-texto-suave">Vence </dt>
+                        <dd className="inline font-semibold text-texto">{fecha(docente.resumen.venceEl)}</dd>
+                      </div>
+                    </dl>
                   </div>
-                  <dl className="flex flex-wrap gap-x-5 gap-y-1 cuerpo-s">
-                    <div>
-                      <dt className="nota inline text-texto-suave">Alumnos </dt>
-                      <dd className="inline font-semibold text-texto">
-                        {docente.alumnos}
-                        {docente.resumen.cupo !== null ? ` de ${docente.resumen.cupo}` : ''}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="nota inline text-texto-suave">Nivel </dt>
-                      <dd className="inline font-semibold text-texto">{docente.resumen.nivel ?? '—'}</dd>
-                    </div>
-                    <div>
-                      <dt className="nota inline text-texto-suave">Estado </dt>
-                      <dd className={`inline font-semibold ${estado.clase}`}>
-                        {estado.texto}
-                        {docente.resumen.avisoDePruebaPendiente ? ' (sin arrancar)' : ''}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="nota inline text-texto-suave">Vence </dt>
-                      <dd className="inline font-semibold text-texto">{fecha(docente.resumen.venceEl)}</dd>
-                    </div>
-                  </dl>
-                </div>
-                {docente.notas && (
-                  <pre className="nota whitespace-pre-wrap rounded-md bg-superficie-suave p-3 font-sans text-texto">
-                    {docente.notas}
-                  </pre>
-                )}
-                {docente.resumen.estado !== 'exento' && (
-                  <MarcarFundadora docenteId={docente.id} fundadora={Boolean(docente.resumen.fundadoraDesde)} />
-                )}
-                {docente.resumen.estado !== 'exento' && (
-                  <AcreditarPlan
-                    docenteId={docente.id}
-                    docenteNombre={docente.nombre || docente.email || 'Sin nombre'}
-                    nivelActual={docente.resumen.nivel}
-                    tipoActual={docente.resumen.tipo}
-                    cursosActuales={docente.resumen.aulaCursos}
-                  />
-                )}
-              </li>
-            )
+                  {docente.notas && (
+                    <pre className="nota whitespace-pre-wrap rounded-md bg-superficie-suave p-3 font-sans text-texto">
+                      {docente.notas}
+                    </pre>
+                  )}
+                  {docente.resumen.estado !== 'exento' && (
+                    <MarcarFundadora docenteId={docente.id} fundadora={Boolean(docente.resumen.fundadoraDesde)} />
+                  )}
+                  {docente.resumen.estado !== 'exento' && (
+                    <AcreditarPlan
+                      docenteId={docente.id}
+                      docenteNombre={docente.nombre || docente.email || PLANES_ADMIN.sinNombre}
+                      nivelActual={docente.resumen.nivel}
+                      tipoActual={docente.resumen.tipo}
+                      cursosActuales={docente.resumen.aulaCursos}
+                    />
+                  )}
+                </>
+              ),
+            }
           })}
-        </ul>
+        />
       )}
     </div>
   )

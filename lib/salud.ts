@@ -13,6 +13,10 @@ export const UMBRAL_DE_FALLAS = 0.1
 export const MINIMO_PARA_ALERTAR = 5
 /** Una generación "pendiente" hace más de esto se cuenta como fallida (se colgó). */
 export const MINUTOS_COLGADA = 10
+/** C532: el LIMIT de cada lectura de «Para atender». Al llegar, el número dice «o más». */
+export const TOPE_PAGOS_A_REVISAR = 20
+export const TOPE_PAGOS_PARA_DEVOLVER = 50
+export const TOPE_LOTES_SIN_TERMINAR = 50
 
 export interface CuentaDeGeneraciones {
   total: number
@@ -54,7 +58,7 @@ export interface PagoParaDevolver {
   docente: string
   monto: number
   mpPaymentId: string | null
-  /** Cuándo se inició el pago (ISO). */
+  /** Cuándo cambió por última vez (ISO): con eso se fecha su alerta. */
   desde?: string
 }
 
@@ -117,12 +121,12 @@ export interface CosaParaAtender {
 export function cosasParaAtender(p: ParaAtender): { cosas: CosaParaAtender[]; sinRevisar: string[] } {
   const T = ADMIN.paraAtender
   const cosas: CosaParaAtender[] = []
-  if (p.devolver) cosas.push({ clave: 'devolver', texto: T.devolver(p.devolver), href: '/admin/planes#para-devolver' })
-  if (p.revisar) cosas.push({ clave: 'revisar', texto: T.revisar(p.revisar), href: '/admin/salud#salud-pagos' })
+  if (p.devolver) cosas.push({ clave: 'devolver', texto: T.devolver(p.devolver, p.devolver >= TOPE_PAGOS_PARA_DEVOLVER), href: '/admin/planes#para-devolver' })
+  if (p.revisar) cosas.push({ clave: 'revisar', texto: T.revisar(p.revisar, p.revisar >= TOPE_PAGOS_A_REVISAR), href: '/admin/salud#salud-pagos' })
   if (p.pedidos) cosas.push({ clave: 'pedidos', texto: T.pedidos(p.pedidos), href: '/admin/programas' })
   if (p.lotes?.cuantos) {
     const [unico, ...otros] = p.lotes.programas
-    cosas.push({ clave: 'lotes', texto: T.lotes(p.lotes.cuantos), href: unico && otros.length === 0 ? `/admin/programas/${unico.clave}` : '/admin/programas' })
+    cosas.push({ clave: 'lotes', texto: T.lotes(p.lotes.cuantos, p.lotes.cuantos >= TOPE_LOTES_SIN_TERMINAR), href: unico && otros.length === 0 ? `/admin/programas/${unico.clave}` : '/admin/programas' })
   }
   if (p.respaldoSinConfigurar) cosas.push({ clave: 'respaldo', texto: T.respaldo, href: '/admin/salud#salud-respaldo' })
   const claves = ['devolver', 'revisar', 'pedidos', 'lotes', 'respaldoSinConfigurar'] as const

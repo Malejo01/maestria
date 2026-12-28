@@ -473,6 +473,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
         detalle={T.confirmar.apagarDetalle}
         textoConfirmar={T.confirmar.apagarBoton}
         textoCancelar={T.confirmar.cancelar}
+        textoOcupado={T.confirmar.apagando}
         ocupado={ocupado}
         alConfirmar={() => cambiarLlave(false)}
         alCancelar={() => setConfirmando(null)}

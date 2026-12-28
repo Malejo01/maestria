@@ -3682,10 +3682,11 @@ export const ADMIN = {
   paraAtender: {
     titulo: 'Para atender',
     nada: 'No hay nada pendiente.',
-    devolver: (n: number) => (n === 1 ? '1 pago para devolver' : `${n} pagos para devolver`),
-    revisar: (n: number) => (n === 1 ? '1 pago para revisar' : `${n} pagos para revisar`),
+    /** Borrador L39 (C532): con `alTope`, la lectura llegó a su límite y puede haber más. */
+    devolver: (n: number, alTope = false) => (n === 1 ? '1 pago para devolver' : `${n}${alTope ? ' o más' : ''} pagos para devolver`),
+    revisar: (n: number, alTope = false) => (n === 1 ? '1 pago para revisar' : `${n}${alTope ? ' o más' : ''} pagos para revisar`),
     pedidos: (n: number) => (n === 1 ? '1 pedido de materia sin publicar' : `${n} pedidos de materia sin publicar`),
-    lotes: (n: number) => (n === 1 ? '1 lote del banco no terminó en los últimos 7 días' : `${n} lotes del banco no terminaron en los últimos 7 días`),
+    lotes: (n: number, alTope = false) => (n === 1 ? '1 lote del banco no terminó en los últimos 7 días' : `${n}${alTope ? ' o más' : ''} lotes del banco no terminaron en los últimos 7 días`),
     respaldo: 'El respaldo diario está sin configurar',
     sinRevisar: (que: string) => `No pudimos revisar ${que}. Recargá la página para volver a probar.`,
     nombres: {
@@ -4691,10 +4692,12 @@ export const GARANTIA = {
 /** Borrador L39 (C531): /admin/planes con buscador, formulario plegado y confirmación antes de acreditar. */
 export const PLANES_ADMIN = {
   buscar: 'Buscar por nombre o mail',
-  buscarBoton: 'Buscar',
   verTodos: 'Ver todos',
   sinResultados: (q: string) => `Nadie coincide con «${q}».`,
+  /** Borrador L39 (C532) */
+  sinNombre: 'Sin nombre',
   abrirFormulario: 'Acreditar un pago',
+  abrirFormularioDe: (docente: string) => `Acreditar un pago de ${docente}`,
   confirmar: {
     titulo: (docente: string) => `¿Acreditar el pago de ${docente}?`,
     detalle: (plan: string, hasta: string, nota: string) => `${plan} · ${hasta}${nota ? ` · ${nota}` : ''}. Revisalo antes de seguir: se anota en sus notas.`,
@@ -4896,6 +4899,8 @@ export const ADMIN_INSTITUCIONES = {
     apagarTitulo: (instituto: string) => `¿Apagar el portal de «${instituto}»?`,
     apagarDetalle: 'El link deja de funcionar al instante: quien lo abra va a ver página no encontrada.',
     apagarBoton: 'Sí, apagar el portal',
+    /** Borrador L39 (C532) */
+    apagando: 'Apagando…',
     programasTitulo: (instituto: string) => `¿Guardar los programas de «${instituto}»?`,
     quitados: (n: number) => (n === 1 ? 'Vas a sacar 1 programa: deja de verse en la portada.' : `Vas a sacar ${n} programas: dejan de verse en la portada.`),
     movidos: (n: number) => (n === 1 ? 'Vas a pasar 1 programa desde otro instituto: sale de ahí.' : `Vas a pasar ${n} programas desde otros institutos: salen de ahí.`),
@@ -6236,6 +6241,8 @@ export const SALUD = {
     sinDescarte: 'Sin dato (falta la migración 049)',
     /** Borrador L39 (C526) */
     sinGeneraciones: 'No hubo generaciones en las últimas 24 h.',
+    /** Borrador L39 (C532) */
+    sinUltimaHora: 'Última hora: sin dato.',
     ultimaHora: (fallidas: number, total: number) => `Última hora: ${fallidas} de ${total} ${total === 1 ? 'fallida' : 'fallidas'}`,
   },
   ia: {
@@ -6265,7 +6272,11 @@ export const SALUD = {
     paraDevolverDetalle: 'Se cobraron y la cuenta ya no existe. Devolvelos desde Mercado Pago: salen solos de la lista cuando llega la devolución.',
     /** Borrador L39 (C523) */
     paraDevolverFallo: 'No pudimos leer los pagos para devolver. Recargá la página para volver a probar.',
+    /** Borrador L39 (C532) */
+    sinPagarSinDato: 'Sin dato de los pagos iniciados sin pagar.',
   },
+  /** Borrador L39 (C532): una lectura de Salud que falló. */
+  sinDato: 'Sin dato: no pudimos leerlo. Recargá la página para volver a probar.',
   /** Borrador L39 (C525) */
   lotes: {
     titulo: 'Lotes del banco que no terminaron (7 días)',
