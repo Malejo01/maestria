@@ -4721,6 +4721,10 @@ export const PAGAR = {
   admin: {
     titulo: 'Últimos pagos',
     ninguno: 'Todavía no hay pagos desde la app.',
+    /** Borrador L32 · El pago de una cuenta que se borró (también en /admin/salud). */
+    cuentaBorrada: 'Cuenta borrada',
+    /** Borrador L32 · El estado de un pago aprobado que no se pudo acreditar porque la cuenta se borró. */
+    sinAcreditar: 'Sin acreditar · hay que devolverlo',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
   },
 } as const
