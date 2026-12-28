@@ -3678,6 +3678,24 @@ export const ADMIN = {
     reportesNuevos: 'Reportes nuevos',
   },
   sinDato: '—',
+  /** Borrador L39 (C524): lo primero de la portada, un enlace por cada cosa pendiente. */
+  paraAtender: {
+    titulo: 'Para atender',
+    nada: 'No hay nada pendiente.',
+    devolver: (n: number) => (n === 1 ? '1 pago para devolver' : `${n} pagos para devolver`),
+    revisar: (n: number) => (n === 1 ? '1 pago para revisar' : `${n} pagos para revisar`),
+    pedidos: (n: number) => (n === 1 ? '1 pedido de materia sin publicar' : `${n} pedidos de materia sin publicar`),
+    lotes: (n: number) => (n === 1 ? '1 lote del banco no terminó en los últimos 7 días' : `${n} lotes del banco no terminaron en los últimos 7 días`),
+    respaldo: 'El respaldo diario está sin configurar',
+    sinRevisar: (que: string) => `No pudimos revisar ${que}. Recargá la página para volver a probar.`,
+    nombres: {
+      devolver: 'los pagos para devolver',
+      revisar: 'los pagos para revisar',
+      pedidos: 'los pedidos de materia',
+      lotes: 'los lotes del banco',
+      respaldo: 'el respaldo',
+    },
+  },
   tarjetas: {
     codigos: 'Crear y desactivar códigos de descuento',
     programas: 'Cargar, revisar y publicar programas para compartir',
@@ -3687,7 +3705,7 @@ export const ADMIN = {
     embudo: (n: number) => (n === 0 ? 'Nadie trabado más de 3 días' : n === 1 ? '1 docente trabado más de 3 días' : `${n} docentes trabados más de 3 días`),
     usoDeIA: (usd: string, llamadas: number) => `${usd} este mes · ${llamadas === 1 ? '1 llamada' : `${llamadas} llamadas`} hoy`,
     planes: (prueba: number, vencen: number, vencidos: number) =>
-      `${prueba} en prueba · ${vencen} vencen esta semana · ${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}`,
+      `${prueba} en prueba · ${vencen} ${vencen === 1 ? 'vence' : 'vencen'} esta semana · ${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}`,
     docentes: (n: number) => (n === 1 ? '1 docente' : `${n} docentes`),
     salud: (alertas: number) => (alertas === 0 ? 'Todo en orden' : alertas === 1 ? '1 cosa para mirar' : `${alertas} cosas para mirar`),
   },
@@ -4668,6 +4686,26 @@ export const GARANTIA = {
   sinDato: 'Sin dato: la tabla de pagos (migración 039) no está en esta base.',
   quedan: (dias: number) => (dias === 0 ? 'último día' : dias === 1 ? 'queda 1 día' : `quedan ${dias} días`),
   pagoMp: (id: string) => `pago MP ${id}`,
+} as const
+
+/** Borrador L39 (C531): /admin/planes con buscador, formulario plegado y confirmación antes de acreditar. */
+export const PLANES_ADMIN = {
+  buscar: 'Buscar por nombre o mail',
+  buscarBoton: 'Buscar',
+  verTodos: 'Ver todos',
+  sinResultados: (q: string) => `Nadie coincide con «${q}».`,
+  abrirFormulario: 'Acreditar un pago',
+  confirmar: {
+    titulo: (docente: string) => `¿Acreditar el pago de ${docente}?`,
+    detalle: (plan: string, hasta: string, nota: string) => `${plan} · ${hasta}${nota ? ` · ${nota}` : ''}. Revisalo antes de seguir: se anota en sus notas.`,
+    planAula: (cursos: number) => (cursos === 1 ? 'Aula, 1 curso' : `Aula, ${cursos} cursos`),
+    planParticular: (nivel: string) => `Particular, ${nivel}`,
+    hastaDias: (dias: number) => (dias === 1 ? 'por 1 día' : `por ${dias} días`),
+    hastaFecha: (fecha: string) => `hasta el ${fecha}`,
+    si: 'Sí, acreditar',
+    no: 'No acreditar',
+    enviando: 'Acreditando…',
+  },
 } as const
 
 /** Tanda AC · AC5: el aviso de los lunes (lib/aviso-semanal.ts). */
@@ -6182,6 +6220,8 @@ export const SALUD = {
     tasaDeFallas: 'Fallan',
     tasaDeDescarte: 'Descartan los validadores',
     sinDescarte: 'Sin dato (falta la migración 049)',
+    /** Borrador L39 (C526) */
+    sinGeneraciones: 'No hubo generaciones en las últimas 24 h.',
     ultimaHora: (fallidas: number, total: number) => `Última hora: ${fallidas} de ${total} ${total === 1 ? 'fallida' : 'fallidas'}`,
   },
   ia: {
@@ -6202,11 +6242,22 @@ export const SALUD = {
       montoDesconocido: 'Mercado Pago no informó el monto o la moneda',
       falloAlAcreditar: 'Mercado Pago cobró pero no se pudo acreditar; el próximo aviso lo reintenta',
       pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
+      /** Borrador L39 (C523) */
+      paraDevolver: 'Se cobró y la cuenta ya no existe: hay que devolverlo',
     },
     fila: (id: number, docente: string) => `Pago ${id} · ${docente}`,
     /** Borrador L32 · Los cobrados sin cuenta a la que acreditar, hasta que llega la devolución. */
     paraDevolver: 'Para devolver',
     paraDevolverDetalle: 'Se cobraron y la cuenta ya no existe. Devolvelos desde Mercado Pago: salen solos de la lista cuando llega la devolución.',
+    /** Borrador L39 (C523) */
+    paraDevolverFallo: 'No pudimos leer los pagos para devolver. Recargá la página para volver a probar.',
+  },
+  /** Borrador L39 (C525) */
+  lotes: {
+    titulo: 'Lotes del banco que no terminaron (7 días)',
+    etiqueta: 'Lotes sin terminar',
+    ayuda: 'Revisá el stock del programa antes de volver a armar.',
+    ver: (nombre: string) => `Ver ${nombre}`,
   },
   errores: {
     titulo: 'Errores recientes',
@@ -9579,7 +9630,7 @@ export const ADMIN_EL_PILOTO = {
 export const BANCO_DEL_PROGRAMA = {
   titulo: 'Banco de preguntas',
   detalle: 'Preguntas ya verificadas que se muestran a las alumnas sin usar IA.',
-  sinTope: 'El armado desde acá está apagado: falta la variable del tope de gasto por lote. Podés ver el stock y retirar preguntas.',
+  sinTope: 'El armado desde acá está apagado: falta la variable MAESTRIA_BANCO_TOPE_USD_POR_LOTE (el tope de gasto por lote). Podés ver el stock y retirar preguntas.',
   unidad: (numero: number, nombre: string) => `Unidad ${numero} · ${nombre}`,
   stock: (activas: number, retiradas: number) => `${contar(activas, 'activa', 'activas')} · ${contar(retiradas, 'retirada', 'retiradas')}`,
   /** La meta a la vista: «Tiene 24 de 30 preguntas. Faltan 6.» */

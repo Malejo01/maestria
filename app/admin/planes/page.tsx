@@ -4,6 +4,11 @@ import { notFound } from 'next/navigation'
 import { AcreditarPlan } from '@/components/admin/acreditar-plan'
 import { MarcarFundadora } from '@/components/admin/marcar-fundadora'
 import { pagosRecientes } from '@/lib/pagos-server'
+import { pagosParaDevolver } from '@/lib/salud-server'
+import Link from 'next/link'
+import { Boton } from '@/components/sistema/boton'
+import { Campo } from '@/components/sistema/campo'
+import { PLANES_ADMIN, SALUD } from '@/lib/textos'
 import { candidatosALaGarantia } from '@/lib/garantia-server'
 import { diasQueQuedan, type PagoParaLaGarantia } from '@/lib/garantia'
 import { GARANTIA } from '@/lib/textos'
@@ -36,15 +41,22 @@ const ESTADO: Record<EstadoPlan, { texto: string; clase: string }> = {
 
 const fecha = (iso: string | null) => (iso ? fechaCompletaAR(iso) : '—')
 
-export default async function PlanesAdminPage() {
+/** Para el buscador: sin acentos ni mayúsculas. */
+const plano = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+export default async function PlanesAdminPage({ searchParams }: { searchParams?: Promise<{ q?: string | string[] }> }) {
   const admin = await getAdminViewer()
   if (!admin) notFound()
+  const { q: crudo } = (await searchParams) ?? {}
+  const q = (Array.isArray(crudo) ? (crudo[0] ?? '') : (crudo ?? '')).trim()
   // C2: los pagos desde la app, arriba (también los pendientes y rechazados).
   // AB8: los candidatos a la garantía de 14 días. Sin la 039, «sin dato».
   // LS489: después del chequeo de admin, las lecturas van juntas (cada una con su propio manejo de error).
-  const [pagos, garantia] = await Promise.all([
+  // C523: los que hay que devolver se leen aparte: no dependen de que sigan entre los últimos pagos.
+  const [pagos, garantia, paraDevolver] = await Promise.all([
     pagosRecientes().catch(() => []),
     candidatosALaGarantia().catch(() => null as PagoParaLaGarantia[] | null),
+    pagosParaDevolver().catch(() => null),
   ])
 
   let docentes: DocenteEnPlanes[] | null = null
@@ -60,6 +72,9 @@ export default async function PlanesAdminPage() {
           : String(causa)
   }
 
+  const buscado = plano(q)
+  const visibles = docentes?.filter((d) => !buscado || plano(`${d.nombre ?? ''} ${d.email ?? ''}`).includes(buscado)) ?? []
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <header className="space-y-1">
@@ -68,6 +83,31 @@ export default async function PlanesAdminPage() {
           Acreditá a mano lo que pagó cada docente. Cada acreditación agrega una línea a sus notas con quién y cuándo.
         </p>
       </header>
+
+      {paraDevolver === null && (
+        <p role="alert" className="cuerpo-s rounded-lg border border-flojo bg-flojo-fondo p-4 text-texto">
+          {SALUD.pagos.paraDevolverFallo}
+        </p>
+      )}
+      {paraDevolver !== null && paraDevolver.length > 0 && (
+        <section className="space-y-2" aria-labelledby="para-devolver">
+          <h2 id="para-devolver" className="titulo-m text-texto">
+            {SALUD.pagos.paraDevolver}
+          </h2>
+          <p className="cuerpo-s text-texto-suave">{SALUD.pagos.paraDevolverDetalle}</p>
+          <ul role="list" className="space-y-2" data-pagos-para-devolver={paraDevolver.length}>
+            {paraDevolver.map((p) => (
+              <li key={p.id} className="rounded-lg border border-flojo bg-superficie-tarjeta p-3">
+                <p className="cuerpo-s font-semibold text-texto">{SALUD.pagos.fila(p.id, p.docente)}</p>
+                <p className="nota text-texto-suave">
+                  {formatearPesos(p.monto)}
+                  {p.mpPaymentId ? ` · ${GARANTIA.pagoMp(p.mpPaymentId)}` : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="space-y-2" aria-labelledby="garantia" data-garantia>
         <h2 id="garantia" className="titulo-m text-texto">
@@ -128,8 +168,38 @@ export default async function PlanesAdminPage() {
       {docentes && docentes.length === 0 && <p className="cuerpo-s text-texto-suave">Todavía no hay docentes.</p>}
 
       {docentes && docentes.length > 0 && (
+        <form method="get" action="/admin/planes" role="search" className="flex flex-wrap items-end gap-2">
+          <Campo
+            key={q}
+            id="buscar-docente"
+            etiqueta={PLANES_ADMIN.buscar}
+            type="search"
+            name="q"
+            defaultValue={q}
+            autoComplete="off"
+            enterKeyHint="search"
+            className="min-w-48 flex-1"
+          />
+          <Boton type="submit" variante="secundario">
+            {PLANES_ADMIN.buscarBoton}
+          </Boton>
+          {q && (
+            <Link href="/admin/planes" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion">
+              {PLANES_ADMIN.verTodos}
+            </Link>
+          )}
+        </form>
+      )}
+
+      {docentes && docentes.length > 0 && visibles.length === 0 && (
+        <p className="cuerpo-s text-texto-suave">
+          {PLANES_ADMIN.sinResultados(q)}
+        </p>
+      )}
+
+      {visibles.length > 0 && (
         <ul role="list" className="space-y-3">
-          {docentes.map((docente) => {
+          {visibles.map((docente) => {
             const estado = ESTADO[docente.resumen.estado]
             return (
               <li key={docente.id} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -181,6 +251,7 @@ export default async function PlanesAdminPage() {
                 {docente.resumen.estado !== 'exento' && (
                   <AcreditarPlan
                     docenteId={docente.id}
+                    docenteNombre={docente.nombre || docente.email || 'Sin nombre'}
                     nivelActual={docente.resumen.nivel}
                     tipoActual={docente.resumen.tipo}
                     cursosActuales={docente.resumen.aulaCursos}
