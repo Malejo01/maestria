@@ -114,6 +114,15 @@ describe('SemanaDelFinal (BK3)', () => {
     })
   })
 
+  it('C480 · el día del examen sin flojos y con cupo, sin botón y sin marco de acción', () => {
+    const { container } = render(<SemanaDelFinal {...base} dias={0} hayFlojos={false} />)
+    const clases = (container.firstChild as HTMLElement).className.split(' ')
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(clases).not.toContain('border-accion')
+    expect(clases).not.toContain('bg-accion-tenue')
+    expect(clases).toContain('bg-superficie-tarjeta')
+  })
+
   describe('L18-a · sin pase y sin temas a reforzar', () => {
     const sinNada = { ...base, puedeSimulacro: false, sinPase: true, hayFlojos: false }
 

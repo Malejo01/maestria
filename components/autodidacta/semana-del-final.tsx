@@ -72,8 +72,9 @@ export function SemanaDelFinal({
   const elExamen = aviso.tipo === 'hoy-es-el-examen'
   // C398 · Sin simulacro y sin cupo la caja no invita a practicar: ni botones ni «cuenta como gratis». El motivo lo da «Para hoy».
   const sinCupo = !puedeSimulacro && !puedePracticar
-  // C475 · Sin nada que apretar, la caja no lleva el marco de acción.
-  const marco = cn('scroll-mt-24 space-y-2 rounded-lg p-4', sinCupo ? 'border border-borde bg-superficie-tarjeta' : 'border-2 border-accion bg-accion-tenue')
+  // C475 · Sin nada que apretar (sin cupo, o el día del examen sin flojos: C480), la caja no lleva el marco de acción.
+  const sinAccion = sinCupo || (elExamen && !hayFlojos)
+  const marco = cn('scroll-mt-24 space-y-2 rounded-lg p-4', sinAccion ? 'border border-borde bg-superficie-tarjeta' : 'border-2 border-accion bg-accion-tenue')
   // CJ2 · El día del examen sin flojos no hay qué repasar: un texto propio y sin botón.
   if (elExamen && !hayFlojos) {
     return (
