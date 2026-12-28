@@ -368,6 +368,17 @@ export async function reabrirLaPracticaDeHoy(materiaId: number) {
   `
 }
 
+/**
+ * L30 (C460) · Con resultados, «Elegí qué practicar» llega plegado si la pantalla tiene otra acción del día: lo abre si hace
+ * falta (el gesto de cq3). Espera a que el plegado exista, así no se saltea por preguntar antes de que cargue la materia.
+ */
+export async function abrirElPracticar(page: Page) {
+  const plegado = contenido(page).locator('[data-practicar-plegado]')
+  await expect(plegado).toBeAttached({ timeout: 60_000 })
+  if ((await plegado.getAttribute('open')) === null) await plegado.locator('summary').first().click()
+  await expect(plegado).toHaveAttribute('open', '')
+}
+
 /** L18-a · «Ajustes y calendario» (nombre, temas y calendario) llega plegado: lo abre si hace falta. */
 export async function abrirAjustes(page: Page) {
   const plegado = contenido(page).locator('[data-ajustes-de-la-materia]')

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { cobroDelPedido, entrarConId, marca, reabrirLaPracticaDeHoy, sqlDeStaging } from './ayudas'
+import { abrirElPracticar, contenido, cobroDelPedido, entrarConId, marca, reabrirLaPracticaDeHoy, sqlDeStaging } from './ayudas'
 import AxeBuilder from '@axe-core/playwright'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO, MENSAJE_DE_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
 import { BASE } from './base'
@@ -326,7 +326,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     // Una navegación nueva y no `reload()`, como en autodidacta.spec.ts:77: la app todavía navega después de `pase=bi6` y el reload sale ERR_ABORTED.
     // Lo que se afirma sale del servidor (`acceso.pase`), no del `?pase=` de la URL.
     await page.goto(`/autodidacta/${materiaId}`)
-    await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
+    await expect(contenido(page).getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
 
     // BK7: sin grupo y con una materia, «Mis tareas» (/aulas) la lleva a «Mis materias».
     await page.goto('/aulas')
@@ -357,8 +357,10 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
 
     // «Elegí qué practicar»: la Unidad 2, 5 preguntas, cuestionario.
     const practicar = page.locator('[data-practicar-a-medida]')
+    await abrirElPracticar(page)
     await practicar.scrollIntoViewIfNeeded()
-    await expect(practicar.getByRole('heading', { name: AUTODIDACTA.practicar.titulo })).toBeVisible()
+    // L30: con resultados el título visible es el del plegado.
+    await expect(contenido(page).locator('[data-practicar-plegado] > summary').getByRole('heading', { name: AUTODIDACTA.practicar.titulo })).toBeVisible()
     await practicar.getByRole('checkbox', { name: /^Unidad 2\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await expect(practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuestionario, exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -378,6 +380,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
 
     // ── 6 · Trabajo práctico de la Unidad 1 ─────────────────────────────────
     const bloque = page.locator('[data-practicar-a-medida]')
+    await abrirElPracticar(page)
     await bloque.scrollIntoViewIfNeeded()
     // La Unidad 2 quedó tildada de antes (la pantalla se recargó: arranca limpia); se elige sólo la 1.
     await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()

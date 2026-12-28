@@ -325,3 +325,38 @@ describe('L11-2 · la prop `fuente` («De dónde salen las preguntas»)', () => 
     expect(botonPrincipal().getAttribute('aria-disabled')).toBe('true')
   })
 })
+
+describe('C492 · el enfoque de la materia llega marcado', () => {
+  const conEnfoque = (rol: 'docente' | 'alumno', enfoque: string | null | undefined, alElegir = vi.fn()) => {
+    render(<QuizModeDialog open onOpenChange={() => {}} rol={rol} onSelectMode={alElegir} showQuestionCountSelector={false} enfoqueDeLaMateria={enfoque} />)
+    return alElegir
+  }
+  const marcados = () => screen.getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))
+
+  it('para la docente arranca marcado y «Generar» lo manda sin tocar nada', () => {
+    const alElegir = conEnfoque('docente', 'practico')
+    expect(marcados()).toEqual(['false', 'true', 'false'])
+    expect(boton().getAttribute('aria-disabled')).toBeNull()
+    fireEvent.click(boton())
+    expect(alElegir).toHaveBeenCalledWith('practico')
+  })
+
+  it('si elige otro, se manda el elegido', () => {
+    const alElegir = conEnfoque('docente', 'practico')
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    fireEvent.click(boton())
+    expect(alElegir).toHaveBeenCalledWith('teorico')
+  })
+
+  it.each([undefined, null, '', 'otra cosa'])('sin enfoque en la materia (%j) se sigue pidiendo', (enfoque) => {
+    conEnfoque('docente', enfoque)
+    expect(marcados()).toEqual(['false', 'false', 'false'])
+    expect(boton().getAttribute('aria-disabled')).toBe('true')
+  })
+
+  it('el alumno sigue con su último modo, no con el de la materia', () => {
+    window.localStorage.setItem(CLAVE_ULTIMO_MODO, 'mixto')
+    conEnfoque('alumno', 'practico')
+    expect(marcados()).toEqual(['false', 'false', 'true'])
+  })
+})

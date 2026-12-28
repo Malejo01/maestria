@@ -93,7 +93,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     // EQB7.1b · El plan, «Esta semana» y lo del instituto no dependen entre sí: corren juntos (cada uno con su propio manejo de fallas).
     const leerPlanYSemana = async (): Promise<{ plan?: PlanDelPanel; semana?: EstaSemana; tareas?: unknown[] }> => {
       try {
-        const [plan, semana, tareasLeidas] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? conTope(async () => leerEstaSemana(docente.id, await inicioDelDocente()), 'esta-semana-inicial') : Promise.resolve(undefined), tareas ? conTope(async () => ((await getTeacherViewer()) ? leerTareasDelDocente(docente.id) : undefined), 'tareas-iniciales') : Promise.resolve(undefined)])
+        const [plan, semana, tareasLeidas] = await Promise.all([planDelPanel(docente.id, docente.email).then((p) => p as PlanDelPanel), hoy ? conTope(async () => leerEstaSemana(docente.id, await inicioDelDocente(), { conCerradas: true }), 'esta-semana-inicial') : Promise.resolve(undefined), tareas ? conTope(async () => ((await getTeacherViewer()) ? leerTareasDelDocente(docente.id) : undefined), 'tareas-iniciales') : Promise.resolve(undefined)])
         return { plan, semana, tareas: tareasLeidas }
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'lectura-inicial' })

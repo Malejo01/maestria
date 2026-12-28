@@ -3,7 +3,8 @@
  * «Esta semana», qué es urgente y en qué orden. Los textos salen de
  * lib/textos.ts (INICIO_DOCENTE); acá sólo se decide qué entra y cómo se ordena.
  */
-import { INICIO_DOCENTE as T } from '@/lib/textos'
+import { INICIO_DOCENTE as T, vocabularioDe } from '@/lib/textos'
+import type { Modalidad } from '@/lib/modalidad'
 import { urlDeRevisionDelAlumno, urlDeVerQuien } from '@/lib/revision-del-alumno'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { notaConEscala } from '@/lib/nota'
@@ -12,8 +13,25 @@ import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { diaDeSemanaLargoDeDiaAR, diaEnAR } from '@/lib/fecha-ar'
 import type { TareaVencida } from '@/lib/tareas-por-alumno'
 import { ALUMNOS_PARA_ARRANCAR } from '@/lib/arranque-docente'
+import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 
-export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas' | 'notaBaja' | 'vencida'
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas' | 'notaBaja' | 'vencida' | 'cerro'
+
+/** C502 · Desde cuándo una tarea cerrada deja de anunciarse. */
+export const DIAS_DE_UNA_CERRADA = 7
+
+/** C502 · Una tarea que cerró, con lo que dio «Las que más erraron»: cuántas erró la mitad o más y con qué armar el repaso. */
+export interface TareaQueCerro {
+  id: number
+  grupoId: number
+  titulo: string
+  /** El nombre del grupo y la modalidad de la docente: solo se dicen si dos filas comparten título. */
+  grupo: string
+  modalidad: Modalidad | null
+  venceEl: string
+  porLaMitad: number
+  repaso: { materiaId: number; claves: string[]; temas: string[] }
+}
 
 export interface EntradaDelInicio {
   /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
@@ -33,11 +51,15 @@ export interface EntradaDelInicio {
   ultimaEntrega?: { grupoId: number; tareaId: number | null } | null
   /** EQB4.1 · De cada tarea de la semana, cuántos de cuántos entregaron. Ausente o vacío: frase por nombres, como antes. */
   entregasPorTarea?: { id: number; titulo: string; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }[]
+  /** C502 · Las que cerraron con preguntas erradas, a lo sumo una por grupo. Ausente: ninguna. */
+  cerradas?: TareaQueCerro[]
+  /** C494 · Las tareas cuyas entregas ya cuenta «El resumen del lunes», si está a la vista: acá no se repiten. */
+  tareasDelResumen?: number[]
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
   /** EQC8.2 · Las que vencieron en los últimos 7 días sin todas las entregas. */
   vencidas?: TareaVencida[]
-  /** EQC8.2 · Desde cuándo se cuenta «ayer» o «el lunes»; por defecto, ya. */
+  /** EQC8.2 · Desde cuándo se cuenta «ayer» o «el lunes» (y los 7 días de C502); por defecto, ya. */
   ahora?: Date
   avisosSinLeer: number
   /** BM2a · Respuestas largas esperando corrección: el alumno no ve su nota hasta que el docente confirma. */
@@ -168,6 +190,18 @@ function diaEnQueVencio(venceEl: string, ahora: Date): string {
   return dias < 7 ? T.vencida.el(nombre) : T.vencida.elPasado(nombre)
 }
 
+/** C502 · Una por grupo (la que cerró último), de los últimos 7 días, con erradas y que no esté ya dicha (resumen del lunes o, C503, la fila de vencida). */
+function cerradasParaDecir(cerradas: readonly TareaQueCerro[], yaDichas: ReadonlySet<number>, ahora: Date): TareaQueCerro[] {
+  const desde = ahora.getTime() - DIAS_DE_UNA_CERRADA * 86_400_000
+  const porGrupo = new Map<number, TareaQueCerro>()
+  for (const t of [...cerradas].sort((a, b) => Date.parse(b.venceEl) - Date.parse(a.venceEl) || b.id - a.id)) {
+    const vencio = Date.parse(t.venceEl)
+    if (porGrupo.has(t.grupoId) || yaDichas.has(t.id) || t.porLaMitad < 1 || vencio < desde || vencio > ahora.getTime()) continue
+    porGrupo.set(t.grupoId, t)
+  }
+  return [...porGrupo.values()]
+}
+
 export function armarInicio(e: EntradaDelInicio): Inicio {
   // Mientras el arranque guía (lista), él ya pide la tarea y que practiquen: no se repite.
   const conArranque = e.arranque === 'lista'
@@ -226,8 +260,27 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
   const entregaron = e.entregaron ?? []
   // EQC8.2 · La tarea de la fila de arriba no se vuelve a nombrar en «entregaron»: se habla de las otras, y si no hay, no hay línea.
-  const otras = vencida ? e.entregasPorTarea?.filter((t) => t.id !== vencida.id) : e.entregasPorTarea
-  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 && otras?.length === 0
+  // C494 · Lo mismo con las que ya cuenta el resumen del lunes; sin el detalle por tarea, no se sabe cuál nombraría la frase: se calla.
+  const delResumen = e.tareasDelResumen ?? []
+  const dichas = new Set(vencida ? [...delResumen, vencida.id] : delResumen)
+  // C502 · El mismo camino de repaso que «Las que más erraron», con este grupo ya elegido al mandar.
+  const queCerraron = cerradasParaDecir(e.cerradas ?? [], dichas, e.ahora ?? new Date())
+  // C505 · Las que salen en «Cerró» tampoco se vuelven a nombrar en «entregaron».
+  for (const t of queCerraron) dichas.add(t.id)
+  const otras = dichas.size > 0 ? e.entregasPorTarea?.filter((t) => !dichas.has(t.id)) : e.entregasPorTarea
+  const yaDicha = (e.entregasPorTarea?.length ?? 0) > 0 ? otras?.length === 0 : delResumen.length > 0
+  for (const t of queCerraron) {
+    const repetido = queCerraron.filter((o) => o.titulo === t.titulo).length > 1
+    const donde = repetido ? T.cerro.donde(t.grupo, t.modalidad === 'particular', vocabularioDe(t.modalidad)) : ''
+    urgentes.push({
+      clave: `cerro-${t.id}`,
+      tipo: 'cerro',
+      texto: T.cerro.texto(t.porLaMitad, t.titulo, donde),
+      boton: T.cerro.boton,
+      etiqueta: T.cerro.etiqueta(t.titulo, donde),
+      href: `${urlDeArmarConClaves(t.repaso.materiaId, t.repaso.claves, t.repaso.temas, 'repaso')}&grupo=${t.grupoId}`,
+    })
+  }
   if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0 && !yaDicha) {
     urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: otras && otras.length > 0 ? fraseDeEntregasPorTarea(otras) : fraseDeLosQueEntregaron(entregaron), boton: T.entregaron.boton, etiqueta: T.entregaron.etiqueta, href: hrefDeVerQuien({ ...e, entregasPorTarea: otras }) })
   }

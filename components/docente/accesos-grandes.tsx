@@ -20,12 +20,29 @@ import { cn } from '@/lib/utils'
 export function AccesosGrandes({
   vista,
   crearCurso = false,
+  leyendo = false,
 }: {
   vista: 'alumnos' | 'grupos' | null
   /** EQB29.2 · Con modalidad curso el segundo acceso es «Crear curso»; null, todavía no se sabe. */
   crearCurso?: boolean | null
+  /** C500 · Las materias todavía no se leyeron: esqueleto sin botones (puede que no vayan los accesos). */
+  leyendo?: boolean
 }) {
   const lista = vista === 'alumnos'
+  if (leyendo) {
+    return (
+      <Aparecer>
+        <section aria-label={T.etiqueta} aria-busy="true" className="space-y-3" data-accesos-leyendo>
+          <div className="grid grid-cols-2 gap-3 max-[20em]:grid-cols-1">
+            <Pendiente />
+            <Pendiente />
+            <Pendiente />
+            <Pendiente />
+          </div>
+        </section>
+      </Aparecer>
+    )
+  }
   return (
     <Aparecer>
       <section aria-label={T.etiqueta} className="space-y-3" data-accesos-grandes>

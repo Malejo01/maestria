@@ -95,7 +95,7 @@ beforeEach(() => {
       if (p) p.estado = String(v[0])
       return []
     }
-    if (q.includes('SELECT mp_payment_id FROM pagos')) {
+    if (q.includes('SELECT mp_payment_id')) {
       const p = pagos.find((x) => x.id === v[0] && x.estado === 'aprobado')
       return p ? [{ mp_payment_id: p.mp_payment_id }] : []
     }
@@ -207,7 +207,7 @@ describe('BQ2 · webhook repetido', () => {
   it('la idempotencia real vive en el SQL: el paso a «aprobado» es un UPDATE condicionado a «no estaba aprobado» y devuelve la fila', async () => {
     // La base de estos tests es una simulación: este test ata la simulación a la consulta de verdad.
     const fuente = await import('node:fs').then((fs) => fs.readFileSync('lib/pagos-server.ts', 'utf8'))
-    expect(fuente).toMatch(/SET estado = 'aprobado'[\s\S]{0,200}WHERE id = \$\{pagoId\} AND estado <> 'aprobado'\s+RETURNING/)
+    expect(fuente).toMatch(/SET estado = 'aprobado'[\s\S]{0,400}WHERE id = \$\{pagoId\} AND estado <> 'aprobado'\s+RETURNING/)
   })
 
   it('el camino del pago no manda mails: no hay un mail que se pueda duplicar', async () => {

@@ -134,7 +134,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
 
   // ── 5 · La primera materia desde un PDF ─────────────────────────────────
   // AM7: «Mostrame dónde» lleva a Mis materias y marca el botón real (data-recorrido="temario").
-  await clic(arranque.getByRole('button', { name: /^Mostrame dónde: Cargá tu temario/ }))
+  await clic(arranque.getByRole('button', { name: /^Mostrame dónde: Creá tu materia con su temario/ }))
   await page.waitForURL(/seccion=materias/)
   await clic(page.getByRole('dialog', { name: 'Guía paso a paso' }).getByRole('button', { name: 'Listo' }))
   await clic(page.locator('[data-recorrido="temario"]').first())

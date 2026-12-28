@@ -27,12 +27,17 @@ describe('BX5 · GET /api/student/materias-progreso', () => {
     leer.mockResolvedValue({ materias: [], hayMas: false })
     const res = await GET()
     expect(res.status).toBe(200)
-    expect(leer).toHaveBeenCalledWith('u1', { detalle: true })
+    expect(leer).toHaveBeenCalledWith('u1', { detalle: true, cupo: false })
   })
-  it('?detalle=0 pide solo los conteos', async () => {
+  it('?detalle=0 pide solo los conteos, sin cupo', async () => {
     leer.mockResolvedValue({ materias: [], hayMas: false })
     await GET(new Request('http://x/api/student/materias-progreso?detalle=0'))
-    expect(leer).toHaveBeenCalledWith('u1', { detalle: false })
+    expect(leer).toHaveBeenCalledWith('u1', { detalle: false, cupo: false })
+  })
+  it('?cupo=1 lo pide (la lista de «Me preparo solo»)', async () => {
+    leer.mockResolvedValue({ materias: [], hayMas: false })
+    await GET(new Request('http://x/api/student/materias-progreso?detalle=0&cupo=1'))
+    expect(leer).toHaveBeenCalledWith('u1', { detalle: false, cupo: true })
   })
   it('un fallo es 500, no un vacío', async () => {
     leer.mockRejectedValue(new Error('x'))

@@ -22,7 +22,7 @@ describe('GET /api/teacher/esta-semana', () => {
   })
   it('camino feliz: lee lo de la docente', async () => {
     expect(await (await GET()).json()).toEqual({ tareas: 2 })
-    expect(m.leer).toHaveBeenCalledWith('docente-1', null)
+    expect(m.leer).toHaveBeenCalledWith('docente-1', null, { conCerradas: true })
   })
   it('falla la base: 500', async () => {
     m.leer.mockRejectedValue(new Error('boom'))

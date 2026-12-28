@@ -539,7 +539,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         <div data-titulo-de-cabecera className="contents sm:block sm:min-w-0 sm:flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
           {/* EQB17.2 · En Mis tareas es un h2; como página (va antes del h1) y en un diálogo (ya está el DialogTitle) queda como texto. */}
-          <Rotulo ref={refDelRotulo} tabIndex={-1} data-titulo-de-la-pantalla className="etiqueta basis-full uppercase text-texto-suave outline-none sm:basis-auto">{REVISA_Y_APROBA.titulo}</Rotulo>
+          <Rotulo ref={refDelRotulo} tabIndex={-1} data-titulo-de-la-pantalla className="etiqueta basis-full uppercase text-texto-suave outline-none sm:basis-auto">{yaMandada ? REVISA_Y_APROBA.tituloMandada : REVISA_Y_APROBA.titulo}</Rotulo>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           {tituloComoPagina ? (
             <h1 ref={refDelH1} tabIndex={-1} className="line-clamp-2 mt-1 basis-full break-words cuerpo-s font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco sm:basis-auto">{quiz.title}</h1>
@@ -570,8 +570,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         {/* EQC8.5: el flotante tapaba «Aprobar y mandar» a 390; acá se reporta desde la barra, que sigue a la vista. */}
         {!enDialogo && <ReportarDesdeElCuestionario className="-ml-2" />}
         <p className="nota min-w-[10rem] flex-1 text-texto-suave">
-          <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
-          {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
+          {/* C496 · Una tarea ya mandada se edita: no hay nada que contar como revisado. */}
+          {!yaMandada && <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>}
+          {editadas > 0 && `${yaMandada ? '' : ' · '}${REVISA_Y_APROBA.editadas(editadas)}`}
         </p>
 
         {sucio && (

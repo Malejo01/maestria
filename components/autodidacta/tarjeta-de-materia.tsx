@@ -40,6 +40,8 @@ export function TarjetaDeMateria({
       ? CUESTIONARIO_EMPEZADO.progreso(empezado.respondidas, empezado.total)
       : TRABAJO_PRACTICO.empezado.progreso(empezado.conRespuesta, empezado.total)
     : null
+  // C457: el cupo se descuenta al generar, así que la última práctica dejada a medias se puede seguir.
+  const botonDeHoy = tarjeta?.puedePracticarHoy || (tarjeta?.sinCupo && progresoEmpezado)
   return (
     <div data-materia={materia.id} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <Link href={`/autodidacta/${materia.id}`} className="flex min-h-11 items-center justify-between gap-3 hover:text-accion">
@@ -75,7 +77,8 @@ export function TarjetaDeMateria({
           )}
         </div>
       )}
-      {datos && !datos.hayResultados && (
+      {/* C473: pasado el examen no hay plan posible, así que no se ofrece el diagnóstico (lo empezado sí se sigue). */}
+      {datos && !datos.hayResultados && (progresoEmpezado || !(dias !== null && dias < 0)) && (
         <Boton asChild variante="secundario" className="w-full sm:w-auto">
           {progresoEmpezado ? (
             <Link href={`/autodidacta/${materia.id}`} aria-label={T.lista.seguirDe(materia.nombre, progresoEmpezado)} data-seguir="">
@@ -88,7 +91,7 @@ export function TarjetaDeMateria({
           )}
         </Boton>
       )}
-      {((dias !== null && dias < 0) || tarjeta?.puedePracticarHoy) && (
+      {((dias !== null && dias < 0) || botonDeHoy) && (
         <div className="flex flex-wrap gap-2">
           {dias !== null && dias < 0 && (
             <Boton asChild variante="secundario" className="w-full sm:w-auto">
@@ -97,7 +100,7 @@ export function TarjetaDeMateria({
               </Link>
             </Boton>
           )}
-          {tarjeta?.puedePracticarHoy && (
+          {botonDeHoy && (
             <Boton asChild className="w-full sm:w-auto">
               {progresoEmpezado ? (
                 <Link href={`/autodidacta/${materia.id}`} aria-label={T.lista.seguirDe(materia.nombre, progresoEmpezado)} data-seguir="">

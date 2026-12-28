@@ -539,6 +539,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                               <MasAccionesDeTarea
                                 quiz={quiz}
                                 onRevisar={necesitaRevision(quiz) ? undefined : () => setRevisandoQuiz(quiz)}
+                                mandada={(quiz.mandadas?.length ?? 0) > 0}
                                 duplicando={duplicando === quiz.id}
                                 exportando={exportingQuizId === quiz.id}
                                 onVerComoAlumno={() => handlePreviewQuiz(quiz)}
@@ -746,6 +747,7 @@ function TemasDeTarea({ temas }: { temas: string[] }) {
 function MasAccionesDeTarea({
   quiz,
   onRevisar,
+  mandada,
   duplicando,
   exportando,
   onVerComoAlumno,
@@ -757,6 +759,8 @@ function MasAccionesDeTarea({
   quiz: { id: number; title: string }
   /** Sólo si se puede mandar sin aprobar: entonces «Revisá y aprobá» es una acción más. */
   onRevisar?: () => void
+  /** C496 · Ya mandada a algún grupo: esa acción es «Editar preguntas». */
+  mandada: boolean
   duplicando: boolean
   exportando: boolean
   onVerComoAlumno: () => void
@@ -778,7 +782,7 @@ function MasAccionesDeTarea({
       <DropdownMenuContent align="start" className="w-72 rounded-lg border-borde-fuerte p-2">
         {onRevisar && (
           <DropdownMenuItem className={ITEM} onSelect={onRevisar}>
-            {T.revisar}
+            {mandada ? T.editarPreguntas : T.revisar}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem className={ITEM} onSelect={onVerComoAlumno}>

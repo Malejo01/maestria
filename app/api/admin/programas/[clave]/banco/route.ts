@@ -7,9 +7,8 @@ import { captureRouteFailure } from '@/lib/observability'
 import {
   estimarCostoDelBanco,
   MAXIMO_DE_IDS_POR_RETIRO,
-  MAXIMO_DEL_DETALLE_DE_RETIRO,
-  MOTIVOS_DE_RETIRO,
   PREGUNTAS_POR_TEMA_DEL_BANCO,
+  textoDelRetiro,
 } from '@/lib/programas-compartidos-banco'
 import {
   armarLote,
@@ -159,15 +158,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ clave: 
   }
 }
 
-/** L12.2 · Lo que se guarda en `retirada_motivo`, o `null` si el motivo no vale («otro» exige el texto). */
-function motivoDelRetiro(motivo: unknown, detalle: unknown): string | null {
-  const elegido = MOTIVOS_DE_RETIRO.find((m) => m === motivo)
-  if (!elegido) return null
-  if (elegido !== 'otro') return `Retirada por el admin: ${T.varias.motivos[elegido]}`
-  const texto = typeof detalle === 'string' ? detalle.trim() : ''
-  return texto && texto.length <= MAXIMO_DEL_DETALLE_DE_RETIRO ? `Retirada por el admin: ${texto}` : null
-}
-
 /** L12.2 · Entre 1 y `MAXIMO_DE_IDS_POR_RETIRO` enteros válidos, sin repetidos; si no, `null`. */
 function idsDelRetiro(v: unknown): number[] | null {
   if (!Array.isArray(v) || v.length === 0 || v.length > MAXIMO_DE_IDS_POR_RETIRO) return null
@@ -176,7 +166,7 @@ function idsDelRetiro(v: unknown): number[] | null {
 
 async function retirarEnTanda(cuerpo: Record<string, unknown>, clave: string): Promise<NextResponse> {
   const ids = idsDelRetiro(cuerpo.preguntaIds)
-  const motivo = motivoDelRetiro(cuerpo.motivo, cuerpo.detalle)
+  const motivo = textoDelRetiro(cuerpo.motivo, cuerpo.detalle)
   if (!ids || !motivo || cuerpo.preguntaId !== undefined || cuerpo.accion !== undefined) {
     return NextResponse.json({ error: T.errores.pedidoInvalido }, { status: 400 })
   }

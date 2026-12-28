@@ -19,7 +19,7 @@ export async function GET() {
     return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   }
   try {
-    return NextResponse.json(await leerEstaSemana(teacher.id, await inicioDelDocente()))
+    return NextResponse.json(await leerEstaSemana(teacher.id, await inicioDelDocente(), { conCerradas: true }))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/esta-semana', operation: 'GET' })
     return NextResponse.json({ error: ERRORES_API.noPudimosLeerLaSemanaProba }, { status: 500 })

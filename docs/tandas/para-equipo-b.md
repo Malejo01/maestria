@@ -148,3 +148,59 @@ El recorrido de ux-ui (L27) vio esto en `components/docente/correcciones.tsx:353
   - `vistaDeCoordinacion` excluye a la dueña con `m.user_id <> c.teacher_id` / `q.user_id <> c.teacher_id` en cinco cuentas: alumnos, entregas y alumnos con entrega, más los temas de cada curso y los de la institución. Las de temas también entraban en el umbral de alumnos.
   - Mientras `tests/duenia-no-es-alumna.test.ts` no llegue a esta rama, la guardia es `tests/coordinacion-sin-la-duenia.test.ts`. Cuando se junten, sumen `['lib/instituciones-server.ts', 5]` a su lista.
   - Ajusté la guardia de privacidad de `lib/instituciones-server.test.ts`: comparar con la dueña es un filtro y se descuenta antes de buscar `m.user_id`.
+
+## 22. La barra de la alumna autodidacta antes de su primera materia (28/12)
+
+El recorrido de ux-ui de «Me preparo solo» (L30) vio esto, que es de B (la barra del alumno, `lib/navegacion.ts`):
+- **Antes de crear la primera materia:** la barra dice «Mis tareas / Practicar / Mi progreso», con «Practicar» activo.
+- **Después:** dice «Mis materias».
+- **Por qué importa:** para quien recién llega, el cambio de barra parece otro lugar.
+
+Capturas fuera del repo, en el scratchpad de A (`l29-ux/01-vacio-1280.png`, `07-materia-dia1-390.png`). A no lo toca.
+
+## 23. G3: el número de la migración y `pagos.user_id` NULL (28/12)
+
+**Número:** tomá la **086**. La 085 sigue reservada para A (la reposición del banco, L12.4), aunque todavía no tiene archivo.
+
+**Qué en `lib/pagos*` (y vecinos) supone que `user_id` nunca es NULL.** Lo revisé leyendo el código; no cambié nada.
+
+1. **El webhook acredita un pago aprobado** (`lib/pagos-server.ts`, cerca de 410–420 y de 493).
+   - `acreditarDesdePago` hace `String(fila.user_id)` y el aviso posterior hace `pagador = String(fila.user_id)`. Con NULL quedan como `"null"` y van a acreditar el plan o el pase a ese usuario, a marcar el hito `primer_pago` y a mandar el Purchase a Meta.
+   - **Cuándo pasa:** si la persona borra su cuenta con un pago `pendiente`, Mercado Pago lo aprueba después y llega el webhook.
+   - **Hace falta una guardia:** con `user_id` NULL, no se acredita, no hay hito ni Meta, el pago se marca como procesado y se avisa a Sentry para devolverlo a mano.
+   - Es de A, y lo hacemos antes de que corras la migración en producción. Avisanos cuando tengas el SQL.
+2. **El panel de admin** (`lib/pagos-server.ts` ~593 y `lib/salud-server.ts` ~57) usa `COALESCE(u.name, u.email, p.user_id) AS docente`. Con NULL da `docente: null`. Hay que revisar que la pantalla muestre «cuenta borrada» y no `null`; A lo resuelve en el mismo ítem.
+3. **Sin problema:**
+   - `lib/garantia-server.ts` usa `JOIN users`, así que esa fila queda afuera, que está bien;
+   - `lib/referidos-server.ts` y los `WHERE user_id = ${userId}`, porque NULL nunca coincide.
+4. **Otro motivo para que el borrado espere:** recomiendo no dejar que se borre quien tenga un pago `pendiente`, aunque la migración ya esté. Así el caso 1 no puede pasar.
+
+A abre el ítem de las guardias cuando tengas la migración escrita.
+
+## 24. El portal y «Me preparo solo» con cuenta (28/12)
+
+El recorrido de ux-ui del portal (L34) vio algo que es de B, la alumna dentro de la app. No es un error, pero se nota:
+- **la invitada del portal** ve primero la práctica y el diagnóstico al final;
+- **al guardar con Google,** la misma materia se ve como «Me preparo solo» completo: primero la fecha, después el diagnóstico como principal y la práctica plegada.
+
+Capturas, fuera del repo, en el scratchpad de A: `portal-ux/51-cuenta-materia-390.png`.
+
+## 25. Corregir una clave, visto por la docente (28/12, para G4)
+
+El recorrido docente de A (L35) encontró algo que es de G4:
+- **Lo que pasó:** la docente corrigió la clave de una pregunta que erraron 2 de 2. Las notas quedaron igual (4 y 8).
+- **Lo que siguen mostrando:** la planilla y las respuestas de la alumna dicen «Correcta: A)», sin marca de que hubo corrección. La hoja impresa ya dice B.
+- **Cuántos toques:** 7. Desde «Las que más erraron», que es donde se ve el error, no hay atajo.
+
+Lo que propuso ux-ui, para que lo tomen con G4:
+- **(a)** un secundario «¿La clave está mal?» en cada tarjeta de «Las que más erraron», que abra la edición en esa pregunta;
+- **(b)** un aviso «Esta es la clave con la que rindieron. La corregiste el {fecha}»;
+- **(c)** recalcular las notas, que es G4.
+
+A no toca `teacher-quiz-review.tsx` en la clave ni la planilla para esto. Las capturas están en el scratchpad de A (`docente-ux/shots/41-…`, `45-…` y `46-…`).
+
+## 26. `eqc13-reportes` f, en rojo contra staging (28/12)
+
+Lo corrimos contra el dev server de A (`loop10/pre`). La alumna con cuenta a la que sacaron del curso ve en `/aulas` «Tu docente te sacó del curso» (`lib/textos.ts:~9969`, de EQB40.3), pero el spec (línea ~341) espera «Ya no estás en el grupo de tu profe» (`~2999`).
+
+Parece que el spec quedó viejo después de EQB40.3. Es de B, así que no lo tocamos.

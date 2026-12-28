@@ -131,7 +131,7 @@ export const TRINQUETE: Record<string, number> = {
   'al4-humo.spec.ts': 1,
   'an2-demo.spec.ts': 5,
   'an3-inicio.spec.ts': 1,
-  'autodidacta-pase.spec.ts': 2,
+  'autodidacta-pase.spec.ts': 1,
   'aw4-hitos.spec.ts': 2,
   'ay4-seguimiento.spec.ts': 3,
   'ayuda.spec.ts': 3,

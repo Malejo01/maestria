@@ -7,6 +7,10 @@
  *   npx tsx scripts/medir-banco-del-programa.ts --correr --tope-usd=2         (staging, con IA)
  *   npx tsx scripts/medir-banco-del-programa.ts --env=production --correr --tope-usd=2
  *
+ * C468 · Para volver a medir después de un cambio (pasos en `docs/calidad/f8-volver-a-medir.md`):
+ *   --creadas-desde=AAAA-MM-DD   mide solo lo armado desde ese día (hora de Argentina), ese día incluido
+ *   --comparar=<json anterior>   pone al lado las tasas de esa corrida, con sus intervalos
+ *
  * Opciones: --n=80 (total, repartido por igual entre los tipos) o --n-por-tipo=20 · --programa=<id o slug> ·
  * --marcadas=10 (aparte de --n: las que frenan las reglas de clave, solo para el cruce; de 0 a 20; se juzgan al final) ·
  * --semilla=<texto> · --modelo=claude-opus-5 · --esfuerzo=bajo|medio · --salida=<carpeta, siempre fuera del repo>
@@ -22,12 +26,13 @@
  *   la salida máxima entera); si no entra, para. Va de a una, sin reintentos, y una llamada que falla sin informar uso se cobra
  *   como el peor caso. Contra producción el tope no puede ser mayor que USD 2.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { estimateCostUsd, usoDelError, type AiSdkUsage } from '../lib/ai-usage'
 import { avisosDeClave } from '../lib/avisos-de-clave'
+import { diaIsoAR } from '../lib/fecha-ar'
 import { motivoDeNoAptaParaElBanco } from '../lib/programas-compartidos-banco'
 import {
   agregarPorTipo,
@@ -39,6 +44,7 @@ import {
   META_DE_CONSIGNA,
   muestraEstratificada,
   parsearVeredicto,
+  repartirPorTipo,
   peorCasoUsd,
   SISTEMA_DEL_JUEZ_DEL_BANCO,
   soloAceptadasIncompletas,
@@ -46,6 +52,7 @@ import {
   TIPOS_DE_LA_MUESTRA,
   wilson,
   type Cuantas,
+  type ResumenDeTipo,
   type Veredicto,
 } from '../lib/qa/muestra-banco'
 import type { Sql } from './lib/db-target'
@@ -74,6 +81,10 @@ export interface Argumentos {
   modelo: string
   esfuerzo: 'bajo' | 'medio'
   salida: string | null
+  /** AAAA-MM-DD. */
+  creadasDesde: string | null
+  /** Ruta del JSON de una corrida anterior. */
+  comparar: string | null
 }
 
 export function leerArgumentos(argv: string[]): Argumentos {
@@ -84,7 +95,7 @@ export function leerArgumentos(argv: string[]): Argumentos {
     if (a === '--correr') correr = true
     else if (a === '--estimar') estimar = true
     else {
-      const m = a.match(/^--(n|n-por-tipo|marcadas|programa|semilla|modelo|esfuerzo|tope-usd|salida|env)=(.+)$/)
+      const m = a.match(/^--(n|n-por-tipo|marcadas|programa|semilla|modelo|esfuerzo|tope-usd|salida|creadas-desde|comparar|env)=(.+)$/)
       if (!m) throw new Error(`No entiendo «${a}».`)
       valores.set(m[1], m[2])
     }
@@ -105,7 +116,123 @@ export function leerArgumentos(argv: string[]): Argumentos {
   if (!MODELOS.includes(modelo)) throw new Error(`--modelo tiene que ser uno de: ${MODELOS.join(', ')}.`)
   const esfuerzo = valores.get('esfuerzo') ?? 'bajo'
   if (esfuerzo !== 'bajo' && esfuerzo !== 'medio') throw new Error('--esfuerzo es bajo o medio.')
-  return { correr, topeUsd, cuantas, marcadas, programa: valores.get('programa') ?? null, semilla: valores.get('semilla') ?? 'f8', modelo, esfuerzo, salida: valores.get('salida') ?? null }
+  const creadasDesde = valores.get('creadas-desde') ?? null
+  if (creadasDesde !== null && !esUnDia(creadasDesde)) throw new Error('--creadas-desde es una fecha AAAA-MM-DD.')
+  return { creadasDesde, comparar: valores.get('comparar') ?? null, correr, topeUsd, cuantas, marcadas, programa: valores.get('programa') ?? null, semilla: valores.get('semilla') ?? 'f8', modelo, esfuerzo, salida: valores.get('salida') ?? null }
+}
+
+function esUnDia(texto: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false
+  const f = new Date(`${texto}T12:00:00Z`)
+  // El 30 de febrero no falla solo: se corre a marzo.
+  return !Number.isNaN(f.getTime()) && f.toISOString().slice(0, 10) === texto
+}
+
+/** C468 · Las armadas desde ese día de Argentina, incluido. Sin fecha, todas; con fecha, la que no dice cuándo se armó queda afuera. */
+export function filtrarCreadasDesde<T extends { creada_el?: string | Date | null }>(filas: T[], desde: string | null): T[] {
+  if (desde === null) return filas
+  return filas.filter((f) => f.creada_el != null && diaIsoAR(new Date(f.creada_el)) >= desde)
+}
+
+/** C468 · Qué no llega a lo pedido (con `total`, cada tipo debería aportar una parte igual). Vacío si alcanza. */
+export function avisosDeMuestraCorta(disponibles: Record<string, number>, cuantas: Cuantas): string[] {
+  const reparto = repartirPorTipo(disponibles, cuantas)
+  const porTipo = 'porTipo' in cuantas ? cuantas.porTipo : Math.floor(cuantas.total / TIPOS_DE_LA_MUESTRA.length)
+  const avisos: string[] = []
+  const hay = TIPOS_DE_LA_MUESTRA.reduce((suma, t) => suma + reparto[t], 0)
+  if ('total' in cuantas && hay < cuantas.total) avisos.push(`Aviso: se pidieron ${cuantas.total} y hay ${hay} servibles: se mide con las que hay.`)
+  const cortos = TIPOS_DE_LA_MUESTRA.filter((t) => (disponibles[t] ?? 0) < porTipo)
+  if (cortos.length) avisos.push(`Aviso: no llegan a lo pedido por tipo: ${cortos.map((t) => `${t} ${disponibles[t] ?? 0} de ${porTipo}`).join(', ')}.`)
+  return avisos
+}
+
+export interface CorridaAnterior {
+  resumen: ResumenDeTipo[]
+  /** Las servibles del banco por tipo, para ponderar. */
+  enElBanco: Record<string, number>
+  terminado?: boolean
+  modelo?: string
+  esfuerzo?: string
+}
+
+const esCuenta = (x: unknown): x is number => typeof x === 'number' && Number.isInteger(x) && x >= 0
+const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+
+/** C468 · Lo que se usa del JSON de otra corrida. Los errores no citan el archivo: trae preguntas. */
+export function leerCorridaAnterior(texto: string): CorridaAnterior {
+  const mal = (que: string) => new Error(`--comparar: el archivo no es el JSON de una corrida de este script (${que}).`)
+  let json: unknown
+  try {
+    json = JSON.parse(texto)
+  } catch {
+    throw mal('no es JSON')
+  }
+  if (!esObjeto(json) || !Array.isArray(json.resumen)) throw mal('falta «resumen»')
+  const resumen = json.resumen.map((r: unknown): ResumenDeTipo => {
+    if (!esObjeto(r) || typeof r.tipo !== 'string' || !esCuenta(r.n) || !esCuenta(r.clave) || !esCuenta(r.consigna) || r.clave > r.n || r.consigna > r.n) {
+      throw mal('una fila de «resumen» no tiene tipo, n, clave y consigna coherentes')
+    }
+    return { tipo: r.tipo, n: r.n, clave: r.clave, consigna: r.consigna, sinJuzgar: esCuenta(r.sinJuzgar) ? r.sinJuzgar : 0, aceptadasIncompletas: esCuenta(r.aceptadasIncompletas) ? r.aceptadasIncompletas : 0 }
+  })
+  if (!resumen.some((r) => r.tipo === 'total')) throw mal('«resumen» no tiene la fila «total»')
+  const servibles = esObjeto(json.enElBanco) ? json.enElBanco.servibles : undefined
+  if (!esObjeto(servibles) || !Object.values(servibles).every(esCuenta)) throw mal('falta «enElBanco.servibles»')
+  return {
+    resumen,
+    enElBanco: servibles as Record<string, number>,
+    terminado: typeof json.terminado === 'boolean' ? json.terminado : undefined,
+    modelo: typeof json.modelo === 'string' ? json.modelo : undefined,
+    esfuerzo: typeof json.esfuerzo === 'string' ? json.esfuerzo : undefined,
+  }
+}
+
+export interface FilaComparada {
+  tipo: string
+  cual: 'clave' | 'consigna'
+  antes: { errores: number; n: number; ic: [number, number] }
+  ahora: { errores: number; n: number; ic: [number, number] }
+  /** «bajó» y «subió» solo si los intervalos de Wilson no se tocan. */
+  intervalos: 'bajó' | 'subió' | 'se pisan' | 'sin datos'
+}
+
+export interface Comparacion {
+  filas: FilaComparada[]
+  ponderado: Record<'clave' | 'consigna', { antes: number | null; ahora: number | null }>
+  aceptadasIncompletas: { antes: number; ahora: number }
+}
+
+/** C468 · Las dos corridas lado a lado, por tipo, en la muestra total y ponderadas (cada una con la composición de su banco). */
+export function compararCorridas(antes: CorridaAnterior, ahora: CorridaAnterior): Comparacion {
+  const filas: FilaComparada[] = []
+  for (const tipo of [...TIPOS_DE_LA_MUESTRA, 'total']) {
+    for (const cual of ['clave', 'consigna'] as const) {
+      const de = (c: CorridaAnterior) => {
+        const r = c.resumen.find((x) => x.tipo === tipo)
+        const errores = r?.[cual] ?? 0
+        const n = r?.n ?? 0
+        return { errores, n, ic: wilson(errores, n) }
+      }
+      const a = de(antes)
+      const b = de(ahora)
+      const intervalos = !a.n || !b.n ? 'sin datos' : b.ic[1] < a.ic[0] ? 'bajó' : b.ic[0] > a.ic[1] ? 'subió' : 'se pisan'
+      filas.push({ tipo, cual, antes: a, ahora: b, intervalos })
+    }
+  }
+  const ponderar = (cual: 'clave' | 'consigna') => ({ antes: tasaPonderada(antes.resumen, antes.enElBanco, cual), ahora: tasaPonderada(ahora.resumen, ahora.enElBanco, cual) })
+  const incompletas = (c: CorridaAnterior) => c.resumen.find((r) => r.tipo === 'total')?.aceptadasIncompletas ?? 0
+  return { filas, ponderado: { clave: ponderar('clave'), consigna: ponderar('consigna') }, aceptadasIncompletas: { antes: incompletas(antes), ahora: incompletas(ahora) } }
+}
+
+export function lineasDeComparacion(c: Comparacion): string[] {
+  const lado = (x: FilaComparada['antes']) => (x.n ? `${x.errores}/${x.n} = ${pct((100 * x.errores) / x.n)} (IC 95 % ${pct(x.ic[0])} a ${pct(x.ic[1])})` : 'sin datos')
+  const dicho = { bajó: 'los intervalos se separan: bajó', subió: 'los intervalos se separan: subió', 'se pisan': 'los intervalos se pisan', 'sin datos': 'sin datos para comparar' }
+  const tasa = (x: number | null) => (x === null ? 'sin datos' : pct(x))
+  return [
+    'Comparación con la corrida anterior (solo las servibles):',
+    ...c.filas.map((f) => `  ${f.tipo === 'total' ? 'total de la muestra' : f.tipo} · ${f.cual}: antes ${lado(f.antes)} · ahora ${lado(f.ahora)} · ${dicho[f.intervalos]}`),
+    ...(['clave', 'consigna'] as const).map((cual) => `  Ponderado por el banco de cada corrida (sin intervalo), ${cual}: antes ${tasa(c.ponderado[cual].antes)} · ahora ${tasa(c.ponderado[cual].ahora)}`),
+    `  Cortas con aceptadas incompletas: antes ${c.aceptadasIncompletas.antes} · ahora ${c.aceptadasIncompletas.ahora}`,
+  ]
 }
 
 export function rutaDeSalida(pedida: string | null, repo: string): string {
@@ -142,6 +269,8 @@ export interface Deps {
   juzgar(pedido: { sistema: string; prompt: string; maxSalida: number }): Promise<{ objeto: unknown; usage?: AiSdkUsage }>
   log(mensaje: string): void
   guardar(ruta: string, contenido: string): void
+  /** Lee el JSON de `--comparar`. */
+  leer?(ruta: string): string
   produccion: boolean
 }
 
@@ -155,6 +284,7 @@ export interface Fila {
   tema_nombre: string
   tipo: string
   pregunta: Record<string, unknown>
+  creada_el?: string | Date | null
 }
 
 interface Resultado {
@@ -177,7 +307,7 @@ function promptDe(f: Fila): string {
 
 export async function leerBanco(sql: Sql, programa: string | null): Promise<Fila[]> {
   const filas = (await sql`
-    SELECT b.id, b.programa_id, p.slug AS programa_slug, p.nombre AS programa_nombre, p.carrera, p.nivel, b.tema_nombre, b.tipo, b.pregunta
+    SELECT b.id, b.programa_id, p.slug AS programa_slug, p.nombre AS programa_nombre, p.carrera, p.nivel, b.tema_nombre, b.tipo, b.pregunta, b.creada_el
     FROM banco_programa_preguntas b
     JOIN programas_compartidos p ON p.id = b.programa_id
     WHERE b.estado = 'activa'
@@ -193,13 +323,28 @@ export async function ejecutar(argv: string[], d: Deps) {
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..')
   const carpeta = rutaDeSalida(args.salida, repo)
 
-  const activas = await leerBanco(soloLectura(d.sql), args.programa)
+  // C468 · La anterior se lee y se valida antes de tocar la base y de gastar.
+  let anterior: CorridaAnterior | null = null
+  if (args.comparar !== null) {
+    let texto: string
+    try {
+      if (!d.leer) throw new Error('sin lector')
+      texto = d.leer(args.comparar)
+    } catch {
+      throw new Error(`--comparar: no se pudo leer «${args.comparar}».`)
+    }
+    anterior = leerCorridaAnterior(texto)
+  }
+
+  const todas = await leerBanco(soloLectura(d.sql), args.programa)
+  const activas = filtrarCreadasDesde(todas, args.creadasDesde)
   // Lo que se le puede servir a un alumno y, además, lo que solo frenan las reglas de clave: para ver si el juez coincide.
   const banco = activas.filter((f) => {
     const motivo = motivoDeNoAptaParaElBanco(f.pregunta)
     return motivo === null || motivo === 'clave'
   })
-  if (banco.length === 0) throw new Error('No hay preguntas activas en el banco para medir.')
+  const desde = args.creadasDesde === null ? '' : ` creadas desde el ${args.creadasDesde}`
+  if (banco.length === 0) throw new Error(`No hay preguntas activas en el banco${desde} para medir.`)
   // C365 · Las tasas y la lectura son de las servibles; las que marca una regla de clave van aparte y solo sirven para el cruce.
   const marcada = new Set(banco.filter((f) => motivoDeNoAptaParaElBanco(f.pregunta) === 'clave').map((f) => f.id))
   const contarPorTipo = (filas: Fila[]) => {
@@ -215,6 +360,14 @@ export async function ejecutar(argv: string[], d: Deps) {
     ...muestraEstratificada(banco.filter((f) => marcada.has(f.id)), { total: args.marcadas }, args.semilla),
   ]
 
+  if (desde) d.log(`Solo las${desde} (hora de Argentina): ${activas.length} de ${todas.length} activas.`)
+  if (anterior) {
+    d.log(`Se compara con «${args.comparar}»: ${anterior.resumen.find((r) => r.tipo === 'total')?.n} juzgadas.`)
+    if (anterior.terminado === false) d.log('Aviso: esa corrida no terminó.')
+    if ((anterior.modelo && anterior.modelo !== args.modelo) || (anterior.esfuerzo && anterior.esfuerzo !== args.esfuerzo)) {
+      d.log(`Aviso: la juzgó ${anterior.modelo} (esfuerzo ${anterior.esfuerzo}) y esta ${args.modelo} (esfuerzo ${args.esfuerzo}): no se comparan parejo.`)
+    }
+  }
   d.log(`Banco: ${activas.length} activas, ${banco.length - marcada.size} servibles y ${marcada.size} marcadas por las reglas de clave. Semilla «${args.semilla}», juez ${args.modelo} (esfuerzo ${args.esfuerzo}).`)
   d.log('Por tipo (en la muestra / en el banco):')
   for (const t of TIPOS_DE_LA_MUESTRA) {
@@ -223,6 +376,7 @@ export async function ejecutar(argv: string[], d: Deps) {
   }
   const otros = banco.filter((f) => !(TIPOS_DE_LA_MUESTRA as readonly string[]).includes(f.tipo)).length
   if (otros) d.log(`  otros tipos, fuera de la muestra: ${otros}`)
+  for (const aviso of avisosDeMuestraCorta(enElBanco, args.cuantas)) d.log(aviso)
   d.log('Por programa (en la muestra):')
   for (const id of [...new Set(muestra.map((f) => f.programa_id))].sort((a, b) => a - b)) {
     const suyas = muestra.filter((f) => f.programa_id === id)
@@ -251,17 +405,19 @@ export async function ejecutar(argv: string[], d: Deps) {
   }
   const guardar = (terminado: boolean) => {
     const resumen = agregarPorTipo(lasServibles())
+    const comparacion = anterior ? compararCorridas(anterior, { resumen, enElBanco }) : null
     d.guardar(
       archivo,
       JSON.stringify(
         {
-          terminado, modelo: args.modelo, esfuerzo: args.esfuerzo, semilla: args.semilla, programa: args.programa, topeUsd: args.topeUsd, gastadoUsd,
+          terminado, modelo: args.modelo, esfuerzo: args.esfuerzo, semilla: args.semilla, programa: args.programa, creadasDesde: args.creadasDesde, comparar: args.comparar, topeUsd: args.topeUsd, gastadoUsd,
           enElBanco: { servibles: enElBanco, marcadasPorLasReglas: marcadasEnElBanco },
           muestra: { servibles: muestra.filter((f) => !marcada.has(f.id)).map((f) => f.id), marcadasPorLasReglas: muestra.filter((f) => marcada.has(f.id)).map((f) => f.id) },
           // `resumen`, `lectura` y `resultados` son solo de las servibles.
           resumen,
           lectura: lecturaDeLaMuestra(resumen),
           cruce: cruce(),
+          comparacion,
           resultados: lasServibles(),
           marcadasPorLasReglas: lasMarcadas(),
         },
@@ -319,8 +475,10 @@ export async function ejecutar(argv: string[], d: Deps) {
     const t = tasaPonderada(resumen, enElBanco, cual)
     if (t !== null) d.log(`  Ponderado por la composición del banco, error de ${cual}: ${pct(t)} (sin intervalo de confianza: los intervalos son los de cada fila)`)
   }
+  if (args.creadasDesde !== null) d.log(`  Ojo: esos ponderados pesan con la composición de lo armado desde el ${args.creadasDesde}; las metas están definidas sobre el banco entero.`)
   d.log(`Lectura (metas: clave ${META_DE_CLAVE} %, consigna ${META_DE_CONSIGNA} %):`)
   for (const l of lecturaDeLaMuestra(resumen)) d.log(`  ${l.tipo}: clave ${l.clave} · consigna ${l.consigna}`)
+  if (anterior) for (const l of lineasDeComparacion(compararCorridas(anterior, { resumen, enElBanco }))) d.log(l)
   const c = cruce()
   d.log(`Marcadas por las reglas (fuera de las tasas y de la lectura): Las reglas marcan ${c.marcan}; el juez confirma ${c.confirma} (error de clave según el juez)${c.sinJuzgar ? `, ${c.sinJuzgar} sin juzgar` : ''}.`)
   // Las que no se juzgaron van aparte: si fueran justo las malas, las tasas de arriba se quedan cortas.
@@ -395,6 +553,7 @@ async function main() {
       mkdirSync(dirname(ruta), { recursive: true })
       writeFileSync(ruta, contenido)
     },
+    leer: (ruta) => readFileSync(ruta, 'utf8'),
     produccion: target.isRealProduction,
   })
 }

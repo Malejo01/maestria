@@ -331,7 +331,8 @@ export const PRIMEROS_PASOS = {
   },
   pasos: {
     temario: {
-      titulo: 'Cargá tu temario',
+      /** Borrador L35 (C498) · El paso dice lo que se hace: crear la materia. */
+      titulo: 'Creá tu materia con su temario',
       detalle: 'Escribí o subí la lista de temas que das. Con eso MaestrIA sabe sobre qué hacer las preguntas.',
       globo: 'Tocá este botón para crear tu materia y cargar los temas que das.',
       sinObjetivo: 'No vemos el botón para cargar el temario en esta pantalla. Entrá a «Mis materias» y buscalo ahí.',
@@ -501,7 +502,8 @@ export const ESTA_SEMANA = {
     renglon: (nombre: string, entregaron: number, no: number, tarea: string) =>
       `${nombre}: ${entregaron} de ${entregaron + no} ${entregaron === 1 ? 'entregó' : 'entregaron'} ${tarea}.`,
   },
-  detalle: 'Los últimos 7 días en tus grupos.',
+  /** C493 · Dice lo que cuenta: las entregas de la última tarea no se filtran por fecha. Borrador (L35) */
+  detalle: 'La última tarea de cada grupo y la práctica de los últimos 7 días.',
   /** AR0 · Con alumnos solo particulares, sin grupos. */
   detalleSinGrupos: 'Los últimos 7 días de tus alumnos.',
   /** AR0 · Si nadie entró todavía: el link está en la ficha de la invitación. */
@@ -1517,6 +1519,8 @@ export const COMPARTIR_TAREA = {
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     /** Borrador (L28), C447: la materia es de un curso del instituto: la tarea no llega ahí, y las dos salidas. */
     cursoDelInstituto: 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.',
+    /** Borrador (L29), C456: cuando el grupo no recibiría por link. */
+    cursoDelInstitutoSinLink: 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle.',
     preparando: 'Preparando el grupo…',
     /** EQB28.1 · Con dos o más abiertos no se elige solo: el botón espera. */
     elegirGrupo: 'Elegí el grupo',
@@ -1690,6 +1694,10 @@ export const MIS_TAREAS = {
   mandarDeNuevo: 'Mandar de nuevo',
   /** AB7: el paso de revisión se llama como lo que hace. */
   revisar: 'Revisá y aprobá',
+  /** Borrador L35 · C496: una tarea ya mandada a algún grupo se edita, no se aprueba. */
+  editarPreguntas: 'Editar preguntas',
+  /** Borrador L35 · C499: «y 2 más» en el nombre que se arma solo para la tarea. */
+  masEnElNombre: (n: number) => `y ${n} más`,
   verComoAlumno: 'Ver como alumno',
   probar: 'Probarla yo',
   borrar: 'Borrar tarea',
@@ -1716,14 +1724,15 @@ export const MIS_TAREAS = {
 /** L1: las acciones de un cuestionario del diagnóstico, en la ficha y al terminar de armarlo. */
 export const ACCIONES_DE_CUESTIONARIO = {
   nombre: {
-    revisar: 'Revisar y editar',
+    /** Borrador L35 · C496: solo se ofrece sobre un cuestionario ya mandado. */
+    revisar: 'Editar preguntas',
     verComoAlumno: 'Ver como alumno',
     hacerlo: 'Hacerlo yo',
     imprimir: 'Imprimir',
     cargar: 'Cargar resultados del impreso',
   },
   aria: {
-    revisar: (titulo: string) => `Revisar y editar ${titulo}`,
+    revisar: (titulo: string) => `Editar preguntas de ${titulo}`,
     verComoAlumno: (titulo: string) => `Ver ${titulo} como alumno`,
     hacerlo: (titulo: string) => `Hacer ${titulo} vos`,
     imprimir: (titulo: string) => `Imprimir ${titulo}`,
@@ -1744,6 +1753,8 @@ export const REVISAR_TAREA = {
 /** Tanda AB · AB7: «Revisá y aprobá» en la revisión del cuestionario (lib/revisa-y-aproba.ts). */
 export const REVISA_Y_APROBA = {
   titulo: 'Revisá y aprobá',
+  /** Borrador L35 · C496: el título cuando la tarea ya se mandó. */
+  tituloMandada: 'Editar preguntas',
   aprobar: 'Aprobar',
   aprobada: 'Aprobada',
   aprobarTitulo: 'Aprobar esta pregunta: la leíste y está bien',
@@ -1815,6 +1826,12 @@ export const AVISOS_DE_CLAVE = {
     distractor_igual_a_clave: 'Una de las opciones incorrectas es igual a la correcta. Cambiala por otra.',
     ninguna_o_todas_con_otra_correcta: 'Hay una opción «ninguna» o «todas» junto a otra correcta, y las dos no pueden valer. Sacala o ajustala.',
     verdadero_falso_clave_no_booleana: 'La respuesta de este verdadero o falso no es ni verdadero ni falso. Marcá una de las dos.',
+    /** Borrador (L31) */
+    verdadero_falso_explicacion_contradice: 'La explicación dice lo contrario de la respuesta marcada. Revisá si es verdadero o falso.',
+    /** Borrador (L31) */
+    verdadero_falso_dos_afirmaciones: 'Parece que hay dos afirmaciones juntas y una puede ser verdadera y la otra no. Dejá una sola.',
+    /** Borrador (L31) */
+    verdadero_falso_doble_negacion: 'La afirmación tiene dos negaciones y se presta a confusión. Escribila en positivo.',
     numerica_sin_numero: 'La respuesta correcta no es un número que se pueda leer. Escribila como número.',
     numerica_tolerancia_absurda: 'La tolerancia es tan grande que aceptaría respuestas muy lejanas. Achicala.',
     explicacion_nombra_otra_opcion: 'La explicación nombra como correcta a otra opción distinta de la marcada. Revisá cuál es.',
@@ -3426,6 +3443,8 @@ export const PLAN = {
     vencio: (fecha: string) => `tu plan venció el ${fecha}`,
     pruebaTermino: (fecha: string) => `tu prueba terminó el ${fecha}`,
     soloAlumnos: (alumnos: number) => (alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`),
+    /** C497 · Por qué está en aviso quien tiene más de los que entran en el gratis. Borrador (L35) */
+    permite: (cupo: number) => `(permite ${cupo})`,
     /** AC3: el gratis con curso (regla B1), cada cupo por separado. */
     porTipo: (particulares: number, cupo: number, curso: number, porCurso: number) =>
       `Particulares ${particulares} de ${cupo} · Curso ${curso} de ${porCurso}`,
@@ -3589,6 +3608,11 @@ export const MIS_MATERIAS = {
     detalle: 'Se borra con su temario. No se puede deshacer.',
     confirmar: 'Sí, borrarla',
     cancelar: 'No borrar',
+  },
+  /** C507 · Con un filtro puesto y la lista vacía. Borrador (L36) */
+  sinResultados: {
+    titulo: 'Ninguna materia coincide con lo que buscaste.',
+    sacar: 'Sacar los filtros',
   },
   /** LS353 · El detalle de una materia sin unidades. */
   temarioVacio: 'Esta materia todavía no tiene unidades ni temas. Editala para cargar el temario.',
@@ -3797,6 +3821,15 @@ export const AUTODIDACTA = {
     practicarHoy: 'Practicar hoy',
     /** CI2 · La tarjeta cuando ya practicó hoy: «Hoy: listo · Mañana: X». */
     hoyListo: 'Hoy: listo',
+    /** C457 · Sin cupo no se ofrece «Practicar hoy»: la tarjeta dice por qué. */
+    /** Borrador (L30) */
+    sinCupo: 'Ya usaste las prácticas gratis.',
+    /** C457 · El cupo mensual del básico del instituto. */
+    /** Borrador (L30) */
+    sinCupoDelMes: 'Ya usaste las prácticas de este mes.',
+    /** C462 · El día del examen: el encabezado de la tarjeta ya dice que es hoy. */
+    /** Borrador (L30) */
+    muchaSuerte: 'Mucha suerte.',
     ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
     todaviaNoPracticaste: 'Todavía no practicaste',
     hace: (dias: number) =>
@@ -3920,8 +3953,8 @@ export const AUTODIDACTA = {
   paraHoyOtraVez: 'Practicar otra vez',
   /** L18-a · El día de repaso del plan. Borrador (L18) */
   repasoDeHoy: 'Hacer el repaso de hoy',
-  /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. Borrador (L18) */
-  sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Mientras, mirá cómo vas en `,
+  /** L18-a · «Para hoy» sin cupo (C396): el motivo y a dónde ir, sin hablar del pase ni de precios. C475 · Borrador (L33) */
+  sinCupoHoy: (delMes: boolean) => `Ya usaste las prácticas gratis ${delMes ? 'de este mes ' : ''}en esta materia. Podés mirar cómo vas en `,
   /** Borrador (L18) */
   sinCupoHoyEnlace: 'Mi progreso',
   /** L18-a · El plegado con el nombre, los temas y el calendario. Borrador (L18) */
@@ -3931,6 +3964,8 @@ export const AUTODIDACTA = {
   diaDeSimulacro: 'Simulacro',
   /** CK7a · Sin pase, el día de simulacro del plan se lee como repaso. */
   diaDeRepaso: 'Repaso',
+  /** C463 · La fila de repaso del plan dice de qué. Borrador (L30) */
+  diaDeRepasoDe: (temas: string) => `Repaso · ${temas}`,
   /** CK7a · La tarjeta de la lista, sin fecha de examen. */
   sinFechaDeExamen: 'Sin fecha de examen',
   simulacro: 'Simulacro de examen',
@@ -4014,8 +4049,6 @@ export const AUTODIDACTA = {
       : conDiagnostico
         ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}. El diagnóstico se descuenta cuando respondés la primera pregunta.`
         : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
-  /** BY7 · Dentro de «Practicá», con la caja del pase ya a la vista arriba. */
-  practicasYaUsadas: 'Las prácticas gratis ya se usaron. Sacá el pase para seguir.',
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
@@ -4050,6 +4083,8 @@ export const AUTODIDACTA = {
     sinPaseTodo: 'El simulacro viene con el pase. Mientras, practicá de todo el programa.',
     /** Borrador (L16) */
     hoyEsElExamen: 'Hoy es el examen: repasá lo que tenés que reforzar',
+    /** C472 · El día del examen sin cupo: no hay botón, así que no pide repasar. Borrador (L33) */
+    hoyEsElExamenSinCupo: 'Hoy es el examen. Abajo tenés lo que conviene mirar antes de entrar. Mucha suerte.',
     /** CJ2 · El día del examen sin temas flojos: no hay nada para repasar. */
     /** Borrador (L16) */
     hoyEsElExamenSinFlojos: 'Hoy es el examen. Ya repasaste lo que tenías que reforzar: mucha suerte.',
@@ -4190,6 +4225,8 @@ export const AUTODIDACTA = {
     generar: 'Generar',
     generarN: (n: number) => (n === 1 ? 'Generar 1 pregunta' : `Generar ${n} preguntas`),
     empezarTP: 'Empezar el trabajo práctico',
+    /** C484 · El primer día en el portal, el botón de arriba: genera con lo que ya está marcado. Borrador (L34) */
+    empezarYa: (n: number) => (n === 1 ? 'Empezar con 1 pregunta' : `Empezar con ${n} preguntas`),
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
     tipoDeTrabajoLegend: 'Qué tipo de trabajo',
     sugerido: 'Sugerido para tu materia',
@@ -4486,6 +4523,8 @@ export const TRABAJO_PRACTICO = {
   /** CQ3: sin la migración 078 la firma vale 24 h, y el texto no puede nombrar los 7 días. */
   consignasVencidasSinRegistro: 'Pasó demasiado tiempo desde que armaste este trabajo. Armá uno nuevo.',
   faltanRespuestas: 'Falta responder alguna consigna.',
+  /** C485 · Falló el armado: el botón principal. Borrador (L34) */
+  probarDeNuevo: 'Probar de nuevo',
   noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
   /** CQ7a (P1-1): el título de la etapa de error (con el aviso debajo). */
   errorTitulo: 'No pudimos seguir con el trabajo práctico',
@@ -4708,6 +4747,12 @@ export const PAGAR = {
   admin: {
     titulo: 'Últimos pagos',
     ninguno: 'Todavía no hay pagos desde la app.',
+    /** Borrador L32 · El pago de una cuenta que se borró (también en /admin/salud). */
+    cuentaBorrada: 'Cuenta borrada',
+    /** Borrador L32 · El estado de un pago aprobado que no se pudo acreditar porque la cuenta se borró. */
+    sinAcreditar: 'Sin acreditar · hay que devolverlo',
+    /** Borrador L32 · El pago sin persona cuya devolución ya llegó de Mercado Pago. */
+    devuelto: 'Devuelto',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
   },
 } as const
@@ -5215,6 +5260,14 @@ export const INICIO_DOCENTE = {
     elPasado: (diaDeSemana: string) => `el ${diaDeSemana} pasado`,
     boton: 'Ver quién',
     etiqueta: (titulo: string) => `Ver quién no entregó «${titulo}»`,
+  },
+  /** C502 · La tarea que cerró y qué erraron. Borrador (L36) */
+  cerro: {
+    texto: (n: number, titulo: string, donde = '') => `Cerró «${titulo}»${donde}: ${n === 1 ? '1 pregunta la erró' : `${n} preguntas las erró`} la mitad o más.`,
+    boton: 'Armar un repaso',
+    etiqueta: (titulo: string, donde = '') => `Armar un repaso de «${titulo}»${donde}`,
+    /** Solo con el mismo título en dos grupos. El vocabulario va sobre la frase, nunca sobre el nombre; particular no habla de grupos. */
+    donde: (grupo: string, particular: boolean, v: Vocabulario) => (particular ? ` en ${grupo}` : ` ${v('en el grupo')} ${grupo}`),
   },
   /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
   corregir: {
@@ -6142,6 +6195,9 @@ export const SALUD = {
       pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
     },
     fila: (id: number, docente: string) => `Pago ${id} · ${docente}`,
+    /** Borrador L32 · Los cobrados sin cuenta a la que acreditar, hasta que llega la devolución. */
+    paraDevolver: 'Para devolver',
+    paraDevolverDetalle: 'Se cobraron y la cuenta ya no existe. Devolvelos desde Mercado Pago: salen solos de la lista cuando llega la devolución.',
   },
   errores: {
     titulo: 'Errores recientes',
@@ -7949,19 +8005,20 @@ export const INSTITUCION = {
   enHoy: { titulo: 'Coordinación de tu instituto', detalle: 'Las invitaciones a tus docentes y los totales de sus grupos.' },
   coordinacion: {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
-    detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
+    /** Borrador (L29), C455: en esta pantalla se dice «grupo». */
+    detalle: 'Los grupos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
-    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un curso con menos de 5 alumnos se muestra en rangos, no en números exactos.',
+    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un grupo con menos de 5 alumnos se muestra en rangos, no en números exactos.',
     /** Borrador (L28), C450 */
     cursosTitulo: 'Grupos de la institución',
     /** Borrador (L28), C452: sin otros docentes, arriba de «Invitar». */
     empezaPorInvitar: 'Empezá por invitar a tus docentes.',
-    // CP2 · Buscar un curso cuando son muchos.
+    // CP2 · Buscar un grupo cuando son muchos. Borrador (L29), C455.
     buscar: {
-      etiqueta: 'Buscar un curso',
-      ayuda: 'Por curso, materia o docente.',
-      mostrando: (n: number, total: number) => `Mostrando ${n} de ${contar(total, 'curso', 'cursos')}`,
-      ninguno: (texto: string) => `Ningún curso coincide con «${texto}».`,
+      etiqueta: 'Buscar un grupo',
+      ayuda: 'Por grupo, materia o docente.',
+      mostrando: (n: number, total: number) => `Mostrando ${n} de ${contar(total, 'grupo', 'grupos')}`,
+      ninguno: (texto: string) => `Ningún grupo coincide con «${texto}».`,
       borrar: 'Borrar la búsqueda',
     },
     /** Borrador (L28), C450 */
@@ -7978,17 +8035,17 @@ export const INSTITUCION = {
       hasta === null ? `${desde} o más` : conTope ? `menos de ${hasta + 1}` : `de ${desde} a ${hasta}`,
     rangoAccesible: (desde: number, hasta: number | null, conTope = false) =>
       `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
-    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el curso sea más grande. Así nadie puede deducir el número exacto.' },
-    porQueOcultosSinTemas: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el curso sea más grande. Así nadie puede deducir el número exacto.' },
-    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
+    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
+    porQueOcultosSinTemas: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
+    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los grupos con 5 alumnos o más.',
     irATemas: 'Ver los temas de toda la institución',
-    columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
+    columnasAgregadas: { curso: 'Grupo', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
     totalVisible: 'Total visible',
     /** CG7c · La ayuda del total, en un desplegable. */
-    totalVisibleAyuda: 'Suma de los números exactos: no incluye los cursos que se muestran en rango ni es el total de la institución',
+    totalVisibleAyuda: 'Suma de los números exactos: no incluye los grupos que se muestran en rango ni es el total de la institución',
     temasTitulo: 'Temas que más cuestan en toda la institución',
-    temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los cursos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.',
+    temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los grupos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
     aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${contar(alumnos, 'alumno', 'alumnos')}`,
   },
@@ -9855,10 +9912,16 @@ export const GRUPO_DE_CURSO = {
   entrarComo: (nombre: string) => `Entrar al curso como ${nombre}`,
 } as const
 
-/** EQB28.3 · El contador del gratis con curso: cada cupo por cómo entró el alumno. */
+/**
+ * C497 · El contador del gratis con curso: cuántos alumnos hay y hasta cuántos entran con el link. El cupo por nombre se
+ * explica en el diálogo de importar; acá sólo se nombra cuando es el motivo del aviso. Borrador (L35)
+ */
 export const CONTADOR_DE_CURSO = {
-  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) =>
-    `${porNombre} de ${cupo} por nombre · ${porLink} de ${porCurso} por link`,
+  porTipo: (porNombre: number, cupo: number, porLink: number, porCurso: number) => {
+    const base = `${contar(porNombre + porLink, 'alumno', 'alumnos')} ${vocabularioDe('curso')('en tu grupo')} (entran hasta ${porCurso} con el link) · ${PLAN.contador.gratis}`
+    if (porNombre > cupo) return `${base} (cargaste ${porNombre} por nombre; el plan gratis permite ${cupo})`
+    return porLink >= porCurso ? `${base} (el link ya está completo)` : base
+  },
 } as const
 
 /**

@@ -293,3 +293,93 @@ describe('AX3 · plazos separados', () => {
     }
   })
 })
+
+describe('L31-b · lo que solo prende el armado del banco', () => {
+  const corta = { type: 'short_answer', question: '¿Cómo se llama el paso de líquido a gas?', acceptedAnswers: ['evaporación'], explanation: 'Porque sí.' }
+  const vf = { type: 'true_false', question: 'Los lagos son salados.', correctAnswer: true, explanation: 'Sí.' }
+  const banco = { paraElBanco: true }
+  const sana = { admite_varias: false, ambigua: false, falta_informacion: false, faltan_aceptadas: [] as string[], otra_respuesta: '', motivo: '' }
+  const revisor = (extra: Partial<typeof sana> = {}) => vi.fn<Llamar>(async () => ({ objeto: { ...sana, ...extra }, usage: { inputTokens: 10, outputTokens: 5 } }))
+
+  it('sin la opción, una corta sigue siendo «no_aplica» y no llama a nadie', async () => {
+    const llamar = revisor()
+    expect((await verificarPregunta(corta, { llamar })).estado).toBe('no_aplica')
+    expect(llamar).not.toHaveBeenCalled()
+    expect(esVerificable(corta)).toBe(false)
+    expect(esVerificable(corta, banco)).toBe(true)
+    expect(esVerificable({ type: 'essay' }, banco)).toBe(false)
+  })
+
+  it('una sola llamada, con la consigna y las aceptadas', async () => {
+    const llamar = revisor()
+    const alUso = vi.fn()
+    const r = await verificarPregunta(corta, { ...banco, llamar, alUso })
+    expect(r.estado).toBe('ok')
+    expect(r.aceptadas).toBeUndefined()
+    expect(r.usage).toEqual({ inputTokens: 10, outputTokens: 5 })
+    expect(llamar).toHaveBeenCalledTimes(1)
+    expect(alUso).toHaveBeenCalledTimes(1)
+    const pedido = llamar.mock.calls[0][0]
+    expect(pedido.tarea).toBe('corta')
+    expect(pedido.prompt).toContain(corta.question)
+    expect(pedido.prompt).toContain('evaporación')
+  })
+
+  it.each([
+    ['admite varias', { admite_varias: true, otra_respuesta: 'ebullición' }],
+    ['es ambigua', { ambigua: true }],
+    ['le falta un dato', { falta_informacion: true }],
+  ])('si %s: mal', async (_n, extra) => {
+    const r = await verificarPregunta(corta, { ...banco, llamar: revisor(extra) })
+    expect(r.estado).toBe('mal')
+  })
+
+  it('dice qué otra respuesta correcta tendría', async () => {
+    const r = await verificarPregunta(corta, { ...banco, llamar: revisor({ admite_varias: true, otra_respuesta: 'ebullición' }) })
+    expect(r.motivo).toContain('ebullición')
+  })
+
+  it('las formas que faltan se suman hasta 6, sin repetir como compara la corrección, y sin tocar la original', async () => {
+    const faltan = ['Evaporacion.', 'la evaporación', 'vaporización', 'La vaporización', 'gasificación']
+    const una = await verificarPregunta(corta, { ...banco, llamar: revisor({ faltan_aceptadas: faltan }) })
+    expect(una.estado).toBe('ok')
+    expect(una.aceptadas).toEqual(['evaporación', 'la evaporación', 'vaporización', 'La vaporización', 'gasificación'])
+    expect(corta.acceptedAnswers).toEqual(['evaporación'])
+    const llena = { ...corta, acceptedAnswers: ['a1', 'a2', 'a3', 'a4', 'a5'] }
+    expect((await verificarPregunta(llena, { ...banco, llamar: revisor({ faltan_aceptadas: ['b1', 'b2'] }) })).aceptadas).toEqual(['a1', 'a2', 'a3', 'a4', 'a5', 'b1'])
+  })
+
+  it('si la llamada falla, vuelve mal formada o vence: sin_verificar', async () => {
+    const falla: Llamar = async () => { throw new Error('boom') }
+    expect((await verificarPregunta(corta, { ...banco, llamar: falla })).estado).toBe('sin_verificar')
+    expect((await verificarPregunta(corta, { ...banco, llamar: async () => ({ objeto: {} }) })).estado).toBe('sin_verificar')
+    vi.useFakeTimers()
+    try {
+      const promesa = verificarPregunta(corta, { ...banco, llamar: () => new Promise(() => {}), timeoutMs: 1000 })
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(await promesa).toMatchObject({ estado: 'sin_verificar', causa: 'vencido' })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('verdadero/falso: «depende» es mal, y el pedido a ciegas lo ofrece', async () => {
+    const llamar = simulado('depende')
+    const r = await verificarPregunta(vf, { ...banco, llamar })
+    expect(r).toMatchObject({ estado: 'mal', causa: 'ciego', respuestaDelVerificador: 'Depende' })
+    const ciego = (llamar as ReturnType<typeof vi.fn>).mock.calls.map(([p]) => p).find((p) => p.tarea === 'resolver')
+    expect(ciego.prompt).toContain('«depende»')
+  })
+
+  it('verdadero/falso fuera del banco: igual que antes', async () => {
+    const llamar = simulado('depende')
+    expect((await verificarPregunta(vf, { llamar })).estado).toBe('sin_verificar')
+    const ciego = (llamar as ReturnType<typeof vi.fn>).mock.calls.map(([p]) => p).find((p) => p.tarea === 'resolver')
+    expect(ciego.prompt).not.toContain('depende')
+    expect(ciego.sistema).not.toContain('depende')
+  })
+
+  it('en el banco, un verdadero/falso que coincide sigue siendo ok', async () => {
+    expect((await verificarPregunta(vf, { ...banco, llamar: simulado('verdadero') })).estado).toBe('ok')
+  })
+})

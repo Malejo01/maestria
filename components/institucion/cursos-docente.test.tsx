@@ -538,3 +538,39 @@ describe('CursosDocente · L28-c (C453) «Nuevo link» pide confirmar', () => {
     expect(pedirJson).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('CursosDocente · L29 (C454) el foco de «Cerrar curso»', () => {
+  const abrir = async () => {
+    render(<CursosDocente cursosIniciales={[curso]} programas={programas} />)
+    const boton = screen.getByRole('button', { name: T.docente.cerrar.boton })
+    await userEvent.click(boton)
+    await screen.findByRole('alertdialog')
+    return boton
+  }
+
+  it.each(['cancelar', 'Escape'])('al salir con %s vuelve al botón', async (como) => {
+    const boton = await abrir()
+    if (como === 'Escape') await userEvent.keyboard('{Escape}')
+    else await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.cancelar }))
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('si falló y después cancela, vuelve al botón', async () => {
+    pedirJson.mockResolvedValue({ error: 'x' })
+    const boton = await abrir()
+    await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.confirmar }))
+    await screen.findByRole('alert')
+    await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.cancelar }))
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it('si de verdad se cerró, el foco queda donde iba antes', async () => {
+    pedirJson.mockResolvedValue({ data: { ok: true } })
+    await abrir()
+    await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.confirmar }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await act(() => new Promise((listo) => setTimeout(listo, 0)))
+    expect(document.activeElement).toBe(document.body)
+  })
+})

@@ -55,6 +55,8 @@ import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practic
 import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
+import { mostrarPonerLaFecha } from '@/lib/autodidacta-sin-fecha'
+import { cn } from '@/lib/utils'
 import type { BorradorDelTP } from '@/lib/borrador-del-trabajo-practico'
 
 /**
@@ -122,6 +124,9 @@ export default function MateriaAutodidactaPage() {
     }, Math.max(0, tope.hasta - Date.now()))
     return () => clearTimeout(t)
   }, [tope])
+  // C460 · «Elegí qué practicar»: se abre cuando la pantalla lo pide y después solo lo cierra el alumno (`pedia` detecta el pedido nuevo).
+  const [practicarDesplegado, setPracticarDesplegado] = useState(false)
+  const [pedia, setPedia] = useState(false)
   const [planCompleto, setPlanCompleto] = useState(false)
   const [version, setVersion] = useState(0)
   // CK2: la fecha del examen cambió en esta visita (pide volver a agendar).
@@ -147,7 +152,10 @@ export default function MateriaAutodidactaPage() {
     if (!errorDeGen) return
     const b = botonApretado.current
     botonApretado.current = null
-    if (b?.isConnected) b.focus()
+    // C486: con el tope del básico en el portal (la única caja enfocable), el foco va a la caja, que dice qué pasó.
+    const caja = errorDeGen.topeBasico ? document.querySelector<HTMLElement>('[data-tope-del-basico][tabindex]') : null
+    if (caja) caja.focus()
+    else if (b?.isConnected) b.focus()
   }, [errorDeGen])
 
   // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
@@ -207,7 +215,8 @@ export default function MateriaAutodidactaPage() {
 
   const [avisoPedido, setAvisoPedido] = useState<string | null>(null)
   // L13.4-c: mientras está «¿Cuándo rendís?», no se ofrece además «Cambiar la fecha».
-  const [pideLaFecha, setPideLaFecha] = useState(false)
+  // C477: null hasta que la tarjeta avisa (antes de pintar); mientras tanto vale la misma regla con la que se dibuja.
+  const [pideLaFecha, setPideLaFecha] = useState<boolean | null>(null)
   useEffect(() => {
     if (!materia) return
     // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
@@ -369,6 +378,8 @@ export default function MateriaAutodidactaPage() {
   const topeAgotado = Boolean(acceso.basico) && !puedeGenerar(acceso, 'practica')
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
+  // C486: en el portal el motivo del tope lo dice la caja; junto al botón apretado no se repite.
+  const errorJuntoAlBoton = portal && errorDeGen?.topeBasico ? null : errorDeGen
   // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. CR1: el portal también ve la grilla y el progreso (sin «Para hoy», plan ni pase, que siguen con `!portal`).
   const conResultados = materia.hizoDiagnostico || materia.resultados > 0
   // L18-a: sin resultados no hay caja de la semana del final; lo que falta lo dice «Para empezar» (y el encabezado no lo repite).
@@ -423,12 +434,18 @@ export default function MateriaAutodidactaPage() {
   // CD8: el bloque del pase; sin resultados baja debajo de «Prefiero practicar sin diagnóstico» para que esa opción entre en el primer pantallazo.
   // COM5 + COM4d: con el tope agotado (o su 402) la caja la muestra el bloque del tope: acá no se repite, ni en el portal.
   const conElTope = topeAgotado || Boolean(errorDeGen?.topeBasico)
+  // C461 · Sin cupo de prácticas no hay formulario, y el motivo se dice una sola vez: si lo dice «Para hoy» (o el tope del básico), la caja del pase no lo repite.
+  const sinCupo = !puedeGenerar(acceso, 'practica')
+  const paraHoyALaVista = !portal && conResultados && Boolean(hoy) && !juntoAlAviso && !paraHoyVacio
+  const motivoEnParaHoy = paraHoyALaVista && sinCupo && !conElTope
   const bloqueDelPase = portal ? (
     // COM4d: el invitado del portal ve las ofertas y el botón de entrar (nunca un enlace de pago).
     !conElTope && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} invitado volverA={`/i/${portal.slug}`} />
   ) : (
     hayCajaDelPase && !conElTope && (
           <div className="space-y-3">
+          {/* C461: con el motivo en «Para hoy» y los pases del instituto, la caja de siempre quedaría vacía. */}
+          {!(motivoEnParaHoy && sinPaseDeSiempre && !acceso.pase) && (
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
             {acceso.pase ? (
               <p className="cuerpo-s text-texto">
@@ -437,51 +454,42 @@ export default function MateriaAutodidactaPage() {
             ) : (
               <>
                 {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
-                <p id="autodidacta-motivo-del-pase" className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado)}</p>
+                {!motivoEnParaHoy && <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, examenYaPaso(dias) ? 0 : acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado && !examenYaPaso(dias))}</p>}
                 {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
               </>
             )}
           </section>
+          )}
           {!acceso.pase && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />}
           </div>
           )
   )
 
-  // L23-b (C428): sin cupo y con la caja del pase a la vista, el motivo lo dice ella sola.
-  const motivoEnLaCaja = cajaDelPaseVisible && !conElTope && !acceso.pase && !acceso.basico && !puedeGenerar(acceso, 'practica') && !topeDe('medida')
-
   // L22-b (C421): «Practicar estos temas» es principal solo con diagnóstico y sin primario del día. Mientras genera sigue siéndolo (deshabilitado).
-  const sugerenciaPrincipal = !portal && materia.hizoDiagnostico && !hayPrimarioDelDia && puedeGenerar(acceso, 'practica') && !topeDe('medida')
-  const practicar = (
+  // C458 · Pasado el examen la acción del día es «¿Cómo te fue?»: ningún botón de generar va primario.
+  // C487: la invitada del portal no tiene fecha de examen; allá no hay «ya rindió».
+  const yaRindio = !portal && examenYaPaso(dias)
+  const fechaPorPedir = pideLaFecha ?? mostrarPonerLaFecha({ portal: Boolean(portal), fechaExamen: materia.fechaExamen, vistaPrevia: session?.user?.role === 'DOCENTE', invitado: !session?.user })
+  // C480: con la fecha pedida y resultados, el principal es el de la tarjeta de la fecha.
+  const sugerenciaPrincipal = !portal && !yaRindio && !(conResultados && fechaPorPedir) && materia.hizoDiagnostico && !hayPrimarioDelDia && puedeGenerar(acceso, 'practica') && !topeDe('medida')
+  const practicar = ({ tituloOculto = false, enPlegado = false } = {}) => (
     <PracticarAMedida
+      tituloOculto={tituloOculto}
+      enPlegado={enPlegado}
       conTema={Boolean(portal)}
       todoTildado
       conDatos={conResultados}
       // C421: si la sugerencia (bajo el título o en la tarjeta) es la principal, «Generar» le deja el lugar.
-      secundario={hayPrimarioDelDia || (Boolean(sugerenciaDelServidor || sugerenciaEnLaTarjeta) && sugerenciaPrincipal)}
+      // C477: mientras se pide la fecha, el principal de la práctica a medida es el de la tarjeta de la fecha.
+      // C486: en el portal, con la caja del tope a la vista, el principal es el de la caja.
+      secundario={(Boolean(portal) && conElTope) || yaRindio || hayPrimarioDelDia || (conResultados && fechaPorPedir) || (Boolean(sugerenciaDelServidor || sugerenciaEnLaTarjeta) && sugerenciaPrincipal)}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
-      error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
+      error={errorJuntoAlBoton?.donde === 'medida' && !topeDe('medida') ? errorJuntoAlBoton.texto : null}
       unidades={materia.unidades}
       estados={materia.estados}
-      deshabilitado={generando || !puedeGenerar(acceso, 'practica') || Boolean(topeDe('medida'))}
-      idDelMotivo={motivoEnLaCaja ? 'autodidacta-motivo-del-pase' : undefined}
-      aviso={
-        topeDe('medida') ? (
-          <p role="alert" data-error-de-generacion="">{topeDe('medida')?.texto}</p>
-        ) : (
-          !puedeGenerar(acceso, 'practica') && !acceso.basico && !motivoEnLaCaja && (
-            cajaDelPaseVisible ? (
-              <p className="nota text-texto-suave" data-practicas-usadas="">{T.practicasYaUsadas}</p>
-            ) : (
-              <div className="space-y-2">
-                <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={examenYaPaso(dias)} />}
-              </div>
-            )
-          )
-        )
-      }
+      deshabilitado={generando || sinCupo || Boolean(topeDe('medida'))}
+      aviso={topeDe('medida') && <p role="alert" data-error-de-generacion="">{topeDe('medida')?.texto}</p>}
       area={materia.area}
       onEmpezar={(temas, cantidad, tipos) => empezar('medida', 'practica', temas, cantidad, undefined, tipos)}
       tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
@@ -495,6 +503,28 @@ export default function MateriaAutodidactaPage() {
     />
   )
 
+  // C461 · Sin cupo y sin caja ni bloque del tope que lo digan (portal, o pasado el examen sin ofertas), quedan el motivo y el pase, sin formulario.
+  const motivoSinFormulario = !cajaDelPaseVisible && !conElTope && !acceso.basico && (
+    <div className="cuerpo-s space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">
+      <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
+      {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} examenVencido={yaRindio} />}
+    </div>
+  )
+  // C460 · El formulario llega plegado si hay otra acción del día: «¿Cómo te fue?», poner la fecha (C477), el botón de «Para hoy», el de la semana del final o la sugerencia.
+  // `fechaPrimera`: recién puesta, el plan todavía se está leyendo y el plegado no se abre en ese rato.
+  const hayOtraAccion =
+    yaRindio ||
+    fechaPorPedir ||
+    fechaPrimera ||
+    (paraHoyALaVista && (hoy?.simulacro ? !semanaDelFinal : temasDeHoy.length > 0)) ||
+    (semanaDelFinal !== null && (semanaDelFinal.tipo === 'faltan' || flojos.length > 0)) ||
+    Boolean(sugerenciaDelServidor || sugerenciaEnLaTarjeta)
+  const practicarAbierto = !hayOtraAccion || espera === 'medida' || errorDeGen?.donde === 'medida'
+  if (practicarAbierto !== pedia) {
+    setPedia(practicarAbierto)
+    if (practicarAbierto) setPracticarDesplegado(true)
+  }
+
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   // L24-a (C431): con la sugerencia a la vista (bajo el título o en la tarjeta), sus temas no repiten el botón en «Lo que tenés que reforzar».
   // Son los temas que se dibujan (los de la tarjeta los avisa ella). Con el tope de IA el botón de la sugerencia queda apagado: los temas lo recuperan.
@@ -505,14 +535,11 @@ export default function MateriaAutodidactaPage() {
   const pedidos = (
     <>
       {/* BR8: lo que pide algo al alumno va DESPUÉS de la práctica. «Compartir con tu profe» (BR3) queda en una línea si ya contestó,
-          o completo si nunca contestó (solo en una materia que vino de un programa compartido: el componente lo averigua). Después,
-          la encuesta de la 2.ª práctica o TP (BR4; no con el examen vencido: ahí va la del examen); la clave la vuelve a preguntar cuando hay una práctica nueva. */}
+          o completo si nunca contestó (solo en una materia que vino de un programa compartido: el componente lo averigua). */}
       <CompartirConProfe key={`compartir-${materia.id}`} materiaId={materia.id} />
       {/* BZ2: si la materia está en un curso del instituto, la casilla del curso (hacia la docente, sin marcar al sumarse). La de arriba se oculta sola en ese caso.
           BZ5: la tarjeta la dibuja `CompartirConElDocente` (montado bajo el título): arriba si la alumna recién se sumó, o acá si ya decidió. */}
       <div id={LUGAR_DE_LA_TARJETA_DEL_CURSO} className="space-y-3 empty:hidden">{enSuLugar && tarjetaDelCurso}</div>
-      {/* LS213: con el examen vencido se pide la del examen (arriba); esta vuelve a pedirse cuando ya no hay una del examen pendiente. */}
-      {materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !examenYaPaso(dias) && <Encuesta key={`practica-${materia.id}-${materia.practicas}`} materiaId={materia.id} momento="segunda_practica" inicial={encuestaInicial} />}
     </>
   )
 
@@ -589,11 +616,11 @@ export default function MateriaAutodidactaPage() {
           temasActuales={todos.map((t) => t.name)}
           onPracticar={puedeGenerar(acceso, 'practica') ? (nombres) => void empezar('cambio', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined}
           ocupado={generando || Boolean(topeDe('cambio'))}
-          cuentaComoGratis={!conTodo}
+          cuentaComoGratis={!conTodo && acceso.quedan.practica !== null}
           sinNivelTodavia={progresoPorUnidad(materia.unidades, materia.estados).every((u) => u.resumen.sinDatos === u.resumen.total)}
         />
         {espera === 'cambio' && <EsperaDePreguntas id="autodidacta-generando" />}
-        {errorDeGen?.donde === 'cambio' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+        {errorJuntoAlBoton?.donde === 'cambio' && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
@@ -617,7 +644,7 @@ export default function MateriaAutodidactaPage() {
         <TopeDelBasico
           invitado={Boolean(portal)}
           volverA={portal ? `/i/${portal.slug}` : undefined}
-          texto={errorDeGen?.topeBasico || !acceso.basico ? undefined : T.topeDelBasico.practica(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))}
+          texto={errorDeGen?.topeBasico ? (portal ? errorDeGen.texto : undefined) : !acceso.basico ? undefined : T.topeDelBasico.practica(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))}
           cajaDePases={
             ofertas.length > 0 ? (
               <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
@@ -629,13 +656,14 @@ export default function MateriaAutodidactaPage() {
       )}
 
       {/* CD4: sin resultados, lo primero es el diagnóstico (único botón primario); «Practicá lo que quieras» queda plegado más abajo. */}
-      {!portal && !conResultados && (
+      {/* C473: pasado el examen no hay plan posible; la acción del día es «¿Cómo te fue?». */}
+      {!portal && !conResultados && !yaRindio && (
         <section className="scroll-mt-24 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" aria-labelledby="para-empezar" data-para-empezar="">
           <h2 id="para-empezar" className="titulo-m scroll-mt-24 text-texto">
             {T.paraEmpezar}
           </h2>
           {faltanEnParaEmpezar && dias !== null && <p className="cuerpo-s font-semibold text-texto">{T.faltan(dias)}</p>}
-          <p className="cuerpo-s text-texto">{T.paraEmpezarDetalle(diag.minutos, materia.fechaExamen && !examenYaPaso(dias) ? fechaCompletaDeDiaAR(materia.fechaExamen) : null)}</p>
+          <p className="cuerpo-s text-texto">{T.paraEmpezarDetalle(diag.minutos, materia.fechaExamen ? fechaCompletaDeDiaAR(materia.fechaExamen) : null)}</p>
           {/* BX3: si el diagnóstico gratis ya se usó, el motivo va junto al botón. */}
           {diagnosticoUsado && !topeDe('diagnostico') && (
             <p id="autodidacta-diagnostico-usado" className="cuerpo-s text-texto">
@@ -691,8 +719,9 @@ export default function MateriaAutodidactaPage() {
             {T.paraHoy}
           </h2>
           {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} inicial={repasoInicial} version={materia.practicas} />}
-          <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
-            <p className="etiqueta text-accion">{T.hoy}</p>
+          {/* C475: sin cupo no hay nada que apretar, así que no lleva el marco de acción. */}
+          <div data-practica-de-hoy="" className={cn('space-y-2 rounded-lg p-4', sinCupo ? 'border border-borde bg-superficie-tarjeta' : 'border-2 border-accion bg-accion-tenue')}>
+            <p className={cn('etiqueta', sinCupo ? 'text-texto-suave' : 'text-accion')}>{T.hoy}</p>
             {/* CI2: con una práctica o un simulacro de hoy, «Listo por hoy» y qué toca mañana; no es región viva (se ve al cargar). */}
             {avisoDiceListo ? null : materia.practicoHoy ? (
               <>
@@ -710,8 +739,8 @@ export default function MateriaAutodidactaPage() {
             )}
             {/* L18-a: la práctica, el repaso del día o, sin cupo, a dónde ir (C396). C398: en la semana del final la acción
                 es la de la caja de arriba: acá no se suma otro botón que gaste una práctica. */}
-            {!puedeGenerar(acceso, 'practica') ? (
-              <p className="cuerpo-s text-texto" data-sin-cupo-hoy="">
+            {sinCupo ? (
+              conElTope ? null : <p className="cuerpo-s text-texto" data-sin-cupo-hoy="">
                 {T.sinCupoHoy(Boolean(acceso.basico))}
                 <Link href="/history?tab=materias" className="font-semibold text-accion underline hover:text-accion-hover">
                   {T.sinCupoHoyEnlace}
@@ -743,13 +772,17 @@ export default function MateriaAutodidactaPage() {
         </section>
       )}
 
+      {/* C461 · Sin cupo, la salida va pegada al motivo. */}
+      {!portal && sinCupo && bloqueDelPase}
+      {!portal && sinCupo && motivoSinFormulario}
+
       {/* L20-a (C408): «Tu avance» va después de la acción del día; en el portal va después de «Elegí qué practicar» (más arriba). Solo con resultados. */}
       {!portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
 
       {/* L18-a: lo que se toca de vez en cuando, plegado. */}
       {!portal && (
         <details className="group rounded-lg border border-borde bg-superficie-tarjeta" data-ajustes-de-la-materia="">
-          <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.ajustesYCalendario}</ResumenDesplegable>
+          <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between rounded-lg px-4 font-semibold text-texto">{T.ajustesYCalendario}</ResumenDesplegable>
           <div className="flex flex-wrap items-start gap-x-6 gap-y-3 px-4 pb-4 pt-1" data-cambiar-de-la-materia>
             {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
             <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
@@ -769,10 +802,10 @@ export default function MateriaAutodidactaPage() {
           BS2: con el examen vencido y sin pase, el cartel se esconde hasta que conteste «¿Cómo te fue?»: si va a rendir de nuevo
           o a recursar, la fecha nueva hace que `examenYaPaso` sea falso y el cartel vuelve solo. Con el pase vigente se ve igual
           (informa, no ofrece). */}
-      {conResultados && bloqueDelPase}
+      {conResultados && (portal || !sinCupo) && bloqueDelPase}
 
       {/* BV5: en modo portal «Practicá lo que quieras» va primero, también sin diagnóstico; el diagnóstico es una tarjeta opcional al final. */}
-      {portal && practicar}
+      {portal && (sinCupo ? motivoSinFormulario : practicar())}
       {portal && <ResumenDeAvance unidades={materia.unidades} estados={materia.estados} conResultados={conResultados} />}
       {/* CW3: el repaso del portal va DESPUÉS de «Practicá lo que quieras» (C176); sin preguntas la tarjeta no se dibuja. */}
       {portal && conResultados && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} inicial={repasoInicial} version={materia.practicas} />}
@@ -780,39 +813,45 @@ export default function MateriaAutodidactaPage() {
       {portal && materia.comoTeFuePendiente && <ComoTeFue portal materiaId={materia.id} />}
 
       {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
-      {!portal && !conResultados && (
+      {!portal && !conResultados && !sinCupo && (
         <details
           ref={abrirSiLoPidio}
           // CD4: abierto cuando no hay diagnóstico para hacer (usado, tope, sin acceso) o hay una práctica esperando o con error.
-          open={!puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico')) || diagnosticoUsado || espera === 'medida' || (errorDeGen?.donde === 'medida') || undefined}
+          // C480: pasado el examen, que falte el diagnóstico no lo abre.
+          open={(!yaRindio && (!puedeGenerar(acceso, 'diagnostico') || Boolean(topeDe('diagnostico')) || diagnosticoUsado)) || espera === 'medida' || errorDeGen?.donde === 'medida' || undefined}
           className="group rounded-lg border border-borde bg-superficie-tarjeta"
           data-practicar-plegado=""
         >
-          <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.practicarSinDiagnostico}</ResumenDesplegable>
-          <div className="p-4 pt-0">{practicar}</div>
+          <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between rounded-lg px-4 font-semibold text-texto">
+            {/* C473: pasado el examen no hay diagnóstico del que hablar. */}
+            {yaRindio ? <h2>{T.practicar.titulo}</h2> : T.practicarSinDiagnostico}
+          </ResumenDesplegable>
+          <div className="p-4 pt-0">{practicar({ tituloOculto: yaRindio, enPlegado: true })}</div>
         </details>
       )}
-      {!conResultados && bloqueDelPase}
+      {!conResultados && (portal || !sinCupo) && bloqueDelPase}
 
       <>
         {conResultados && (
         <>
           {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
-          {(sinEvaluar > 0 || pocasRespuestas > 0) && (
+          {/* C480: pasado el examen no se pide el diagnóstico; sin esa frase el párrafo puede quedar vacío y no se dibuja. */}
+          {/* C487: este párrafo sigue mirando la fecha también en el portal (C480). */}
+          {((sinEvaluar > 0 && (materia.hizoDiagnostico || !examenYaPaso(dias))) || pocasRespuestas > 0) && (
             <p className="cuerpo-s text-texto" data-sin-evaluar="">
               {materia.hizoDiagnostico ? (
                 T.sinDatosAviso(sinEvaluar, pocasRespuestas)
               ) : (
                 <>
-                  {sinEvaluar > 0 && !portal && T.sinDatosSinDiagnostico(todos.length - sinEvaluar, todos.length)}
-                  {sinEvaluar > 0 && portal && (
+                  {sinEvaluar > 0 && !portal && !examenYaPaso(dias) && T.sinDatosSinDiagnostico(todos.length - sinEvaluar, todos.length)}
+                  {sinEvaluar > 0 && portal && !examenYaPaso(dias) && (
                     <>
                       {T.sinDatosSinDiagnosticoPartes(todos.length - sinEvaluar, todos.length).antes}
                       <AnclaASeccion destino="diagnostico-opcional" className="font-semibold text-accion underline hover:text-accion-hover">{SIN_DIAGNOSTICO_ENLACE}</AnclaASeccion>
                       {SIN_DIAGNOSTICO_DESPUES}
                     </>
                   )}
-                  {sinEvaluar > 0 && pocasRespuestas > 0 ? ' ' : ''}
+                  {sinEvaluar > 0 && !examenYaPaso(dias) && pocasRespuestas > 0 ? ' ' : ''}
                   {pocasRespuestas > 0 ? T.sinDatosAviso(0, pocasRespuestas) : ''}
                 </>
               )}
@@ -834,14 +873,28 @@ export default function MateriaAutodidactaPage() {
                 ocupado={generando}
                 onPracticar={(tema) => empezar(`tema:${tema}`, 'practica', todos.filter((t) => t.name === tema), 5)}
               />
-              {errorDeGen?.donde.startsWith('tema:') && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+              {errorJuntoAlBoton?.donde.startsWith('tema:') && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
             </div>
           </section>
 
-          {!portal && practicar}
+          {/* C460 · Plegado: no compite con la acción del día ni entierra el plan y el progreso. */}
+          {!portal && !sinCupo && (
+            <details
+              ref={abrirSiLoPidio}
+              open={practicarDesplegado}
+              onToggle={(e) => setPracticarDesplegado(e.currentTarget.open)}
+              className="group rounded-lg border border-borde bg-superficie-tarjeta"
+              data-practicar-plegado=""
+            >
+              <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between rounded-lg px-4 font-semibold text-texto">
+                <h2>{T.practicar.titulo}</h2>
+              </ResumenDesplegable>
+              <div className="p-4 pt-0">{practicar({ tituloOculto: true, enPlegado: true })}</div>
+            </details>
+          )}
         </>
         )}
-        {!portal && !materia.hizoDiagnostico && conResultados && (
+        {!portal && !materia.hizoDiagnostico && conResultados && !yaRindio && (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
           <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas)}</p>
@@ -869,22 +922,24 @@ export default function MateriaAutodidactaPage() {
       {/* BR8: sin diagnóstico, lo que se pide va debajo del botón del diagnóstico (con diagnóstico, debajo de «Para hoy»). */}
       {!portal && !conResultados && pedidos}
 
-      {!portal && (
+      {/* C474: pasado el examen, sin pase para hacerlo, la tarjeta quedaría vacía. */}
+      {!portal && !(yaRindio && !puedeGenerar(acceso, 'simulacro')) && (
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="simulacro">
         <h2 id="simulacro" className="titulo-m text-texto">
           {T.simulacro}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.simulacroDetalle}</p>
         <p className="cuerpo-s font-semibold text-texto">{T.nuncaReales}</p>
-        {/* L6 · Con la misma condición que esconde el cartel del pase (BS2: vencido y sin pase), tampoco se dice «vienen con el pase». */}
-        {!portal && !puedeGenerar(acceso, 'simulacro') && (acceso.pase || !examenYaPaso(dias)) && <p className="cuerpo-s text-texto-suave">{T.conPaseSimulacros}</p>}
-        <div className="flex flex-wrap gap-2">
-          {SIMULACROS.map((s) => (
-            <Boton key={s.preguntas} variante="secundario" disabled={generando || !puedeGenerar(acceso, 'simulacro')} onClick={() => empezar('simulacro', 'simulacro', todos, s.preguntas, s.minutos)}>
-              {T.empezarSimulacro(s.preguntas, s.minutos)}
-            </Boton>
-          ))}
-        </div>
+        {!puedeGenerar(acceso, 'simulacro') && <p className="cuerpo-s text-texto-suave">{T.conPaseSimulacros}</p>}
+        {puedeGenerar(acceso, 'simulacro') && (
+          <div className="flex flex-wrap gap-2">
+            {SIMULACROS.map((s) => (
+              <Boton key={s.preguntas} variante="secundario" disabled={generando} onClick={() => empezar('simulacro', 'simulacro', todos, s.preguntas, s.minutos)}>
+                {T.empezarSimulacro(s.preguntas, s.minutos)}
+              </Boton>
+            ))}
+          </div>
+        )}
         {espera === 'simulacro' && <EsperaDePreguntas id="autodidacta-generando" />}
         {errorDeGen?.donde === 'simulacro' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
       </section>
@@ -904,7 +959,7 @@ export default function MateriaAutodidactaPage() {
                     {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}
                     <li className="nota grid grid-cols-[5.5rem_1fr] gap-x-3 text-texto-suave">
                       <span className="whitespace-nowrap tabular-nums">{fechaDeFilaDelPlan(d.fecha)}</span>
-                      <span className="min-w-0 break-words text-texto">{d.corto ? (conTodo ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(d.temas.join(' · ')) : d.simulacro ? (conTodo ? T.diaDeSimulacro : T.diaDeRepaso) : d.temas.join(' · ')}</span>
+                      <span className="min-w-0 break-words text-texto">{d.corto ? (conTodo ? T.semanaDelFinal.simulacroCorto : T.semanaDelFinal.repasoCorto)(d.temas.join(' · ')) : d.simulacro ? (conTodo ? T.diaDeSimulacro : d.temas.length > 0 ? T.diaDeRepasoDe(d.temas.join(' · ')) : T.diaDeRepaso) : d.temas.join(' · ')}</span>
                     </li>
                   </Fragment>
                 ))}
@@ -935,10 +990,15 @@ export default function MateriaAutodidactaPage() {
             {TP.hacerDiagnostico(diag.minutos)}
           </Boton>
           {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
-          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+          {errorJuntoAlBoton?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
         </section>
       )}
 
+      {/* C459 · La encuesta (BR4) es lo último de la página y no aparece en la semana del final; con el examen vencido va la del examen
+          (LS213). La clave la vuelve a preguntar cuando hay una práctica nueva. Sin nada que mostrar, no suma separación al pie. */}
+      {!portal && materia.practicas >= PRACTICAS_PARA_LA_ENCUESTA && !yaRindio && semanaDelFinal === null && (
+        <Encuesta key={`practica-${materia.id}-${materia.practicas}`} className="[&:not(:has(section,p))]:-mt-6" materiaId={materia.id} momento="segunda_practica" inicial={encuestaInicial} />
+      )}
     </div>
   )
 }

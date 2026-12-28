@@ -58,7 +58,8 @@ test('AN2 · «Ver la demo» del menú arma el ejemplo y el primer globo cae sob
   await page.goto('/')
   await entrarConId(page, DOCENTE_ID)
   await page.goto('/teacher')
-  await expect(page.locator('[data-accesos-grandes]')).toBeVisible({ timeout: 60_000 })
+  // C495 · Todavía sin materia: un solo camino, sin los accesos.
+  await expect(page.locator('[data-sin-materia]')).toBeVisible({ timeout: 60_000 })
 
   await page.getByRole('button', { name: /Abrir el menú/i }).click()
   await page.getByRole('menuitem', { name: /Ver la demo/ }).click()

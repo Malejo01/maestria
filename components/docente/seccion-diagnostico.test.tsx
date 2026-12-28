@@ -70,7 +70,7 @@ describe('SeccionDiagnostico · las acciones de cada cuestionario (L1)', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...estado, individualDisponible: true }), { status: 200 })))
     render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
     const titulo = 'Diagnóstico integral · Matemática'
-    expect(await screen.findByRole('button', { name: `Revisar y editar ${titulo}` })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: `Editar preguntas de ${titulo}` })).toBeTruthy()
     expect(screen.getByRole('button', { name: `Ver ${titulo} como alumno` })).toBeTruthy()
     expect(screen.getByRole('link', { name: `Imprimir ${titulo}` }).getAttribute('href')).toBe('/teacher/diagnosticos/imprimir/26?alumno=u9')
     expect(screen.getByRole('link', { name: `Cargar los resultados de ${titulo} desde el papel` })).toBeTruthy()

@@ -36,6 +36,7 @@ import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
 import { useEffect, useId, useRef, useState } from 'react'
+import { useAppStore } from '@/lib/store'
 import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
@@ -146,8 +147,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   const creadaEnArmar = useRef(false)
   const tituloDeArmar = useRef<HTMLHeadingElement | null>(null)
   if (avisoDeMateria !== null && teacherSection !== 'crear') setAvisoDeMateria(null)
+  // C507 · Los filtros que viajan en la lectura de materias (`mode` es de las tareas: no esconde ninguna).
+  const { name, level, degree, createdAfter } = teacherProgramFilters
+  const hayFiltro = Boolean(name || level || degree || createdAfter)
+  // Cuántas materias hay de verdad (como C504): sin la cuenta del store, la lista solo vale si no está filtrada.
+  const cuentaDelStore = useAppStore((s) => s.materiasDelDocente)
+  const cuantasSinFiltros = cuentaDelStore ?? (hayFiltro ? null : teacherPrograms.length)
   // EQB26.2 · Ahí el aviso fijo ya lo dice: el asistente no suma el flotante, que a 390 tapa las unidades.
-  const esLaPrimeraDesdeArmar = teacherSection === 'crear' && teacherPrograms.length === 0
+  const esLaPrimeraDesdeArmar = teacherSection === 'crear' && cuantasSinFiltros === 0
   // EQD7.2 · La materia que se creó viniendo de «Crear curso» o de importar: se ofrece seguir con eso.
   const [seguirDespues, setSeguirDespues] = useState<{ a: 'curso' | 'importar'; materiaId: TeacherProgram['id'] } | null>(null)
   function alCrearMateria(program: TeacherProgram) {
@@ -193,17 +200,47 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   // EQD8.2 · La materia que se buscó: sin filtros que la escondan, con el foco y marcada.
   const todasLasMaterias = teacherSection === 'materias' && materiasAlDia && !showOnlyMySubjects && !Object.values(teacherProgramFilters).some(Boolean)
   const destacada = useDestacar('data-materia-id', 'materias', `${teacherSection}|${teacherPrograms.map((p) => p.id).join()}`, todasLasMaterias)
+  function vaciarLosFiltros() {
+    setTeacherProgramFilters({ name: '', level: '', degree: '', mode: '', createdAfter: '' })
+    setShowOnlyMySubjects(false)
+  }
   const sacarFiltros = useRef(() => {})
   useEffect(() => {
-    sacarFiltros.current = () => {
-      setTeacherProgramFilters({ name: '', level: '', degree: '', mode: '', createdAfter: '' })
-      setShowOnlyMySubjects(false)
-    }
+    sacarFiltros.current = vaciarLosFiltros
   })
   useEffect(() => {
     if (destacada) sacarFiltros.current()
   }, [destacada])
   const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
+
+  // C507 · El botón desaparece al sacar los filtros: el foco va al título de la sección.
+  const tituloDeLaLista = useRef<HTMLHeadingElement | null>(null)
+  const focoPendiente = useRef(false)
+  function sacarLosFiltrosConElFoco() {
+    vaciarLosFiltros()
+    tituloDeLaLista.current?.focus()
+    focoPendiente.current = true
+  }
+  // En «Armar» con una sola materia, al llegar la lista se elige sola y ese título se va: el foco pasa al nuevo.
+  useEffect(() => {
+    if (!focoPendiente.current || teacherPrograms.length === 0) return
+    focoPendiente.current = false
+    if (document.activeElement === document.body) tituloDeArmar.current?.focus()
+  }, [teacherPrograms.length])
+  // Recién sacados los filtros, la lista vacía es todavía la filtrada: no se afirma que no haya materias.
+  const leyendoMaterias = teacherPrograms.length === 0 && (!materiasLeidas || (!hayFiltro && materiasAlDia === false))
+  const sinMaterias = hayFiltro ? (
+    <EstadoVacio
+      titulo={MIS_MATERIAS.sinResultados.titulo}
+      accion={<Boton variante="secundario" onClick={sacarLosFiltrosConElFoco}>{MIS_MATERIAS.sinResultados.sacar}</Boton>}
+    />
+  ) : (
+    <EstadoVacio
+      titulo={MIS_MATERIAS.vacio.titulo}
+      detalle={MIS_MATERIAS.vacio.detalle}
+      accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
+    />
+  )
 
   const renderTeacherProgramCard = (
     program: TeacherProgram,
@@ -361,7 +398,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
+              <Button onClick={() => setShowCreateWizard(true)} className="min-h-11 h-auto whitespace-normal rounded-lg font-bold" data-recorrido={cuantasSinFiltros === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>
@@ -434,7 +471,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="flex items-center justify-between">
                 {/* P8: el título de la sección es el h1 de la página (axe, page-has-heading-one). */}
                 <div className="flex items-center gap-1">
-                  <h1 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">{MMA.misMaterias}</h1>
+                  <h1 ref={tituloDeLaLista} tabIndex={-1} className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{MMA.misMaterias}</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs min-h-11 h-auto whitespace-normal text-texto hover:text-texto hover:bg-accion-tenue">
@@ -444,20 +481,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               </div>
               {/* "Todavía no cargaste materias" es un hecho: no se dice hasta
                   que la primera lectura terminó. Mientras tanto, el esqueleto. */}
-              {!materiasLeidas && teacherPrograms.length === 0 ? (
+              {leyendoMaterias ? (
                 <EsqueletoTarjetasDeMateria />
               ) : (
                 <>
                   {teacherPrograms.length === 0 && materiasConError && (
                     <CargaFallida que={MIS_MATERIAS.queCargamos} onReintentar={reintentarMaterias} />
                   )}
-                  {teacherPrograms.length === 0 && !materiasConError && (
-                    <EstadoVacio
-                      titulo={MIS_MATERIAS.vacio.titulo}
-                      detalle={MIS_MATERIAS.vacio.detalle}
-                      accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
-                    />
-                  )}
+                  {teacherPrograms.length === 0 && !materiasConError && sinMaterias}
                   {/* LS422 · Las materias se leen como lista (`role="list"` explícito: Safari pierde el rol con `list-style: none`). */}
                   <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {teacherPrograms.map((program) => <li key={program.id} className="grid grid-cols-1">{renderTeacherProgramCard(program, { showCreateQuizAction: true })}</li>)}
@@ -542,7 +573,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <h1 className="sr-only">{MMA.misMaterias}</h1>
                 ) : (
                   <>
-                    <h1 className="titulo-m">{MMA.elegiUnaMateria}</h1>
+                    <h1 ref={tituloDeLaLista} tabIndex={-1} className="titulo-m rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{MMA.elegiUnaMateria}</h1>
                     <p className="cuerpo-s text-texto-suave">{MMA.elegiUnaDeTusMaterias}</p>
                   </>
                 )}
@@ -551,14 +582,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 {materiasLeidas && teacherPrograms.length === 0 && materiasConError && (
                   <CargaFallida que={MIS_MATERIAS.queCargamos} onReintentar={reintentarMaterias} />
                 )}
-                {materiasLeidas && teacherPrograms.length === 0 && !materiasConError && (
-                  <EstadoVacio
-                    nivel="h2"
-                    titulo={MIS_MATERIAS.vacio.titulo}
-                    detalle={MIS_MATERIAS.vacio.detalle}
-                    accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
-                  />
-                )}
+                {!leyendoMaterias && teacherPrograms.length === 0 && !materiasConError && sinMaterias}
 
                 {teacherPrograms.length > 0 && (
                   <ul role="list" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

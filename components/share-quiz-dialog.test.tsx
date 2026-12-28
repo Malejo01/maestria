@@ -1457,6 +1457,16 @@ describe('ShareQuizDialog · L28', () => {
     expect(screen.queryByText(/Va para/)).toBeNull()
   })
 
+  const AVISO_SIN_LINK = 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle.'
+
+  it('L29 (C456) · curso del instituto y plan gratis: el aviso no ofrece otro link y debajo va el de siempre', async () => {
+    simular({ curso: true, delGet: { recibePorLink: false } })
+    await boton()
+    expect(screen.getByText(AVISO_SIN_LINK)).toBeTruthy()
+    expect(screen.getByText(SIN_LINK)).toBeTruthy()
+    expect(document.body.textContent).not.toContain('con otro link')
+  })
+
   it('sin curso del instituto, como siempre', async () => {
     simular({ existe: true })
     await boton()

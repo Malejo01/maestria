@@ -20,6 +20,9 @@ import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
 import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
 import { armarNotasBajas, type TareaConNotaBaja } from '@/lib/notas-bajas'
+import { masErradasDeLaTarea } from '@/lib/preguntas-de-la-tarea-server'
+import { MINIMO_DE_ALUMNOS } from '@/lib/preguntas-de-la-tarea'
+import type { TareaQueCerro } from '@/lib/inicio-docente'
 import { seMuestraComoParticular, type Modalidad } from '@/lib/modalidad'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import {
@@ -63,6 +66,8 @@ export interface EstaSemana {
   notasBajas?: TareaConNotaBaja[]
   /** EQC8.2 · Las que vencieron en los últimos 7 días sin que las entregaran todos. Ausente: ninguna. */
   vencidas?: TareaVencida[]
+  /** C502 · De lo que cerró en los últimos 7 días, a lo sumo una por grupo, las que tienen preguntas erradas por la mitad o más. Ausente: ninguna. */
+  cerradas?: TareaQueCerro[]
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
   /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
@@ -160,7 +165,7 @@ async function leerNotasBajas(teacherId: string): Promise<TareaConNotaBaja[]> {
  * uno); lo de los últimos 7 días, de `quiz_attempts` en sus grupos abiertos.
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
-export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio | null = null): Promise<EstaSemana> {
+export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio | null = null, { conCerradas = false }: { conCerradas?: boolean } = {}): Promise<EstaSemana> {
   // LS314 (P6): los miembros se leen una vez y también los usa leerMisAlumnos.
   const miembrosLeidos = leerMiembros(teacherId)
   // EQB39.1 · Las invitaciones sin usar, leídas una sola vez (y sólo si alguien las pide): las usan los cursos y «N de M».
@@ -339,13 +344,15 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
     .sort((a, b) => a.dias - b.dias)
   const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
-  const [ultimaTarea, paraCorregir, cortasParaRevisar, cursos] = await Promise.all([
+  const [ultimaTarea, paraCorregir, cortasParaRevisar, cursos, cerradas] = await Promise.all([
     leerUltimaTarea(),
     // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes (LS318: y se avisa, salvo que falte una migración).
     contarParaCorregir(teacherId).catch((error) => avisarYDar0(error, 'contarParaCorregir')),
     // BO3: lo mismo para las cortas que revisa la docente.
     contarCortasParaRevisar(teacherId).catch((error) => avisarYDar0(error, 'contarCortasParaRevisar')),
     leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), leerInvitados, modalidad, inicio),
+    // Optativas: cuestan varias lecturas y solo «Para hoy» las muestra (el mail de los lunes no).
+    leerCerradasConTope(teacherId, conCerradas ? asignadasPorAlumno?.aMirar ?? [] : [], modalidad),
   ])
 
   return {
@@ -356,6 +363,7 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
     notasBajas,
     entregasPorTarea: asignadasPorAlumno?.porTarea,
     ...(asignadasPorAlumno?.vencidas.length ? { vencidas: asignadasPorAlumno.vencidas } : {}),
+    ...(cerradas.length ? { cerradas } : {}),
     paraCorregir,
     cortasParaRevisar,
     programaPendiente,
@@ -366,6 +374,62 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
 }
 
 type InvitadosPorGrupo = Map<number, { id: number; nombre: string; creadaEl?: string }[]>
+
+/** C502 · Cada tarea a mirar cuesta las lecturas de «Las que más erraron»: una por grupo y hasta este tope de grupos. */
+const MAXIMO_DE_CERRADAS = 5
+
+type CerradaAMirar = Pick<TareaQueCerro, 'id' | 'grupoId' | 'titulo' | 'grupo' | 'venceEl'>
+
+/** C502 · De las que cerraron (ya vienen acotadas a 7 días), la última de cada grupo entre las que hicieron los alumnos que pide la cuenta. */
+function cerradasAMirar(tareas: readonly CerradaAMirar[], porTarea: readonly EntregasDeUnaTarea[]): CerradaAMirar[] {
+  const conBastantes = new Set(porTarea.filter((t) => t.entregaron >= MINIMO_DE_ALUMNOS).map((t) => t.id))
+  const porGrupo = new Map<number, CerradaAMirar>()
+  for (const t of [...tareas].sort((a, b) => Date.parse(b.venceEl) - Date.parse(a.venceEl) || b.id - a.id)) {
+    if (conBastantes.has(t.id) && !porGrupo.has(t.grupoId)) porGrupo.set(t.grupoId, t)
+  }
+  return [...porGrupo.values()].slice(0, MAXIMO_DE_CERRADAS)
+}
+
+/** C506 · Las cerradas son un agregado de «Para hoy»: no pueden demorar (ni dejar sin mostrar) «Esta semana». */
+const TOPE_DE_CERRADAS_MS = 1500
+
+async function leerCerradasConTope(teacherId: string, tareas: readonly CerradaAMirar[], modalidad: Modalidad | null): Promise<TareaQueCerro[]> {
+  let reloj: ReturnType<typeof setTimeout> | undefined
+  const tope = new Promise<TareaQueCerro[]>((resolver) => {
+    reloj = setTimeout(() => {
+      captureRouteFailure(new Error('Las tareas cerradas tardaron demasiado'), { endpoint: 'lib/esta-semana-server', operation: 'cerradas-tope' })
+      resolver([])
+    }, TOPE_DE_CERRADAS_MS)
+  })
+  try {
+    return await Promise.race([leerCerradas(teacherId, tareas, modalidad), tope])
+  } finally {
+    clearTimeout(reloj)
+  }
+}
+
+/** C502 · La cuenta es la de «Las que más erraron», sin cambios. Sin erradas o sin con qué armar el repaso, no sale; si una falla, las demás siguen. */
+async function leerCerradas(teacherId: string, tareas: readonly CerradaAMirar[], modalidad: Modalidad | null): Promise<TareaQueCerro[]> {
+  const leidas = await Promise.all(
+    tareas.map(async (t): Promise<TareaQueCerro | null> => {
+      try {
+        const r = await masErradasDeLaTarea(teacherId, t.grupoId, t.id)
+        const conClave = r?.preguntas.filter((p) => p.clave) ?? []
+        if (!r?.repaso || r.porLaMitad < 1 || conClave.length === 0) return null
+        return {
+          ...t,
+          modalidad,
+          porLaMitad: r.porLaMitad,
+          repaso: { materiaId: r.repaso.materiaId, claves: conClave.map((p) => p.clave as string), temas: conClave.flatMap((p) => (p.tema ? [p.tema] : [])) },
+        }
+      } catch (error) {
+        if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cerradas' })
+        return null
+      }
+    }),
+  )
+  return leidas.filter((t): t is TareaQueCerro => t !== null)
+}
 
 
 /**
@@ -459,12 +523,12 @@ async function leerCursos(
  * CE1 · Tareas asignadas y entregadas por alumno, de las que están a la vista esta semana. Tres lecturas sin bucle,
  * todas filtradas por la docente; el denominador sale de `contarTareasPorAlumno` (la regla de destinatarios).
  */
-async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promise<InvitadosPorGrupo>): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[]; vencidas: TareaVencida[] }> {
+async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promise<InvitadosPorGrupo>): Promise<{ porAlumno: Map<string, TareasDeUnAlumno>; porTarea: EntregasDeUnaTarea[]; vencidas: TareaVencida[]; aMirar: CerradaAMirar[] }> {
   // Sin la 053 (sin las tablas del reparto) no hay nada retirado: se lee como antes.
   const leer = async (conReparto: boolean) =>
     (conReparto
       ? await sql`
-        SELECT a.id, a.classroom_id, tq.title, a.due_at,
+        SELECT a.id, a.classroom_id, c.name AS grupo, tq.title, a.due_at,
                (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
                -- EQB40.2: la marca de «para varios»: sin filas no la recibe nadie, no es del grupo.
                to_jsonb(a) ->> 'para_varios' AS para_varios,
@@ -485,7 +549,7 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
           AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
         `
       : await sql`
-        SELECT a.id, a.classroom_id, tq.title, a.due_at,
+        SELECT a.id, a.classroom_id, c.name AS grupo, tq.title, a.due_at,
                (a.due_at IS NOT NULL AND a.due_at <= NOW()) AS cerrada,
                -- EQB40.2: la marca de «para varios»: sin filas no la recibe nadie, no es del grupo.
                to_jsonb(a) ->> 'para_varios' AS para_varios,
@@ -504,7 +568,7 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
     if (!esFaltaDeMigracion(error)) throw error
     return leer(false)
   })
-  if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [], vencidas: [] }
+  if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [], vencidas: [], aMirar: [] }
   const conLista = await conDestinatarios(tareasCrudas)
   const ids = tareasCrudas.map((t) => Number(t.id))
   const [miembros, entregas, invitados] = await Promise.all([
@@ -529,6 +593,16 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
   }
   const tareas = conLista.map((t) => ({ id: Number(t.id), classroomId: Number(t.classroom_id), destinatario: destinatarioDeFila(t) }))
   const sinEntrar = [...invitados].flatMap(([classroomId, suyos]) => suyos.map((x) => ({ classroomId, id: x.id, creadaEl: x.creadaEl })))
+  // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
+  const porTarea = entregasPorTarea({
+    tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada), venceEl: t.due_at })),
+    ...datos,
+    invitados: sinEntrar,
+  })
+  // C502 · Las que cerraron solas (no las retiradas con «Deshacer»), de las mismas lecturas.
+  const cerradas = conLista.flatMap((t, i) =>
+    t.cerrada && t.due_at && !t.retirada ? [{ id: tareas[i].id, grupoId: tareas[i].classroomId, titulo: String(t.title ?? ''), grupo: String(t.grupo ?? ''), venceEl: new Date(t.due_at as string).toISOString() }] : [],
+  )
   return {
     porAlumno: contarTareasPorAlumno({ tareas, ...datos }),
     // EQC8.2 · Las mismas lecturas.
@@ -537,11 +611,7 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
       ...datos,
       invitados: sinEntrar,
     }),
-    // EQB4.1 · Mismos datos ya leídos: de cada tarea, cuántos de cuántos entregaron.
-    porTarea: entregasPorTarea({
-      tareas: conLista.map((t, i) => ({ ...tareas[i], titulo: String(t.title ?? ''), cerrada: Boolean(t.cerrada), venceEl: t.due_at })),
-      ...datos,
-      invitados: sinEntrar,
-    }),
+    porTarea,
+    aMirar: cerradasAMirar(cerradas, porTarea),
   }
 }

@@ -282,7 +282,7 @@ describe('EQB21.2 · «Esta semana» según la modalidad', () => {
 
   it('con curso dice «cursos», sin «grupos»', () => {
     render(<EstaSemana lectura={lectura} modalidad="curso" />)
-    expect(screen.getByText('Los últimos 7 días en tus cursos.')).toBeTruthy()
+    expect(screen.getByText('La última tarea de cada curso y la práctica de los últimos 7 días.')).toBeTruthy()
     expect(screen.queryByText(/grupos/)).toBeNull()
   })
 
@@ -291,8 +291,9 @@ describe('EQB21.2 · «Esta semana» según la modalidad', () => {
     expect(screen.getByText(ESTA_SEMANA.detalleSinGrupos)).toBeTruthy()
   })
 
-  it('sin modalidad queda como antes', () => {
+  it('C493 · sin modalidad dice lo que cuenta', () => {
     render(<EstaSemana lectura={lectura} />)
+    expect(ESTA_SEMANA.detalle).toBe('La última tarea de cada grupo y la práctica de los últimos 7 días.')
     expect(screen.getByText(ESTA_SEMANA.detalle)).toBeTruthy()
   })
 })

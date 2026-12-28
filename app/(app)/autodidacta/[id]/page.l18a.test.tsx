@@ -124,9 +124,11 @@ describe('L18-a · «Para hoy» siempre tiene una acción', () => {
     expect(container.querySelector('[data-para-hoy] button')).toBeNull()
   })
 
-  it('con el tope mensual del básico, la línea habla del mes', async () => {
+  it('C461 · con el tope mensual del básico el motivo lo dice el bloque del tope: «Para hoy» no lo repite', async () => {
     const { container } = await montar({ acceso: { ...sinCupo, basico: { cupo: { practica: 4, diagnostico: 1 }, renuevaEl: enDias(10) } } })
-    expect(container.querySelector('[data-sin-cupo-hoy]')?.textContent).toContain(T.sinCupoHoy(true))
+    expect(container.querySelector('[data-para-hoy]')).not.toBeNull()
+    expect(container.querySelector('[data-sin-cupo-hoy]')).toBeNull()
+    expect(container.textContent?.match(/de este mes/g)).toHaveLength(1)
   })
 })
 

@@ -146,6 +146,9 @@ describe('CM1 · TrabajoPractico retomado', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(T.yaEntregado)
     expect(guardado()).toBeNull()
     expect(screen.queryByRole('button', { name: T.entregar })).toBeNull()
+    // C485 · «Probar de nuevo» es solo para el armado: acá armaría otro trabajo y contaría otra práctica.
+    expect(screen.queryByRole('button', { name: T.probarDeNuevo })).toBeNull()
+    expect(screen.getAllByRole('button', { name: T.volverALaMateria })).toHaveLength(1)
   })
 
   it('CQ3: con la entrega corrigiéndose (409 corrigiendo) se avisa y el borrador se conserva para reintentar', async () => {

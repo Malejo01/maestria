@@ -548,3 +548,102 @@ describe('C428 · el motivo que ya está a la vista', () => {
     expect(screen.getByRole('button', { name: /^Generar/ }).getAttribute('aria-describedby')).toBeNull()
   })
 })
+
+describe('L34-a · C484: empezar con un toque el primer día', () => {
+  const primerDia = { conTema: true, todoTildado: true, conDatos: false }
+  const boton = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+  const esPrimario = (b: Element) => /(^|\s)bg-accion(\s|$)/.test(b.className)
+
+  it('va bajo la descripción, antes de las casillas, y genera con lo marcado', () => {
+    const onEmpezar = montar(primerDia)
+    const b = boton('Empezar con 5 preguntas')
+    expect(esPrimario(b)).toBe(true)
+    expect(esPrimario(boton('Generar 5 preguntas'))).toBe(false)
+    expect(Boolean(b.compareDocumentPosition(screen.getByLabelText(T.todoElPrograma)) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    fireEvent.click(b)
+    expect(onEmpezar).toHaveBeenCalledTimes(1)
+    expect(onEmpezar.mock.calls[0][0]).toHaveLength(3)
+    expect(onEmpezar.mock.calls[0][1]).toBe(5)
+    expect(onEmpezar.mock.calls[0][2]).not.toContain('short_answer')
+  })
+
+  it('dice la cantidad que esté marcada', () => {
+    const onEmpezar = montar(primerDia)
+    fireEvent.click(screen.getByRole('button', { name: T.cuantas(10) }))
+    fireEvent.click(boton('Empezar con 10 preguntas'))
+    expect(onEmpezar.mock.calls[0][1]).toBe(10)
+  })
+
+  it('sin nada elegido queda deshabilitado y dice qué falta', () => {
+    montar(primerDia)
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    const b = boton('Empezar con 5 preguntas')
+    expect(b.disabled).toBe(true)
+    expect(document.getElementById(b.getAttribute('aria-describedby') ?? '')?.textContent).toBe(T.elegiAlgo)
+  })
+
+  it.each([
+    ['con datos', { conDatos: true }],
+    ['sin tema (fuera del portal)', { conTema: false }],
+    ['si la pantalla ya tiene principal', { secundario: true }],
+  ])('%s no está', (_caso, extra) => {
+    montar({ ...primerDia, ...extra })
+    expect(screen.queryByRole('button', { name: /^Empezar con/ })).toBeNull()
+  })
+
+  it('C490 y C491 · con «Trabajo práctico» el de arriba se queda, es el único con ese nombre y arma el trabajo', () => {
+    const alTrabajoPractico = vi.fn()
+    const onEmpezar = montar({ ...primerDia, alTrabajoPractico })
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    expect(screen.queryByRole('button', { name: /^Empezar con/ })).toBeNull()
+    const [arriba, ...otros] = screen.getAllByRole('button', { name: T.empezarTP })
+    expect(otros).toHaveLength(0)
+    expect(arriba.closest('[data-empezar-ya]')).not.toBeNull()
+    expect(esPrimario(arriba)).toBe(true)
+    fireEvent.click(arriba)
+    expect(onEmpezar).not.toHaveBeenCalled()
+    expect(alTrabajoPractico).toHaveBeenCalledTimes(1)
+  })
+
+  it('C491 · con datos (sin botón de arriba), «Empezar el trabajo práctico» vuelve abajo como principal', () => {
+    montar({ ...primerDia, conDatos: true, alTrabajoPractico: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    const botones = screen.getAllByRole('button', { name: T.empezarTP })
+    expect(botones).toHaveLength(1)
+    expect(esPrimario(botones[0])).toBe(true)
+  })
+
+  it('C490 · cambiar de tipo devuelve la espera y el error a «abajo»', () => {
+    const props = { unidades, estados, onEmpezar: vi.fn(), alTrabajoPractico: vi.fn(), idEstado: 'estado', ...primerDia }
+    const { rerender } = render(<PracticarAMedida {...props} />)
+    fireEvent.click(boton('Empezar con 5 preguntas'))
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    rerender(<PracticarAMedida {...props} error="No se pudo armar." />)
+    const error = document.querySelector('[data-error-de-generacion]') as HTMLElement
+    expect(document.querySelector('[data-empezar-ya]')?.contains(error)).toBe(false)
+  })
+
+  it('la espera y el error salen junto al botón que se apretó', () => {
+    const props = { unidades, estados, onEmpezar: vi.fn(), idEstado: 'estado', ...primerDia }
+    const { rerender, container } = render(<PracticarAMedida {...props} />)
+    fireEvent.click(boton('Empezar con 5 preguntas'))
+    rerender(<PracticarAMedida {...props} esperando deshabilitado />)
+    const casillas = screen.getByLabelText(T.todoElPrograma)
+    const antes = (a: Element) => Boolean(a.compareDocumentPosition(casillas) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(antes(document.getElementById('estado') as HTMLElement)).toBe(true)
+    expect(boton('Empezar con 5 preguntas').getAttribute('aria-describedby')).toContain('estado')
+    expect(boton('Generar 5 preguntas').getAttribute('aria-describedby') ?? '').not.toContain('estado')
+    rerender(<PracticarAMedida {...props} error="No se pudo armar." />)
+    const errores = container.querySelectorAll('[data-error-de-generacion]')
+    expect(errores).toHaveLength(1)
+    expect(antes(errores[0])).toBe(true)
+  })
+
+  it('desde «Generar», la espera sale abajo, como siempre', () => {
+    const props = { unidades, estados, onEmpezar: vi.fn(), idEstado: 'estado', ...primerDia }
+    const { rerender } = render(<PracticarAMedida {...props} />)
+    fireEvent.click(boton('Generar 5 preguntas'))
+    rerender(<PracticarAMedida {...props} esperando deshabilitado />)
+    expect(Boolean(boton('Generar 5 preguntas').compareDocumentPosition(document.getElementById('estado') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  })
+})

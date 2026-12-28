@@ -107,11 +107,16 @@ describe('C413 · un solo botón primario', () => {
 
   it.each([
     ['la práctica de hoy hecha', { practicoHoy: true }],
-    ['sin cupo (no hay botón en «Para hoy»)', { acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } } }],
     ['sin plan', { plan: [] }],
   ])('con %s, «Generar» es primario', async (_caso, extra) => {
     const c = await montar(extra)
     expect(generar(c).className).toMatch(/(^|\s)bg-accion(\s|$)/)
+  })
+
+  it('sin cupo no hay «Generar» (C461) ni botón en «Para hoy»', async () => {
+    const c = await montar({ acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 } } })
+    expect(generar(c)).toBeNull()
+    expect(c.querySelector('[data-para-hoy] button')).toBeNull()
   })
 
   it('sin resultados y con el diagnóstico disponible, «Generar» es secundario', async () => {
@@ -125,12 +130,15 @@ describe('C413 · un solo botón primario', () => {
     expect(esPrimario(generar(c))).toBe(true)
   })
 
-  it.each([
-    ['con resultados', portal],
-    ['sin resultados', { ...portal, ...sinResultados }],
-  ])('en el portal %s, «Generar» es primario', async (_caso, extra) => {
-    const c = await montar(extra)
+  it('en el portal con resultados, «Generar» es primario', async () => {
+    const c = await montar(portal)
     expect(esPrimario(generar(c))).toBe(true)
+  })
+
+  // L34-a (C484): el primer día el principal es «Empezar con 5 preguntas», arriba.
+  it('en el portal sin resultados, «Generar» es secundario', async () => {
+    const c = await montar({ ...portal, ...sinResultados })
+    expect(esPrimario(generar(c))).toBe(false)
   })
 })
 
@@ -145,16 +153,26 @@ describe('C413 · el primario de la caja de la semana del final', () => {
     ['«Repasar lo que hay que reforzar»', {}],
     ['«Practicar de todo el programa»', { estados: [] }],
     ['repasar el día del examen', { fechaExamen: enDias(0) }],
-    ['repasar deshabilitado el día del examen (hay simulacro y no quedan prácticas)', { fechaExamen: enDias(0), ...acceso(0, 1) }],
   ])('con %s, «Generar» es secundario', async (_caso, extra) => {
     const c = await montar({ ...semana, ...extra })
     expect(esPrimario(botonDeLaCaja(c))).toBe(true)
     expect(esPrimario(generar(c))).toBe(false)
   })
 
+  it('repasar deshabilitado el día del examen (hay simulacro y no quedan prácticas): sigue primario y sin «Generar» (C461)', async () => {
+    const c = await montar({ ...semana, fechaExamen: enDias(0), ...acceso(0, 1) })
+    expect(esPrimario(botonDeLaCaja(c))).toBe(true)
+    expect(generar(c)).toBeNull()
+  })
+
+  it('sin cupo, ni botón en la caja ni «Generar» (C461)', async () => {
+    const c = await montar({ ...semana, ...acceso(0, 0) })
+    expect(botonDeLaCaja(c)).toBeNull()
+    expect(generar(c)).toBeNull()
+  })
+
   it.each([
     ['con lo de hoy hecho (la caja va en secundario)', { practicoHoy: true }],
-    ['sin cupo (la caja no tiene botón)', acceso(0, 0)],
     ['el día del examen sin temas para reforzar (sin botón)', { fechaExamen: enDias(0), estados: [] }],
   ])('%s, «Generar» es primario', async (_caso, extra) => {
     const c = await montar({ ...semana, ...extra })

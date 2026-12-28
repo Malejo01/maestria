@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { TablaDeCursos } from './tabla-de-cursos'
+import { INSTITUCION } from '@/lib/textos'
 import type { CursoVisible } from '@/lib/instituciones'
 
 afterEach(cleanup)
@@ -54,7 +55,7 @@ describe('TablaDeCursos', () => {
   it('CG3 · sin temas por curso (el valor de la constante): no hay columna ni celda, y el conteo cuenta 2 datos por curso', () => {
     const { container } = render(<TablaDeCursos vista={{ cursos: [curso(1, null), curso(2, 8)], totales: { alumnos: 8, entregas: 8 } }} />)
     const encabezados = [...container.querySelectorAll('thead th')].map((th) => th.textContent)
-    expect(encabezados).toEqual(['Curso', 'Materia', 'Docente', 'Alumnos activos', 'Entregas'])
+    expect(encabezados).toEqual(['Grupo', 'Materia', 'Docente', 'Alumnos activos', 'Entregas'])
     expect(container.textContent).not.toContain('Temas flojos')
     expect(container.querySelectorAll('[data-curso="2"] > *')).toHaveLength(5)
     expect(container.querySelector('[data-ocultos-conteo]')?.textContent).toBe('2 de 4 datos ocultos')
@@ -75,6 +76,15 @@ describe('TablaDeCursos', () => {
     expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
     expect(container.querySelector('tfoot')).toBeNull()
     expect(container.querySelector('[data-ocultos-conteo]')?.textContent).toBe('3 de 9 datos ocultos')
+  })
+
+  it('L29 (C455) · los textos de la coordinación dicen «grupo», no «curso»', () => {
+    const c = INSTITUCION.coordinacion
+    const textos = [
+      c.detalle, c.soloLectura, c.buscar.etiqueta, c.buscar.ayuda, c.buscar.mostrando(1, 1), c.buscar.mostrando(2, 9), c.buscar.ninguno('x'),
+      c.columnasAgregadas.curso, c.porQueOcultos.detalle, c.porQueOcultosSinTemas.detalle, c.casiTodoOculto, c.totalVisibleAyuda, c.temasDetalle,
+    ]
+    for (const texto of textos) expect(texto).not.toMatch(/curso/i)
   })
 
   it('CG3 · con la llave en true la columna vuelve', () => {

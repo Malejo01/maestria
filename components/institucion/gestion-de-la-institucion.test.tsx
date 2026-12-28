@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const refresh = vi.fn()
@@ -50,5 +50,41 @@ describe('GestionDeLaInstitucion · L28-c (C453) el foco de «Quitar»', () => {
     await screen.findByRole('alert')
     await userEvent.click(screen.getByRole('button', { name: g.confirmar.cancelar }))
     await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+})
+
+describe('GestionDeLaInstitucion · L29 (C454) el foco de «Revocar»', () => {
+  const invitaciones = [{ id: 7, creada: '1 de diciembre', vence: '8 de diciembre', vencida: false }]
+  const d = g.pendientes.revocarDialogo
+  const abrirRevocar = async () => {
+    render(<GestionDeLaInstitucion invitaciones={invitaciones} docentes={docentes} />)
+    const boton = screen.getByRole('button', { name: g.pendientes.revocar })
+    await userEvent.click(boton)
+    await screen.findByRole('alertdialog')
+    return boton
+  }
+
+  it.each(['cancelar', 'Escape'])('al salir con %s vuelve al botón', async (como) => {
+    const boton = await abrirRevocar()
+    if (como === 'Escape') await userEvent.keyboard('{Escape}')
+    else await userEvent.click(screen.getByRole('button', { name: d.no }))
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it('si falla, el diálogo se cierra y el foco vuelve al botón', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    const boton = await abrirRevocar()
+    await userEvent.click(screen.getByRole('button', { name: d.si }))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+
+  it.each([200, 404])('si ya no está (%i), el foco queda donde iba antes', async (status) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status })))
+    await abrirRevocar()
+    await userEvent.click(screen.getByRole('button', { name: d.si }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await act(() => new Promise((listo) => setTimeout(listo, 0)))
+    expect(document.activeElement).toBe(document.body)
   })
 })

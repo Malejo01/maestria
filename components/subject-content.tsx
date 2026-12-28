@@ -1113,6 +1113,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         }}
         onSelectMode={handleStartQuiz}
         rol={esDocente ? 'docente' : 'alumno'}
+        enfoqueDeLaMateria={esDocente ? subject.pedagogyProfile?.assessmentStyle : null}
         area={areaDeLaMateria}
         isLoading={isLoading}
         title={tituloDeArmar}
