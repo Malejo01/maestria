@@ -315,10 +315,10 @@ function sonDosAfirmaciones(afirmacion: string): boolean {
 }
 
 const DOBLE_NEGACION: readonly RegExp[] = [
-  // «no … nunca», dentro de la misma cláusula
-  /(?<!\p{L})no\s+(?:[^\s.,;:]+\s+){0,6}?(?:nunca|jamás)(?!\p{L})/u,
+  // C469: «no … nunca / nada / nadie» es la negación normal del castellano y no se marca; al revés («nunca … no») sí.
   /(?<!\p{L})(?:nunca|jamás)\s+(?:[^\s.,;:]+\s+){0,4}?no(?!\p{L})/u,
   /(?<!\p{L})no\s+es\s+(?:falso|falsa|incorrecto|incorrecta|imposible)(?!\p{L})/u,
+  /(?<!\p{L})no\s+(?:deja|dejan)\s+de\s+ser(?!\p{L})/u,
   /(?<!\p{L})no\s+es\s+(?:cierto|verdad)\s+que\s+[^.;]*?(?<!\p{L})no(?!\p{L})/u,
 ]
 

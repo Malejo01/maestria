@@ -184,6 +184,24 @@ describe('«Retirar» y el stock (COM2g)', () => {
     ])
   })
 
+  it('L31-d: el stock completo descuenta las activas que ya no son aptas, y las retiradas no cambian', async () => {
+    const mc = (question: string) => ({ type: 'multiple_choice', question, options: ['a1', 'b2', 'c3', 'd4'], correctAnswer: 1, explanation: 'porque sí' })
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      return [
+        { tema_clave: 'tema a', tema_nombre: 'Tema A', unidad_clave: 'limites', activas: '2', retiradas: '3', preguntas: [mc('¿Cuál es la capital de Bolivia?'), mc('¿Cuál es la palabra subrayada?')] },
+        { tema_clave: 'tema viejo', tema_nombre: 'Tema viejo', unidad_clave: 'limites', activas: '0', retiradas: '2', preguntas: null },
+      ]
+    })
+    expect(await stockCompletoDelPrograma(7)).toEqual([
+      { temaClave: 'tema a', temaNombre: 'Tema A', unidadClave: 'limites', activas: 1, retiradas: 3 },
+      { temaClave: 'tema viejo', temaNombre: 'Tema viejo', unidadClave: 'limites', activas: 0, retiradas: 2 },
+    ])
+    const consulta = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?')).find((t) => t.includes('GROUP BY')) as string
+    expect(consulta).toMatch(/jsonb_agg\(pregunta\) FILTER \(WHERE estado = 'activa'\) AS preguntas/)
+  })
+
   it('la lista para retirar trae solo las activas, con el id y la huella a la vista (y, COM9d, la respuesta escrita; L12.2, la pregunta entera para «Ver completa»)', async () => {
     baseConPreguntas()
     sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {

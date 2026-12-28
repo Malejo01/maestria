@@ -22,7 +22,8 @@ vi.mock('@/lib/programas-compartidos-banco-server', async (importar) => ({
   generarTemaConIA: generarTema,
 }))
 
-import { olvidarLa080 } from '@/lib/programas-compartidos-banco-server'
+import { armarVistaDelBanco } from '@/lib/programas-compartidos-banco'
+import { costosDelBanco, olvidarLa080, stockCompletoDelPrograma, stockDelPrograma } from '@/lib/programas-compartidos-banco-server'
 import { BANCO_DEL_PROGRAMA as T } from '@/lib/textos'
 import { PATCH, POST, maxDuration } from './route'
 
@@ -175,6 +176,35 @@ describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
     expect((await res.json()).p90Usd).toBeCloseTo(3 * 0.01 * 1.2, 8)
     const calibrar = escrituras.find((e) => e.sql.includes('FROM banco_programa_lotes l'))
     expect(calibrar?.valores).toEqual([10, 'claude-haiku-5-5', 'claude-haiku-5-5', 7, 20])
+  })
+
+  it('L31-d: con activas no aptas, la pantalla y el POST cuentan el mismo stock y no hay 409', async () => {
+    const mc = (question: string) => ({ type: 'multiple_choice', question, options: ['a1', 'b2', 'c3', 'd4'], correctAnswer: 1, explanation: 'porque sí' })
+    const preguntas = [
+      ...Array.from({ length: 6 }, (_, i) => mc(`¿Cuál es la capital del país número ${i + 1}?`)),
+      ...Array.from({ length: 6 }, () => mc('¿Cuál es la palabra subrayada?')),
+    ]
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      const q = partes.join('?')
+      escrituras.push({ sql: q, valores })
+      if (q.includes('to_regclass')) return [{ preguntas: 'a', servidas: 'b', lotes: 'c' }]
+      if (q.includes('FROM programas_compartidos')) return [{ institucion_id: 3 }]
+      if (q.includes('AS guest_spent')) return [{ spent: 0, guest_spent: 0 }]
+      if (q.includes('FROM banco_programa_lotes l')) return [{ programa_id: 7, gastado: 1, preguntas_nuevas: 100 }]
+      if (q.includes('INSERT INTO banco_programa_lotes')) return [{ id: 11 }]
+      if (q.includes('GROUP BY tema_clave')) return [{ tema_clave: 'tema a', tema_nombre: 'Tema A', unidad_clave: 'limites', activas: 12, retiradas: 0, preguntas }]
+      return []
+    })
+    const pantalla = await stockCompletoDelPrograma(7)
+    const ruta = await stockDelPrograma(7)
+    expect(pantalla.map((s) => s.activas)).toEqual([6])
+    expect(ruta.map((s) => s.activas)).toEqual([6])
+
+    const costos = await costosDelBanco({ generacion: 'claude-haiku-5-5', verificador: 'claude-haiku-5-5' }, 7)
+    const vista = armarVistaDelBanco({ temario: PROGRAMA.temario, stock: pantalla, preguntas: [], costos })
+    const res = await post({ unidad: 1, estimadoVisto: vista.unidades[0].estimado!.p90Usd })
+    expect(res.status).toBe(200)
+    expect(iaLlamada()).toBe(true)
   })
 
   it('con la IA simulada corta en el tope de la variable y anota banco_programa en ai_usage_log', async () => {

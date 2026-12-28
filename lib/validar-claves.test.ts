@@ -449,8 +449,9 @@ describe('verdadero_falso_doble_negacion', () => {
   const REGLA = 'verdadero_falso_doble_negacion'
 
   it.each([
-    'Un triángulo no tiene nunca dos ángulos rectos.',
     'No es falso que el sol sea una estrella.',
+    'El 2 no deja de ser un número primo por ser par.',
+    'Los gases no dejan de ser materia.',
     'No es incorrecto afirmar que 2 es primo.',
     'No es cierto que los virus no tengan material genético.',
     'Los metales nunca dejan de no conducir.',
@@ -460,6 +461,12 @@ describe('verdadero_falso_doble_negacion', () => {
 
   it.each([
     'No siempre un número impar es primo.',
+    'En el desierto no llueve nunca.',
+    'Un triángulo no tiene nunca dos ángulos rectos.',
+    'La división por cero no da jamás un número real.',
+    'El conjunto vacío no contiene nada.',
+    'Un número primo mayor que 2 no lo divide nadie más que él y el 1.',
+    'Juan no dejó de estudiar.',
     'El cero no es positivo ni negativo.',
     'El número 1 no tiene ningún divisor primo.',
     'La presión no cambia; la temperatura nunca baja de cero en la escala Kelvin.',
