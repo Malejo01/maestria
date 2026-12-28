@@ -198,3 +198,9 @@ Lo que propuso ux-ui, para que lo tomen con G4:
 - **(c)** recalcular las notas, que es G4.
 
 A no toca `teacher-quiz-review.tsx` en la clave ni la planilla para esto. Las capturas están en el scratchpad de A (`docente-ux/shots/41-…`, `45-…` y `46-…`).
+
+## 26. `eqc13-reportes` f, en rojo contra staging (28/12)
+
+Lo corrimos contra el dev server de A (`loop10/pre`). La alumna con cuenta a la que sacaron del curso ve en `/aulas` «Tu docente te sacó del curso» (`lib/textos.ts:~9969`, de EQB40.3), pero el spec (línea ~341) espera «Ya no estás en el grupo de tu profe» (`~2999`).
+
+Parece que el spec quedó viejo después de EQB40.3. Es de B, así que no lo tocamos.
