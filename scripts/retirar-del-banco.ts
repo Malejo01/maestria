@@ -108,8 +108,8 @@ export async function ejecutar(filas: FilaARetirar[], aplicar: boolean, d: Deps)
     const cambiadas = (await d.sql`
       UPDATE banco_programa_preguntas AS b
       SET estado = 'retirada', retirada_motivo = r.motivo
-      FROM unnest(${aRetirar}::int[], ${elegidas.map(motivoDeLaFila)}::text[]) AS r(id, motivo)
-      WHERE b.id = r.id AND b.estado = 'activa'
+      FROM unnest(${aRetirar}::int[], ${elegidas.map(motivoDeLaFila)}::text[], ${elegidas.map((f) => f.tipo)}::text[]) AS r(id, motivo, tipo)
+      WHERE b.id = r.id AND b.tipo = r.tipo AND b.estado = 'activa'
       RETURNING b.id
     `) as unknown[]
     retiradas = cambiadas.length

@@ -350,6 +350,15 @@ describe('--creadas-desde (C468)', () => {
     for (const id of json.muestra.servibles) expect(id).toBeGreaterThan(32)
     expect(lineas.join('\n')).toMatch(/creadas desde el 2026-12-28/)
   })
+  it('con la fecha avisa que el ponderado pesa con lo nuevo y la meta es del banco; sin ella, no', async () => {
+    const aviso = /composición de lo armado desde el 2026-12-28.*metas.*banco entero/
+    const con = armar(undefined, FILAS.map((f) => ({ ...f, creada_el: '2026-12-29T12:00:00Z' })))
+    await ejecutar(['--correr', '--n=8', '--creadas-desde=2026-12-28'], con.d)
+    expect(con.lineas.join('\n')).toMatch(aviso)
+    const sin = armar()
+    await ejecutar(['--correr', '--n=8'], sin.d)
+    expect(sin.lineas.join('\n')).not.toMatch(/composición de lo armado/)
+  })
   it('sin ninguna desde la fecha corta diciéndolo, sin llamar a la IA', async () => {
     const { d, llamada } = armar(undefined, FILAS.map((f) => ({ ...f, creada_el: '2026-12-01T12:00:00Z' })))
     await expect(ejecutar(['--correr', '--creadas-desde=2026-12-28'], d)).rejects.toThrow(/2026-12-28/)

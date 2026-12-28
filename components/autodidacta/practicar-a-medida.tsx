@@ -100,7 +100,7 @@ export function PracticarAMedida({
   area?: string | null
   /** P3-16 · Hay resultados: el texto de ayuda puede decir «empezamos por lo que más te cuesta». Sin resultados no lo promete. */
   conDatos?: boolean
-  /** C460 · El plegado que lo contiene ya dice el título: el h2 queda solo para el lector de pantalla. */
+  /** C460 · El plegado que lo contiene ya dice el título en su h2: acá no se repite (el formulario queda nombrado con `aria-label`). */
   tituloOculto?: boolean
 }) {
   const base = useId()
@@ -169,7 +169,8 @@ export function PracticarAMedida({
   return (
     <form
       className="scroll-mt-24 space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4"
-      aria-labelledby={`${base}-t`}
+      aria-labelledby={tituloOculto ? undefined : `${base}-t`}
+      aria-label={tituloOculto ? T.titulo : undefined}
       data-practicar-a-medida
       noValidate
       onSubmit={(e) => {
@@ -178,9 +179,11 @@ export function PracticarAMedida({
       }}
     >
       <div className="space-y-1">
-        <h2 id={`${base}-t`} className={tituloOculto ? 'sr-only' : 'titulo-m text-texto'}>
-          {T.titulo}
-        </h2>
+        {!tituloOculto && (
+          <h2 id={`${base}-t`} className="titulo-m text-texto">
+            {T.titulo}
+          </h2>
+        )}
         <p className="cuerpo-s text-texto-suave">{conDatos ? (todo ? T.detallePortal : T.detalle) : todo ? T.detalleSinDatosPortal : T.detalleSinDatos}</p>
       </div>
 

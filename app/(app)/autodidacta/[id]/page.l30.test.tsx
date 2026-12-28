@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 /** L30-b (C458–C461 y el plan de C463) · Un solo camino por vez en la materia. Datos ficticios. */
-const { pedirJson } = vi.hoisted(() => ({ pedirJson: vi.fn() }))
+const { pedirJson, curso } = vi.hoisted(() => ({ pedirJson: vi.fn(), curso: { avisar: null as null | ((temas: string[]) => void), practicar: undefined as undefined | ((temas: string[]) => void) } }))
 vi.mock('@/components/quiz-borrador', () => ({ BorradorDePractica: () => null }))
 vi.mock('@/components/autodidacta/borrador-del-trabajo-practico', () => ({ BorradorDelTrabajoPractico: () => null }))
 vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }), useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
@@ -14,7 +13,11 @@ vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz: vi.fn(), setAct
 vi.mock('@/components/alumno/repasar-hoy', () => ({ RepasarHoy: () => <div data-testid="repaso" /> }))
 vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => <p data-pase-con-codigo="">el pase</p> }))
 vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: () => null }))
-vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ LUGAR_DE_LA_TARJETA_DEL_CURSO: 'lugar-de-la-tarjeta-del-curso', CompartirConElDocente: () => <div data-testid="curso" />, cursoCambiadoEnEstaPestana: () => false }))
+vi.mock('@/components/autodidacta/compartir-con-el-docente', () => ({ LUGAR_DE_LA_TARJETA_DEL_CURSO: 'lugar-de-la-tarjeta-del-curso', CompartirConElDocente: (p: { alMostrarSugerencia: (t: string[]) => void; alPracticar?: (t: string[]) => void }) => {
+  curso.avisar = p.alMostrarSugerencia
+  curso.practicar = p.alPracticar
+  return <div data-testid="curso" />
+}, cursoCambiadoEnEstaPestana: () => false }))
 vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: ({ momento }: { momento: string }) => <div data-encuesta={momento} /> }))
 vi.mock('@/components/autodidacta/como-te-fue', () => ({ ComoTeFue: () => <div data-testid="como-te-fue" /> }))
 
@@ -121,7 +124,43 @@ describe('C460 · «Elegí qué practicar» plegado', () => {
     expect(plegado(c).open).toBe(false)
     expect(plegado(c).querySelector('summary')?.textContent).toBe(T.practicar.titulo)
     expect(plegado(c).contains(formulario(c))).toBe(true)
-    expect(screen.getByRole('heading', { name: T.practicar.titulo }).className).toContain('sr-only')
+    const titulos = screen.getAllByRole('heading', { name: T.practicar.titulo, hidden: true })
+    expect(titulos).toHaveLength(1)
+    expect(plegado(c).querySelector('summary')?.contains(titulos[0])).toBe(true)
+    expect(formulario(c).getAttribute('aria-label')).toBe(T.practicar.titulo)
+  })
+
+  it('si la sugerencia del curso llega después del montaje, no se cierra', async () => {
+    const c = await montar({ fechaExamen: null, plan: [] })
+    expect(plegado(c).open).toBe(true)
+    act(() => curso.avisar?.(['A']))
+    expect(plegado(c).open).toBe(true)
+  })
+
+  it('cuando otro pedido limpia el error, no se cierra', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, headers: new Headers(), json: async () => ({ error: 'No se pudo armar.' }) })))
+    const c = await montar()
+    fireEvent.submit(formulario(c))
+    await waitFor(() => expect(c.querySelector('[data-practicar-a-medida] [data-error-de-generacion]')).not.toBeNull())
+    fireEvent.click(q(c, '[data-para-hoy] button'))
+    await waitFor(() => expect(c.querySelector('[data-practicar-a-medida] [data-error-de-generacion]')).toBeNull())
+    expect(plegado(c).open).toBe(true)
+  })
+
+  it('el alumno lo cierra y queda cerrado; un pedido nuevo de ahí lo vuelve a abrir', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+    const c = await montar({ fechaExamen: null, plan: [] })
+    const tocar = () => fireEvent.click(q(c, '[data-practicar-plegado] summary'))
+    tocar()
+    await waitFor(() => expect(plegado(c).open).toBe(false))
+    act(() => curso.avisar?.(['A']))
+    expect(plegado(c).open).toBe(false)
+    tocar()
+    await waitFor(() => expect(plegado(c).open).toBe(true))
+    tocar()
+    await waitFor(() => expect(plegado(c).open).toBe(false))
+    act(() => curso.practicar?.(['A']))
+    await waitFor(() => expect(plegado(c).open).toBe(true))
   })
 
   it.each([

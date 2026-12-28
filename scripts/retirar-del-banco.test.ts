@@ -15,7 +15,8 @@ function armar(base: ReturnType<typeof enLaBase>[]) {
     const q = partes.join('?')
     consultas.push({ sql: q, valores })
     if (/^\s*SELECT/i.test(q)) return Promise.resolve(base.filter((f) => (valores[0] as number[]).includes(f.id)))
-    const cambian = base.filter((f) => (valores[0] as number[]).includes(f.id) && f.estado === 'activa')
+    const [ids, , tipos] = valores as [number[], string[], string[]]
+    const cambian = base.filter((f) => f.estado === 'activa' && ids.some((id, i) => id === f.id && tipos[i] === f.tipo))
     for (const f of cambian) f.estado = 'retirada'
     return Promise.resolve(cambian.map((f) => ({ id: f.id })))
   }) as unknown as Sql
@@ -84,13 +85,27 @@ describe('ejecutar', () => {
     expect(a.updates()[0].sql).toMatch(/SET estado = 'retirada'/)
     expect(a.updates()[0].sql).toMatch(/estado = 'activa'/)
     expect(a.updates()[0].sql).not.toMatch(/DELETE|banco_programa_servidas/)
-    expect(a.updates()[0].valores).toEqual([[1, 2], [motivoDeLaFila(filas[0]), motivoDeLaFila(filas[1])]])
+    expect(a.updates()[0].valores).toEqual([[1, 2], [motivoDeLaFila(filas[0]), motivoDeLaFila(filas[1])], ['short_answer', 'true_false']])
+    expect(a.updates()[0].sql).toMatch(/r\(id, motivo, tipo\)/)
+    expect(a.updates()[0].sql).toMatch(/b\.tipo = r\.tipo/)
     expect(tabla.map((f) => f.estado)).toEqual(['retirada', 'retirada', 'activa', 'retirada'])
     expect(a.salida()).toContain('Retiradas: 2 de 2')
 
     const otra = armar(tabla)
     expect((await ejecutar(filas, true, otra.d)).retiradas).toBe(0)
     expect(otra.updates()).toHaveLength(0)
+  })
+
+  it('si el tipo cambia entre la lectura y la escritura, el UPDATE no la retira', async () => {
+    const tabla = base()
+    const a = armar(tabla)
+    const sql = a.d.sql
+    a.d.sql = ((partes: TemplateStringsArray, ...valores: unknown[]) => {
+      if (/UPDATE/.test(partes.join('?'))) tabla[0].tipo = 'numeric'
+      return (sql as unknown as (p: TemplateStringsArray, ...v: unknown[]) => unknown)(partes, ...valores)
+    }) as unknown as Sql
+    expect((await ejecutar(filas, true, a.d)).retiradas).toBe(1)
+    expect(tabla[0].estado).toBe('activa')
   })
 
   it('nunca imprime el texto de las preguntas', async () => {

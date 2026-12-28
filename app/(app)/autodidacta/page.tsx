@@ -24,7 +24,7 @@ export default async function AutodidactaPage() {
       const [estado, resumen, repaso, cuentan] = await Promise.all([
         leerAutodidacta(viewer.id),
         // El resumen es opcional: si falla, solo él se pide desde el navegador.
-        leerResumenDeMaterias(viewer.id, { detalle: false }).catch((error) => {
+        leerResumenDeMaterias(viewer.id, { detalle: false, cupo: true }).catch((error) => {
           captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial-resumen' })
           return null
         }),

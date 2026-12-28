@@ -122,6 +122,9 @@ export default function MateriaAutodidactaPage() {
     }, Math.max(0, tope.hasta - Date.now()))
     return () => clearTimeout(t)
   }, [tope])
+  // C460 · «Elegí qué practicar»: se abre cuando la pantalla lo pide y después solo lo cierra el alumno (`pedia` detecta el pedido nuevo).
+  const [practicarDesplegado, setPracticarDesplegado] = useState(false)
+  const [pedia, setPedia] = useState(false)
   const [planCompleto, setPlanCompleto] = useState(false)
   const [version, setVersion] = useState(0)
   // CK2: la fecha del examen cambió en esta visita (pide volver a agendar).
@@ -500,6 +503,10 @@ export default function MateriaAutodidactaPage() {
     (semanaDelFinal !== null && (semanaDelFinal.tipo === 'faltan' || flojos.length > 0)) ||
     Boolean(sugerenciaDelServidor || sugerenciaEnLaTarjeta)
   const practicarAbierto = !hayOtraAccion || espera === 'medida' || errorDeGen?.donde === 'medida'
+  if (practicarAbierto !== pedia) {
+    setPedia(practicarAbierto)
+    if (practicarAbierto) setPracticarDesplegado(true)
+  }
 
   const alPracticarLosTemas: ((nombres: string[]) => void) | undefined = puedeGenerar(acceso, 'practica') && !generando && !topeDe('medida') ? (nombres) => void empezar('medida', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined
   // L24-a (C431): con la sugerencia a la vista (bajo el título o en la tarjeta), sus temas no repiten el botón en «Lo que tenés que reforzar».
@@ -848,8 +855,16 @@ export default function MateriaAutodidactaPage() {
 
           {/* C460 · Plegado: no compite con la acción del día ni entierra el plan y el progreso. */}
           {!portal && !sinCupo && (
-            <details ref={abrirSiLoPidio} open={practicarAbierto || undefined} className="group rounded-lg border border-borde bg-superficie-tarjeta" data-practicar-plegado="">
-              <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">{T.practicar.titulo}</ResumenDesplegable>
+            <details
+              ref={abrirSiLoPidio}
+              open={practicarDesplegado}
+              onToggle={(e) => setPracticarDesplegado(e.currentTarget.open)}
+              className="group rounded-lg border border-borde bg-superficie-tarjeta"
+              data-practicar-plegado=""
+            >
+              <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold text-texto">
+                <h2>{T.practicar.titulo}</h2>
+              </ResumenDesplegable>
               <div className="p-4 pt-0">{practicar(true)}</div>
             </details>
           )}
