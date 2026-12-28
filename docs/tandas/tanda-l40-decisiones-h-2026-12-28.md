@@ -34,3 +34,15 @@ Fuente: `docs/tandas/decisiones-mauro-2026-12-28.md` (rama `tanda-bj/00-encargo`
 ## Verificación de la tanda
 
 `tsc`, las áreas tocadas y `tests/`; la suite completa antes de llevarla a la PR. e2e de L40-a y L40-c contra :3100.
+
+## L40-f · El básico del instituto sobrevive al borrado de la cuenta (H6, la parte de A)
+
+Lo pidió B (`para-equipo-a.md` §26): con la 087 se conservan los cupos de IA, pero el básico mensual de la materia del instituto se cuenta con `autodidacta_usos`, que se va en cascada con la cuenta.
+
+- **La 087 (de B) suma** `cuentas_borradas.usos_del_basico JSONB NOT NULL DEFAULT '[]'`: `{programa_compartido_id, tipo, creado_el}` de los últimos 31 días, sin `user_id` ni `program_id`.
+- **A escribe** en `lib/autodidacta-server.ts`:
+  - `usosDelBasicoParaConservar(userId)`: B la llama al borrar la cuenta;
+  - `usosDelBasicoConservados(marca)`: `conElBasico` la suma a los usos del mes cuando la persona vuelve a la misma materia del instituto.
+- **Sin la 087** (válvula) todo sigue como hoy.
+- **No se conserva** lo gratis de las materias personales ni el tope de 5 materias. Hoy ya se reinician borrando la materia, así que la cuenta borrada no abre nada nuevo. Va a «Para Mauro».
+- **Aceptación:** tests de las dos funciones con datos ficticios, de `conElBasico` con usos conservados y de la válvula sin la 087.
