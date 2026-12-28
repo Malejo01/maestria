@@ -125,7 +125,6 @@ describe('C495 · sin materia, un solo camino', () => {
 
   it.each([
     ['con una materia', { materias: [{ id: 1 }] }],
-    ['mientras las materias no se leyeron', { leidas: false }],
     ['si la lectura de materias falló', { conError: true }],
   ])('%s, todo como antes', (_n, cambios) => {
     Object.assign(estado, cambios)

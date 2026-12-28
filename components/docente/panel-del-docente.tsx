@@ -312,7 +312,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
           {sinMateria ? (
             <SinMateria />
           ) : (
-            <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
+            <AccesosGrandes leyendo={!materiasLeidas && !conCursoDelInstituto} vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
           )}
           {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
           {!conCursoDelInstituto && tarjetasDelInstituto}
