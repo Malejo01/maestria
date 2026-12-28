@@ -4205,6 +4205,8 @@ export const AUTODIDACTA = {
     generar: 'Generar',
     generarN: (n: number) => (n === 1 ? 'Generar 1 pregunta' : `Generar ${n} preguntas`),
     empezarTP: 'Empezar el trabajo práctico',
+    /** C484 · El primer día en el portal, el botón de arriba: genera con lo que ya está marcado. Borrador (L34) */
+    empezarYa: (n: number) => (n === 1 ? 'Empezar con 1 pregunta' : `Empezar con ${n} preguntas`),
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
     tipoDeTrabajoLegend: 'Qué tipo de trabajo',
     sugerido: 'Sugerido para tu materia',

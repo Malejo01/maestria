@@ -152,7 +152,10 @@ export default function MateriaAutodidactaPage() {
     if (!errorDeGen) return
     const b = botonApretado.current
     botonApretado.current = null
-    if (b?.isConnected) b.focus()
+    // C486: con el tope del básico en el portal (la única caja enfocable), el foco va a la caja, que dice qué pasó.
+    const caja = errorDeGen.topeBasico ? document.querySelector<HTMLElement>('[data-tope-del-basico][tabindex]') : null
+    if (caja) caja.focus()
+    else if (b?.isConnected) b.focus()
   }, [errorDeGen])
 
   // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
@@ -375,6 +378,8 @@ export default function MateriaAutodidactaPage() {
   const topeAgotado = Boolean(acceso.basico) && !puedeGenerar(acceso, 'practica')
   // BV5 · Un invitado del portal: sin pase, fecha, compartir, encuesta, plan ni simulacros; «Practicá lo que quieras» va primero.
   const portal = materia.portal
+  // C486: en el portal el motivo del tope lo dice la caja; junto al botón apretado no se repite.
+  const errorJuntoAlBoton = portal && errorDeGen?.topeBasico ? null : errorDeGen
   // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. CR1: el portal también ve la grilla y el progreso (sin «Para hoy», plan ni pase, que siguen con `!portal`).
   const conResultados = materia.hizoDiagnostico || materia.resultados > 0
   // L18-a: sin resultados no hay caja de la semana del final; lo que falta lo dice «Para empezar» (y el encabezado no lo repite).
@@ -462,7 +467,8 @@ export default function MateriaAutodidactaPage() {
 
   // L22-b (C421): «Practicar estos temas» es principal solo con diagnóstico y sin primario del día. Mientras genera sigue siéndolo (deshabilitado).
   // C458 · Pasado el examen la acción del día es «¿Cómo te fue?»: ningún botón de generar va primario.
-  const yaRindio = examenYaPaso(dias)
+  // C487: la invitada del portal no tiene fecha de examen; allá no hay «ya rindió».
+  const yaRindio = !portal && examenYaPaso(dias)
   const fechaPorPedir = pideLaFecha ?? mostrarPonerLaFecha({ portal: Boolean(portal), fechaExamen: materia.fechaExamen, vistaPrevia: session?.user?.role === 'DOCENTE', invitado: !session?.user })
   // C480: con la fecha pedida y resultados, el principal es el de la tarjeta de la fecha.
   const sugerenciaPrincipal = !portal && !yaRindio && !(conResultados && fechaPorPedir) && materia.hizoDiagnostico && !hayPrimarioDelDia && puedeGenerar(acceso, 'practica') && !topeDe('medida')
@@ -475,10 +481,11 @@ export default function MateriaAutodidactaPage() {
       conDatos={conResultados}
       // C421: si la sugerencia (bajo el título o en la tarjeta) es la principal, «Generar» le deja el lugar.
       // C477: mientras se pide la fecha, el principal de la práctica a medida es el de la tarjeta de la fecha.
-      secundario={yaRindio || hayPrimarioDelDia || (conResultados && fechaPorPedir) || (Boolean(sugerenciaDelServidor || sugerenciaEnLaTarjeta) && sugerenciaPrincipal)}
+      // C486: en el portal, con la caja del tope a la vista, el principal es el de la caja.
+      secundario={(Boolean(portal) && conElTope) || yaRindio || hayPrimarioDelDia || (conResultados && fechaPorPedir) || (Boolean(sugerenciaDelServidor || sugerenciaEnLaTarjeta) && sugerenciaPrincipal)}
       idEstado="autodidacta-generando"
       esperando={espera === 'medida'}
-      error={errorDeGen?.donde === 'medida' && !topeDe('medida') ? errorDeGen.texto : null}
+      error={errorJuntoAlBoton?.donde === 'medida' && !topeDe('medida') ? errorJuntoAlBoton.texto : null}
       unidades={materia.unidades}
       estados={materia.estados}
       deshabilitado={generando || sinCupo || Boolean(topeDe('medida'))}
@@ -609,11 +616,11 @@ export default function MateriaAutodidactaPage() {
           temasActuales={todos.map((t) => t.name)}
           onPracticar={puedeGenerar(acceso, 'practica') ? (nombres) => void empezar('cambio', 'practica', todos.filter((t) => nombres.includes(t.name)), PREGUNTAS_POR_DIA) : undefined}
           ocupado={generando || Boolean(topeDe('cambio'))}
-          cuentaComoGratis={!conTodo}
+          cuentaComoGratis={!conTodo && acceso.quedan.practica !== null}
           sinNivelTodavia={progresoPorUnidad(materia.unidades, materia.estados).every((u) => u.resumen.sinDatos === u.resumen.total)}
         />
         {espera === 'cambio' && <EsperaDePreguntas id="autodidacta-generando" />}
-        {errorDeGen?.donde === 'cambio' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+        {errorJuntoAlBoton?.donde === 'cambio' && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
         <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
@@ -637,7 +644,7 @@ export default function MateriaAutodidactaPage() {
         <TopeDelBasico
           invitado={Boolean(portal)}
           volverA={portal ? `/i/${portal.slug}` : undefined}
-          texto={errorDeGen?.topeBasico || !acceso.basico ? undefined : T.topeDelBasico.practica(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))}
+          texto={errorDeGen?.topeBasico ? (portal ? errorDeGen.texto : undefined) : !acceso.basico ? undefined : T.topeDelBasico.practica(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))}
           cajaDePases={
             ofertas.length > 0 ? (
               <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
@@ -829,21 +836,22 @@ export default function MateriaAutodidactaPage() {
         <>
           {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
           {/* C480: pasado el examen no se pide el diagnóstico; sin esa frase el párrafo puede quedar vacío y no se dibuja. */}
-          {((sinEvaluar > 0 && (materia.hizoDiagnostico || !yaRindio)) || pocasRespuestas > 0) && (
+          {/* C487: este párrafo sigue mirando la fecha también en el portal (C480). */}
+          {((sinEvaluar > 0 && (materia.hizoDiagnostico || !examenYaPaso(dias))) || pocasRespuestas > 0) && (
             <p className="cuerpo-s text-texto" data-sin-evaluar="">
               {materia.hizoDiagnostico ? (
                 T.sinDatosAviso(sinEvaluar, pocasRespuestas)
               ) : (
                 <>
-                  {sinEvaluar > 0 && !portal && !yaRindio && T.sinDatosSinDiagnostico(todos.length - sinEvaluar, todos.length)}
-                  {sinEvaluar > 0 && portal && !yaRindio && (
+                  {sinEvaluar > 0 && !portal && !examenYaPaso(dias) && T.sinDatosSinDiagnostico(todos.length - sinEvaluar, todos.length)}
+                  {sinEvaluar > 0 && portal && !examenYaPaso(dias) && (
                     <>
                       {T.sinDatosSinDiagnosticoPartes(todos.length - sinEvaluar, todos.length).antes}
                       <AnclaASeccion destino="diagnostico-opcional" className="font-semibold text-accion underline hover:text-accion-hover">{SIN_DIAGNOSTICO_ENLACE}</AnclaASeccion>
                       {SIN_DIAGNOSTICO_DESPUES}
                     </>
                   )}
-                  {sinEvaluar > 0 && !yaRindio && pocasRespuestas > 0 ? ' ' : ''}
+                  {sinEvaluar > 0 && !examenYaPaso(dias) && pocasRespuestas > 0 ? ' ' : ''}
                   {pocasRespuestas > 0 ? T.sinDatosAviso(0, pocasRespuestas) : ''}
                 </>
               )}
@@ -865,7 +873,7 @@ export default function MateriaAutodidactaPage() {
                 ocupado={generando}
                 onPracticar={(tema) => empezar(`tema:${tema}`, 'practica', todos.filter((t) => t.name === tema), 5)}
               />
-              {errorDeGen?.donde.startsWith('tema:') && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+              {errorJuntoAlBoton?.donde.startsWith('tema:') && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
             </div>
           </section>
 
@@ -982,7 +990,7 @@ export default function MateriaAutodidactaPage() {
             {TP.hacerDiagnostico(diag.minutos)}
           </Boton>
           {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
-          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+          {errorJuntoAlBoton?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
         </section>
       )}
 

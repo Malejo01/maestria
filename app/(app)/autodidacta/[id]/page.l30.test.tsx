@@ -80,7 +80,7 @@ describe('C458 · después del examen, ningún «Generar» primario', () => {
   it.each([
     ['con cupo', {}],
     ['con pase', conPase],
-    ['en el portal', portal],
+    // El portal no tiene «ya rindió» (C487): su caso está en page.l34.test.tsx.
     ['sin resultados y con el diagnóstico usado', { ...sinResultados, acceso: quedan(2, 0, 0) }],
   ])('%s, «Generar» es secundario', async (_caso, extra) => {
     const c = await montar({ ...vencido, ...extra })
