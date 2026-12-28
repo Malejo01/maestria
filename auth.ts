@@ -125,6 +125,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         // Upsert user — first login creates the row; subsequent logins update
         // mutable fields (name, image) but never overwrite role or is_onboarded.
+        // EQE2.2: el nombre que ya está (la persona lo puede cambiar en «Mi cuenta») no lo pisa el de Google.
         const [fila] = (await sql`
           INSERT INTO users (id, email, name, image, created_at, updated_at)
           VALUES (
@@ -138,7 +139,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           ON CONFLICT (id) DO UPDATE
           SET
             email      = CASE WHEN ${esEmail}::boolean THEN users.email ELSE EXCLUDED.email END,
-            name       = COALESCE(EXCLUDED.name, users.name),
+            name       = COALESCE(NULLIF(TRIM(users.name), ''), EXCLUDED.name, users.name),
             image      = COALESCE(EXCLUDED.image, users.image),
             updated_at = NOW()
           RETURNING (xmax = 0) AS nuevo
@@ -199,11 +200,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = user?.email ?? token.email
         token.id = email ? await resolverIdDeUsuario(email, account.providerAccountId) : account.providerAccountId
         const rows = await sql`
-          SELECT role, is_onboarded, nivel, grado
+          SELECT name, role, is_onboarded, nivel, grado
           FROM users
           WHERE id = ${token.id}
           LIMIT 1
         `
+        // EQE2.2: el nombre de la base, no el que manda Google.
+        if (rows[0]?.name) token.name = rows[0].name
         token.role = (rows[0]?.role ?? null) as 'ALUMNO' | 'DOCENTE' | null
         token.isOnboarded = rows[0]?.is_onboarded ?? false
         token.nivel = rows[0]?.nivel ?? null
@@ -213,11 +216,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (trigger === 'update' && token.id) {
         // Client called update() — re-read role from DB (e.g., after onboarding)
         const rows = await sql`
-          SELECT role, is_onboarded, nivel, grado
+          SELECT name, role, is_onboarded, nivel, grado
           FROM users
           WHERE id = ${token.id}
           LIMIT 1
         `
+        if (rows[0]?.name) token.name = rows[0].name
         token.role = (rows[0]?.role ?? null) as 'ALUMNO' | 'DOCENTE' | null
         token.isOnboarded = rows[0]?.is_onboarded ?? false
         token.nivel = rows[0]?.nivel ?? null
