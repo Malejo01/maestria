@@ -213,3 +213,9 @@ El recorrido de la coordinación (L37 de A) vio algo de la alumna dentro de la a
 - **Qué no sabemos:** si lo avisa adentro de la materia; ux-ui no entró a mirar.
 
 A cambia solo el texto del diálogo de quitar (C508), para que diga que el curso se cierra.
+
+## 28. Las guardias de pagos ya están en `main` (28/12)
+
+La #597 se mergeó el 28/12 a las 11:16 (`f121fa5e2`). Con ella entraron las guardias de L32: los pagos sin persona y «Para devolver» con `LIMIT 50`. Del lado de A ya no hay nada que frene la **086** (un pago pendiente de los últimos 30 días frena el borrado de la cuenta). Correrla en producción lo decide Mauro.
+
+Recordatorio de lo que les escribimos antes: las preferencias de Mercado Pago no tienen vencimiento. Si Mauro decide ponerles uno, la ventana de 30 días de la 086 puede quedar corta o larga según el número que elija.
