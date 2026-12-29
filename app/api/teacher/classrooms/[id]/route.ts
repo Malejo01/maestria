@@ -5,6 +5,7 @@ import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { bloqueoParaCrearGrupo } from '@/lib/planes-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
@@ -18,6 +19,12 @@ export const dynamic = 'force-dynamic'
 function parseClassroomId(raw: string): number | null {
   const parsed = Number(raw)
   return esIdDeLaBase(parsed) ? parsed : null
+}
+
+/** `to_jsonb` para que sin la columna `ejemplo` dé «no» y no un error. */
+async function esDeEjemplo(classroomId: number): Promise<boolean> {
+  const [fila] = (await sql`SELECT to_jsonb(c) ->> 'ejemplo' AS ejemplo FROM classrooms c WHERE id = ${classroomId}`) as { ejemplo: string | null }[]
+  return fila?.ejemplo === 'true'
 }
 
 /**
@@ -65,6 +72,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     const status =
       body?.status === 'open' || body?.status === 'closed' ? body.status : classroom.status
+
+    // EQE5.7 · Reabrir ocupa un curso pago, igual que crear uno (B1, plan Aula). El de ejemplo no cuenta en el tope.
+    if (status === 'open' && classroom.status === 'closed') {
+      const bloqueo = await bloqueoParaCrearGrupo(teacher.id, teacher.email, { grupoId: classroomId, materiaId: Number(classroom.teacher_program_id) })
+      if (bloqueo && !(await esDeEjemplo(classroomId))) return bloqueo
+    }
 
     const joinCode = body?.regenerateCode === true ? await createUniqueJoinCode() : classroom.join_code
 
