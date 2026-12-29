@@ -276,3 +276,7 @@ En las páginas 404 (por ejemplo `/i/Instituto-Demo` con mayúsculas), la consol
 ## §36 · 29/12 · A usa la 092
 
 A ocupa la **092** (`teacher_programs.curso_cerrado_id`, con un disparador diferido que se dispara al cerrar un curso; es por C662 de L54). Ya corrió en staging. La de B sigue en 087–090, y la próxima libre es la 093: avisá por `para-equipo-a.md` si la vas a usar.
+
+## §37 · 29/12 · A usa la 093
+
+A ocupa la **093**: `invitaciones_institucion.rol`, con valores 'docente' o 'coordinacion' y 'docente' por defecto. Es para C681 de L57, el link de invitación de coordinación que genera el admin. Corre primero en staging. La próxima libre es la 094: si la van a usar, avisen por `para-equipo-a.md`.
