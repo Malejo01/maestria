@@ -3,7 +3,7 @@
 import { destinoParaVolverAEntrar, esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
-import { resultadoPorTema } from '@/lib/autodidacta'
+import { puedeGenerar, resultadoPorTema, type Acceso } from '@/lib/autodidacta'
 import Link from 'next/link'
 import { SESION_VENCIDA, MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
@@ -445,7 +445,10 @@ export function ResultsScreen() {
   // BK5a: el simulacro tampoco se rehace: mide cómo venís hoy. Sólo la práctica de «Me preparo solo» ofrece revancha.
   const esSimulacroAutodidacta = config?.autodidacta?.tipo === 'simulacro'
   const sinRevanchaAutodidacta = esDiagnosticoAutodidacta || esSimulacroAutodidacta
-  const conRevancha = revanchaPermitida(config) && !sinRevanchaAutodidacta
+  // EQE5.11: sin prácticas en el cupo de la materia, la revancha no se ofrece. Sin el dato, sí: decide el servidor (402).
+  const [sinCupo, setSinCupo] = useState(false)
+  const mirarElCupo = useCallback((materia: { acceso?: Acceso }) => setSinCupo(Boolean(materia.acceso) && !puedeGenerar(materia.acceso!, 'practica')), [])
+  const conRevancha = revanchaPermitida(config) && !sinRevanchaAutodidacta && !(config?.autodidacta && sinCupo)
   /** BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */
   const enlaceElegirOtra = config?.autodidacta?.portal ? (
     <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
@@ -532,6 +535,8 @@ export function ResultsScreen() {
           topics: config.topics,
           mode,
           questionCount: config.questionCount,
+          // EQE5.11: en «Me preparo solo» (y en el portal) sale por la materia: cuenta en su cupo y usa su banco, como una práctica más.
+          ...(config.autodidacta ? { teacherProgramId: config.autodidacta.programId, autodidactaTipo: config.autodidacta.tipo } : {}),
           previousQuestions: questions.map((question) => ({
             id: question.id,
             question: question.question,
@@ -542,6 +547,8 @@ export function ResultsScreen() {
       })
       
       const cutoff = await aiCutoffMessage(response)
+      // El tope de la materia (402) trae su propio texto, con el día en que se renueva.
+      const tope = config.autodidacta && response.status === 402 ? ((await response.clone().json().catch(() => null)) as { error?: unknown } | null) : null
       // LS144: un 4xx/5xx (con o sin JSON) es un cuestionario que no se armó, no datos: cae al aviso de abajo.
       const data = response.ok ? await response.json().catch(() => null) : null
       // EQC1.6: se salió mientras se armaba: la respuesta tardía no reabre nada.
@@ -554,7 +561,7 @@ export function ResultsScreen() {
         setActiveView('results')
         toast({
           title: PR.noSeArmoElNuevo,
-          description: cutoff ?? VE.probaEnUnRato,
+          description: cutoff ?? (typeof tope?.error === 'string' && tope.error ? tope.error : VE.probaEnUnRato),
         })
       }
     } catch {
@@ -955,6 +962,7 @@ export function ResultsScreen() {
           <ProgresoTrasPractica
             materiaId={config.autodidacta.programId}
             esperar={autodidactaGuardado}
+            alLeer={mirarElCupo}
             irA={async (destino) => {
               await autodidactaGuardadoRef.current
               await soltarLaEntrada()
