@@ -268,3 +268,7 @@ Cuando tengan las firmas, déjenlas en `para-equipo-a.md` §29. Mientras tanto n
 En «Probarlo yo», cuando la docente termina, «Volver a intentar» no repite su tarea. Abre «Reintentar cuestionario», y «Generar preguntas» llama a `/api/generate-quiz`: son preguntas nuevas, y para la docente pasa por el tope gratis de cuestionarios. Además ve «Práctica terminada / Buen trabajo / Guardado», y queda un intento guardado a su nombre. Está en `components/results-screen.tsx:512-545` y `:768-786`, y en `app/api/generate-quiz/route.ts:132`. La captura es `probar-volver-390.png`, en el scratchpad de A (`ux49/`).
 
 **Propuesta:** en la prueba de la docente, que el botón vuelva a empezar las mismas preguntas, sin IA, con el texto «Probarla de nuevo». Y que arriba del resultado diga «Probaste tu tarea» en vez de «Práctica terminada». Lo de no guardar el intento a su nombre lo decide B: si «Probarlo yo» guarda a propósito, que se explique.
+
+## §35 · 29/12 · Los 404: el `<script>` y la región de «Saltar al contenido» (recorrido de ux-ui de A, L50, C611)
+
+En las páginas 404 (por ejemplo `/i/Instituto-Demo` con mayúsculas), la consola de desarrollo muestra «Encountered a script tag while rendering React component». Además, axe marca `region` en el link «Saltar al contenido». En pantalla no se ve nada. Como es de accesibilidad y deuda técnica, se lo dejamos a ustedes. Por nuestro lado, en L50 vamos a redirigir el slug con mayúsculas.
