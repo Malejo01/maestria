@@ -164,7 +164,7 @@ test('a · guardar como copia avisa solo si cambió una respuesta correcta', asy
   const conClave = await dialogoAlGuardar(async () => {
     await contenido(page).getByRole('radio', { name: ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta('B'), exact: true }).check()
   })
-  await expect(conClave).toContainText(REVISION_DEL_CUESTIONARIO.cambiasteLaClave)
+  await expect(conClave).toContainText(REVISION_DEL_CUESTIONARIO.seRecalculan)
   await sinViolacionesGraves(page, 'diálogo de la copia con clave cambiada')
   await page.screenshot({ path: `${carpeta()}/copia-con-clave-cambiada-390.png` })
 

@@ -33,6 +33,12 @@ describe('respuestaSinClave', () => {
     expect(r.answer_payload).toEqual({ selectedText: 'hola' })
   })
 
+  it('EQE2.1 · pasa cuánto sumó, solo si es un número', () => {
+    const correccion = { nota: 7.5 }
+    expect(respuestaSinClave({ question_type: 'essay', answer_payload: { estadoDeCorreccion: 'corregida', correccion, puntaje: 0.75 } }).answer_payload).toEqual({ estadoDeCorreccion: 'corregida', correccion, puntaje: 0.75 })
+    expect(respuestaSinClave({ question_type: 'short_answer', answer_payload: { selectedText: 'a', puntaje: 'clave' } }).answer_payload).toEqual({ selectedText: 'a' })
+  })
+
   it('AQ7 · un ensayo guardado como short_answer con tipo essay conserva la devolución', () => {
     const r = respuestaSinClave({ question_type: 'short_answer', answer_payload: { tipo: 'essay', estadoDeCorreccion: 'corregida', correccion: { nota: 7 } } })
     expect(r.answer_payload).toMatchObject({ estadoDeCorreccion: 'corregida', correccion: { nota: 7 } })

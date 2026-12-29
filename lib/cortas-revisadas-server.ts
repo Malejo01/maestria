@@ -29,6 +29,8 @@ export interface CortaParaRevisar {
   intentoId: number
   /** CE3 · La tarea (`classroom_assignments.id`): dos tareas con el mismo título y la misma consigna no se mezclan. */
   assignmentId: number
+  /** Para no mezclar homónimos al contar lo que le falta a cada uno. */
+  alumnoId?: string
   alumno: string
   grupo: string
   tarea: string
@@ -41,6 +43,8 @@ export interface CortaParaRevisar {
   /** Lo que vale hoy en la nota: `null` si quedó sin calificar. */
   correcta: boolean | null
   marca: MarcaDelDocente | null
+  /** EQE2.1: lo que suma cuando no es entero o nada. */
+  puntaje?: number
   respondidaEl: string
 }
 
@@ -76,9 +80,9 @@ export const MARCA_VALIDA = `COALESCE(jsonb_typeof(a.answer_payload->'corregidaP
 
 /**
  * LA definición de «espera la mirada de la docente» (la misma de `esperaRevisionDeLaFila` en `cortas-revisadas.ts`):
- * no quedó correcta y ella todavía no la revisó. La usan, con este mismo texto, el contador de «Hoy» y la lista.
+ * no quedó correcta, o la IA la dio por parcial y le resta nota (EQE2.1), y ella todavía no la revisó. La usan, con este mismo texto, el contador de «Hoy» y la lista.
  */
-export const CONDICION_ESPERA = `a.is_correct IS NOT TRUE AND NOT ${MARCA_VALIDA}`
+export const CONDICION_ESPERA = `(a.is_correct IS NOT TRUE OR COALESCE(a.answer_payload->'correccionIa'->'parcial' = 'true'::jsonb AND jsonb_typeof(a.answer_payload->'puntaje') = 'number', false)) AND NOT ${MARCA_VALIDA}`
 
 /** Lo que se muestra pero no espera: las ya revisadas y las que la IA dio por buenas (se pueden cambiar, no avisan). */
 const CONDICION_VISIBLE_SIN_ESPERAR = `(${MARCA_VALIDA} OR a.answer_payload ? 'correccionIa')`
@@ -88,7 +92,7 @@ const COLUMNAS = `SELECT a.id AS respuesta_id, a.question_text, a.answer_payload
        COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo, q.title`
 
 function armar(f: Fila): CortaParaRevisar | null {
-  const payload = (f.answer_payload ?? {}) as { selectedText?: unknown; acceptedAnswers?: unknown }
+  const payload = (f.answer_payload ?? {}) as { selectedText?: unknown; acceptedAnswers?: unknown; puntaje?: unknown }
   const correcta = typeof f.is_correct === 'boolean' ? f.is_correct : null
   const estado = estadoDeLaCorta(payload, correcta)
   if (estado === 'sola') return null
@@ -96,6 +100,7 @@ function armar(f: Fila): CortaParaRevisar | null {
     respuestaId: Number(f.respuesta_id),
     intentoId: Number(f.intento_id),
     assignmentId: Number(f.asignacion_id),
+    alumnoId: String(f.user_id),
     alumno: String(f.alumno),
     grupo: String(f.grupo),
     tarea: String(f.title),
@@ -106,6 +111,7 @@ function armar(f: Fila): CortaParaRevisar | null {
     ia: leerCorreccionIa(payload),
     correcta,
     marca: leerMarcaDelDocente(payload),
+    ...(typeof payload.puntaje === 'number' ? { puntaje: payload.puntaje } : {}),
     respondidaEl: new Date(f.created_at as string).toISOString(),
   }
 }
@@ -176,6 +182,8 @@ export async function revisarCorta(
   valoracion: Valoracion,
   nota: string | null,
   ahora: Date = new Date(),
+  /** EQE2.1: cuánto vale un «Parcial» (sin dato, la mitad). */
+  puntaje?: number,
 ): Promise<{ correcta: boolean; nota: number; aprobado: boolean }> {
   const [actual] = (await sql`
     SELECT a.answer_payload
@@ -188,7 +196,7 @@ export async function revisarCorta(
   // Defensa en profundidad: aunque quien llama ya verificó, no se escribe nada de una respuesta que no es de la docente.
   if (!actual) throw new Error('La respuesta no es de un grupo de esta docente')
   const correcta = valeComoAcierto(valoracion)
-  const payload = payloadRevisado(actual.answer_payload, valoracion, nota, ahora)
+  const payload = payloadRevisado(actual.answer_payload, valoracion, nota, ahora, puntaje)
   const intento = await recalcularIntentoEnTransaccion(teacherId, corta.intentoId, () => [
     sql`
       UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = ${JSON.stringify(payload)}::jsonb

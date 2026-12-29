@@ -232,7 +232,7 @@ describe('AG2 · ayuda, novedades y precios llevan la barra de quien mira', () =
 })
 
 describe('AT1 · «Mi cuenta» es del docente y no una pantalla de alumno', () => {
-  it.each(['/cuenta', '/cuenta/avisos'])('un docente en %s sigue en su barra, sin vista previa', (ruta) => {
+  it.each(['/cuenta', '/cuenta/avisos', '/cuenta/borrar'])('un docente en %s sigue en su barra, sin vista previa', (ruta) => {
     expect(resolverCaparazon({ rol: 'DOCENTE', esInvitado: false }, ruta)).toMatchObject({ contexto: 'docente', vistaPrevia: false, campanita: 'docente' })
   })
 
@@ -267,6 +267,16 @@ describe('BJ3 · «Mis tareas» o «Mis materias» en la barra del alumno', () =
     expect(resolverCaparazon({ ...invitado, contextoAlumno: 'materias' }, '/aulas').entradas).toEqual([])
     expect(etiquetas({ ...docente, contextoAlumno: 'materias' } as never, '/aulas')[0]).toBe('Mis tareas')
     expect(etiquetas({ ...docente, contextoAlumno: 'materias' } as never, '/teacher')[0]).toBe('Hoy')
+  })
+
+  it('EQE3 · sin nada todavía, en «Me preparo solo» ya dice «Mis materias»; en el resto, «Mis tareas»', () => {
+    const quien = { rol: 'ALUMNO' as const, esInvitado: false, contextoAlumno: 'nada' as const }
+    for (const ruta of ['/autodidacta', '/autodidacta/nueva']) {
+      expect(resolverCaparazon(quien, ruta).entradas[0].id).toBe('materias')
+      expect(entradaActiva('alumno', ruta, null, { contextoAlumno: 'nada' })).toBe('materias')
+    }
+    expect(resolverCaparazon(quien, '/aulas').entradas[0].id).toBe('tareas')
+    expect(entradaActiva('alumno', '/aulas', null, { contextoAlumno: 'nada' })).toBe('tareas')
   })
 
   it('con «Mis materias», /autodidacta y /aulas la marcan; sin eso, /autodidacta marca Practicar', () => {

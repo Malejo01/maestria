@@ -15,8 +15,10 @@ const FILES = readdirSync(SCRIPTS_DIR)
  * 012 was never authored — the number was skipped, not lost. Listing it here
  * keeps the gap check meaningful: a NEW skip (someone jumping 018 → 020) fails,
  * while the one piece of accepted history stays quiet.
+ *
+ * 085: reservada por el equipo A (28/12) y todavía sin archivo; al llegar su .sql, se saca de esta lista.
  */
-const KNOWN_GAPS = [12]
+const KNOWN_GAPS = [12, 85]
 
 interface Numbered {
   file: string

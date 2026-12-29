@@ -203,7 +203,8 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
     // AK3: las tareas de la semana por alumno y tarea (sin diagnósticos): de cada una cuenta el mejor intento.
     sql`
       SELECT att.user_id, att.assignment_id,
-             MAX(att.correct_answers::float / NULLIF(att.total_questions - COALESCE(att.ungraded_answers, 0), 0)) AS mejor
+             -- EQE2.1: la nota guardada (de 0 a 1), no los aciertos; sin nada calificado no cuenta.
+             MAX(att.score / 10.0) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS mejor
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       JOIN classroom_assignments asg ON asg.id = att.assignment_id

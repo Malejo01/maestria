@@ -152,3 +152,14 @@ describe('EQB40.2 · la corta de quien ya no está en el grupo', () => {
     expect(await (await post({ respuestaId: 5, valoracion: 'bien' })).json()).not.toHaveProperty('codigo')
   })
 })
+
+describe('EQE2.1 · cuánto suma «Parcial»', () => {
+  it('un cuarto, la mitad o tres cuartos; otra cosa es 400; con Bien o Mal no viaja', async () => {
+    for (const puntaje of [0.25, 0.5, 0.75]) expect((await post({ respuestaId: 5, valoracion: 'parcial', puntaje })).status).toBe(200)
+    expect((await post({ respuestaId: 5, valoracion: 'parcial' })).status).toBe(200)
+    expect((await post({ respuestaId: 5, valoracion: 'bien', puntaje: 0.25 })).status).toBe(200)
+    expect(m.revisadas.map((a) => a[5])).toEqual([0.25, 0.5, 0.75, undefined, undefined])
+    for (const puntaje of [2, 0, 0.3, '0.5', null]) expect((await post({ respuestaId: 5, valoracion: 'parcial', puntaje })).status).toBe(400)
+    expect(m.revisadas).toHaveLength(5)
+  })
+})

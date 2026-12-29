@@ -27,7 +27,7 @@ export interface DatosParaElInforme {
    * `deTarea`/`diagnostico`/`ejercicios` son de AK3: sin ellos un intento cuenta
    * como práctica. Tareas y práctica nunca se promedian juntas.
    */
-  intentos: { completadoEl: string; correctas: number; calificadas: number; deTarea?: boolean; diagnostico?: boolean; ejercicios?: number; asignacionId?: number | null }[]
+  intentos: { completadoEl: string; correctas: number; calificadas: number; deTarea?: boolean; diagnostico?: boolean; ejercicios?: number; asignacionId?: number | null; nota?: number }[]
 }
 
 export interface InformeParaLaFamilia {
@@ -109,6 +109,8 @@ export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, a
       ejercicios: i.ejercicios ?? i.calificadas,
       correctas: i.correctas,
       calificadas: i.calificadas,
+      // EQE2.1: sin ella, un ensayo de 7,5 se contaría entero.
+      nota: i.nota,
       completadoEl: i.completadoEl,
     })),
   )

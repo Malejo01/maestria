@@ -24,6 +24,7 @@ const ESPERADAS: [string, number][] = [
   ['lib/reparto-practica-server.ts', 1],
   ['lib/avisos-docente-server.ts', 2],
   ['lib/mails-seguimiento-server.ts', 1],
+  ['lib/instituciones-server.ts', 5],
 ]
 
 describe('EQD8.2 · las cuentas no incluyen a la dueña', () => {

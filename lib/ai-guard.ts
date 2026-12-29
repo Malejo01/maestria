@@ -259,12 +259,19 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
     }
   }
 
-  const usageId = await startAiUsage({
-    userId: cuenta.id,
-    isGuest: cuenta.isGuest,
-    bucket,
-    model,
-  })
+  let usageId: number | null
+  try {
+    usageId = await startAiUsage({
+      userId: cuenta.id,
+      isGuest: cuenta.isGuest,
+      bucket,
+      model,
+    })
+  } catch (error) {
+    // EQE2.2: la cuenta se borró y esta sesión quedó abierta. No se llama al modelo.
+    if ((error as Error | null)?.name !== 'CuentaInexistente') throw error
+    return { ok: false, response: respuestaSinSesion() }
+  }
 
   const sumarAlGasto = (cost: number | null) => {
     // Sumar el costo recién medido mantiene la caché caliente y aproximada,
@@ -332,7 +339,8 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
     },
     alRespaldo: async (info) => {
       delRespaldo.usado = true
-      const id = await startAiUsage({ userId: cuenta.id, isGuest: cuenta.isGuest, bucket, model: info.a })
+      // Si la cuenta se borró con la llamada en curso, el respaldo sigue sin fila.
+      const id = await startAiUsage({ userId: cuenta.id, isGuest: cuenta.isGuest, bucket, model: info.a }).catch(() => null)
       return async ({ ok, usage }) => {
         if (!ok) return failAiUsage(id)
         delRespaldo.inputTokens += usage?.inputTokens ?? 0

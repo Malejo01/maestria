@@ -75,7 +75,27 @@ export function countsAsIncorrect(answer: Pick<Answer, 'gradingStatus' | 'isCorr
   return isGraded(answer) && !answer.isCorrect
 }
 
+// ─── Puntaje parcial (EQE2.1) ────────────────────────────────────────────────
+
+/** Lo que vale un «Parcial» si nadie eligió otra cosa. */
+export const PUNTAJE_PARCIAL = 0.5
+/** Lo que la docente puede elegir para una corta «Parcial». */
+export const PUNTAJES_PARCIALES: readonly number[] = [0.25, PUNTAJE_PARCIAL, 0.75]
+
+export function esPuntajeParcial(v: unknown): v is number {
+  return typeof v === 'number' && PUNTAJES_PARCIALES.includes(v)
+}
+
+/** Cuánto suma una respuesta calificada, de 0 a 1. Sin `puntaje`, lo de siempre: 1 o 0. */
+export function puntajeDe(answer: { isCorrect?: boolean | null; puntaje?: unknown }): number {
+  const p = answer.puntaje
+  if (typeof p === 'number' && Number.isFinite(p)) return Math.min(1, Math.max(0, p))
+  return answer.isCorrect ? 1 : 0
+}
+
 export interface GradedTally {
+  /** Suma de puntajes de lo corregido: de acá sale la nota. Sin él, los aciertos. */
+  puntos?: number
   correct: number
   incorrect: number
   ungraded: number
@@ -94,14 +114,19 @@ export function tallyAnswers(answers: Answer[]): GradedTally {
   let correct = 0
   let incorrect = 0
   let ungraded = 0
+  let puntos = 0
 
   for (const answer of answers) {
-    if (!isGraded(answer)) ungraded += 1
-    else if (answer.isCorrect) correct += 1
+    if (!isGraded(answer)) {
+      ungraded += 1
+      continue
+    }
+    puntos += puntajeDe(answer)
+    if (answer.isCorrect) correct += 1
     else incorrect += 1
   }
 
-  return { correct, incorrect, ungraded, graded: correct + incorrect }
+  return { correct, incorrect, ungraded, graded: correct + incorrect, puntos }
 }
 
 /**
@@ -127,5 +152,5 @@ export function aprueba(nota: number): boolean {
  */
 export function scoreOutOfTen(tally: GradedTally): number | null {
   if (tally.graded === 0) return null
-  return Number(((tally.correct / tally.graded) * 10).toFixed(2))
+  return Number((((tally.puntos ?? tally.correct) / tally.graded) * 10).toFixed(2))
 }

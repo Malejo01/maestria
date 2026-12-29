@@ -22,7 +22,7 @@ const quiz = {
   updatedAt: '2026-08-24T00:00:00.000Z',
 } as unknown as TeacherQuiz
 
-async function abrirElDialogo(modalidad: 'curso' | 'particular', alumnos: number, cambiarClave = false) {
+async function abrirElDialogo(modalidad: 'curso' | 'particular', alumnos: number, cambia: 'enunciado' | 'clave' | 'las dos' = 'enunciado') {
   olvidarLectura('/api/teacher/plan')
   vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
     if (init?.method === 'PATCH') {
@@ -33,8 +33,8 @@ async function abrirElDialogo(modalidad: 'curso' | 'particular', alumnos: number
   const user = userEvent.setup({ delay: null })
   render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
   await user.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
-  await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
-  if (cambiarClave) await user.click(screen.getAllByRole('radio')[1])
+  if (cambia !== 'clave') await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
+  if (cambia !== 'enunciado') await user.click(screen.getAllByRole('radio')[1])
   await user.click(screen.getByRole('button', { name: /^Guardar/ }))
   return screen.findByRole('dialog')
 }
@@ -69,11 +69,21 @@ describe('EQC12.2 · el diálogo de una tarea ya rendida', () => {
 })
 
 describe('EQC13.1 · cambiar la respuesta correcta de una tarea ya rendida', () => {
-  const AVISO = 'Cambiaste la respuesta correcta. Quien ya la rindió sigue viendo la anterior: avisale.'
-  it('lo avisa en el diálogo', async () => {
-    expect((await abrirElDialogo('curso', 1, true)).textContent).toContain(AVISO)
+  const AVISO = 'al guardar se recalculan las notas de quienes ya la rindieron'
+  const QUIETAS = 'Las notas ya puestas no se mueven.'
+  it('avisa que se recalculan las notas, y no dice que no se mueven', async () => {
+    const texto = (await abrirElDialogo('curso', 1, 'clave')).textContent
+    expect(texto).toContain(AVISO)
+    expect(texto).not.toContain(QUIETAS)
   })
   it('cambiando solo el enunciado, no', async () => {
-    expect((await abrirElDialogo('curso', 1)).textContent).not.toContain(AVISO)
+    const texto = (await abrirElDialogo('curso', 1)).textContent
+    expect(texto).not.toContain(AVISO)
+    expect(texto).toContain(QUIETAS)
+  })
+  it('si cambiaron las dos cosas, dice que esa nota se conserva', async () => {
+    const texto = (await abrirElDialogo('curso', 1, 'las dos')).textContent
+    expect(texto).not.toContain(AVISO)
+    expect(texto).toContain('quienes ya la respondieron conservan su nota')
   })
 })

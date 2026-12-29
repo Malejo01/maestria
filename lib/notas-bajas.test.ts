@@ -113,7 +113,7 @@ describe('L14-d · leerEstaSemana', () => {
     m.sql.mockImplementation((async (strings: TemplateStringsArray, ...valores: unknown[]) => {
       const texto = strings.join('?').replace(/\s+/g, ' ')
       consultas.push({ texto, valores })
-      return texto.includes('att.score') && texto.includes('c.teacher_id = ?') && valores[0] === 'docente' ? [fila] : []
+      return texto.includes('att.score, att.correct_answers') && texto.includes('c.teacher_id = ?') && valores[0] === 'docente' ? [fila] : []
     }) as never)
     m.leerMisAlumnos.mockResolvedValue({ alumnos: [], materias: [] })
     m.leerMiembros.mockResolvedValue([])
@@ -130,7 +130,7 @@ describe('L14-d · leerEstaSemana', () => {
 
   it('es una sola consulta, por docente, con todos los intentos de quien entregó en la semana y sin filtrar la nota antes', async () => {
     await leerEstaSemana('docente')
-    const deNotas = consultas.filter((c) => c.texto.includes('att.score'))
+    const deNotas = consultas.filter((c) => c.texto.includes('att.score, att.correct_answers'))
     expect(deNotas).toHaveLength(1)
     expect(deNotas[0].texto).toContain('AND EXISTS ( SELECT 1 FROM quiz_attempts r WHERE r.assignment_id = att.assignment_id AND r.user_id = att.user_id AND r.completed_at >=')
     expect(deNotas[0].texto).not.toMatch(/att\.completed_at\s*>=|DISTINCT ON|LIMIT/)
@@ -140,7 +140,7 @@ describe('L14-d · leerEstaSemana', () => {
 
   it('si la lectura falla, «Hoy» sigue y se avisa', async () => {
     m.sql.mockImplementation((async (strings: TemplateStringsArray) => {
-      if (strings.join('?').includes('att.score')) throw new Error('base caída')
+      if (strings.join('?').includes('att.score, att.correct_answers')) throw new Error('base caída')
       return []
     }) as never)
     expect((await leerEstaSemana('docente')).notasBajas).toEqual([])

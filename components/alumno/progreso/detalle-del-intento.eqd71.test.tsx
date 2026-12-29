@@ -19,11 +19,11 @@ describe('cómo cuenta en la nota', () => {
     [5.5, false],
   ])('un ensayo de %s', (nota, bien) => {
     dibujar(ensayo(nota))
-    expect(screen.getByText(ENSAYO.cuentaEnLaNota(bien))).toBeTruthy()
+    expect(screen.getByText(ENSAYO.cuentaEnLaNota(bien ? 1 : 0))).toBeTruthy()
   })
   it('una corta «Parcial» cuenta como bien', () => {
     dibujar(marca('parcial'))
-    expect(screen.getByText(ENSAYO.cuentaEnLaNota(true))).toBeTruthy()
+    expect(screen.getByText(ENSAYO.cuentaEnLaNota(1))).toBeTruthy()
   })
   it('«Bien» y «Mal» se explican solas', () => {
     dibujar(marca('mal'))

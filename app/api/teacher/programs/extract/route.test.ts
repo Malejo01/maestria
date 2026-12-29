@@ -6,8 +6,9 @@ import { REGLA_PARA_ESCANEOS } from '@/lib/temas-granulares'
  * (los programas reales de los institutos no entran al repo): un PDF de una
  * página sin capa de texto, uno con texto, y una imagen.
  */
-const { generateObject, sqlMock, guard, captureRouteFailure, captureAiSchemaFailure, falla } = vi.hoisted(() => ({
-  falla: { comoLeer: false },
+const { guardAiCall, generateObject, sqlMock, guard, captureRouteFailure, captureAiSchemaFailure, falla } = vi.hoisted(() => ({
+  guardAiCall: vi.fn(),
+  falla: { armarElPedido: false },
   generateObject: vi.fn(),
   sqlMock: vi.fn(),
   guard: { ok: true as const, finish: vi.fn(), fail: vi.fn() },
@@ -21,7 +22,7 @@ vi.mock('@/auth', () => ({ auth: async () => ({ user: { id: 'd1', email: 'd@x.co
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: async () => null }))
 vi.mock('@/lib/ai-guard', () => ({
-  guardAiCall: async () => guard,
+  guardAiCall,
   cerrarComoFallida: async (g: { fail: () => Promise<void> }) => {
     try {
       await g.fail()
@@ -35,13 +36,13 @@ vi.mock('@/lib/observability', () => ({
 }))
 
 // LS240b: un fallo que se escapa de los try internos de la lectura (para probar los catch externos).
-vi.mock('@/lib/lectura-programa', async (original) => {
-  const real = await original<typeof import('@/lib/lectura-programa')>()
+vi.mock('@/lib/lectura-programa-server', async (original) => {
+  const real = await original<typeof import('@/lib/lectura-programa-server')>()
   return {
     ...real,
-    comoLeerPrograma: (...args: Parameters<typeof real.comoLeerPrograma>) => {
-      if (falla.comoLeer) throw new Error('se rompió algo fuera de los try internos')
-      return real.comoLeerPrograma(...args)
+    parteDelArchivo: (...args: Parameters<typeof real.parteDelArchivo>) => {
+      if (falla.armarElPedido) throw new Error('se rompió algo fuera de los try internos')
+      return real.parteDelArchivo(...args)
     },
   }
 })
@@ -125,6 +126,7 @@ async function eventos(nombre: string, tipo: string, datos: Buffer) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  guardAiCall.mockResolvedValue(guard)
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) =>
     partes.join('?').includes('FROM users') ? [{ role: 'DOCENTE' }] : [],
   )
@@ -132,13 +134,13 @@ beforeEach(() => {
 })
 
 describe('/api/teacher/programs/extract — LS286b: un .docx con bomba de compresión', () => {
-  it('422 «no se pudo leer» (como un Word roto): el modelo no se llama, el uso se cierra como fallido y el parser queda en Sentry', async () => {
+  it('422 «no se pudo leer» (como un Word roto): no se llama al modelo, no consume cupo y el parser queda en Sentry', async () => {
     const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     const res = await POST(pedido('bomba.docx', DOCX, docxConBomba()))
     expect(res.status).toBe(422)
     expect((await res.json()).error).toBe(NO_SE_PUDO_LEER)
     expect(generateObject).not.toHaveBeenCalled()
-    expect(guard.fail).toHaveBeenCalled()
+    expect(guardAiCall, 'no consume cupo').not.toHaveBeenCalled()
   })
 })
 
@@ -410,11 +412,11 @@ describe('/api/teacher/programs/extract — D1: los temas largos de un .docx', (
 
 describe('/api/teacher/programs/extract — LS240b: la fila de uso no queda «pending»', () => {
   beforeEach(() => {
-    falla.comoLeer = false
+    falla.armarElPedido = false
   })
 
   it('una excepción fuera de los try internos (con progreso) cierra la fila con fail y avisa el error', async () => {
-    falla.comoLeer = true
+    falla.armarElPedido = true
     const lista = await eventos('foto.jpg', 'image/jpeg', JPG)
     expect(lista.at(-1)).toMatchObject({ etapa: 'error', status: 500 })
     expect(guard.fail).toHaveBeenCalledTimes(1)
@@ -422,7 +424,7 @@ describe('/api/teacher/programs/extract — LS240b: la fila de uso no queda «pe
   })
 
   it('lo mismo sin progreso (JSON): 500 y la fila cerrada', async () => {
-    falla.comoLeer = true
+    falla.armarElPedido = true
     const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(res.status).toBe(500)
     expect(guard.fail).toHaveBeenCalledTimes(1)
@@ -484,7 +486,7 @@ describe('/api/teacher/programs/extract — LS381: el peso se mira antes de leer
 })
 
 describe('/api/teacher/programs/extract — EQC14.5: un PDF que pasa los topes', () => {
-  it('422 con qué hacer: no va entero al modelo y el uso se cierra como fallido', async () => {
+  it('422 con qué hacer: no va entero al modelo ni consume cupo', async () => {
     const res = await POST(pedido('largo.pdf', 'application/pdf', pdfDePrueba({ paginas: 601 })))
     expect(res.status).toBe(422)
     const { error } = await res.json()
@@ -492,6 +494,6 @@ describe('/api/teacher/programs/extract — EQC14.5: un PDF que pasa los topes',
     // En el asistente docente no hay dónde pegar.
     expect(error).toContain('Subí solo las páginas del programa o escribí los temas a mano.')
     expect(generateObject).not.toHaveBeenCalled()
-    expect(guard.fail).toHaveBeenCalled()
+    expect(guardAiCall, 'no consume cupo').not.toHaveBeenCalled()
   })
 })

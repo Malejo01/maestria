@@ -1,13 +1,19 @@
 'use client'
 
+import { useCuentasDeCorrecciones } from '@/components/docente/pendientes-del-alumno'
 import { ANCLAS_DE_CORRECCIONES as T } from '@/lib/textos'
 
 /** L15-c · Con largas y cortas, los saltos a cada sección (`#<id>`), con el foco en su título (`<id>-titulo`). */
 export function AnclasDeCorrecciones({ largas, cortas }: { largas: number; cortas: number }) {
+  // EQE3 · Con la cuenta de lo que se ve ahora; lo que ya se corrigió entero deja de ofrecerse.
+  const ahora = useCuentasDeCorrecciones()?.aLaVista
+  const quedanLargas = ahora?.largas ?? largas
+  const quedanCortas = ahora?.cortas ?? cortas
   const destinos = [
-    { id: 'largas', texto: T.largas(largas) },
-    { id: 'cortas', texto: T.cortas(cortas) },
+    ...(quedanLargas > 0 ? [{ id: 'largas', texto: T.largas(quedanLargas) }] : []),
+    ...(quedanCortas > 0 ? [{ id: 'cortas', texto: T.cortas(quedanCortas) }] : []),
   ]
+  if (destinos.length === 0) return null
   function ir(evento: React.MouseEvent, id: string) {
     // Con Ctrl, Cmd, Shift o el botón del medio, el enlace hace lo de siempre (otra pestaña o ventana).
     if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey) return

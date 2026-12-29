@@ -81,7 +81,7 @@ describe('tallyAnswers', () => {
   it('separa las tres categorías y excluye las sin calificar del denominador', () => {
     const tally = tallyAnswers([correcta, correcta, incorrecta, sinCalificar])
 
-    expect(tally).toEqual({ correct: 2, incorrect: 1, ungraded: 1, graded: 3 })
+    expect(tally).toEqual({ correct: 2, incorrect: 1, ungraded: 1, graded: 3, puntos: 2 })
   })
 
   it('graded nunca incluye las sin calificar', () => {

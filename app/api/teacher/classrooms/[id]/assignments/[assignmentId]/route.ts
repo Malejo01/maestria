@@ -98,7 +98,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                -- EQB39.2: con algo sin corregir, la nota es parcial.
                COALESCE(SUM(a.ungraded_answers), 0)::int AS por_corregir,
                MAX(a.score) FILTER (WHERE COALESCE(a.ungraded_answers, 0) = 0) AS mejor_completo,
-               MAX((a.correct_answers + a.ungraded_answers) * 10.0 / NULLIF(a.total_questions, 0)) FILTER (WHERE a.ungraded_answers > 0) AS tope_pendiente
+               MAX((a.score * (a.total_questions - a.ungraded_answers) + a.ungraded_answers * 10.0) / NULLIF(a.total_questions, 0)) FILTER (WHERE a.ungraded_answers > 0) AS tope_pendiente
         FROM classroom_members m
         LEFT JOIN quiz_attempts a ON a.user_id = m.user_id AND a.assignment_id = ${context.assignmentId}
         WHERE m.classroom_id = ${context.classroomId} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id)

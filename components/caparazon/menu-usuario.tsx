@@ -151,26 +151,18 @@ export function MenuUsuario({
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] w-72 overflow-y-auto rounded-lg border-borde-fuerte p-2">
-          {/* AT1: el renglón de arriba es tu nombre y lleva a «Mi cuenta» (docente); para el alumno es sólo el rótulo. */}
-          {rol === 'DOCENTE' ? (
-            <DropdownMenuItem asChild className={`${ITEM} mb-1 items-start py-2`}>
-              <Link href="/cuenta" data-menu-mi-cuenta>
-                <span className="min-w-0 flex-1">
-                  <span title={nombre} className="cuerpo-s block break-words font-bold text-texto">{nombre}</span>
-                  {email && <span title={email} className="nota block break-all text-texto-suave">{email}</span>}
-                  <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
-                  <span className="nota mt-1 block font-semibold text-accion">{MI_CUENTA.enMenu}: {MI_CUENTA.enMenuDetalle}</span>
-                </span>
-                <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="mt-1 shrink-0 text-texto-suave" />
-              </Link>
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuLabel className="px-3 pb-3 font-normal">
-              <span title={nombre} className="cuerpo-s block break-words font-bold text-texto">{nombre}</span>
-              {email && <span title={email} className="nota block break-all text-texto-suave">{email}</span>}
-              <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
-            </DropdownMenuLabel>
-          )}
+          {/* AT1: el renglón de arriba es tu nombre y lleva a «Mi cuenta». EQE2.2: también la del alumno. */}
+          <DropdownMenuItem asChild className={`${ITEM} mb-1 items-start py-2`}>
+            <Link href="/cuenta" data-menu-mi-cuenta>
+              <span className="min-w-0 flex-1">
+                <span title={nombre} className="cuerpo-s block break-words font-bold text-texto">{nombre}</span>
+                {email && <span title={email} className="nota block break-all text-texto-suave">{email}</span>}
+                <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
+                <span className="nota mt-1 block font-semibold text-accion">{MI_CUENTA.enMenu}: {rol === 'DOCENTE' ? MI_CUENTA.enMenuDetalle : MI_CUENTA.enMenuDetalleAlumno}</span>
+              </span>
+              <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="mt-1 shrink-0 text-texto-suave" />
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuSeparator className="bg-borde" />
 
           {/* AG2: el plan en un solo lugar, siempre en el mismo sitio del menú (no para el admin, que no tiene plan). */}

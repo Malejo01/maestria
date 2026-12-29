@@ -281,7 +281,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                COALESCE(SUM(x.ungraded_answers), 0)::int AS sin_calificar,
                -- EQB40.1: para saber si eso pendiente todavía puede cambiar la nota (lib/nota-parcial.ts).
                MAX(x.score) FILTER (WHERE COALESCE(x.ungraded_answers, 0) = 0) AS mejor_completo,
-               MAX((x.correct_answers + x.ungraded_answers) * 10.0 / NULLIF(x.total_questions, 0)) FILTER (WHERE x.ungraded_answers > 0) AS tope_pendiente
+               MAX((x.score * (x.total_questions - x.ungraded_answers) + x.ungraded_answers * 10.0) / NULLIF(x.total_questions, 0)) FILTER (WHERE x.ungraded_answers > 0) AS tope_pendiente
         FROM quiz_attempts x
         WHERE x.classroom_id = ${classroomId}
           AND x.assignment_id IS NOT NULL

@@ -28,6 +28,8 @@ export interface IntentoParaSeparar {
   correctas: number
   /** Respuestas que se pudieron corregir. */
   calificadas: number
+  /** EQE2.1: la nota guardada del intento (`score`): con puntajes parciales no sale de los aciertos. */
+  nota?: number
   /** Para ordenar la práctica y ver si mejora. */
   completadoEl?: string
 }
@@ -66,13 +68,14 @@ export function porcentajeDe(correctas: number, calificadas: number): number | n
  * los diagnósticos y la práctica.
  */
 export function notaDeMejoresIntentos(
-  intentos: readonly { asignacionId?: number | null; correctas: number; calificadas: number }[],
+  intentos: readonly { asignacionId?: number | null; correctas: number; calificadas: number; nota?: number }[],
 ): number | null {
   const mejorPorTarea = new Map<string, number>()
   intentos.forEach((i, indice) => {
     if (i.calificadas <= 0) return
     const clave = i.asignacionId === null || i.asignacionId === undefined ? `solo-${indice}` : `t-${i.asignacionId}`
-    const proporcion = i.correctas / i.calificadas
+    // EQE2.1: la nota guardada del intento; los aciertos solo si no vino.
+    const proporcion = i.nota === undefined ? i.correctas / i.calificadas : i.nota / 10
     if (proporcion > (mejorPorTarea.get(clave) ?? -1)) mejorPorTarea.set(clave, proporcion)
   })
   return notaDeProporciones([...mejorPorTarea.values()])
@@ -119,7 +122,7 @@ export function separar(intentos: readonly IntentoParaSeparar[]): DosPoblaciones
   const porTarea = new Map<string, IntentoConPendientes[]>()
   deTarea.forEach((i, indice) => {
     const clave = i.asignacionId === null || i.asignacionId === undefined ? `solo-${indice}` : `t-${i.asignacionId}`
-    porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: i.correctas, calificadas: i.calificadas, sinCalificar: i.ejercicios - i.calificadas }])
+    porTarea.set(clave, [...(porTarea.get(clave) ?? []), { correctas: i.correctas, calificadas: i.calificadas, sinCalificar: i.ejercicios - i.calificadas, nota: i.nota }])
   })
   const porCorregir = [...porTarea.values()].reduce((n, lista) => n + pendientesQueCambian(lista), 0)
   return {

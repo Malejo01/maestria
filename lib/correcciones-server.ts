@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
-import { aprueba } from '@/lib/answer-grading'
+import { aprueba, puntajeDe } from '@/lib/answer-grading'
 import { recalcularIntentoEnTransaccion } from '@/lib/recalcular-intento-server'
 import { limpiarRubrica, rubricaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -111,7 +111,7 @@ async function conCortasEnEspera(teacherId: string, ensayos: EnsayoParaCorregir[
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
       WHERE a.question_type = 'short_answer'
         AND a.answer_payload ->> 'tipo' IS NULL
-        AND a.is_correct IS NOT TRUE AND NOT COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false)
+        AND (a.is_correct IS NOT TRUE OR COALESCE(a.answer_payload->'correccionIa'->'parcial' = 'true'::jsonb AND jsonb_typeof(a.answer_payload->'puntaje') = 'number', false)) AND NOT COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false)
         AND (att.user_id, asg.id) IN (SELECT u.alumno, u.tarea FROM unnest(${ensayos.map((e) => e.alumnoId)}::text[], ${ensayos.map((e) => e.tareaId)}::int[]) AS u(alumno, tarea))
       GROUP BY att.user_id, asg.id
       LIMIT 200
@@ -203,7 +203,8 @@ export async function guardarSugerencia(teacherId: string, respuestaId: number, 
  */
 export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaCorregir, correccion: Correccion): Promise<{ score: number; passed: boolean }> {
   const aprobada = aprueba(correccion.nota)
-  const enPayload = { estadoDeCorreccion: 'corregida', correccion }
+  // EQE2.1: el ensayo suma su nota sobre 10 (7,5 vale 0,75).
+  const enPayload = { estadoDeCorreccion: 'corregida', correccion, puntaje: puntajeDe({ puntaje: correccion.nota / 10 }) }
   return recalcularIntentoEnTransaccion(teacherId, ensayo.intentoId, () => [
     sql`
       INSERT INTO correcciones_ensayo (quiz_answer_id, teacher_id, correccion, nota, confirmada_el)

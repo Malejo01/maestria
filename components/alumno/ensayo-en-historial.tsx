@@ -1,4 +1,4 @@
-import { aprueba } from '@/lib/answer-grading'
+import { aprueba, puntajeDe } from '@/lib/answer-grading'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import type { Correccion } from '@/lib/ensayo'
 import { ENSAYO } from '@/lib/textos'
@@ -27,7 +27,7 @@ export function EnsayoEnHistorial({ numero, consigna, payload }: { numero: numbe
       {correccion ? (
         <div className="space-y-2 cuerpo-s">
           <p className="font-bold text-texto">{ENSAYO.corregida(formatearNumero(correccion.nota))}</p>
-          <p className="nota text-texto">{ENSAYO.cuentaEnLaNota(aprueba(correccion.nota))}</p>
+          <p className="nota text-texto">{ENSAYO.cuentaEnLaNota(puntajeDe({ isCorrect: aprueba(correccion.nota), puntaje: payload.puntaje }))}</p>
           {correccion.devolucion && (
             <div className="space-y-0.5">
               <p className="nota font-semibold text-texto">{ENSAYO.devolucionDelDocente}</p>

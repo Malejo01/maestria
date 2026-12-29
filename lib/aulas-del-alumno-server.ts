@@ -97,7 +97,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
            BOOL_AND(att.total_questions <= COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.id IS NOT NULL) AS sin_nada_calificado,
            COALESCE(SUM(att.ungraded_answers), 0)::int AS por_corregir,
            MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
-           MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente,
+           MAX((att.score * (att.total_questions - att.ungraded_answers) + att.ungraded_answers * 10.0) / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente,
            -- AU6c: el último intento DE ESTE alumno (el join ya filtra por viewer): «Ver cómo me fue».
            (ARRAY_AGG(att.id ORDER BY att.completed_at DESC NULLS LAST, att.id DESC) FILTER (WHERE att.id IS NOT NULL))[1] AS ultimo_intento_id,
            -- EQD4.3: cuándo fue el último (lo recién hecho no se pliega) y todos (una corrección puede ser de uno anterior).
