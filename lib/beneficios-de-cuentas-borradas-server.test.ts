@@ -20,7 +20,7 @@ vi.mock('@/lib/db', () => {
 })
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: () => { m.avisos++ } }))
 
-import { beneficiosAntesDeBorrar, consultasQueConservanLosBeneficios, recuperarBeneficiosAlVolver } from './beneficios-de-cuentas-borradas-server'
+import { beneficiosAntesDeBorrar, beneficiosDeAntes, consultasQueConservanLosBeneficios, recuperarBeneficiosAlVolver } from './beneficios-de-cuentas-borradas-server'
 import { marcaDeCuentaBorrada } from './marca-de-cuenta-borrada'
 
 beforeEach(() => {
@@ -73,6 +73,16 @@ describe('recuperarBeneficiosAlVolver', () => {
     m.filas = { 'SELECT 1 FROM cuentas_borradas': Object.assign(new Error('x'), { code }) }
     await expect(recuperarBeneficiosAlVolver('u2', 'a@x.com')).resolves.toBeUndefined()
     expect(m.avisos).toBe(avisos)
+  })
+})
+
+describe('beneficiosDeAntes', () => {
+  it('lee lo de la cuenta; vacío sin la 088 o si falla', async () => {
+    m.filas = { 'SELECT pago_antes': [{ pago_antes: true, materias_de_antes: 2 }] }
+    expect(await beneficiosDeAntes('u2')).toEqual({ pago: true, materias: 2 })
+    m.filas = { 'SELECT pago_antes': Object.assign(new Error('x'), { code: '42703' }) }
+    expect(await beneficiosDeAntes('u2')).toEqual({ pago: false, materias: 0 })
+    expect(m.avisos).toBe(0)
   })
 })
 

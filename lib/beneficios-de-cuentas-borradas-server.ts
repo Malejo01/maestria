@@ -130,3 +130,19 @@ export async function recuperarBeneficiosAlVolver(userId: string, email: string)
     captureRouteFailure(error, { endpoint: 'lib/beneficios-de-cuentas-borradas-server', operation: 'recuperarBeneficiosAlVolver' })
   }
 }
+
+/**
+ * Lo que esta cuenta ya había usado con otra que borró. Es la lectura para los cupos y los descuentos: al ingresar ya quedó en su fila,
+ * así que no hace falta el email. Sin la 088, sin nada de antes o si la lectura falla: `{ pago: false, materias: 0 }`. No lanza.
+ */
+export async function beneficiosDeAntes(userId: string): Promise<{ pago: boolean; materias: number }> {
+  let r = { pago: false, materias: 0 }
+  await leer<{ pago_antes: boolean; materias_de_antes: number }>(
+    'beneficiosDeAntes',
+    () => sql`SELECT pago_antes, materias_de_antes FROM users WHERE id = ${userId}`,
+    ([f]) => {
+      r = { pago: f?.pago_antes === true, materias: Number(f?.materias_de_antes ?? 0) }
+    },
+  )
+  return r
+}

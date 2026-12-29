@@ -180,7 +180,9 @@ No es de B por archivo: la lista «Mis materias» y la materia están en `app/(a
 - Al borrar, B guarda por la marca de H6 los códigos usados, si hubo un pago aprobado y cuántas materias personales con algún uso había. Al volver lo pasa a la cuenta nueva.
 - **Códigos de descuento: no tienen que tocar nada.** B vuelve a crear las filas de `codigos_descuento_usos`, con la fecha del primer uso.
 
-**Lo que les toca,** leyendo dos columnas de `users` (con `to_jsonb(u) ->> '...'` andan también sin la 088):
-1. **`users.pago_antes` (boolean).** En `lib/referidos-server.ts`, `yaPago` tiene que dar `true` si está prendida: el 10 % es para el primer pago. Conviene además que `registrarReferido` no anote a esa persona: si no, quien la trajo gana otros 30 días con cada vuelta.
-2. **`users.materias_de_antes` (smallint).** Se suma al conteo del tope de 5: `materiasQueCuentan` y las tres variantes del `INSERT` de `crearMateriaPersonal` (y la de `crearMateriaDelPrograma`, si aplica). Son las que ya habían usado algo gratis: al ocupar su lugar, tampoco se repite lo gratis de cada una.
+**La lectura, una sola:** `beneficiosDeAntes(userId): Promise<{ pago: boolean; materias: number }>`, en `lib/beneficios-de-cuentas-borradas-server.ts`. Va por `userId` y no por email, porque al ingresar B ya pasó lo guardado a la cuenta nueva (`users.pago_antes` y `users.materias_de_antes`). Sin la 088, sin baja o si falla, da `{ pago: false, materias: 0 }`.
+
+**Lo que les toca:**
+1. **`pago`.** En `lib/referidos-server.ts`, `yaPago` tiene que dar `true` si viene prendido: el 10 % es para el primer pago. Conviene además que `registrarReferido` no anote a esa persona: si no, quien la trajo gana otros 30 días con cada vuelta.
+2. **`materias`.** Se suma al conteo del tope de 5: en `materiasQueCuentan`, y en los `INSERT` de `crearMateriaPersonal` y `crearMateriaDelPrograma` alcanza con pasar `conTope: TOPE_DE_MATERIAS - materias`. Son las que ya habían usado algo gratis: al ocupar su lugar, tampoco se repite lo gratis de cada una.
 3. **Efecto para mirar:** quien borró 5 materias usadas y vuelve no puede crear otra, ni comprarle un pase. Es lo que dice J6 al pie de la letra. Si les parece mal, propónganselo a Mauro.
