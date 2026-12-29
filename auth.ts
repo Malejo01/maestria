@@ -1,6 +1,7 @@
 import { leerCookiesDelRegistro, registrarOrigen } from '@/lib/origen-server'
 import { marcarRegistroDespues } from '@/lib/hitos-server'
 import { registrarReferido } from '@/lib/referidos-server'
+import { recuperarConsumoAlVolver } from '@/lib/consumo-de-cuentas-borradas-server'
 import NextAuth, { type DefaultSession } from 'next-auth'
 import Google from 'next-auth/providers/google'
 import Credentials from 'next-auth/providers/credentials'
@@ -144,6 +145,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             updated_at = NOW()
           RETURNING (xmax = 0) AS nuevo
         `) as { nuevo?: boolean }[]
+
+        // EQE4 (H6): si había borrado su cuenta, sigue con el consumo y la prueba que tenía (nunca lanza).
+        await recuperarConsumoAlVolver(userId, user.email)
 
         // V1: si se acaba de registrar, el canal del link de su primera visita.
         if (fila?.nuevo) {

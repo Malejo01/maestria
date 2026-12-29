@@ -12,7 +12,7 @@ import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion, sinViolacionesGraves } from './az-ayudas'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
-import { ETIQUETAS_ACCESIBLES, REVISA_Y_APROBA, REVISION_DEL_CUESTIONARIO } from '../lib/textos'
+import { ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, REVISA_Y_APROBA, REVISION_DEL_CUESTIONARIO } from '../lib/textos'
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' })
 
@@ -110,9 +110,17 @@ test('corregir la correcta rehace las notas, avisa cuántas cambiaron y la alumn
   expect(await notas()).toEqual({ [sabe.id]: [2.5, 1, false], [copio.id]: [10, 4, true] })
 
   // En la pantalla, una: la múltiple.
-  await page.goto(`/teacher/tareas/${quiz.id}/revisar`, { timeout: 90_000 })
+  // EQE4.3 · Se llega desde «Las que más erraron», donde se ve el error: la pregunta ya está en edición y con el foco.
+  await page.goto(`/teacher/grupos/${classroom.id}?pestaña=tareas&tarea=${asignacion}`, { timeout: 90_000 })
   await esperarHidratacion(page)
-  await contenido(page).getByRole('button', { name: REVISA_Y_APROBA.editarEtiqueta(1), exact: true }).click({ timeout: 90_000 })
+  const atajo = contenido(page).getByRole('link', { name: PAGINA_DEL_GRUPO.tareas.masErradas.claveMalDe(1), exact: true })
+  await atajo.scrollIntoViewIfNeeded({ timeout: 90_000 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  mkdirSync(carpetaDeCapturas('eqc/verif-eqe4'), { recursive: true })
+  await page.screenshot({ path: `${carpetaDeCapturas('eqc/verif-eqe4')}/clave-mal-390.png` })
+  await atajo.click()
+  await expect(page).toHaveURL(/\/revisar\?.*pregunta=1/, { timeout: 90_000 })
+  await expect.poll(() => page.evaluate(() => Boolean(document.querySelector('[data-editor-de="0"]')?.contains(document.activeElement))), { timeout: 90_000 }).toBe(true)
   await contenido(page).getByRole('radio', { name: ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta('B'), exact: true }).check()
   await contenido(page).getByRole('button', { name: REVISA_Y_APROBA.terminarEdicionEtiqueta(1), exact: true }).click()
   await contenido(page).getByRole('button', { name: /^Guardar( cambios)?$/ }).and(page.locator(':enabled')).first().click()

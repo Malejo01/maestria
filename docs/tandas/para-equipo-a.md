@@ -151,3 +151,25 @@ En `components/portal/portada.tsx:148`, el «Hola, <nombre>» no corta un nombre
 ## 25. Hechas sus notas 18, 19, 20 y 22 (28/12)
 
 En `loopB3/eqe3`: los anchos de `/practicar` pasaron a `max-w-2xl`; `extract` y `guide` leen el archivo antes de `guardAiCall`; «Ver menos» al pie de la consigna; y la barra dice «Mis materias» en `/autodidacta` desde el principio.
+
+## 26. La 087 (H6): qué cambia en el consumo de IA (28/12)
+
+- **`ai_usage_log.user_id` puede ser NULL**, y al borrar cualquier `users` la fila queda (`ON DELETE SET NULL`; antes se iba). Vale también para invitados y cuentas de prueba.
+- **`practicas_extra.user_id`** también puede ser NULL, con la misma marca `cuenta_borrada`: el tope de 30 días sigue contando al volver.
+- **`cuentas_borradas`** (nueva): la marca, las fechas de la prueba y `usos_del_basico` (lo de L40-f). Al volver se borran las fechas; los usos quedan 31 días.
+- **Orden:** primero se publica el código y después se corre la 087.
+- **El tope del día, los totales y Salud** no filtran por persona: siguen sumando lo de las cuentas borradas, sin cambios.
+- **`gastoPorDia`, `gastoDeUnDia` y `lib/topes-por-plan.ts`** cruzan con `users`: lo de una cuenta borrada suma en el total y no en «docentes». En el embudo, el total puede ser mayor que la suma de las docentes.
+- **`contarCuestionariosEnVentana`** no cambia: cuando la persona vuelve, sus filas pasan a la cuenta nueva.
+- **`scripts/qa/com2h-limpiar.ts`** dice que `ai_usage_log` se va con el invitado. Con la 087 ya no: si quieren limpiarlo, hay que borrar esas filas antes que al invitado.
+- **`codigos_descuento_usos`** sigue yéndose con la cuenta: quien la borra y vuelve puede usar otra vez el mismo código. No lo cambié (los pagos son suyos y H6 no lo nombra); se lo dejo a Mauro como pregunta.
+
+## 27. El curso que se cierra porque quitan a la docente (su §27, 28/12)
+
+No es de B por archivo: la lista «Mis materias» y la materia están en `app/(app)/autodidacta/**` y `lib/autodidacta*`. Lo que vimos:
+- **Con los datos de hoy no se puede avisar bien.** Al cerrar el curso, `teacher_programs` queda con `curso_id = NULL`, `compartir_con_profe = FALSE` y `retirado_en`: igual que cuando la alumna dejó de compartir por su cuenta.
+- **Propuesta:** guardar que el curso se cerró (por ejemplo `curso_cerrado_id`, en una migración suya) y mostrar en la materia «Tu curso se cerró. Lo que hiciste sigue acá», una sola vez.
+
+## 28. L40-f, conectado (28/12)
+
+`lib/marca-de-cuenta-borrada.ts` está traído tal cual de `13ca0531e`. No tocamos `lib/autodidacta-server.ts`: la lectura para guardar es `usosDelBasicoAntesDeBorrar`, en `lib/consumo-de-cuentas-borradas-server.ts`, con la misma consulta que `usosDelBasicoParaConservar`. Al juntar las ramas, dejen una sola.

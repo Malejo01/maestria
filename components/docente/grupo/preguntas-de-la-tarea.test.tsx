@@ -28,6 +28,21 @@ describe('CL3 · PreguntasDeLaTarea', () => {
     expect(screen.getByText(T.tema('Sumas'))).toBeTruthy()
   })
 
+  it('EQE5 · «¿La clave está mal?» abre la edición de esa pregunta; sin clave vigente o con criterio, no está', async () => {
+    const p = { consigna: 'a', tema: null, erraron: 2, de: 2, correcta: 'A)' }
+    responder({
+      preguntas: [
+        { ...p, indice: 2, clave: '40:2' },
+        { ...p, indice: 3 },
+        { ...p, indice: 4, clave: '40:4', criterio: { tipo: 'aceptadas', textos: ['x'] } },
+      ],
+    })
+    const { container } = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
+    await screen.findByText(T.titulo)
+    const enlaces = [...container.querySelectorAll('[data-clave-mal]')]
+    expect(enlaces.map((a) => a.getAttribute('href'))).toEqual([`/teacher/tareas/40/revisar?volver=${encodeURIComponent('/teacher/grupos/1?pestaña=tareas&tarea=5')}&pregunta=3`])
+  })
+
   it('vacío: su texto', async () => {
     responder({ preguntas: [] })
     render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
@@ -115,7 +130,7 @@ describe('CL3 · PreguntasDeLaTarea', () => {
       responder({ preguntas: [p(1, 'A', '12:1')], repaso: null })
       const b = render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)
       await screen.findByText('C1')
-      expect(screen.queryByRole('link')).toBeNull()
+      expect(b.container.querySelector('[data-armar-repaso]')).toBeNull()
       b.unmount()
       responder({ preguntas: [], repaso: { materiaId: 7 } })
       render(<PreguntasDeLaTarea grupoId={1} tareaId={5} />)

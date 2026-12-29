@@ -9,6 +9,7 @@ import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { erradasPorLaMitad } from '@/lib/resumen-de-tarea'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { rutaDeRevision } from '@/lib/tarea-docente'
 import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 import { ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
@@ -149,6 +150,8 @@ export function PreguntasDeLaTarea({
 function LineaYAcciones({ grupoId, tareaId, p, tituloDeOpciones }: { grupoId: number; tareaId: number; p: PreguntaMasErrada; tituloDeOpciones: string }) {
   const como = useComoRespondieron(p.indice + 1, p.de, p.porOpcion ?? [], p.sinLeer ?? 0, tituloDeOpciones)
   const quienes = useQuienesLaErraron(grupoId, tareaId, p.indice)
+  // EQE5 · Sin `clave`, la pregunta ya no es la que respondieron; con `criterio` (larga o corta) no hay una clave que corregir.
+  const quizId = p.clave && !p.criterio ? Number(p.clave.split(':')[0]) : null
   return (
     <>
       {p.masElegida && !como.abierto && (
@@ -163,6 +166,12 @@ function LineaYAcciones({ grupoId, tareaId, p, tituloDeOpciones }: { grupoId: nu
         <div className="flex flex-wrap gap-2" data-acciones>
           {como.boton}
           {quienes.boton}
+          {quizId !== null && (
+            // Enlace y no botón: es la acción menos frecuente de las tres.
+            <Link className="cuerpo-s inline-flex min-h-11 items-center px-1 font-semibold text-texto underline underline-offset-4" href={rutaDeRevision(quizId, `/teacher/grupos/${grupoId}?pestaña=tareas&tarea=${tareaId}`, p.indice)} data-clave-mal aria-label={T.claveMalDe(p.indice + 1)}>
+              {T.claveMal}
+            </Link>
+          )}
         </div>
         {como.panel}
         {quienes.panel}

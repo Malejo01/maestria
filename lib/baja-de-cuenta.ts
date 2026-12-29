@@ -49,6 +49,8 @@ export interface LoQueSePierde {
   }
   /** Un plan o un pase pago que hoy está vigente. */
   planVigente: { hasta: string | null } | null
+  /** Con la 087: el consumo de IA queda, sin la persona. */
+  consumoSeConserva?: boolean
 }
 
 export const hayAlgo = (cuenta: Record<string, number>): boolean => Object.values(cuenta).some((n) => n > 0)

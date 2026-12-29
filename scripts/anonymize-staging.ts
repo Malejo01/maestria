@@ -214,6 +214,10 @@ async function run() {
       ['opiniones_materia.comentario (072)', () => sql`UPDATE opiniones_materia SET comentario = NULL`],
       // COM8a (083): el email de quien pidió que le avisen cuando se publique su materia (vive solo hasta mandar el aviso; en staging no sirve de nada).
       ['avisos_de_pedido.email (083)', () => sql`UPDATE avisos_de_pedido SET email = NULL`],
+      // EQE4 (087): la marca es un HMAC del email de quien borró su cuenta. No sirve en staging, donde el secreto es otro.
+      ['ai_usage_log.cuenta_borrada (087)', () => sql`UPDATE ai_usage_log SET cuenta_borrada = NULL WHERE cuenta_borrada IS NOT NULL`],
+      ['practicas_extra.cuenta_borrada (087)', () => sql`UPDATE practicas_extra SET cuenta_borrada = NULL WHERE cuenta_borrada IS NOT NULL`],
+      ['cuentas_borradas (087)', () => sql`DELETE FROM cuentas_borradas`],
     ]
     for (const [que, correr] of deLa06x) {
       try {

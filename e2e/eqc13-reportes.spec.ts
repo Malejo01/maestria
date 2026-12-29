@@ -338,8 +338,8 @@ test('f · a quien sacaron del grupo no se le dice «todavía»; a quien nunca e
   for (const [i, a] of quienes.entries()) {
     const quien = i === 0 ? 'con cuenta' : 'invitado'
     await ir(a.page, '/aulas')
-    await expect(contenido(a.page).getByText('Ya no estás en el grupo de tu profe'), quien).toBeVisible({ timeout: 60_000 })
-    await expect(contenido(a.page)).toContainText('Lo que hiciste sigue en Mi progreso.')
+    await expect(contenido(a.page).getByText(/^Tu docente te sacó del (curso|grupo)$/), quien).toBeVisible({ timeout: 60_000 })
+    await expect(contenido(a.page)).toContainText('Lo que hiciste quedó guardado.')
     await expect(contenido(a.page)).not.toContainText('Todavía no estás')
     await expect(contenido(a.page).locator('#join-code')).toBeVisible()
     const progreso = contenido(a.page).getByRole('link', { name: 'Mi progreso', exact: true })
