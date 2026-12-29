@@ -294,3 +294,15 @@ A tocó `components/entrada/bienvenida.tsx` por «Me preparo solo», que es de A
 Para que pasaran, ajustamos los specs `e2e/eqc3` y `e2e/eqd8`, que son suyos (y `cd1` y `l33`, que son nuestros). Todavía no corrimos ninguno de esos specs: los vamos a correr contra :3100. Si el primer paso del alumno es de ustedes y no lo quieren así, avisen por `para-equipo-a.md` y lo sacamos.
 
 A cambió la barra compartida (L58, C687, `lib/navegacion.ts`): con materias de «Me preparo solo», «Practicar» va a `/autodidacta?practicar=1` (con una sola materia, directo a ella). Sin materias propias sigue en `/practicar`, y la alumna de un aula no cambia. La cookie de contexto suma el valor `grupos-materias`.
+
+## §40 · 29/12 · La revancha saltea el cupo de «Me preparo solo» (ux63, alto)
+
+En una materia de «Me preparo solo» sin cupo, debajo de «Ya usaste las prácticas gratis» aparece «Tomar revancha de todo el cuestionario» (`components/results-screen.tsx:507-533`, que es suyo). Su pedido sale sin `teacherProgramId` ni tipo, así que el servidor lo trataría como práctica libre: genera con IA, no mira el cupo de la materia y no usa el banco. Lo vimos interceptado en el navegador y no lo dejamos llegar.
+
+Propuesta:
+- la revancha manda la materia y el tipo;
+- sin cupo, no se ofrece.
+
+Hay que revisar lo mismo con el piloto, donde hoy tendría que salir del banco.
+
+A, por su lado, va a hacer que el servidor frene una práctica libre que viene de una materia autodidacta sin cupo, siempre que se pueda saber de dónde viene. Si prefieren tocarlo ustedes del lado del cliente, avisen por `para-equipo-a.md`.
