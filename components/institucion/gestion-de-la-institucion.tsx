@@ -13,6 +13,8 @@ export interface InvitacionPendienteVista {
   creada: string
   vence: string
   vencida: boolean
+  /** L57 (C681): el link suma como coordinación. */
+  coordinacion?: boolean
 }
 
 export interface DocenteVista {
@@ -134,6 +136,7 @@ export function GestionDeLaInstitucion({
                 <div className="space-y-0.5">
                   <p className="cuerpo-s font-semibold text-texto">{inv.vencida ? g.pendientes.vencida : g.pendientes.vigente}</p>
                   <p className="nota text-texto-suave">{g.pendientes.creada(inv.creada)}, {g.pendientes.vence(inv.vence)}.</p>
+                  {inv.coordinacion && <p className="nota text-texto">{g.pendientes.deCoordinacion}</p>}
                   {inv.id === recienGenerada && <p className="nota font-semibold text-texto">{g.pendientes.recienGenerada}</p>}
                 </div>
                 <Boton variante="secundario" disabled={ocupado !== null} onClick={(e) => {

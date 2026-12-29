@@ -3,7 +3,7 @@ import { getViewer } from '@/lib/auth-session'
 import { esMismoOrigen } from '@/lib/origen-del-pedido'
 import { captureRouteFailure } from '@/lib/observability'
 import { armarMarca, emailParaElAviso, esArchivoDePedido, PESO_MAXIMO_DEL_PEDIDO, validarPedido } from '@/lib/pedido-de-materia'
-import { avisarDelPedido, contarPedidosDelDia, crearBorradorDelPedido, elAvisoPuedeSalir, guardarAvisoDelPedido, leerProgramaDelPedido, tieneLa083, topeSuperado } from '@/lib/pedido-de-materia-server'
+import { avisarDelPedido, contarPedidosDelDia, crearBorradorDelPedido, elAvisoPuedeSalir, guardarAvisoDelPedido, leerProgramaDelPedido, topeSuperado } from '@/lib/pedido-de-materia-server'
 import { pedidoDeclaraMasDe } from '@/lib/peso-del-pedido'
 import { pedidosEnCurso, reservarPedido } from '@/lib/pedidos-en-curso'
 import { leerPortal } from '@/lib/portal-institucion-server'
@@ -21,6 +21,7 @@ const error = (texto: string, status: number, extra: Record<string, unknown> = {
  * el portal no tiene. El programa se lee con la MISMA lectura de /admin/programas (leerArchivoDePrograma) y queda como BORRADOR
  * asignado al instituto, marcado «Pedido por un alumno» en `perfil.pedidoDeAlumno`. Avisa por mail a los ADMIN_EMAILS. Al alumno solo se
  * le avisa si tildó la casilla «Avisame» (COM8, y solo si el mail puede salir): su email va a `avisos_de_pedido`, nunca a la marca.
+ * Si el mail no puede salir, el email que llegue se ignora (C682).
  *
  * Quién pide: el invitado del portal (cookie de `/entrar`) o una cuenta; sin ninguno, 401. Topes: 3 por invitado y 10 por instituto en
  * 24 h (se cuentan antes de leer, así un pedido rechazado no gasta IA); la lectura pasa por guardAiCall y suma al pool de invitados.
@@ -41,7 +42,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     const form = await req.formData().catch(() => null)
     if (!form) return error(T.errores.red, 400)
     const carreras = portal.carreras.map((c) => c.nombre).filter(Boolean)
-    const valido = validarPedido({ nombre: form.get('nombre'), anio: form.get('anio'), carrera: form.get('carrera'), email: form.get('email'), avisame: form.get('avisame') }, carreras)
+    // L57 (C682): sin el aviso por mail, el email que llegue no se mira ni se guarda (el formulario ni lo pide).
+    const conAviso = await elAvisoPuedeSalir()
+    const valido = validarPedido({ nombre: form.get('nombre'), anio: form.get('anio'), carrera: form.get('carrera'), ...(conAviso ? { email: form.get('email'), avisame: form.get('avisame') } : {}) }, carreras)
     if (!valido.ok) return error(valido.error, 400)
 
     const archivo = form.get('file')
@@ -65,10 +68,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       const temario = validarTemario(respuesta.units)
       if (!temario.ok) return error(T.errores.noSePudoLeer, 422)
 
-      // Si llega `avisame` y la 083 no está (la página la vio y el POST no), el email no se guarda en ningún lado, ni en la marca.
-      // COM8a (C294): con la 083 el email NO va a la marca; si tildó la casilla va a avisos_de_pedido y si no, no se guarda en ningún lado.
-      const conLa083 = await tieneLa083()
-      const marca = armarMarca(valido.pedido, viewer.id, new Date(), conLa083 || valido.pedido.avisame)
+      // COM8a (C294) y L57 (C682): el email NUNCA va a la marca; si tildó la casilla va a avisos_de_pedido y si no, no se guarda en ningún lado.
+      const marca = armarMarca(valido.pedido, viewer.id, new Date(), true)
       const creado = await crearBorradorDelPedido({
         institucionId: portal.id,
         unidades: temario.unidades,
@@ -82,7 +83,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       // El aviso al alumno: una fila con su consentimiento. Si no se pudo guardar, el pedido sigue en pie (no se avisa a esa persona).
       // COM8c: aunque llegue `avisame`, si el mail no puede salir no se guarda ni el email ni la fila.
       const emailDelAviso = emailParaElAviso(valido.pedido)
-      if (emailDelAviso && (await elAvisoPuedeSalir())) {
+      if (emailDelAviso) {
         try {
           await guardarAvisoDelPedido({ programaId: creado.id, userId: viewer.id, email: emailDelAviso, textoVersion: T.avisameVersion })
         } catch (e) {

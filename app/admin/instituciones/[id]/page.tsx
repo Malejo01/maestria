@@ -14,6 +14,7 @@ import { comoVaElInstituto, type FilaDelInstituto } from '@/lib/como-va-el-insti
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { institucionesActivas } from '@/lib/instituciones'
 import { cursosDeLasDocentes, docentesDelInstituto, invitacionesDelInstituto, type CursosDeUnaDocente } from '@/lib/instituciones-admin-server'
+import { hayInvitacionDeCoordinacion, idsDeInvitacionesDeCoordinacion } from '@/lib/invitacion-de-coordinacion-server'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { institutoDeLosProgramas, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
@@ -77,7 +78,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
     if (fallo) falla(fallo.fallo)
     else if (invitacionesR && docentesR) docentesDelInst = { invitaciones: invitacionesR as never, docentes: docentesR as never }
     // CY2 · Los cursos de cada docente (solo conteos). Si falla (o las llaves están apagadas), las docentes se dibujan sin la línea de cursos.
-    // El `userId` se usa acá para unir y no viaja al cliente.
+    // El `userId` sirve para unir y, desde L57 (C686), viaja a la pantalla de admin como `id` para enlazar a la ficha.
     if (docentesDelInst?.docentes) {
       if (esFallo(cursosR)) falla(cursosR.fallo)
       else if (cursosR !== null && cursosR !== 'sin_migracion') cursosPorDocente = cursosR as CursosDeUnaDocente[]
@@ -92,6 +93,10 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
   }
 
   const faltaLa074 = inst === 'sin_migracion' || programas === 'sin_migracion'
+
+  // L57 (C681) · Sin la 093 las dos lecturas dicen que no hay nada.
+  const deCoordinacion = docentesDelInst?.invitaciones ? await idsDeInvitacionesDeCoordinacion(id_) : []
+  const puedeInvitarCoordinacion = Boolean(docentesDelInst?.docentes && !docentesDelInst.docentes.some((d) => d.rol === 'coordinacion') && (await hayInvitacionDeCoordinacion()))
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 md:py-10">
@@ -136,11 +141,13 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
             <DocentesDelInstituto
               institucionId={inst.id}
               origen={base}
-              invitaciones={docentesDelInst.invitaciones.map((i) => ({ id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
+              puedeInvitarCoordinacion={puedeInvitarCoordinacion}
+              invitaciones={docentesDelInst.invitaciones.map((i) => ({ coordinacion: deCoordinacion.includes(i.id), id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
               docentes={docentesDelInst.docentes.map((d) => {
                 const esCoordinacion = d.rol === 'coordinacion'
                 const c = cursosPorDocente?.find((x) => x.userId === d.userId)
                 return {
+                  id: d.userId,
                   nombre: d.nombre,
                   esCoordinacion,
                   // E11: la coordinación lleva la línea solo si da clases (tiene cursos). Sin lectura de cursos, sin línea.

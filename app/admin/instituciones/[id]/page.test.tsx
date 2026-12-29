@@ -122,10 +122,11 @@ describe('/admin/instituciones/[id] (CW1)', () => {
     expect(html).toContain('Informe del piloto')
   })
 
-  it('dibuja la sección de docentes y NO le pasa el userId de nadie al cliente', async () => {
+  // L57 (C686): el id de la docente sí viaja, para enlazar a su ficha del admin.
+  it('dibuja la sección de docentes y le pasa el id para enlazar a su ficha', async () => {
     const html = renderToStaticMarkup(await Pagina({ params }))
     expect(html).toContain('data-docentes')
-    expect(JSON.stringify(m.docentesProps.mock.calls[0][0])).not.toContain('secreto-1')
+    expect((m.docentesProps.mock.calls[0][0] as { docentes: { id: string }[] }).docentes[0].id).toBe('secreto-1')
   })
 
   it('si la lectura de docentes falla: la sección no se dibuja, el resto sí, y el error queda registrado', async () => {
@@ -224,7 +225,7 @@ describe('/admin/instituciones/[id] (DB5 · lecturas en paralelo)', () => {
 
 describe('/admin/instituciones/[id] (CY2)', () => {
   const props = () => m.docentesProps.mock.calls[0][0] as { docentes: Record<string, unknown>[] }
-  it('le pasa a la docente solo los conteos de sus cursos, sin userId', async () => {
+  it('le pasa a la docente solo los conteos de sus cursos', async () => {
     m.docentes.mockResolvedValue([
       { userId: 'secreto-1', nombre: 'Docente Uno', rol: 'docente', seSumoEl: new Date() },
       { userId: 'secreto-2', nombre: 'Docente Dos', rol: 'docente', seSumoEl: new Date() },
@@ -236,12 +237,11 @@ describe('/admin/instituciones/[id] (CY2)', () => {
     expect(uno.cursos).toEqual({ abiertos: 2, conLinkVigente: 1, seSumaron: 4, comparten: 3 })
     expect(dos.cursos).toEqual({ abiertos: 0, conLinkVigente: 0, seSumaron: 0, comparten: 0 })
     expect(coord.cursos).toBeUndefined()
-    expect(JSON.stringify(m.docentesProps.mock.calls[0][0])).not.toContain('secreto-')
   })
   it.each([null, 'sin_migracion'])('con %s las docentes se dibujan como hoy', async (v) => {
     m.cursos.mockResolvedValue(v)
     renderToStaticMarkup(await Pagina({ params }))
-    expect(props().docentes[0]).toEqual({ nombre: 'Docente Uno', esCoordinacion: false })
+    expect(props().docentes[0]).toEqual({ id: 'secreto-1', nombre: 'Docente Uno', esCoordinacion: false })
   })
   it('si la lectura de cursos falla: las docentes siguen, sin la línea, y se avisa', async () => {
     m.cursos.mockRejectedValue(new Error('base caída'))

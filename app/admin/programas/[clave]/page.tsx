@@ -15,7 +15,8 @@ import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { portalDelPrograma } from '@/lib/portal-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { fechaCorta, leerMarca } from '@/lib/pedido-de-materia'
+import { CLAVE_DEL_PEDIDO, fechaCorta, leerMarca } from '@/lib/pedido-de-materia'
+import { avisoAlPublicar } from '@/lib/aviso-del-pedido-server'
 import { BancoDelPrograma } from '@/components/admin/banco-del-programa'
 import { dailyBudgetUsd, readDailySpend } from '@/lib/ai-usage'
 import { idModeloPara } from '@/lib/modelos-ia'
@@ -134,6 +135,8 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
   const portal = instituto ? { nombre: instituto.nombre, visible: instituto.portalActivo && portalGlobalActivo() } : null
   // L39-b (C528) · Publicado, ya no es un pedido pendiente.
   const pedido = programa.estado === 'borrador' ? leerMarca(programa.perfil) : null
+  // L57 (C685) · El email de antes de la 083 está en la marca.
+  const aviso = pedido ? await avisoAlPublicar(programa.id, Boolean((programa.perfil as Record<string, { email?: unknown }>)[CLAVE_DEL_PEDIDO]?.email)) : null
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
@@ -145,6 +148,11 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
         {pedido && (
           <p className="cuerpo-s font-semibold text-texto" data-pedido-de-alumno>
             {T.editor.pedidoDeAlumno(fechaCorta(pedido.fecha), pedido.anio)}
+          </p>
+        )}
+        {aviso && (
+          <p className="cuerpo-s text-texto-suave" data-aviso-del-pedido>
+            {aviso === 'se_manda' ? T.editor.avisoDelPedido.seManda : T.editor.avisoDelPedido.sinAviso}
           </p>
         )}
         {banco && (

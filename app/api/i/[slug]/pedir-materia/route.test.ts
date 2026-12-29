@@ -67,14 +67,15 @@ describe('POST /api/i/[slug]/pedir-materia', () => {
     expect(m.leer).not.toHaveBeenCalled()
   })
   it('un pedido válido: lee, deja el borrador asignado al instituto con la marca y avisa a los admins', async () => {
+    // C682: sin el aviso por mail el email se ignora.
     const r = await llamar({ email: 'ana@ejemplo.com' })
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual({ ok: true })
     expect(m.leer).toHaveBeenCalledTimes(1)
     const borrador = m.crear.mock.calls[0][0]
     expect(borrador.institucionId).toBe(1)
-    // Sin la 083 el pedido es el de hoy: el email va en la marca (se borra al publicar, DA1).
-    expect(borrador.marca).toMatchObject({ nombre: 'Lengua', anio: 2, carrera: 'Profesorado A (ficticio)', email: 'ana@ejemplo.com', invitadoId: 'guest_1' })
+    expect(borrador.marca).toMatchObject({ nombre: 'Lengua', anio: 2, carrera: 'Profesorado A (ficticio)', invitadoId: 'guest_1' })
+    expect('email' in borrador.marca).toBe(false)
     expect(m.guardarAviso).not.toHaveBeenCalled()
     expect(m.avisar).toHaveBeenCalledWith(expect.objectContaining({ programaId: 7, instituto: 'Instituto Demo' }))
   })
@@ -86,7 +87,6 @@ describe('POST /api/i/[slug]/pedir-materia', () => {
     ['sin nombre', { nombre: '' }],
     ['sin año', { anio: '' }],
     ['carrera que no es del instituto', { carrera: 'Otra' }],
-    ['email inválido', { email: 'xx' }],
     ['sin archivo', { file: '' }],
   ])('%s: 400 y no gasta IA', async (_t, campos) => {
     const r = await llamar(campos as Record<string, string>)
@@ -176,6 +176,10 @@ describe('COM8a · el aviso por mail, con consentimiento (C294, C295)', () => {
     expect('email' in borrador.marca).toBe(false)
     expect(JSON.stringify(borrador)).not.toMatch(/stg-com8-1@example\.com/i)
   })
+  it('con el aviso prendido, un email mal escrito: 400 y no gasta IA', async () => {
+    expect((await llamar({ email: 'xx' })).status).toBe(400)
+    expect(m.leer).not.toHaveBeenCalled()
+  })
   it('4 · avisame sin email da el error del email, y no gasta IA ni guarda nada', async () => {
     const r = await llamar({ email: '', avisame: 'true' })
     expect(r.status).toBe(400)
@@ -184,14 +188,7 @@ describe('COM8a · el aviso por mail, con consentimiento (C294, C295)', () => {
     expect(m.crear).not.toHaveBeenCalled()
     expect(m.guardarAviso).not.toHaveBeenCalled()
   })
-  it('5 · sin la 083 y sin casilla el pedido es el de hoy: el email va en la marca y no se guarda ninguna fila', async () => {
-    m.tiene083.mockResolvedValue(false)
-    const r = await llamar({ email: 'ana@ejemplo.com' })
-    expect(r.status).toBe(200)
-    expect(m.guardarAviso).not.toHaveBeenCalled()
-    expect(m.crear.mock.calls[0][0].marca.email).toBe('ana@ejemplo.com')
-  })
-  it('desfase de la 083 · si llega avisame y la 083 no está, el email no se guarda en ningún lado (ni en la marca)', async () => {
+  it('desfase · si llega avisame y el aviso ya no puede salir, el email no se guarda en ningún lado (ni en la marca)', async () => {
     m.tiene083.mockResolvedValue(false)
     m.puedeSalir.mockResolvedValue(false)
     const r = await llamar({ email: 'ana@ejemplo.com', avisame: 'true' })

@@ -7,6 +7,7 @@ import { Campo } from '@/components/sistema/campo'
 import { sugerirSlugDeInstituto } from '@/lib/portal-institucion'
 import { ADMIN_INSTITUCIONES as T } from '@/lib/textos'
 import { pedirAlAdmin } from './pedido'
+import { useDevolverElFoco } from './use-devolver-el-foco'
 
 /** BV2 · Alta de un instituto: nombre y link (sugerido desde el nombre, editable). El portal arranca apagado; después se abre el editor. */
 export function NuevaInstitucion() {
@@ -18,11 +19,13 @@ export function NuevaInstitucion() {
   const [error, setError] = useState('')
   const [errorDeSlug, setErrorDeSlug] = useState('')
   const [creando, setCreando] = useState(false)
+  const volverA = useDevolverElFoco(creando)
 
   async function crear(e: React.FormEvent) {
     e.preventDefault()
     setError('')
     setErrorDeSlug('')
+    volverA(`${id}-boton`)
     setCreando(true)
     const r = await pedirAlAdmin('/api/admin/instituciones/portal', 'POST', { nombre, slug, descripcion: '', carreras: [] }, T.errores.noSePudoGuardar)
     if (r.ok && typeof r.datos?.id === 'number') {
@@ -62,7 +65,7 @@ export function NuevaInstitucion() {
           setSlug(e.target.value)
         }}
       />
-      <Boton type="submit" disabled={creando}>
+      <Boton id={`${id}-boton`} type="submit" disabled={creando}>
         {creando ? T.nueva.creando : T.nueva.boton}
       </Boton>
       <p role="status" aria-live="polite" className="cuerpo-s text-flojo">

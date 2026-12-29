@@ -5,6 +5,8 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
+import { coordinacionYaAsignada, esInvitacionDeCoordinacion } from '@/lib/invitacion-de-coordinacion-server'
+import { CoordinacionOcupada } from '@/components/institucion/coordinacion-ocupada'
 import { InvitacionConCuentaDeAlumno } from '@/components/institucion/invitacion-con-cuenta-de-alumno'
 import { institucionDeLaInvitacion, miInstitucion, puedeSumarseComoDocente, rolDeLaCuenta } from '@/lib/instituciones-server'
 import { cursosDisponibles } from '@/lib/cursos-institucion-server'
@@ -41,11 +43,16 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
   const { token } = await params
   // C255 · Si la base tropieza acá, el link se dibuja como «ya no sirve» (no un 500), y queda registrado.
   let invitacion: Awaited<ReturnType<typeof institucionDeLaInvitacion>> = null
+  let conLaBase = true
   try {
     invitacion = await institucionDeLaInvitacion(token)
   } catch (error) {
+    conLaBase = false
     captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'invitacion' })
   }
+
+  // L57 (C681) · Un link de coordinación que ya no puede usarse se explica acá, antes de ofrecer nada.
+  const ocupada = conLaBase && (await coordinacionYaAsignada(token))
 
   // L46 (C582) · Quien ya es docente del instituto y vuelve a su invitación usada no lee «ya no sirve».
   let yaDocenteDe: { nombre: string; conCursos: boolean } | null = null
@@ -58,13 +65,17 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
     }
   }
 
+  const coordinacion = Boolean(invitacion) && !esAlumno && (await esInvitacionDeCoordinacion(token))
+
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 py-8">
-      {invitacion && esAlumno ? (
+      {ocupada ? (
+        <CoordinacionOcupada />
+      ) : invitacion && esAlumno ? (
         <InvitacionConCuentaDeAlumno nombre={invitacion.nombre} />
       ) : invitacion ? (
         // CW7 · El encabezado lo dibuja AceptarInvitacion: al sumarse se reemplaza por el aviso, que pasa a ser el h1.
-        <AceptarInvitacion token={token} nombre={invitacion.nombre} />
+        <AceptarInvitacion token={token} nombre={invitacion.nombre} coordinacion={coordinacion} />
       ) : yaDocenteDe ? (
         <YaSosDocente institucion={yaDocenteDe.nombre} conCursos={yaDocenteDe.conCursos} />
       ) : (

@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { GestionDeLaInstitucion } from '@/components/institucion/gestion-de-la-institucion'
 import { CursosDeLaCoordinacion } from '@/components/institucion/cursos-de-la-coordinacion'
+import { idsDeInvitacionesDeCoordinacion } from '@/lib/invitacion-de-coordinacion-server'
 import { InvitarYRefrescar } from '@/components/institucion/invitar-y-refrescar'
 import { TarjetaDelPortal } from '@/components/institucion/tarjeta-del-portal'
 import { materiasDelPortal, portalDeLaCoordinacion } from '@/lib/portal-de-la-coordinacion-server'
@@ -72,6 +73,7 @@ export default async function InstitucionPage() {
   const portal = await portalDeLaCoordinacion(vista.institucion.id)
   const materias = portal?.publicado ? await materiasDelPortal(vista.institucion.id) : null
   const pendientes = pendientesLeidas ?? []
+  const deCoordinacion = pendientes.length > 0 ? await idsDeInvitacionesDeCoordinacion(vista.institucion.id) : []
   const docentes = docentesLeidos ?? []
 
   const c = T.coordinacion
@@ -167,7 +169,7 @@ export default async function InstitucionPage() {
 
       <GestionDeLaInstitucion
         conTotales={totalesDeLinkActivos()}
-        invitaciones={pendientes.map((i) => ({ id: i.id, creada: T.gestion.pendientes.momento(fecha(i.creadaEl), horaAR(i.creadaEl)), vence: T.gestion.pendientes.momento(fecha(i.venceEl), horaAR(i.venceEl)), vencida: i.estado === 'vencida' }))}
+        invitaciones={pendientes.map((i) => ({ coordinacion: deCoordinacion.includes(i.id), id: i.id, creada: T.gestion.pendientes.momento(fecha(i.creadaEl), horaAR(i.creadaEl)), vence: T.gestion.pendientes.momento(fecha(i.venceEl), horaAR(i.venceEl)), vencida: i.estado === 'vencida' }))}
         docentes={docentes.map((d) => ({ userId: d.userId, nombre: d.nombre, esCoordinacion: d.rol === 'coordinacion' }))}
       />
     </div>

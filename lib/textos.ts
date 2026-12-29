@@ -4471,7 +4471,6 @@ export const PEDIR_MATERIA = {
   programa: 'Programa de la materia',
   programaAyuda: 'PDF o Word, hasta 4 MB.',
   email: 'Tu email (opcional)',
-  emailAyuda: 'Solo para avisarte cuando esté lista. No lo usamos para otra cosa.',
   /** COM8a: con la 083 el email solo se guarda si tildás la casilla; la ayuda del campo lo dice. */
   emailAyudaConCasilla: 'Solo lo guardamos si tildás la casilla de abajo.',
   /** COM8a: la casilla, sin tildar. Va deshabilitada hasta que escribís un email. */
@@ -4928,7 +4927,8 @@ export const ADMIN_INSTITUCIONES = {
     portalApagado: 'Portal apagado',
     programas: (asignados: number, publicados: number) =>
       `${asignados === 1 ? '1 programa asignado' : `${asignados} programas asignados`} · ${publicados === 1 ? '1 publicado' : `${publicados} publicados`}`,
-    abrir: 'Abrir',
+    /** Aprobado por el consejo (L57), C686: abre el editor. */
+    abrir: 'Editar',
   },
   nueva: {
     titulo: 'Nuevo instituto',
@@ -5085,7 +5085,8 @@ export const PROGRAMAS_ADMIN = {
   estados: { borrador: 'Borrador', publicado: 'Publicado', archivado: 'Archivado' },
   subir: {
     titulo: 'Subir programas',
-    detalle: 'PDF, Word o foto. Podés elegir varios: cada uno se lee una sola vez y queda como borrador.',
+    /** Aprobado por el consejo (L57). C683. */
+    detalle: 'PDF, Word o foto. Podés elegir varios. Cada archivo se lee con IA (tiene costo) y queda como borrador.',
     etiqueta: 'Archivos de programas',
     boton: 'Leer programas',
     leyendo: (n: number) => (n === 1 ? 'Leyendo 1 programa…' : `Leyendo ${n} programas…`),
@@ -5124,6 +5125,8 @@ export const PROGRAMAS_ADMIN = {
     /** Borrador L39 (C525). */
     irAlBanco: 'Ir al banco de preguntas',
     /** Borrador L39 (C528): solo en un borrador que pidió un alumno desde el portal. */
+    /** Aprobado por el consejo (L57), C685: al abrir un pedido, si a quien lo pidió se le avisa. */
+    avisoDelPedido: { sinAviso: 'No dejó aviso: la materia va a aparecer en el portal cuando la publiques.', seManda: 'Se le manda un mail al publicar.' },
     pedidoDeAlumno: (fecha: string, anio: number | null) => `Lo pidió un alumno el ${fecha}${anio ? ` (${anio}.º año)` : ''}. Revisá las unidades y los temas antes de publicarlo.`,
     alumnosYNumeros: 'Ver cómo les va a los alumnos',
     datos: 'Datos de la materia',
@@ -8337,6 +8340,10 @@ export const INSTITUCION = {
     titulo: 'Invitar a un docente',
     detalle: 'Generá un link y mandáselo. Sirve una sola vez y vence a los 7 días.',
     boton: 'Generar link',
+    /** Aprobado por el consejo (L57): el link que suma como coordinación (solo el admin). */
+    botonCoordinacion: 'Generar link de coordinación',
+    esDeCoordinacion: 'Este link es de coordinación: quien lo acepte va a coordinar el instituto.',
+    yaTieneCoordinacion: 'Este instituto ya tiene coordinación.',
     generando: 'Generando…',
     listo: 'Este es el link. Copialo ahora: no lo vas a poder ver de nuevo.',
     copiar: 'Copiar link',
@@ -8362,6 +8369,8 @@ export const INSTITUCION = {
       vencida: 'Vencida',
       /** Aprobado por el consejo (L56): marca la fila del link que está a la vista. */
       recienGenerada: 'La que acabás de generar',
+      /** Aprobado por el consejo (L57). */
+      deCoordinacion: 'De coordinación',
       revocar: 'Revocar',
       revocando: 'Revocando…',
       /** LS444 · Revocar pide confirmación y avisa al terminar. */
@@ -8400,6 +8409,15 @@ export const INSTITUCION = {
   unirse: {
     /** Borrador L37 (C516): la bajada del ingreso cuando se llega desde el link de invitación. */
     sinSesion: 'Te invitaron a un instituto. Entrá con la cuenta con la que das clases.',
+    /** Aprobado por el consejo (L57): lo que lee quien abre un link de coordinación. */
+    coordinacion: {
+      titulo: (nombre: string) => `Te invitaron a coordinar ${nombre}`,
+      // Borrador L57 (privacidad, espera a Mauro). NO se muestra: por eso no es una clave. El detalle propuesto es
+      // «Vas a poder invitar y quitar docentes y ver los totales del instituto, sin nombres de alumnos ni sus respuestas.»
+      listo: (nombre: string) => `Listo, ya coordinás ${nombre}.`,
+      ir: 'Ir a la coordinación',
+      yaTiene: 'Este instituto ya tiene coordinación, así que este link no se puede usar. Pedí una invitación de docente.',
+    },
     titulo: (nombre: string) => `Te invitaron a ${nombre}`,
     detalle: 'Quien administra el instituto en MaestrIA va a ver el conjunto de tus grupos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus grupos siguen siendo tuyos.',
     boton: 'Sumarme',

@@ -82,6 +82,8 @@ describe('scripts/anonymize-staging.ts', () => {
       'resultados_de_examen.turno', 'resultados_de_examen.resultado',
       // 083 (COM8a): el estado del aviso (cuatro valores fijos) y la clave del texto de la casilla que vio quien pidió (una versión, no una persona)
       'avisos_de_pedido.texto_version', 'avisos_de_pedido.estado',
+      // 093: cómo entra quien acepta el link (dos valores fijos)
+      'invitaciones_institucion.rol',
     ])
     const anonimizadas = new Set([
       'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash', 'links_personales.token_hash', 'cursos_institucion.nombre', 'cursos_institucion.token_hash',

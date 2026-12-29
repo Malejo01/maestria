@@ -13,7 +13,7 @@ afterEach(() => {
 const dibujar = (o: { yaEntro?: boolean; carreras?: string[]; anioInicial?: number | null } = {}) => {
   const pedido = vi.fn()
   vi.stubGlobal('fetch', pedido)
-  render(<PedirMateria slug="instituto-demo" instituto="Instituto Demo" carreras={o.carreras ?? []} anioInicial={o.anioInicial ?? null} carreraInicial="" yaEntro={o.yaEntro ?? false} />)
+  render(<PedirMateria slug="instituto-demo" instituto="Instituto Demo" carreras={o.carreras ?? []} anioInicial={o.anioInicial ?? null} carreraInicial="" yaEntro={o.yaEntro ?? false} conAviso />)
   return { user: userEvent.setup(), pedido, mandar: () => screen.getByRole('button', { name: T.enviar }) }
 }
 const conFoco = (el: () => HTMLElement) => waitFor(() => expect(document.activeElement).toBe(el()))

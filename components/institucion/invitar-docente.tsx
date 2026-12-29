@@ -21,6 +21,7 @@ export function InvitarDocente({
   idDelTitulo,
   alGenerar,
   origen,
+  conCoordinacion = false,
 }: {
   /** CW1 · El admin genera el link por su propia ruta. Por defecto, la de la coordinación. */
   endpoint?: string
@@ -30,16 +31,18 @@ export function InvitarDocente({
   alGenerar?: () => void
   /** DE3 · El origen con el que se arma el link. Sin él, el de esta ventana. */
   origen?: string
+  /** L57 (C681) · Solo el admin, en un instituto sin coordinación: ofrece además el link que suma como coordinación. */
+  conCoordinacion?: boolean
 } = {}) {
-  const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
-  const [link, setLink] = useState<{ url: string; vence: string; id: number | null; habiaOtro: boolean } | null>(null)
+  const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope' | 'coordinada'>('quieto')
+  const [link, setLink] = useState<{ url: string; vence: string; id: number | null; habiaOtro: boolean; coordinacion: boolean } | null>(null)
   const [copiado, setCopiado] = useState(false)
   const [noSeCopio, setNoSeCopio] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
   const botonDeGenerar = useRef<HTMLButtonElement>(null)
   // L37 (C514) · Si falló, el botón estuvo deshabilitado y el foco cayó al body: vuelve a él, salvo que ya esté en otro control.
   useEffect(() => {
-    if (estado !== 'error' && estado !== 'tope') return
+    if (estado !== 'error' && estado !== 'tope' && estado !== 'coordinada') return
     const activo = document.activeElement
     if (!activo || activo === document.body) botonDeGenerar.current?.focus()
   }, [estado])
@@ -69,15 +72,17 @@ export function InvitarDocente({
     [endpoint],
   )
 
-  async function generar() {
+  async function generar(coordinacion = false) {
     setEstado('generando')
     setCopiado(false)
     setNoSeCopio(false)
     try {
-      const res = await fetch(endpoint, { method: 'POST' })
+      const res = await fetch(endpoint, coordinacion ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rol: 'coordinacion' }) } : { method: 'POST' })
       if (res.status === 409) {
+        // Por código y no por texto: una pestaña abierta antes de un cambio de textos no debe decir otra cosa.
+        const codigo = ((await res.json().catch(() => null)) as { codigo?: string } | null)?.codigo
         setLink(null)
-        setEstado('tope')
+        setEstado(codigo === 'ya_tiene_coordinacion' ? 'coordinada' : codigo === 'tope' ? 'tope' : 'error')
         return
       }
       if (!res.ok) throw new Error(String(res.status))
@@ -91,6 +96,7 @@ export function InvitarDocente({
         vence: fechaLargaAR(datos.venceEl),
         id,
         habiaOtro,
+        coordinacion,
       })
       setEstado('quieto')
       alGenerar?.()
@@ -118,9 +124,15 @@ export function InvitarDocente({
     <section aria-labelledby={idDelTitulo ?? 'invitar-docente'} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-invitar-docente>
       <h2 id={idDelTitulo ?? 'invitar-docente'} className="cuerpo-l text-texto">{T.invitar.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.invitar.detalle}</p>
-      <Boton ref={botonDeGenerar} variante="secundario" className="self-start" onClick={generar} disabled={estado === 'generando'}>
+      <Boton ref={botonDeGenerar} variante="secundario" className="self-start" onClick={() => void generar()} disabled={estado === 'generando'}>
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}
       </Boton>
+      {conCoordinacion && (
+        <Boton variante="secundario" className="self-start" onClick={() => void generar(true)} disabled={estado === 'generando'}>
+          {T.invitar.botonCoordinacion}
+        </Boton>
+      )}
+      {estado === 'coordinada' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.yaTieneCoordinacion}</p>}
       {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.error}</p>}
       {estado === 'tope' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.tope}</p>}
       {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el link entra adentro: una región que nace con el texto no se anuncia. */}
@@ -128,6 +140,7 @@ export function InvitarDocente({
       {link && (
         <div className="space-y-2">
           <p className="cuerpo-s text-texto">{T.invitar.listo}</p>
+          {link.coordinacion && <p className="cuerpo-s font-semibold text-texto">{T.invitar.esDeCoordinacion}</p>}
           <input
             ref={campo}
             readOnly
