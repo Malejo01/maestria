@@ -1,13 +1,15 @@
+import { useId } from 'react'
 import Link from 'next/link'
 import type { TuPlan as Datos } from '@/lib/tu-plan'
 import { TU_PLAN as T } from '@/lib/textos'
 
 /** EQE7.1 (K14) · El plan, cuándo vence y si hay un pago en revisión. */
 export function TuPlan({ plan, enRevision }: { plan: Datos | null; enRevision: boolean }) {
+  const idDelTitulo = useId()
   if (!plan && !enRevision) return null
   return (
-    <section aria-labelledby="mi-cuenta-plan" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-tu-plan="">
-      <h2 id="mi-cuenta-plan" className="cuerpo-l text-texto">
+    <section aria-labelledby={idDelTitulo} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-tu-plan="">
+      <h2 id={idDelTitulo} className="cuerpo-l text-texto">
         {T.titulo}
       </h2>
       {plan && (

@@ -21,7 +21,7 @@ async function hayPagoEnRevision(userId: string, ahora: Date): Promise<boolean> 
     `) as { estado: string; creado_el: string; revisar: string | null }[]
     return filas.some((f) => !pagoVencido({ estado: f.estado, creadoEl: f.creado_el, revisar: f.revisar }, ahora))
   } catch (error) {
-    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: '/cuenta', operation: 'pago-en-revision' })
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/tu-plan-server', operation: 'pago-en-revision' })
     return false
   }
 }
