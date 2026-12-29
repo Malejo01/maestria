@@ -164,6 +164,8 @@ describe('CE5 · las filas de «Lo que hizo» abren las respuestas', () => {
     expect(enlaces).toHaveLength(1)
     expect(enlaces[0].getAttribute('href')).toBe('/teacher/correcciones?alumno=alu-1&tarea=5')
     expect(enlaces[0].getAttribute('aria-label')).toBe('Ver las respuestas en Tarea de Física')
+    // C561: 44 px de alto para tocarlo.
+    expect(enlaces[0].className.split(' ')).toContain('min-h-11')
   })
 })
 

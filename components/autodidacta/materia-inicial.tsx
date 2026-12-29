@@ -20,6 +20,9 @@ interface LeidoDeLaMateria {
   practicas: number
   preguntas?: Question[]
   encuesta?: boolean
+  /** L41 (C537): si le toca la encuesta del examen; vale para la fecha con que se leyó. */
+  encuestaDelExamen?: boolean
+  fechaExamen: string | null
   /** CI8: el curso de la materia (lo que responde `GET /api/autodidacta/[id]/curso`), leído en el servidor. */
   curso?: CursoDeLaMateria
   /** P3-18: «Qué cambió», calculado en el servidor. */
@@ -27,8 +30,8 @@ interface LeidoDeLaMateria {
 }
 const ContextoLeido = createContext<LeidoDeLaMateria | null>(null)
 
-export function MateriaInicialProvider({ materia, repaso, encuesta, curso, cambios, children }: { materia: MateriaConPlan | null; repaso?: Question[]; encuesta?: boolean; curso?: CursoDeLaMateria; cambios?: CambioDeTema[]; children: ReactNode }) {
-  const leido = materia && (repaso || encuesta !== undefined || curso || cambios) ? { materiaId: materia.id, practicas: materia.practicas, preguntas: repaso, encuesta, curso, cambios } : null
+export function MateriaInicialProvider({ materia, repaso, encuesta, encuestaDelExamen, curso, cambios, children }: { materia: MateriaConPlan | null; repaso?: Question[]; encuesta?: boolean; encuestaDelExamen?: boolean; curso?: CursoDeLaMateria; cambios?: CambioDeTema[]; children: ReactNode }) {
+  const leido = materia && (repaso || encuesta !== undefined || encuestaDelExamen !== undefined || curso || cambios) ? { materiaId: materia.id, practicas: materia.practicas, fechaExamen: materia.fechaExamen, preguntas: repaso, encuesta, encuestaDelExamen, curso, cambios } : null
   return (
     <Contexto.Provider value={materia}>
       <ContextoLeido.Provider value={leido}>{children}</ContextoLeido.Provider>
@@ -52,6 +55,12 @@ export function useRepasoInicial(id: string | number): Question[] | undefined {
 export function useEncuestaInicial(id: string | number, practicas: number): boolean | undefined {
   const r = useContext(ContextoLeido)
   return r && String(r.materiaId) === String(id) && r.practicas === practicas ? r.encuesta : undefined
+}
+
+/** L41 (C537): si le toca la encuesta del examen, leído en el servidor; solo vale con la misma fecha (si no, undefined y la tarjeta lo pregunta). */
+export function useEncuestaDelExamenInicial(id: string | number, fechaExamen: string | null): boolean | undefined {
+  const r = useContext(ContextoLeido)
+  return r && String(r.materiaId) === String(id) && r.fechaExamen === fechaExamen ? r.encuestaDelExamen : undefined
 }
 
 /** CI8: el curso de esa materia leído en el servidor, solo si es la que se pide; si no, undefined y la tarjeta del curso lo pide como siempre. */

@@ -154,3 +154,25 @@ describe('C473 · pasado el examen la tarjeta no ofrece el diagnóstico', () => 
     expect(screen.getByRole('link', { name: /^Seguir donde estaba/ })).toBeTruthy()
   })
 })
+
+describe('C535 · con pase, el simulacro de la semana del final tiene botón en la lista', () => {
+  const nombre = `Hacer el simulacro: ${materia.nombre}`
+  const semana = { ...datos, practicoHoy: false, hoy: { temas: ['A'], simulacro: true, corto: true }, sinPase: false }
+
+  it('lleva a «Para hoy» y es el principal', () => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={semana} />)
+    const enlace = screen.getByRole('link', { name: nombre })
+    expect(enlace.textContent).toBe('Hacer el simulacro')
+    expect(enlace.getAttribute('href')).toBe(`/autodidacta/${materia.id}#para-hoy`)
+    expect(enlace.className).toMatch(/(^|\s)bg-accion(\s|$)/)
+  })
+
+  it.each([
+    ['con lo de hoy hecho', { practicoHoy: true }],
+    ['sin saber si tiene pase', { sinPase: undefined }],
+    ['fuera de la semana del final', { hoy: { temas: ['A'], simulacro: true } }],
+  ])('%s no se dibuja', (_caso, extra) => {
+    render(<TarjetaDeMateria materia={materia} ahora={AHORA} datos={{ ...semana, ...extra }} />)
+    expect(screen.queryByRole('link', { name: nombre })).toBeNull()
+  })
+})

@@ -5,7 +5,7 @@ import { HITOS, type Hito } from '@/lib/hitos'
 /**
  * Tanda AW · AW2 — Las cohortes del embudo: por semana de registro (lunes, hora
  * de Argentina) × canal (y campaña, cuando hay), cuántos docentes llegaron a
- * cada hito de `hitos_docente`, la conversión entre hitos consecutivos y, con
+ * cada hito de `hitos_docente`, qué parte de los registrados es y, con
  * el gasto de la semana, el costo por registro, por docente activado y por pago.
  * Puro; la lectura de la base está en lib/embudo-hitos-server.ts.
  *
@@ -46,7 +46,7 @@ export interface GastoListado extends GastoCargado {
 export interface Conversion {
   de: Hito
   a: Hito
-  /** 0 a 1; null si nadie llegó al hito anterior. */
+  /** 0 a 1; null si no hay registros. */
   valor: number | null
 }
 
@@ -96,9 +96,12 @@ export function dividir(numerador: number | null, divisor: number): number | nul
 
 const sinConteos = (): Record<Hito, number> => Object.fromEntries(HITOS.map((h) => [h, 0])) as Record<Hito, number>
 
-/** Conversión entre cada par de hitos consecutivos. */
+/**
+ * Qué parte de los que se registraron llegó a cada hito (L42, C547). No sobre el hito anterior: los hitos no van en orden fijo y
+ * daba más de 100 %.
+ */
 export function conversionesDe(conteos: Record<Hito, number>): Conversion[] {
-  return HITOS.slice(1).map((a, i) => ({ de: HITOS[i], a, valor: dividir(conteos[a], conteos[HITOS[i]]) }))
+  return HITOS.slice(1).map((a) => ({ de: 'registro', a, valor: dividir(conteos[a], conteos.registro) }))
 }
 
 export const canalDeCohorte = (canal: string | null | undefined): CanalDeCohorte => (esCanal(canal) ? canal : 'sin-dato')

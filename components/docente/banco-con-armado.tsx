@@ -14,7 +14,7 @@ import { BANCO as T } from '@/lib/textos'
 /**
  * BO5 · El Banco con casillas: lo que se elige acá viaja a Armar por la URL (ver `lib/banco-a-tarea.ts`).
  * La selección se conserva al cambiar de filtro (se guarda por clave, no por lo que está a la vista).
- * Si el filtro de materia no está puesto, se pregunta para qué materia es la tarea antes de ir.
+ * Se pregunta para qué materia es la tarea solo si lo elegido no es todo de una misma materia (y el filtro no la dice).
  */
 export function BancoConArmado() {
   const router = useRouter()
@@ -74,7 +74,12 @@ export function BancoConArmado() {
       router.push(urlDeArmarConBanco(delFiltro, lista))
       return
     }
-    // Sin filtro (o con uno que no coincide con lo elegido): se pregunta; si hay una sola materia, ya viene elegida.
+    // C559: todo lo elegido es de una sola materia: no hay nada que preguntar.
+    if (materias.length === 1 && materias[0].cuantas === lista.length) {
+      router.push(urlDeArmarConBanco(materias[0].id, lista))
+      return
+    }
+    // Varias materias (o alguna pregunta sin materia, que quedaría afuera): se pregunta; si hay una sola materia, ya viene elegida.
     setMateriaElegida(materias.length === 1 ? String(materias[0].id) : '')
     setPreguntando(true)
   }

@@ -58,7 +58,7 @@ function IngresoDesdeLaUrl({ conEmail }: { conEmail: boolean }) {
       rol={esRolElegido(rol) ? rol : null}
       callbackUrl={safeCallbackUrl(params.get('callbackUrl'))}
       conEmail={conEmail}
-      errorDeAuth={textoDeErrorDeIngreso(params.get('error'))}
+      errorDeAuth={textoDeErrorDeIngreso(params.get('error'), conEmail)}
     />
   )
 }

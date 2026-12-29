@@ -12,6 +12,19 @@ export function Esqueleto({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cn('block rounded-[var(--radio-sm)] bg-borde', className)} />
 }
 
+const LATIDO = { opacity: [1, 0.55, 1] }
+const TRANSICION_DEL_LATIDO = { duration: 1.6, ease: 'easeInOut' as const, repeat: Infinity }
+
+/** L47 · El latido solo para bloques grises, cuando en la zona hay texto que se lee (la opacidad le bajaba el contraste). */
+export function Latido({ children, className }: { children: ReactNode; className?: string }) {
+  const sinMovimiento = useReducedMotion()
+  return (
+    <motion.div className={className} animate={sinMovimiento ? undefined : LATIDO} transition={TRANSICION_DEL_LATIDO}>
+      {children}
+    </motion.div>
+  )
+}
+
 /**
  * Envuelve los bloques de una pantalla que todavía está leyendo sus datos.
  *
@@ -27,7 +40,10 @@ export function ZonaDeCarga({
   etiqueta,
   children,
   className,
+  sinLatido = false,
 }: {
+  /** L47: hay texto visible adentro; el latido va con `Latido` solo sobre los bloques. */
+  sinLatido?: boolean
   /** Qué se está cargando, para quien no ve los bloques. */
   etiqueta: string
   children: ReactNode
@@ -40,8 +56,8 @@ export function ZonaDeCarga({
       role="status"
       aria-busy="true"
       className={className}
-      animate={sinMovimiento ? undefined : { opacity: [1, 0.55, 1] }}
-      transition={{ duration: 1.6, ease: 'easeInOut', repeat: Infinity }}
+      animate={sinMovimiento || sinLatido ? undefined : LATIDO}
+      transition={TRANSICION_DEL_LATIDO}
     >
       <span className="sr-only">{etiqueta}</span>
       {children}

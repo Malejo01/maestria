@@ -3,6 +3,7 @@ import { DISTINTIVO_DEL_PLAN } from '@/lib/textos'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { listarDocentes } from '@/lib/admin/docentes-server'
+import { BuscadorDeDocentes } from '@/app/admin/planes/buscador-de-docentes'
 import { ADMIN, ORIGEN } from '@/lib/textos'
 import { NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { cn } from '@/lib/utils'
@@ -26,21 +27,29 @@ export default async function DocentesAdminPage() {
   if (!admin) notFound()
 
   const docentes = await listarDocentes()
+  const porPlan = { exento: 0, prueba: 0, activo: 0, gratis: 0, vencido: 0 }
+  for (const d of docentes) porPlan[d.plan] += 1
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
+        {/* C549: lo que hay que atender. */}
+        {docentes.length > 0 && (
+          <p className="cuerpo-s font-semibold text-texto">{T.porAtender(porPlan.vencido, porPlan.prueba)}</p>
+        )}
       </header>
 
       {docentes.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
-        <ul role="list" className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
-          {docentes.map((d) => (
-            <li key={d.id} className="border-b border-borde last:border-b-0">
-              <Link href={`/admin/docentes/${encodeURIComponent(d.id)}`} className="block px-4 py-3 hover:bg-superficie-suave">
+        <BuscadorDeDocentes
+          filas={docentes.map((d) => ({
+            id: d.id,
+            buscable: `${d.nombre ?? ''} ${d.email ?? ''}`,
+            contenido: (
+              <Link href={`/admin/docentes/${encodeURIComponent(d.id)}`} className="-m-4 block rounded-lg p-4 hover:bg-superficie-suave">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <div className="min-w-0">
                     <p className="cuerpo-s font-semibold text-texto">
@@ -82,9 +91,9 @@ export default async function DocentesAdminPage() {
                   </div>
                 </dl>
               </Link>
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       )}
     </div>
   )

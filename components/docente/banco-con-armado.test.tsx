@@ -81,22 +81,32 @@ describe('BO5 · el Banco con casillas', () => {
     expect(document.activeElement).toBe(c)
   })
 
-  it('sin filtro de materia pregunta para qué materia es; con una sola materia elegida ya viene marcada', async () => {
+  it('C559 · sin filtro, con preguntas de una sola materia va directo a Armar, sin preguntar', async () => {
     render(<BancoConArmado />)
     await screen.findByText('Pregunta de verbos')
     fireEvent.click(casilla('Pregunta de fracciones'))
     fireEvent.click(casilla('Pregunta de ecuaciones'))
     fireEvent.click(screen.getByRole('button', { name: T.armarConEstas(2) }))
-    const dialogo = await screen.findByRole('dialog')
-    expect(within(dialogo).getByText(T.materiaTitulo)).toBeTruthy()
-    expect((within(dialogo).getByLabelText(T.materiaEtiqueta) as HTMLSelectElement).value).toBe('7')
-    expect(empujar).not.toHaveBeenCalled()
-    fireEvent.click(within(dialogo).getByRole('button', { name: T.materiaIr }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(empujar).toHaveBeenCalledTimes(1)
     const q = new URL(empujar.mock.calls[0][0], 'http://x').searchParams
     expect(q.get('materia')).toBe('7')
     expect(q.getAll('preguntas')).toEqual(['1:0', '1:1'])
     expect(q.getAll('temas')).toEqual(['Fracciones', 'Ecuaciones'])
+  })
+
+  it('C559 · una materia más una pregunta sin materia: pregunta, con la materia marcada, y avisa la que queda afuera', async () => {
+    TODAS.push(fila('g:9', 'Pregunta sin materia', null, '', 'Suelto'))
+    render(<BancoConArmado />)
+    await screen.findByText('Pregunta sin materia')
+    fireEvent.click(casilla('Pregunta de fracciones'))
+    fireEvent.click(casilla('Pregunta sin materia'))
+    fireEvent.click(screen.getByRole('button', { name: T.armarConEstas(2) }))
+    const dialogo = await screen.findByRole('dialog')
+    expect((within(dialogo).getByLabelText(T.materiaEtiqueta) as HTMLSelectElement).value).toBe('7')
+    expect(within(dialogo).getByText(T.materiaAfuera(1))).toBeTruthy()
+    expect(empujar).not.toHaveBeenCalled()
+    TODAS.pop()
   })
 
   it('con preguntas de dos materias hay que elegir; las de la otra no van y se avisa', async () => {

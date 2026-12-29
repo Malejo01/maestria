@@ -94,12 +94,9 @@ describe('SemanaDelFinal (BK3)', () => {
       expect(screen.getByText('Mañana es el examen')).toBeTruthy()
     })
 
-    it('sin pase: «Listo por hoy» una sola vez (el aviso); sin usos, sin botón', () => {
+    it('sin pase y sin usos no hay caja: «listo por hoy» lo dice «Para hoy» (C538)', () => {
       const { container } = render(<SemanaDelFinal {...base} dias={5} puedeSimulacro={false} puedePracticar={false} practicoHoy manana={{ tipo: 'temas', temas: ['B'] }} />)
-      expect(screen.getAllByText(/listo por hoy/i)).toHaveLength(1)
-      expect(screen.getByText('Mañana: B')).toBeTruthy()
-      expect(screen.queryByRole('button')).toBeNull()
-      expect(container.querySelector('[role="status"], [role="alert"], [aria-live]')).toBeNull()
+      expect(container.firstChild).toBeNull()
     })
 
     it('el día del examen sin flojos: no dice «repasá lo flojo» ni dibuja botón; con flojos, como hoy', () => {
@@ -138,14 +135,11 @@ describe('SemanaDelFinal (BK3)', () => {
     })
 
     it.each([
-      ['sin temas a reforzar', false, 5, 'Te faltan 5 días'],
-      ['con temas a reforzar', true, 5, 'Te faltan 5 días'],
-    ])('C398 · sin cupo, %s: no invita a practicar; queda la línea del simulacro', (_caso, hayFlojos, dias, titulo) => {
-      const { container } = render(<SemanaDelFinal {...sinNada} hayFlojos={hayFlojos} dias={dias} puedePracticar={false} />)
-      expect(screen.getByText(titulo)).toBeTruthy()
-      expect(screen.getByText('El simulacro viene con el pase.')).toBeTruthy()
-      expect(container.textContent).not.toMatch(/practicá|repasá|prácticas gratis/i)
-      expect(screen.queryByRole('button')).toBeNull()
+      ['sin temas a reforzar', false],
+      ['con temas a reforzar', true],
+    ])('C538 · sin cupo, %s: la caja no se dibuja', (_caso, hayFlojos) => {
+      const { container } = render(<SemanaDelFinal {...sinNada} hayFlojos={hayFlojos} dias={5} puedePracticar={false} />)
+      expect(container.firstChild).toBeNull()
     })
 
     it('C398 · el día del examen sin cupo tampoco dibuja el botón ni lo de las gratis', () => {
@@ -188,5 +182,22 @@ describe('L21-a (C413) · primarioDeLaSemana: si la caja dibuja un botón primar
     const { container } = render(<SemanaDelFinal {...base} {...p} />)
     const primarios = [...container.querySelectorAll('button')].filter((b) => /(^|\s)bg-accion(\s|$)/.test(b.className))
     expect(primarios.length > 0).toBe(esperado)
+  })
+})
+
+describe('C538 · sin botón ni temas propios, la caja no se dibuja', () => {
+  const sinCupo = { ...base, puedeSimulacro: false, puedePracticar: false }
+
+  it.each([
+    ['sin lo de hoy', false],
+    ['con lo de hoy hecho', true],
+  ])('faltando días y sin cupo, %s', (_caso, practicoHoy) => {
+    const { container } = render(<SemanaDelFinal {...sinCupo} dias={5} practicoHoy={practicoHoy} />)
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('el día del examen sigue (tiene su propio texto, C472)', () => {
+    const { container } = render(<SemanaDelFinal {...sinCupo} dias={0} />)
+    expect(container.firstChild).not.toBeNull()
   })
 })

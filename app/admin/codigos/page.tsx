@@ -29,7 +29,7 @@ export default async function CodigosAdminPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -73,13 +73,13 @@ export default async function CodigosAdminPage() {
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
-                  {c.nota && <p className="cuerpo-s text-texto">{c.nota}</p>}
+                  {c.nota && <p className="cuerpo-s text-texto [overflow-wrap:anywhere]">{c.nota}</p>}
                   {c.usos.length > 0 && (
                     <p className="nota text-texto-suave">
                       {T.usadoPor} {c.usos.map((u) => `${u.nombre} (${fecha(u.primerUsoEl)})`).join(', ')}
                     </p>
                   )}
-                  <DesactivarCodigo id={c.id} activo={c.activo} />
+                  <DesactivarCodigo id={c.id} codigo={c.codigo} activo={c.activo} />
                 </li>
               ))}
             </ul>

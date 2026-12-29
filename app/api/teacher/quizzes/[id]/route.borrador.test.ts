@@ -15,6 +15,8 @@ import { olvidarLa058 } from '@/lib/borrador-docente-server'
 import { BORRADOR } from '@/lib/textos'
 import { PATCH, POST } from './route'
 
+// L47 · C587: para pasar a listo, la pregunta tiene que estar completa.
+const COMPLETA = { id: 'q1', type: 'true_false', question: '¿?', correctAnswer: true }
 const textos = () => sqlMock.mock.calls.map(([p]) => (p as TemplateStringsArray).join('?'))
 const params = { params: Promise.resolve({ id: '5' }) }
 const existente = { id: 5, user_id: 'doc', teacher_program_id: 1, title: 'T', subject_name: 'M', mode: 'teorico', status: 'saved', selected_topics: [], question_count: 1, questions: [{ id: 'q1' }], pedagogy_context: null }
@@ -42,7 +44,7 @@ const patch = (cuerpo: Record<string, unknown>) => PATCH(new Request('http://x',
 
 describe('PATCH /api/teacher/quizzes/[id] · AM5', () => {
   it('«Listo: guardar» (borrador: false) lo pasa a listo', async () => {
-    const res = await patch({ questions: [{ id: 'q1' }], borrador: false })
+    const res = await patch({ questions: [COMPLETA], borrador: false })
     expect(res.status).toBe(200)
     const llamada = sqlMock.mock.calls.find(([p]) => (p as TemplateStringsArray).join('?').includes('SET borrador'))!
     expect(llamada.slice(1)).toEqual([false, 5, 'doc'])
@@ -85,7 +87,7 @@ describe('PATCH /api/teacher/quizzes/[id] · AM5', () => {
 
   it('sin la 058, guardar anda como antes', async () => {
     estado.hayColumna = false
-    const res = await patch({ questions: [{ id: 'q1' }], borrador: false })
+    const res = await patch({ questions: [COMPLETA], borrador: false })
     expect(res.status).toBe(200)
     expect(textos().some((q) => q.includes('SET borrador'))).toBe(false)
   })
@@ -100,7 +102,10 @@ describe('PATCH · más reglas del borrador', () => {
 
   it('si «Listo: guardar» no tocó ninguna fila del docente: 404', async () => {
     estado.hayFila = false
+    const antes = existente.questions
+    existente.questions = [COMPLETA]
     const res = await patch({ borrador: false })
+    existente.questions = antes
     expect(res.status).toBe(404)
   })
 

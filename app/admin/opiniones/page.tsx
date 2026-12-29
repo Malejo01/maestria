@@ -1,3 +1,4 @@
+import { DeATandas } from '@/components/admin/de-a-tandas'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { notFound } from 'next/navigation'
 import { Download } from 'lucide-react'
@@ -6,7 +7,7 @@ import { getAdminViewer } from '@/lib/auth-session'
 import { MINIMO_PARA_PROMEDIO, nombreVisible, resumirOpiniones, type FilaDeOpinion } from '@/lib/opiniones'
 import { leerOpiniones } from '@/lib/opiniones-server'
 import { decideNombreConsentido } from '@/lib/progreso-compartido-server'
-import { OPINIONES_ADMIN as T } from '@/lib/textos'
+import { etiquetaDeTabla, OPINIONES_ADMIN as T } from '@/lib/textos'
 import { fechaCompletaAR } from '@/lib/fecha-ar'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
@@ -17,6 +18,9 @@ import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 export const metadata = { title: tituloDeAdmin(SECCION_ADMIN.opiniones) }
 
 export const dynamic = 'force-dynamic'
+
+/** L42 (C551) · Cuántos comentarios se muestran cada vez. */
+const COMENTARIOS_POR_TANDA = 20
 
 const num = (n: number | null) => (n === null ? T.sinDato : n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 /** Promedio + cuántos contestaron; con menos de 3 (`MINIMO_PARA_PROMEDIO`), solo la cantidad: sería la opinión de una o dos personas. */
@@ -91,7 +95,7 @@ export default async function OpinionesAdminPage() {
 
           <section className="space-y-3" aria-labelledby="op-materias">
             <h2 id="op-materias" className="titulo-m text-texto">{T.porMateria}</h2>
-            <TablaConScroll etiqueta={T.porMateria} className="rounded-lg border border-borde bg-superficie-tarjeta">
+            <TablaConScroll etiqueta={etiquetaDeTabla(T.porMateria)} primeraFija className="rounded-lg border border-borde bg-superficie-tarjeta">
               <table className="w-full min-w-[32rem] text-left cuerpo-s">
                 <caption className="sr-only">{T.porMateria}</caption>
                 <thead className="border-b border-borde nota text-texto-suave">
@@ -124,16 +128,16 @@ export default async function OpinionesAdminPage() {
             {comentarios.length === 0 ? (
               <p className="cuerpo-s text-texto-suave">{T.sinComentarios}</p>
             ) : (
-              <ul role="list" className="space-y-3">
+              <DeATandas paso={COMENTARIOS_POR_TANDA} verMas={T.verMas}>
                 {comentarios.map((f, i) => (
-                  <li key={`${f.fecha}-${i}`} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+                  <li key={`${f.fecha}-${i}`} tabIndex={-1} className="min-w-0 space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                     <p className="nota text-texto-suave">
                       {[fecha(f.fecha), f.materia, T.momento[f.momento], nombreVisible(f, decide) ?? T.anonimo].join(' · ')}
                     </p>
-                    <p className="cuerpo-s text-texto">{f.comentario}</p>
+                    <p className="cuerpo-s text-texto [overflow-wrap:anywhere]">{f.comentario}</p>
                   </li>
                 ))}
-              </ul>
+              </DeATandas>
             )}
           </section>
         </>

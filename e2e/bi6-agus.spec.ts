@@ -315,7 +315,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const regalo = page.getByText(AUTODIDACTA.codigoDelInstituto.regalado)
     await expect(regalo).toBeVisible({ timeout: 30_000 })
     await expect(page.locator('[data-codigo-del-link="regalo"]')).toBeVisible()
-    await expect(page.getByText(AUTODIDACTA.paseExplicado)).toBeVisible()
+    await expect(page.getByText(/Con el pase tenés simulacros/)).toBeVisible()
     await sinViolacionesGraves(page, 'la materia con el pase del instituto')
     await page.getByRole('button', { name: AUTODIDACTA.codigoDelInstituto.activar }).click()
     await page.waitForURL(/pase=bi6/, { timeout: 30_000 })

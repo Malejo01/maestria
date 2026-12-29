@@ -1,5 +1,12 @@
 import { pedirJson } from '@/lib/pedir-json'
 import type { ResumenDelPlan } from '@/lib/planes'
+import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
+
+/** L43 · C560: para avisar en la opción. Con el plan sin leer no dice nada; quién exporta lo decide `puedeExportarAMoodle`. */
+export function moodleConPlanPago(datos: PlanDelPanel | null, materiaId: number): boolean {
+  if (!datos?.plan || datos.sinPlan?.materias.includes(materiaId)) return false
+  return datos.plan.permiteImprimirYMoodle === false
+}
 
 /**
  * Ronda T · B1 — En el plan gratis no hay exportación a Moodle (ni informe
