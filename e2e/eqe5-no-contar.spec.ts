@@ -103,7 +103,7 @@ test('no contar una pregunta rehace las notas, vale para quien rinde después y 
   const saltea = await entrega('Saltea', false)
   expect(await notas()).toEqual({ [responde.id]: [7.5, 3, 4], [saltea.id]: [7.5, 3, 4] })
 
-  await page.goto(`/teacher/quizzes/${quiz.id}/revisar`, { timeout: 120_000 })
+  await page.goto(`/teacher/tareas/${quiz.id}/revisar`, { timeout: 120_000 })
   await esperarHidratacion(page)
   const boton = contenido(page).getByRole('button', { name: RC.noContar.conNumero(RC.noContar.boton, 1), exact: true })
   await expect(boton).toBeEnabled({ timeout: 90_000 })
