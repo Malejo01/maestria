@@ -178,11 +178,12 @@ No es de B por archivo: la lista «Mis materias» y la materia están en `app/(a
 
 **Hecho por B (`loopB3/eqe5`, migración 088):**
 - Al borrar, B guarda por la marca de H6 los códigos usados, si hubo un pago aprobado y cuántas materias personales con algún uso había. Al volver lo pasa a la cuenta nueva.
-- **Códigos de descuento: no tienen que tocar nada.** B vuelve a crear las filas de `codigos_descuento_usos`, con la fecha del primer uso.
+- **Códigos de descuento:** B vuelve a crear las filas de `codigos_descuento_usos`, con la fecha del primer uso. Falta una cosa de ustedes, el punto 0.
 
 **La lectura, una sola:** `beneficiosDeAntes(userId): Promise<{ pago: boolean; materias: number }>`, en `lib/beneficios-de-cuentas-borradas-server.ts`. Va por `userId` y no por email, porque al ingresar B ya pasó lo guardado a la cuenta nueva (`users.pago_antes` y `users.materias_de_antes`). Sin la 088, sin baja o si falla, da `{ pago: false, materias: 0 }`.
 
 **Lo que les toca:**
+0. **El código del 100 %.** `canjesAnteriores` (`lib/pagos-server.ts`) mira `pagos.user_id`, que al borrar queda en NULL: quien vuelve lo podía canjear de nuevo. La 088 suma `codigos_descuento_usos.canjeado_antes`. Falta que `canjesAnteriores` devuelva también `{ pagoId: 0, materia: null }` si esa fila lo tiene en `true` (con `to_jsonb(u) ->> 'canjeado_antes'` anda sin la 088): así cae en «otra materia» en los dos lugares donde se usa.
 1. **`pago`.** En `lib/referidos-server.ts`, `yaPago` tiene que dar `true` si viene prendido: el 10 % es para el primer pago. Conviene además que `registrarReferido` no anote a esa persona: si no, quien la trajo gana otros 30 días con cada vuelta.
 2. **`materias`.** Se suma al conteo del tope de 5: en `materiasQueCuentan`, y en los `INSERT` de `crearMateriaPersonal` y `crearMateriaDelPrograma` alcanza con pasar `conTope: TOPE_DE_MATERIAS - materias`. Son las que ya habían usado algo gratis: al ocupar su lugar, tampoco se repite lo gratis de cada una.
 3. **Efecto para mirar:** quien borró 5 materias usadas y vuelve no puede crear otra, ni comprarle un pase. Es lo que dice J6 al pie de la letra. Si les parece mal, propónganselo a Mauro.

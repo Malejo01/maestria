@@ -196,6 +196,7 @@ export async function loQueSePierde(userId: string): Promise<LoQueSePierde> {
           ? { hasta: fechaDeDiaAR(String(pase).slice(0, 10)) }
           : null,
     consumoSeConserva: esquema.consumoSeConserva,
+    beneficiosSeConservan: esquema.beneficiosSeConservan,
   }
 }
 

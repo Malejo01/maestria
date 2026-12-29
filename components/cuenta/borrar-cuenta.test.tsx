@@ -53,6 +53,13 @@ describe('EQE2.2 · borrar la cuenta', () => {
     expect(screen.queryAllByText(/Queda un registro de cuánto usaste la IA/)).toHaveLength(veces)
   })
 
+  it.each([[true, 1], [undefined, 0]])('EQE5.1 · dice que los beneficios no vuelven solo si se conservan (%s)', async (beneficiosSeConservan, veces) => {
+    fetchMock.mockImplementation(async () => Response.json({ perdida: { ...perdida, beneficiosSeConservan }, bloqueos: [] }))
+    render(<BorrarCuenta userId="u1" email={null} />)
+    await screen.findByText('2 materias')
+    expect(screen.queryAllByText(/Los descuentos y lo gratis que ya usaste no vuelven/)).toHaveLength(veces)
+  })
+
   it('el diálogo abre con el foco en cancelar y sin la palabra no manda nada', async () => {
     responder([])
     const usuario = await abrir()

@@ -14,7 +14,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
  * de cada una. Una materia sin usar no gastó nada y no se cuenta.
  */
 export interface Beneficios {
-  codigos?: { id: number; el: string }[]
+  codigos?: { id: number; el: string; /** Ya lo canjeó por un pase (100 %). */ canje?: true }[]
   /** Ya tuvo un pago acreditado. */
   pago?: true
   materias?: number
@@ -33,11 +33,17 @@ export async function beneficiosAntesDeBorrar(userId: string): Promise<Beneficio
   const b: Beneficios = {}
   let materias = 0
   await Promise.all([
-    leer<{ codigo_id: number; primer_uso_el: string | Date }>(
+    leer<{ codigo_id: number; primer_uso_el: string | Date; canje: boolean }>(
       'codigos',
-      () => sql`SELECT codigo_id, primer_uso_el FROM codigos_descuento_usos WHERE user_id = ${userId} ORDER BY codigo_id LIMIT 200`,
+      () => sql`
+        SELECT u.codigo_id, u.primer_uso_el,
+               (COALESCE((to_jsonb(u) ->> 'canjeado_antes')::boolean, false)
+                OR EXISTS (SELECT 1 FROM pagos p WHERE p.user_id = u.user_id AND p.codigo_id = u.codigo_id AND p.estado = 'aprobado'
+                             AND p.detalle ->> 'canje' = 'true')) AS canje
+        FROM codigos_descuento_usos u WHERE u.user_id = ${userId} ORDER BY u.codigo_id LIMIT 200
+      `,
       (filas) => {
-        if (filas.length > 0) b.codigos = filas.map((f) => ({ id: Number(f.codigo_id), el: new Date(f.primer_uso_el).toISOString() }))
+        if (filas.length > 0) b.codigos = filas.map((f) => ({ id: Number(f.codigo_id), el: new Date(f.primer_uso_el).toISOString(), ...(f.canje ? { canje: true as const } : {}) }))
       },
     ),
     leer(
@@ -97,12 +103,14 @@ export function consultasDeBeneficiosAlVolver(userId: string, marca: string) {
     // Dos ingresos a la vez: el segundo espera acá y ya no encuentra nada que sumar.
     sql`SELECT marca FROM cuentas_borradas WHERE marca = ${marca} FOR UPDATE`,
     sql`
-      INSERT INTO codigos_descuento_usos (codigo_id, user_id, primer_uso_el)
-      SELECT d.id, ${userId}, MIN((x ->> 'el')::timestamptz)
+      INSERT INTO codigos_descuento_usos (codigo_id, user_id, primer_uso_el, canjeado_antes)
+      SELECT d.id, ${userId}, MIN((x ->> 'el')::timestamptz), BOOL_OR(COALESCE((x ->> 'canje')::boolean, false))
       FROM cuentas_borradas c, jsonb_array_elements(COALESCE(c.beneficios -> 'codigos', '[]')) x, codigos_descuento d
       WHERE c.marca = ${marca} AND d.id = (x ->> 'id')::int
       GROUP BY d.id
-      ON CONFLICT (codigo_id, user_id) DO UPDATE SET primer_uso_el = LEAST(codigos_descuento_usos.primer_uso_el, EXCLUDED.primer_uso_el)
+      ON CONFLICT (codigo_id, user_id) DO UPDATE
+      SET primer_uso_el = LEAST(codigos_descuento_usos.primer_uso_el, EXCLUDED.primer_uso_el),
+          canjeado_antes = codigos_descuento_usos.canjeado_antes OR EXCLUDED.canjeado_antes
     `,
     sql`
       UPDATE users u

@@ -32,11 +32,11 @@ beforeEach(() => {
 describe('beneficiosAntesDeBorrar', () => {
   it('junta códigos, pago y materias, con lo que ya traía de otra cuenta borrada', async () => {
     m.filas = {
-      'FROM codigos_descuento_usos': [{ codigo_id: 4, primer_uso_el: '2026-12-01T12:00:00Z' }],
+      'FROM codigos_descuento_usos': [{ codigo_id: 4, primer_uso_el: '2026-12-01T12:00:00Z', canje: true }, { codigo_id: 5, primer_uso_el: '2026-12-02T12:00:00Z', canje: false }],
       'SELECT pago_antes': [{ pago_antes: true, materias_de_antes: 2 }],
       'FROM teacher_programs': [{ n: 1 }],
     }
-    expect(await beneficiosAntesDeBorrar('u1')).toEqual({ codigos: [{ id: 4, el: '2026-12-01T12:00:00.000Z' }], pago: true, materias: 3 })
+    expect(await beneficiosAntesDeBorrar('u1')).toEqual({ codigos: [{ id: 4, el: '2026-12-01T12:00:00.000Z', canje: true }, { id: 5, el: '2026-12-02T12:00:00.000Z' }], pago: true, materias: 3 })
   })
   it('sin nada usado queda vacío y no se guarda ninguna fila', async () => {
     const b = await beneficiosAntesDeBorrar('u1')
@@ -89,7 +89,7 @@ describe('beneficiosDeAntes', () => {
 describe('088', () => {
   it('la columna que prende la app va última', () => {
     const ddl = readFileSync('scripts/088-beneficios-de-cuentas-borradas.sql', 'utf8').replace(/--.*$/gm, '').trim().split(';').filter((s) => s.trim())
-    expect(ddl).toHaveLength(2)
-    expect(ddl[1]).toContain('beneficios JSONB')
+    expect(ddl).toHaveLength(3)
+    expect(ddl[2]).toContain('beneficios JSONB')
   })
 })

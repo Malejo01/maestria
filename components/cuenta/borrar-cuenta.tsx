@@ -146,6 +146,7 @@ export function BorrarCuenta({ userId, email }: { userId: string; email: string 
         <Lista titulo={T.comoDocente} items={comoDocente} />
         <Lista titulo={T.comoAlumno} items={comoAlumno} />
         {perdida.planVigente ? <p className="cuerpo-s font-semibold text-flojo">{T.planVigente(perdida.planVigente.hasta)}</p> : null}
+        {perdida.beneficiosSeConservan ? <p className="cuerpo-s text-texto-suave">{T.beneficiosSeConservan}</p> : null}
         {perdida.consumoSeConserva ? <p className="cuerpo-s text-texto-suave">{T.consumoSeConserva}</p> : null}
       </section>
 
