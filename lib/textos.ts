@@ -3418,6 +3418,8 @@ export const PLAN = {
     verPlanes: 'Ver planes',
     planesTitulo: 'Elegí cómo seguir',
     tituloPrueba: 'Terminó tu prueba',
+    /** Borrador L40 (H4). */
+    cursosDelInstituto: 'Esto no alcanza a tus cursos del instituto: ahí podés seguir generando, mandando y corrigiendo.',
     tituloPlan: 'Tu plan venció',
     detalle: (fecha: string) => `Venció el ${fecha}. Nada se borró.`,
     /** H7: por qué está en solo lectura y cómo volver al gratis sin pagar. */
@@ -3682,6 +3684,25 @@ export const ADMIN = {
     reportesNuevos: 'Reportes nuevos',
   },
   sinDato: '—',
+  /** Borrador L39 (C524): lo primero de la portada, un enlace por cada cosa pendiente. */
+  paraAtender: {
+    titulo: 'Para atender',
+    nada: 'No hay nada pendiente.',
+    /** Borrador L39 (C532): con `alTope`, la lectura llegó a su límite y puede haber más. */
+    devolver: (n: number, alTope = false) => (n === 1 ? '1 pago para devolver' : `${n}${alTope ? ' o más' : ''} pagos para devolver`),
+    revisar: (n: number, alTope = false) => (n === 1 ? '1 pago para revisar' : `${n}${alTope ? ' o más' : ''} pagos para revisar`),
+    pedidos: (n: number) => (n === 1 ? '1 pedido de materia sin publicar' : `${n} pedidos de materia sin publicar`),
+    lotes: (n: number, alTope = false) => (n === 1 ? '1 lote del banco no terminó en los últimos 7 días' : `${n}${alTope ? ' o más' : ''} lotes del banco no terminaron en los últimos 7 días`),
+    respaldo: 'El respaldo diario está sin configurar',
+    sinRevisar: (que: string) => `No pudimos revisar ${que}. Recargá la página para volver a probar.`,
+    nombres: {
+      devolver: 'los pagos para devolver',
+      revisar: 'los pagos para revisar',
+      pedidos: 'los pedidos de materia',
+      lotes: 'los lotes del banco',
+      respaldo: 'el respaldo',
+    },
+  },
   tarjetas: {
     codigos: 'Crear y desactivar códigos de descuento',
     programas: 'Cargar, revisar y publicar programas para compartir',
@@ -3691,7 +3712,7 @@ export const ADMIN = {
     embudo: (n: number) => (n === 0 ? 'Nadie trabado más de 3 días' : n === 1 ? '1 docente trabado más de 3 días' : `${n} docentes trabados más de 3 días`),
     usoDeIA: (usd: string, llamadas: number) => `${usd} este mes · ${llamadas === 1 ? '1 llamada' : `${llamadas} llamadas`} hoy`,
     planes: (prueba: number, vencen: number, vencidos: number) =>
-      `${prueba} en prueba · ${vencen} vencen esta semana · ${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}`,
+      `${prueba} en prueba · ${vencen} ${vencen === 1 ? 'vence' : 'vencen'} esta semana · ${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}`,
     docentes: (n: number) => (n === 1 ? '1 docente' : `${n} docentes`),
     salud: (alertas: number) => (alertas === 0 ? 'Todo en orden' : alertas === 1 ? '1 cosa para mirar' : `${alertas} cosas para mirar`),
   },
@@ -3730,7 +3751,7 @@ export const REGIONES = {
   aciertosPorTipo: (unidad: string) => `Aciertos por tipo de pregunta: ${unidad}`,
   intentosDelAlumno: 'Cuestionarios que resolvió',
   /** Borrador (L28), C450 */
-  cursosDeLaInstitucion: 'Grupos de la institución',
+  cursosDeLaInstitucion: 'Grupos del instituto',
   codigoDeLaExplicacion: 'Código',
   formulaDeLaExplicacion: 'Fórmula',
 } as const
@@ -4029,6 +4050,9 @@ export const AUTODIDACTA = {
       `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. El ${renueva} tenés ${cupo} más, o seguí ahora con un pase.`,
     diagnostico: (cupo: number, renueva: string) =>
       `Ya hiciste ${cupo === 1 ? '1 diagnóstico gratis' : `${cupo} diagnósticos gratis`} de este mes en esta materia. El ${renueva} tenés ${cupo} más, o seguí ahora con un pase.`,
+    /** Borrador L40 (H1) · Pasado el examen no se ofrece el pase. */
+    practicaSinPase: (cupo: number, renueva: string) =>
+      `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. El ${renueva} tenés ${cupo} más.`,
     /** El TP no es parte del básico para el invitado del portal; para la cuenta sigue como hoy. */
     trabajoPractico: 'El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.',
     /** En la pantalla de la materia, con cupo todavía: cuánto queda este mes (sin nombrar lo que está en 0). */
@@ -4052,8 +4076,6 @@ export const AUTODIDACTA = {
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
-  /** BR12 · Con el examen ya vencido no se promete «hasta tu examen»: redacción neutra. */
-  paseExplicadoExamenVencido: 'El pase habilita todo: el plan completo y los simulacros.',
   /** BI4 · El código del instituto en el pase de la materia. */
   codigoDelInstituto: {
     regalado: 'Tu instituto te regala el pase de esta materia.',
@@ -4674,6 +4696,28 @@ export const GARANTIA = {
   pagoMp: (id: string) => `pago MP ${id}`,
 } as const
 
+/** Borrador L39 (C531): /admin/planes con buscador, formulario plegado y confirmación antes de acreditar. */
+export const PLANES_ADMIN = {
+  buscar: 'Buscar por nombre o mail',
+  verTodos: 'Ver todos',
+  sinResultados: (q: string) => `Nadie coincide con «${q}».`,
+  /** Borrador L39 (C532) */
+  sinNombre: 'Sin nombre',
+  abrirFormulario: 'Acreditar un pago',
+  abrirFormularioDe: (docente: string) => `Acreditar un pago de ${docente}`,
+  confirmar: {
+    titulo: (docente: string) => `¿Acreditar el pago de ${docente}?`,
+    detalle: (plan: string, hasta: string, nota: string) => `${plan} · ${hasta}${nota ? ` · ${nota}` : ''}. Revisalo antes de seguir: se anota en sus notas.`,
+    planAula: (cursos: number) => (cursos === 1 ? 'Aula, 1 curso' : `Aula, ${cursos} cursos`),
+    planParticular: (nivel: string) => `Particular, ${nivel}`,
+    hastaDias: (dias: number) => (dias === 1 ? 'por 1 día' : `por ${dias} días`),
+    hastaFecha: (fecha: string) => `hasta el ${fecha}`,
+    si: 'Sí, acreditar',
+    no: 'No acreditar',
+    enviando: 'Acreditando…',
+  },
+} as const
+
 /** Tanda AC · AC5: el aviso de los lunes (lib/aviso-semanal.ts). */
 export const AVISO_SEMANAL = {
   titulo: 'Tu resumen de la semana',
@@ -4735,6 +4779,9 @@ export const PAGAR = {
     pendienteDetalle: 'Apenas Mercado Pago lo confirme, se acredita solo. No hace falta que hagas nada.',
     rechazado: 'El pago no se pudo hacer',
     rechazadoDetalle: 'Mercado Pago lo rechazó. Podés probar otra vez con otro medio de pago.',
+    /** Borrador L40 · Pendiente hace más de 7 días. */
+    vencido: 'Este pago venció',
+    vencidoDetalle: 'Pasaron más de 7 días desde que lo iniciaste. Si no lo pagaste, armá el pago de nuevo. Si ya lo pagaste, se acredita solo cuando Mercado Pago lo confirme.',
     noEncontrado: 'No encontramos ese pago',
     volverAlPanel: 'Volver a mi panel',
     volverAPrecios: 'Volver a Precios',
@@ -4753,6 +4800,8 @@ export const PAGAR = {
     sinAcreditar: 'Sin acreditar · hay que devolverlo',
     /** Borrador L32 · El pago sin persona cuya devolución ya llegó de Mercado Pago. */
     devuelto: 'Devuelto',
+    /** Borrador L40 · Pendiente hace más de 7 días. */
+    vencido: 'Vencido sin acreditar',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
   },
 } as const
@@ -4816,6 +4865,14 @@ export const ADMIN_INSTITUCIONES = {
     /** L20-c · El año de cada programa en su fila. Borrador (L20). */
     anio: (n: number) => `${n}.º año`,
     sinAnio: 'Sin año',
+    /** Borrador L39 (C530) */
+    deEste: 'De este instituto',
+    paraSumar: 'Para sumar',
+    buscar: 'Buscar materia',
+    enOtros: (n: number) => `En otro instituto (${n})`,
+    sinDeEste: 'Todavía no hay ninguno. Tildá en «Para sumar» y guardá.',
+    sinParaSumar: 'No queda ninguno para sumar.',
+    sinResultados: 'Ninguna materia coincide con lo que buscaste.',
   },
   llave: {
     titulo: 'Portal',
@@ -4854,9 +4911,21 @@ export const ADMIN_INSTITUCIONES = {
     apagarTitulo: (instituto: string) => `¿Apagar el portal de «${instituto}»?`,
     apagarDetalle: 'El link deja de funcionar al instante: quien lo abra va a ver página no encontrada.',
     apagarBoton: 'Sí, apagar el portal',
+    /** Borrador L39 (C532) */
+    apagando: 'Apagando…',
     programasTitulo: (instituto: string) => `¿Guardar los programas de «${instituto}»?`,
     quitados: (n: number) => (n === 1 ? 'Vas a sacar 1 programa: deja de verse en la portada.' : `Vas a sacar ${n} programas: dejan de verse en la portada.`),
     movidos: (n: number) => (n === 1 ? 'Vas a pasar 1 programa desde otro instituto: sale de ahí.' : `Vas a pasar ${n} programas desde otros institutos: salen de ahí.`),
+    /** Borrador L37 (C519): no se pudieron contar los cursos. */
+    cursosSinCuenta: 'Si hay cursos del instituto sobre este programa, se cierran para siempre.',
+    /** Borrador L39 (C530): cursos abiertos sobre los programas que salen, con el instituto de esos cursos. */
+    cursos: (n: number, programas: number, instituto: string) => {
+      const sobre = programas === 1 ? 'este programa' : 'estos programas'
+      const volver = programas === 1 ? 'asignarlo' : 'asignarlos'
+      return n === 1
+        ? `Se cierra para siempre 1 curso de «${instituto}» armado sobre ${sobre}: sus alumnos salen y dejan de compartir. Volver a ${volver} no lo reabre.`
+        : `Se cierran para siempre ${n} cursos de «${instituto}» armados sobre ${sobre}: sus alumnos salen y dejan de compartir. Volver a ${volver} no los reabre.`
+    },
     linkTitulo: (instituto: string) => `¿Cambiar el link de «${instituto}»?`,
     linkDetalle: 'El link viejo deja de funcionar: quien lo tenga guardado va a ver página no encontrada.',
     linkBoton: 'Sí, cambiar el link',
@@ -4941,9 +5010,15 @@ export const PROGRAMAS_ADMIN = {
     portal: (instituto: string) => `Portal: ${instituto}`,
     /** BW1b · La marca de un borrador que pidió un alumno desde el portal. */
     pedido: (fecha: string, anio: number | null) => ['Pedido por un alumno', fecha, anio ? `${anio}.º año` : null].filter(Boolean).join(' · '),
+    /** Borrador L39 (C528): la sección de arriba con los borradores que pidieron. */
+    pedidos: 'Pedidos de materia',
   },
   editor: {
     volver: 'Volver a Programas',
+    /** Borrador L39 (C525). */
+    irAlBanco: 'Ir al banco de preguntas',
+    /** Borrador L39 (C528): solo en un borrador que pidió un alumno desde el portal. */
+    pedidoDeAlumno: (fecha: string, anio: number | null) => `Lo pidió un alumno el ${fecha}${anio ? ` (${anio}.º año)` : ''}. Revisá las unidades y los temas antes de publicarlo.`,
     alumnosYNumeros: 'Ver cómo les va a los alumnos',
     datos: 'Datos de la materia',
     nombre: 'Nombre de la materia',
@@ -5001,6 +5076,26 @@ export const PROGRAMAS_ADMIN = {
     archivarDetalle:
       'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
     archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
+    /** Borrador L37 (C519): no se pudieron contar los cursos. */
+    archivarCursosSinCuenta: 'Si hay cursos del instituto sobre este programa, se cierran para siempre.',
+    /** Borrador L38 (C521): guardar un publicado que deja de ser Superior cierra sus cursos del instituto. */
+    cambiarNivelTitulo: (nombre: string, nivel: string) => `¿Guardar «${nombre}» con nivel ${nivel}?`,
+    /** Borrador L38 (C521). `null`: no se pudieron contar los cursos. */
+    cambiarNivelCursos: (n: number | null) =>
+      n === null
+        ? 'Si hay cursos del instituto armados sobre este programa, se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no los reabre.'
+        : n === 1
+          ? 'El curso del instituto armado sobre este programa se cierra para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no lo reabre.'
+          : `Los ${n} cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Volver a Superior no los reabre.`,
+    /** Borrador L38 (C521) */
+    cambiarNivelConfirmar: 'Guardar y cerrar',
+    /** Borrador L38 (C521) */
+    cambiarNivelCancelar: 'Cancelar',
+    /** Borrador (L37), C509: solo con cursos del instituto abiertos sobre el programa. */
+    archivarCursos: (n: number) =>
+      n === 1
+        ? 'El curso del instituto armado sobre este programa se cierra para siempre: sus alumnos salen y dejan de compartir. Publicarlo de nuevo no lo reabre.'
+        : `Los ${n} cursos del instituto armados sobre este programa se cierran para siempre: sus alumnos salen y dejan de compartir. Publicarlo de nuevo no los reabre.`,
     archivarCancelar: 'Cancelar',
     archivarConfirmar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',
@@ -6173,6 +6268,10 @@ export const SALUD = {
     tasaDeFallas: 'Fallan',
     tasaDeDescarte: 'Descartan los validadores',
     sinDescarte: 'Sin dato (falta la migración 049)',
+    /** Borrador L39 (C526) */
+    sinGeneraciones: 'No hubo generaciones en las últimas 24 h.',
+    /** Borrador L39 (C532) */
+    sinUltimaHora: 'Última hora: sin dato.',
     ultimaHora: (fallidas: number, total: number) => `Última hora: ${fallidas} de ${total} ${total === 1 ? 'fallida' : 'fallidas'}`,
   },
   ia: {
@@ -6193,11 +6292,28 @@ export const SALUD = {
       montoDesconocido: 'Mercado Pago no informó el monto o la moneda',
       falloAlAcreditar: 'Mercado Pago cobró pero no se pudo acreditar; el próximo aviso lo reintenta',
       pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
+      /** Borrador L40 */
+      vencido: 'Pendiente en Mercado Pago hace más de 7 días: venció',
+      /** Borrador L39 (C523) */
+      paraDevolver: 'Se cobró y la cuenta ya no existe: hay que devolverlo',
     },
     fila: (id: number, docente: string) => `Pago ${id} · ${docente}`,
     /** Borrador L32 · Los cobrados sin cuenta a la que acreditar, hasta que llega la devolución. */
     paraDevolver: 'Para devolver',
     paraDevolverDetalle: 'Se cobraron y la cuenta ya no existe. Devolvelos desde Mercado Pago: salen solos de la lista cuando llega la devolución.',
+    /** Borrador L39 (C523) */
+    paraDevolverFallo: 'No pudimos leer los pagos para devolver. Recargá la página para volver a probar.',
+    /** Borrador L39 (C532) */
+    sinPagarSinDato: 'Sin dato de los pagos iniciados sin pagar.',
+  },
+  /** Borrador L39 (C532): una lectura de Salud que falló. */
+  sinDato: 'Sin dato: no pudimos leerlo. Recargá la página para volver a probar.',
+  /** Borrador L39 (C525) */
+  lotes: {
+    titulo: 'Lotes del banco que no terminaron (7 días)',
+    etiqueta: 'Lotes sin terminar',
+    ayuda: 'Revisá el stock del programa antes de volver a armar.',
+    ver: (nombre: string) => `Ver ${nombre}`,
   },
   errores: {
     titulo: 'Errores recientes',
@@ -7999,18 +8115,25 @@ export const IA_NO_DISPONIBLE = {
  * agregados de los cursos de los docentes que se sumaron: nunca alumnos ni respuestas.
  */
 export const INSTITUCION = {
+  /** Borrador L37 (C514): falló el portapapeles, en la invitación y en el link del curso. */
+  noPudimosCopiar: 'No pudimos copiarlo. Mantené apretado el link para copiarlo a mano.',
+  /** Borrador L37 (C516): la docente a la que quitaron, en lugar del 404. */
+  yaNoEsDocente: { detalle: (nombre: string) => `Ya no sos docente de ${nombre}. Tus grupos siguen en Cursos.`, irACursos: 'Ir a Cursos' },
   /** El renglón de «Mi cuenta», solo para quien integra una institución. */
-  enCuenta: { titulo: 'Mi institución', detalle: 'Los cursos de tu escuela o instituto, en conjunto.' },
+  enCuenta: { titulo: 'Mi instituto', detalle: 'Los grupos de tu escuela o instituto, en conjunto.' },
   /** Borrador (L28), C448: la tarjeta de «Hoy» que lleva a la coordinación. */
-  enHoy: { titulo: 'Coordinación de tu instituto', detalle: 'Las invitaciones a tus docentes y los totales de sus grupos.' },
+  enHoy: { titulo: 'Coordinación de tu instituto', detalle: 'Las invitaciones a tus docentes y los totales de sus grupos.', /** Borrador (L37), C512: quien coordina y no tiene materias. */ darClases: 'Dar clases también: creá tu materia' },
   coordinacion: {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
     /** Borrador (L29), C455: en esta pantalla se dice «grupo». */
     detalle: 'Los grupos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
     soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un grupo con menos de 5 alumnos se muestra en rangos, no en números exactos.',
-    /** Borrador (L28), C450 */
-    cursosTitulo: 'Grupos de la institución',
+    /** Borrador (L37), C515 */
+    quienHaceQue: 'Los cursos con link los arma cada docente; los programas y el portal los maneja MaestrIA.',
+    misCursos: 'Mis cursos del instituto',
+    /** Borrador (L37), C513 */
+    cursosTitulo: 'Grupos del instituto',
     /** Borrador (L28), C452: sin otros docentes, arriba de «Invitar». */
     empezaPorInvitar: 'Empezá por invitar a tus docentes.',
     // CP2 · Buscar un grupo cuando son muchos. Borrador (L29), C455.
@@ -8023,6 +8146,18 @@ export const INSTITUCION = {
     },
     /** Borrador (L28), C450 */
     cursosVacio: { titulo: 'Todavía no hay grupos', detalle: 'Acá se cuentan los grupos donde tus docentes mandan tareas. Los cursos con link del programa todavía no aparecen.' },
+    /** Borrador L40 (H5, espera el OK de Mauro): en lugar de `cursosVacio.detalle`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
+    cursosVacioConTotales: 'Acá se cuentan los grupos donde tus docentes mandan tareas. Los cursos con link se cuentan aparte, solo en totales.',
+    /** Borrador L40 (H5, espera el OK de Mauro): los totales de los cursos con link. Solo con la variable prendida. */
+    totalesDeLink: {
+      titulo: 'Totales de los cursos con link',
+      detalle: 'Sin nombres ni mails de alumnos. Cuenta a quienes eligieron compartir su avance, en cursos donde comparten 5 o más.',
+      vacio: 'Todavía no hay un curso con link donde compartan 5 alumnos o más.',
+      alumnos: 'Alumnos que comparten',
+      practicas: 'Prácticas hechas',
+      promedio: 'Nota promedio',
+      sinDato: 'Todavía no hay datos suficientes',
+    },
     oculto: 'Oculto',
     ocultoAccesible: 'Oculto por privacidad',
     sinTotal: '—',
@@ -8037,14 +8172,14 @@ export const INSTITUCION = {
       `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
     porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
     porQueOcultosSinTemas: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un grupo con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el grupo sea más grande. Así nadie puede deducir el número exacto.' },
-    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los grupos con 5 alumnos o más.',
-    irATemas: 'Ver los temas de toda la institución',
-    columnasAgregadas: { curso: 'Grupo', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
+    casiTodoOculto: 'Casi todo está oculto. Los temas de todo el instituto, más abajo, sí cuentan los grupos con 5 alumnos o más.',
+    irATemas: 'Ver los temas de todo el instituto',
+    columnasAgregadas: { curso: 'Grupo', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos', tareas: 'Tareas', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
     totalVisible: 'Total visible',
     /** CG7c · La ayuda del total, en un desplegable. */
-    totalVisibleAyuda: 'Suma de los números exactos: no incluye los grupos que se muestran en rango ni es el total de la institución',
-    temasTitulo: 'Temas que más cuestan en toda la institución',
+    totalVisibleAyuda: 'Suma de los números exactos: no incluye los grupos que se muestran en rango ni es el total del instituto',
+    temasTitulo: 'Temas que más cuestan en todo el instituto',
     temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los grupos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
     aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${contar(alumnos, 'alumno', 'alumnos')}`,
@@ -8069,6 +8204,8 @@ export const INSTITUCION = {
       revocarAviso: 'Si alguien ya no tiene que sumarse, revocá su invitación.',
       vacio: 'No hay invitaciones sin usar.',
       creada: (fecha: string) => `Creada el ${fecha}`,
+      /** Borrador L37 (C514) */
+      momento: (dia: string, hora: string) => `${dia} a las ${hora}`,
       vence: (fecha: string) => `vence el ${fecha}`,
       vigente: 'Vigente',
       vencida: 'Vencida',
@@ -8085,8 +8222,9 @@ export const INSTITUCION = {
       error: 'No pudimos revocarla. Probá de nuevo en un rato.',
     },
     docentes: {
-      titulo: 'Docentes de la institución',
-      detalle: 'Si quitás a un docente, conserva sus cursos y sus alumnos: deja de aparecer acá y de sumar a los totales.',
+      titulo: 'Docentes del instituto',
+      /** Borrador (L37), C508 */
+      detalle: 'Si quitás a un docente, sus grupos siguen siendo suyos; sus cursos del instituto se cierran.',
       coordinacion: 'Coordinación',
       quitar: 'Quitar',
       quitarA: (nombre: string) => `Quitar a ${nombre}`,
@@ -8094,16 +8232,19 @@ export const INSTITUCION = {
       error: 'No pudimos quitarlo. Probá de nuevo en un rato.',
     },
     confirmar: {
-      titulo: (nombre: string) => `¿Quitar a ${nombre} de la institución?`,
-      detalle: 'Sigue teniendo sus cursos y sus alumnos: no se borra nada de lo suyo. Deja de aparecer en esta pantalla y de sumar a los totales, y ya no puede ver la página de la institución. Para volver, necesita una invitación nueva.',
+      titulo: (nombre: string) => `¿Quitar a ${nombre} del instituto?`,
+      /** Borrador (L37), C508 */
+      detalle: 'Conserva sus grupos y sus alumnos. Sus cursos del instituto (los que tienen link) se cierran para siempre: los alumnos salen del curso, dejan de compartir su avance y el link deja de servir.',
       cancelar: 'Cancelar',
       confirmar: 'Sí, quitar',
       quitando: 'Quitando…',
     },
   },
   unirse: {
+    /** Borrador L37 (C516): la bajada del ingreso cuando se llega desde el link de invitación. */
+    sinSesion: 'Te invitaron a un instituto. Entrá con la cuenta con la que das clases.',
     titulo: (nombre: string) => `Te invitaron a ${nombre}`,
-    detalle: 'Quien administra el instituto en MaestrIA va a ver el conjunto de tus cursos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus cursos siguen siendo tuyos.',
+    detalle: 'Quien administra el instituto en MaestrIA va a ver el conjunto de tus grupos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus grupos siguen siendo tuyos.',
     boton: 'Sumarme',
     sumando: 'Sumándote…',
     listo: (nombre: string) => `Ya integrás ${nombre}.`,
@@ -8111,7 +8252,7 @@ export const INSTITUCION = {
     // Borrador (CX2): para que Mauro lo apruebe. Para revisar con Mauro.
     comoAlumno: (accion: string) => `Tu cuenta está como alumno. Para sumarte, cambiala a docente desde el menú de tu cuenta («${accion}») y volvé a abrir este link.`,
     invalida: { titulo: 'Este link ya no sirve', detalle: 'Pudo haberse usado o vencido. Pedile a quien te invitó que te mande otro link.' },
-    yaIntegra: 'Ya integrás una institución. Para sumarte a otra, primero hablá con quien administra la tuya.',
+    yaIntegra: 'Ya integrás un instituto. Para sumarte a otra, primero hablá con quien administra el tuyo.',
     error: 'No pudimos sumarte. Probá de nuevo en un rato.',
   },
   /** Los errores de las rutas de la API (BC2). Los códigos `ya_integra` e `invalida` los lee la pantalla y no cambian. */
@@ -8452,7 +8593,6 @@ export const SEGUIMIENTO_EJEMPLO = {
   cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
   notaDeOrden: 'Primero, quienes más necesitan ayuda. Tocá una columna para ordenar.',
   institutoNoEncontrado: 'No encontramos ese instituto. Estás viendo materias de ejemplo.',
-  enlace: 'Ver el seguimiento de ejemplo',
   titulo: 'Seguimiento de tus alumnos',
   detalle: (instituto: string) => `Cómo se ve el seguimiento en ${instituto}.`,
   detalleFicticio: 'Cómo se ve el seguimiento, con materias de ejemplo.',
@@ -8507,7 +8647,7 @@ export const TITULOS = {
   grupo: 'Grupo',
   /** LS469 · La ficha de un alumno que el docente agregó y todavía no entró. */
   invitacion: 'Alumno invitado',
-  unirseAUnaInstitucion: 'Unirte a una institución',
+  unirseAUnaInstitucion: 'Unirte a un instituto',
   seguimientoEjemplo: 'Seguimiento de ejemplo',
   progreso: 'Mi progreso',
   practicar: 'Practicar',
@@ -9335,6 +9475,13 @@ export const CURSOS_INSTITUTO = {
     nota: 'Acá no ves quién se sumó: solo ves a quienes eligieron compartir con vos, y eso va a estar en el seguimiento.',
     sinProgramas: 'Todavía no hay programas de nivel Superior publicados para tu instituto. Cuando haya, vas a poder armar un curso.',
     vacio: { titulo: 'Todavía no armaste ningún curso', detalle: 'Elegí un programa y poné un nombre para crear el primero.' },
+    /** Borrador (L37), C510: la lista plegada de los cursos cerrados. */
+    cerrados: {
+      titulo: (n: number) => `Cerrados (${n})`,
+      sinAbiertos: { titulo: 'No tenés cursos abiertos', detalle: 'Elegí un programa y poné un nombre para crear uno nuevo.' },
+      cerrado: (fecha: string, motivo?: string) => (motivo ? `Cerrado el ${fecha}: ${motivo}.` : `Cerrado el ${fecha}.`),
+      motivos: { archivo: 'se archivó el programa', vos: 'lo cerraste vos' },
+    },
     crear: {
       titulo: 'Crear un curso',
       nombre: 'Nombre del curso',
@@ -9417,7 +9564,11 @@ export const CURSOS_INSTITUTO = {
     texto: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} La coordinación del instituto no ve nada.`,
     /** Borrador (E11): texto de privacidad, lo aprueba Mauro. Cuando la docente del curso además coordina el instituto. */
     textoSiCoordina: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} Tu docente además coordina el instituto: fuera de tu docente, nadie del instituto ve esto.`,
+    /** Borrador L40 (H5, espera el OK de Mauro): en lugar de `texto`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
+    textoConTotales: (docente: string, curso: string) => `${loQueVeTuDocente(docente, curso)} La coordinación del instituto ve solo totales de los cursos con link, sin nombres ni mails de alumnos.`,
     casilla: 'Compartir mi avance con mi docente',
+    /** Borrador L40 (H5, espera el OK de Mauro): el texto cambió entre que lo leyó y que marcó la casilla (409). No se guardó nada. */
+    textoCambio: 'El texto de arriba cambió mientras tenías la página abierta, así que no guardamos nada. Leelo de nuevo y, si estás de acuerdo, marcá la casilla.',
     estaCompartiendo: 'Estás compartiendo tu avance con tu docente.',
     noEstaCompartiendo: 'No estás compartiendo nada: tu docente no ve que estás en el curso.',
     dejar: 'Dejar de compartir',
@@ -9497,6 +9648,8 @@ export const SEGUIMIENTO_CURSO = {
   noEsAnonimo: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto no ve nada de esto.',
   /** Borrador (E11): texto de privacidad, lo aprueba Mauro. Cuando quien mira es la coordinación, que además es la docente del curso. */
   noEsAnonimoSiCoordina: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos como su docente. Fuera de vos, nadie del instituto ve esto.',
+  /** Borrador L40 (H5, espera el OK de Mauro): en lugar de `noEsAnonimo`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
+  noEsAnonimoConTotales: 'Ves el nombre de cada persona: es lo que cada una aceptó compartir con vos. La coordinación del instituto ve solo totales de los cursos con link, sin nombres ni mails de alumnos.',
   tablaEtiqueta: (curso: string) => `Alumnos de ${curso} que comparten su avance`,
   columnas: { alumno: 'Alumno', practicas: 'Prácticas', actividad: 'Actividad', temas: 'Temas', acciones: 'Acciones' },
   sinNombre: 'Alumno sin nombre',
@@ -9651,7 +9804,7 @@ export const ADMIN_EL_PILOTO = {
 export const BANCO_DEL_PROGRAMA = {
   titulo: 'Banco de preguntas',
   detalle: 'Preguntas ya verificadas que se muestran a las alumnas sin usar IA.',
-  sinTope: 'El armado desde acá está apagado: falta la variable del tope de gasto por lote. Podés ver el stock y retirar preguntas.',
+  sinTope: 'El armado desde acá está apagado: falta la variable MAESTRIA_BANCO_TOPE_USD_POR_LOTE (el tope de gasto por lote). Podés ver el stock y retirar preguntas.',
   unidad: (numero: number, nombre: string) => `Unidad ${numero} · ${nombre}`,
   stock: (activas: number, retiradas: number) => `${contar(activas, 'activa', 'activas')} · ${contar(retiradas, 'retirada', 'retiradas')}`,
   /** La meta a la vista: «Tiene 24 de 30 preguntas. Faltan 6.» */
@@ -9706,6 +9859,8 @@ export const BANCO_DEL_PROGRAMA = {
     corriendo: (hora: string) => `Hay un lote corriendo desde las ${hora}. Hasta que termine no se puede armar otro.`,
     volverALeer: 'Volver a leer',
     volverALeerDe: (numero: number) => `Volver a leer el estado del lote (unidad ${numero})`,
+    /** Borrador L39 (C525): debajo de un lote que no terminó (falló o se cortó). */
+    revisar: 'Falló: revisá el stock antes de volver a armar.',
   },
   errores: {
     generico: 'No se pudo armar el banco. No se confirmó ningún gasto.',
@@ -9756,6 +9911,9 @@ export const BANCO_DEL_PROGRAMA = {
     reactivarDe: (clave: string) => `Reactivar la pregunta ${clave}`,
     reactivando: 'Reactivando…',
     reactivada: 'Pregunta reactivada: se sirve otra vez a las alumnas.',
+    /** Borrador L39 (C527). */
+    motivo: (motivo: string) => `Motivo: ${motivo}`,
+    sinMotivo: 'Motivo: sin anotar',
     primeras: (n: number) => `Se ven las primeras ${n}.`,
   },
   // Borrador (L12): para que Mauro lo apruebe. Desde acá hasta el final del bloque.

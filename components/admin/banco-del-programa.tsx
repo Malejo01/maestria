@@ -28,6 +28,9 @@ import { BANCO_DEL_PROGRAMA as T, CARGANDO } from '@/lib/textos'
 // LS427 · La revisión de cuestionario pesa: solo se baja al abrir «Ver completa».
 const VistaDePregunta = dynamic(() => import('@/components/teacher-quiz-review').then((m) => m.VistaDePregunta), { ssr: false, loading: () => <CargandoConNombre etiqueta={CARGANDO.pregunta} /> })
 
+/** El ancla «Ir al banco de preguntas» del encabezado del programa (L39-b, C525). */
+const ID_DEL_BANCO = 'banco-de-preguntas'
+
 export interface PropsDelBanco {
   /** El slug (o el id) con el que se arma la URL de la API. */
   programaClave: string
@@ -116,6 +119,8 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
   const [detalle, setDetalle] = useState('')
   const lista = useRef<HTMLDivElement>(null)
   const volverALaLista = useRef(false)
+  /** L39-b (C529) · Desde qué botón se abrió el diálogo y, si ese botón se va (se retiró la pregunta), a qué tema volver. */
+  const origen = useRef<{ boton: HTMLElement | null; tema: HTMLElement | null }>({ boton: null, tema: null })
   const botonRetirarVarias = useRef<HTMLButtonElement>(null)
   const idMotivo = useId()
   const idDemasiadas = useId()
@@ -166,6 +171,26 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
     router.refresh()
   }
 
+  /** L39-b (C529) · Los diálogos no tienen disparador propio: hay que recordar de dónde se abrieron. */
+  const abrirDesde = (boton: HTMLElement, nuevo: Pedido) => {
+    origen.current = { boton, tema: boton.closest<HTMLElement>('[data-tema]') }
+    setMotivo('')
+    setDetalle('')
+    setError(null)
+    setPedido(nuevo)
+  }
+
+  const focoAlCerrar = (evento: Event) => {
+    evento.preventDefault()
+    const { boton, tema } = origen.current
+    const destino = [boton, tema].find((e) => e?.isConnected) ?? lista.current
+    destino?.focus()
+  }
+
+  /** Lo que falta para retirar: el motivo y, con «Otro», el texto. */
+  const faltaEnElMotivo = () => (!motivo ? T.varias.faltaMotivo : motivo === 'otro' && !detalle.trim() ? T.varias.faltaDetalle : null)
+  const cuerpoDelMotivo = () => ({ motivo, ...(motivo === 'otro' ? { detalle: detalle.trim() } : {}) })
+
   async function armar(unidad: UnidadDeLaVista) {
     if (!unidad.estimado) return
     setOcupado(true)
@@ -205,16 +230,23 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
   }
 
   async function retirar(pregunta: PreguntaParaAdmin) {
+    const falta = faltaEnElMotivo()
+    if (falta) {
+      setError(falta)
+      return
+    }
     setOcupado(true)
     setError(null)
     try {
-      const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preguntaId: pregunta.id }) })
+      const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ preguntaId: pregunta.id, ...cuerpoDelMotivo() }) })
       if (!res.ok) {
         setError(T.errores.retirar)
         return
       }
       // Ya no está activa: si estaba tildada, que no vuelva tildada al reactivarla.
       elegir(pregunta.id, false)
+      // Su botón sale de la lista al releer: el foco va al tema.
+      origen.current.boton = null
       setMensaje(T.retirar.retirada)
       setPedido(null)
       router.refresh()
@@ -235,7 +267,7 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
   }
 
   async function retirarVarias(ids: number[]) {
-    const falta = !motivo ? T.varias.faltaMotivo : motivo === 'otro' && !detalle.trim() ? T.varias.faltaDetalle : null
+    const falta = faltaEnElMotivo()
     if (falta) {
       setError(falta)
       return
@@ -244,7 +276,7 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
     setError(null)
     setMensaje(null)
     try {
-      const cuerpo = { preguntaIds: ids, motivo, ...(motivo === 'otro' ? { detalle: detalle.trim() } : {}) }
+      const cuerpo = { preguntaIds: ids, ...cuerpoDelMotivo() }
       const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
       const dato = await leer(res)
       if (!res.ok || typeof dato?.cambiadas !== 'number') {
@@ -296,7 +328,7 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
   const clave = (p: PreguntaParaAdmin) => T.preguntas.clave(p.id, p.huella)
   const delTema = {
     clave,
-    alRetirar: (p: PreguntaParaAdmin) => setPedido({ tipo: 'retirar', pregunta: p }),
+    alRetirar: (p: PreguntaParaAdmin, boton: HTMLElement) => abrirDesde(boton, { tipo: 'retirar', pregunta: p }),
     alReactivar: (p: PreguntaParaAdmin) => void reactivar(p),
     reactivando,
     focoEn,
@@ -305,8 +337,22 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
     alElegir: elegir,
   }
 
+  const camposDelMotivo = (
+    <CamposDelMotivo
+      nombre={idMotivo}
+      motivo={motivo}
+      detalle={detalle}
+      ocupado={ocupado}
+      alElegir={(m) => {
+        setMotivo(m)
+        setError(null)
+      }}
+      alEscribir={setDetalle}
+    />
+  )
+
   return (
-    <section aria-labelledby={idTitulo} data-banco-del-programa className="space-y-4">
+    <section id={ID_DEL_BANCO} aria-labelledby={idTitulo} data-banco-del-programa className="scroll-mt-20 space-y-4">
       <div className="space-y-1">
         <h2 id={idTitulo} className="titulo-m text-texto">
           {T.titulo}
@@ -396,15 +442,18 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
                   <LineaDelLote lote={lotes?.[u.numero]} />
                   {corriendoDesde !== null && <p className="nota text-texto">{T.ultimoLote.corriendo(horaAR(corriendoDesde))}</p>}
                 </div>
-                {corriendoDesde !== null && (
-                  <Boton variante="secundario" aria-label={T.ultimoLote.volverALeerDe(u.numero)} onClick={() => router.refresh()}>
+                {/* La misma `key`: si al releer aparece (o se va) un lote corriendo, el botón es el mismo nodo y no pierde el foco. */}
+                {corriendoDesde !== null ? (
+                  <Boton key="accion" variante="secundario" aria-label={T.ultimoLote.volverALeerDe(u.numero)} onClick={() => router.refresh()}>
                     {T.ultimoLote.volverALeer}
                   </Boton>
-                )}
-                {corriendoDesde === null && tope !== null && u.estimado && (
-                  <Boton variante="secundario" aria-label={T.armarUnidad(u.numero)} onClick={() => setPedido({ tipo: 'armar', unidad: u })}>
-                    {T.armar}
-                  </Boton>
+                ) : (
+                  tope !== null &&
+                  u.estimado && (
+                    <Boton key="accion" variante="secundario" aria-label={T.armarUnidad(u.numero)} onClick={(e) => abrirDesde(e.currentTarget, { tipo: 'armar', unidad: u })}>
+                      {T.armar}
+                    </Boton>
+                  )
                 )}
               </div>
               {u.temas.length === 0 ? (
@@ -471,27 +520,7 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
             if (!ocupado && pedido?.tipo === 'varias') void retirarVarias(pedido.ids)
           }}
         >
-          <fieldset disabled={ocupado} className="max-h-[40vh] overflow-y-auto">
-            <legend className="nota font-semibold text-texto-suave">{T.varias.motivo}</legend>
-            {MOTIVOS_DE_RETIRO.map((m) => (
-              <label key={m} className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-2 text-texto">
-                <input
-                  type="radio"
-                  name={idMotivo}
-                  checked={motivo === m}
-                  onChange={() => {
-                    setMotivo(m)
-                    setError(null)
-                  }}
-                  className="size-5 shrink-0 accent-accion"
-                />
-                {T.varias.motivos[m]}
-              </label>
-            ))}
-            {motivo === 'otro' && (
-              <Campo id={`${idMotivo}-detalle`} etiqueta={T.varias.detalleOtro} value={detalle} maxLength={MAXIMO_DEL_DETALLE_DE_RETIRO} autoComplete="off" onChange={(e) => setDetalle(e.target.value)} />
-            )}
-          </fieldset>
+          {camposDelMotivo}
         </form>
       </ConfirmarAccion>
 
@@ -505,7 +534,7 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
             router.refresh()
           }}
         >
-          <AlertDialogContent className="rounded-lg border-borde sm:max-w-[460px]">
+          <AlertDialogContent className="rounded-lg border-borde sm:max-w-[460px]" onCloseAutoFocus={focoAlCerrar}>
             <AlertDialogHeader>
               <AlertDialogTitle className="text-texto">{T.dialogo.titulo(pedido.unidad.numero, pedido.unidad.nombre)}</AlertDialogTitle>
               <AlertDialogDescription className="text-texto-suave">{T.errores.sinMargen(usd(gastadoHoyUsd!), usd(topeDiarioUsd!), usd(tope!))}</AlertDialogDescription>
@@ -532,6 +561,7 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
           confirmarComo="principal"
           alConfirmar={() => void armar(pedido.unidad)}
           alCancelar={cerrar}
+          alCerrarFoco={focoAlCerrar}
         >
           <ul role="list" className="cuerpo-s space-y-1 text-texto">
             <li>{T.dialogo.estimadoMediana(usd(pedido.unidad.estimado.medianaUsd))}</li>
@@ -557,26 +587,71 @@ export function BancoDelPrograma({ programaClave, programaNombre, unidades, sinT
           error={error}
           alConfirmar={() => void retirar(pedido.pregunta)}
           alCancelar={cerrar}
+          alCerrarFoco={focoAlCerrar}
         >
           <p className="nota text-texto-suave">{pedido.pregunta.texto}</p>
+          {/* LS452 · Enter en «otro» confirma, como el botón del pie. */}
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!ocupado) void retirar(pedido.pregunta)
+            }}
+          >
+            {camposDelMotivo}
+          </form>
         </ConfirmarAccion>
       )}
     </section>
   )
 }
 
+/** Los motivos del retiro, iguales de a una y en tanda. */
+function CamposDelMotivo({
+  nombre,
+  motivo,
+  detalle,
+  ocupado,
+  alElegir,
+  alEscribir,
+}: {
+  nombre: string
+  motivo: MotivoDeRetiro | ''
+  detalle: string
+  ocupado: boolean
+  alElegir: (m: MotivoDeRetiro) => void
+  alEscribir: (texto: string) => void
+}) {
+  return (
+    <fieldset disabled={ocupado} className="max-h-[40vh] overflow-y-auto">
+      <legend className="nota font-semibold text-texto-suave">{T.varias.motivo}</legend>
+      {MOTIVOS_DE_RETIRO.map((m) => (
+        <label key={m} className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-2 text-texto">
+          <input type="radio" name={nombre} checked={motivo === m} onChange={() => alElegir(m)} className="size-5 shrink-0 accent-accion" />
+          {T.varias.motivos[m]}
+        </label>
+      ))}
+      {motivo === 'otro' && (
+        <Campo id={`${nombre}-detalle`} etiqueta={T.varias.detalleOtro} value={detalle} maxLength={MAXIMO_DEL_DETALLE_DE_RETIRO} autoComplete="off" onChange={(e) => alEscribir(e.target.value)} />
+      )}
+    </fieldset>
+  )
+}
+
 function LineaDelLote({ lote }: { lote?: NonNullable<PropsDelBanco['lotes']>[number] }) {
   if (!lote) return null
+  const sinTerminar = lote.estado === 'fallido' || lote.estado === 'cortado'
   return (
-    <p data-ultimo-lote className="nota tabular-nums text-texto-suave">
+    <p data-ultimo-lote className={`nota tabular-nums ${sinTerminar ? 'text-flojo' : 'text-texto-suave'}`}>
       {T.ultimoLote.linea(T.ultimoLote.estados[lote.estado], lote.preguntasNuevas, usd(lote.gastadoUsd), fechaHoraCortaAR(lote.empezadoEl))}
+      {sinTerminar && <span className="block">{T.ultimoLote.revisar}</span>}
     </p>
   )
 }
 
 type PropsDeTema = TemaVisible & {
   clave: (p: PreguntaParaAdmin) => string
-  alRetirar: (p: PreguntaParaAdmin) => void
+  alRetirar: (p: PreguntaParaAdmin, boton: HTMLElement) => void
   alReactivar: (p: PreguntaParaAdmin) => void
   reactivando: number | null
   focoEn: FocoPendiente | null
@@ -610,7 +685,7 @@ function Tema({ tema, preguntas, retiradas, clave, alRetirar, alReactivar, react
           <ul role="list" className="space-y-2">
             {preguntas.map((p) => (
               <Fila key={p.id} pregunta={p} clave={clave(p)} elegida={elegidas.has(p.id)} alElegir={(si) => alElegir(p.id, si)}>
-                <Boton variante="secundario" aria-label={T.retirar.botonDe(clave(p))} onClick={() => alRetirar(p)}>
+                <Boton variante="secundario" aria-label={T.retirar.botonDe(clave(p))} onClick={(e) => alRetirar(p, e.currentTarget)}>
                   {T.retirar.boton}
                 </Boton>
               </Fila>
@@ -624,7 +699,7 @@ function Tema({ tema, preguntas, retiradas, clave, alRetirar, alReactivar, react
           {tema.retiradas > tema.listaRetiradas.length && <p className="nota text-texto-suave">{T.retiradas.primeras(tema.listaRetiradas.length)}</p>}
           <ul role="list" className="space-y-2">
             {retiradas.map((p) => (
-              <Fila key={p.id} pregunta={p} clave={clave(p)}>
+              <Fila key={p.id} pregunta={p} clave={clave(p)} motivo={p.motivo ? T.retiradas.motivo(p.motivo) : T.retiradas.sinMotivo}>
                 <Boton variante="secundario" aria-label={T.retiradas.reactivarDe(clave(p))} disabled={reactivando !== null} onClick={() => alReactivar(p)}>
                   {reactivando === p.id ? T.retiradas.reactivando : T.retiradas.reactivar}
                 </Boton>
@@ -672,12 +747,15 @@ function Fila({
   clave,
   elegida = false,
   alElegir,
+  motivo,
   children,
 }: {
   pregunta: PreguntaParaAdmin
   clave: string
   elegida?: boolean
   alElegir?: (si: boolean) => void
+  /** Solo en las retiradas. */
+  motivo?: string
   children: ReactNode
 }) {
   const [completa, setCompleta] = useState(false)
@@ -696,6 +774,7 @@ function Fila({
             <p className="cuerpo-s break-words text-texto">{p.texto}</p>
             <p className="nota text-texto-suave">{nombreDelTipo(p.tipo)}</p>
             <p className="nota text-texto-suave">{p.respuesta ? T.preguntas.respuesta(p.respuesta) : T.preguntas.sinRespuesta}</p>
+            {motivo && <p className="nota break-words text-texto-suave">{motivo}</p>}
             <p className="nota tabular-nums text-texto-suave">{clave}</p>
           </div>
         </div>

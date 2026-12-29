@@ -36,7 +36,7 @@ import { formatearUsd } from '@/lib/gasto-ia'
  * COM2g · El banco de preguntas de un programa compartido, desde `/admin/programas/[clave]` (C266).
  *
  *   POST  { unidad, estimadoVisto }  arma un lote de UNA unidad con la IA. Gasta: el tope sale de MAESTRIA_BANCO_TOPE_USD_POR_LOTE.
- *   PATCH { preguntaId }             retira una pregunta del banco (deja de servirse, no se borra).
+ *   PATCH { preguntaId, motivo, detalle? }  retira una pregunta del banco (deja de servirse, no se borra). L39-b: con motivo.
  *   PATCH { preguntaId, accion: 'reactivar' }  COM9d · vuelve a servir una pregunta retirada de este programa.
  *   PATCH { preguntaIds, motivo, detalle? }  L12.2 · retira varias de este programa de una vez y devuelve cuántas cambió.
  *
@@ -193,6 +193,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
   const accion = cuerpo?.accion
   if (accion !== undefined && accion !== 'reactivar') return NextResponse.json({ error: T.errores.pedidoInvalido }, { status: 400 })
   if (preguntaId === null) return NextResponse.json({ error: accion === 'reactivar' ? T.errores.reactivar : T.errores.retirar }, { status: 400 })
+  // L39-b (C527) · Los mismos motivos que el retiro en tanda.
+  const motivo = accion === 'reactivar' ? null : textoDelRetiro(cuerpo?.motivo, cuerpo?.detalle)
+  if (accion !== 'reactivar' && !motivo) return NextResponse.json({ error: T.errores.pedidoInvalido }, { status: 400 })
 
   try {
     const programa = await obtenerPrograma((await params).clave)
@@ -203,7 +206,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
       return NextResponse.json({ ok: true })
     }
     // Solo si la pregunta es de ESTE programa: un id de otro no se toca.
-    const retirada = await retirar(preguntaId, 'Retirada por el admin desde la pantalla del programa', programa.id)
+    const retirada = await retirar(preguntaId, motivo!, programa.id)
     if (!retirada) return NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {

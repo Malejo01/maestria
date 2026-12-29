@@ -8,19 +8,22 @@ const m = vi.hoisted(() => ({
   programas: vi.fn(),
   sugerencias: vi.fn(),
   capturar: vi.fn(),
+  anterior: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, programasParaCurso: m.programas, sugerenciasDeMisCursos: m.sugerencias }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, cursosCerradosDeLaDocente: async () => [], programasParaCurso: m.programas, sugerenciasDeMisCursos: m.sugerencias }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
+vi.mock('@/lib/institucion-anterior-server', () => ({ institucionDeLaQueSalio: m.anterior }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.capturar }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/institucion/cursos-docente', () => ({ CursosDocente: () => null }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import Pagina from './page'
+import { INSTITUCION } from '@/lib/textos'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -29,6 +32,7 @@ beforeEach(() => {
   m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'docente' })
   m.cursos.mockResolvedValue([{ id: 4 }])
   m.programas.mockResolvedValue([{ id: 5 }])
+  m.anterior.mockResolvedValue(null)
   m.sugerencias.mockResolvedValue(new Map([[4, { estado: 'vencida', vencioEl: '2026-12-18T12:00:00.000Z' }]]))
 })
 
@@ -83,5 +87,24 @@ describe('/teacher/institucion/cursos (BZ2)', () => {
     m.sugerencias.mockRejectedValue(new Error('x'))
     await expect(Pagina()).resolves.toBeTruthy()
     expect(m.capturar).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('L37 (C516) · la docente que ya no es del instituto', () => {
+  it('ve el texto y un camino a Cursos, no un 404, y no se leen cursos', async () => {
+    m.miInstitucion.mockResolvedValue(null)
+    m.anterior.mockResolvedValue({ nombre: 'Instituto Demo' })
+    const html = renderToStaticMarkup((await Pagina()) as never)
+    expect(html).toContain(INSTITUCION.yaNoEsDocente.detalle('Instituto Demo'))
+    expect(html).toContain('href="/teacher?seccion=alumnos&amp;vista=grupos"')
+    expect(m.anterior).toHaveBeenCalledWith('doc-1')
+    expect(m.cursos).not.toHaveBeenCalled()
+  })
+  it('con las llaves apagadas sigue siendo 404 y ni pregunta', async () => {
+    m.disponibles.mockResolvedValue(false)
+    m.miInstitucion.mockResolvedValue(null)
+    m.anterior.mockResolvedValue({ nombre: 'Instituto Demo' })
+    await expect(Pagina()).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.anterior).not.toHaveBeenCalled()
   })
 })

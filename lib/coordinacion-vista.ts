@@ -14,6 +14,14 @@ import type { CursoVisible, RangoDeConteo } from '@/lib/instituciones'
 export const TEMAS_POR_CURSO_EN_LA_COORDINACION = false
 
 /**
+ * L40-d (H5) · Los totales de los cursos con link en la coordinación y el texto de privacidad que los anuncia. Apagada por
+ * defecto hasta que Mauro apruebe el texto: solo el valor exacto `1` la prende.
+ */
+export function totalesDeLinkActivos(env: Record<string, string | undefined> = process.env): boolean {
+  return env.MAESTRIA_COORDINACION_TOTALES_LINK === '1'
+}
+
+/**
  * BG4/BJ8 · De las celdas de datos (alumnos, entregas, temas flojos) de la tabla: cuántas están
  * ocultas de verdad (sin número ni rango) y cuántas se muestran en rango. Solo cuenta: no dice
  * cuáles ni por qué, para no delatar al curso chico.

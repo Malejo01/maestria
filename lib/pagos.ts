@@ -196,6 +196,18 @@ export function firmaValida(params: {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+/** L40-b (H3) · Cuántos días hay para pagar una preferencia de Mercado Pago. El único lugar donde está el 7. */
+export const DIAS_PARA_PAGAR = 7
+
+/**
+ * L40-b · Si un pago pendiente se MUESTRA como vencido (no se escribe nada). Con `revisar` no vence: Mercado Pago ya lo cobró y
+ * falta acreditarlo o devolverlo.
+ */
+export function pagoVencido(pago: { estado: string; creadoEl?: string | Date | null; revisar?: unknown }, ahora: Date): boolean {
+  if (pago.estado !== 'pendiente' || pago.revisar || !pago.creadoEl) return false
+  return ahora.getTime() - new Date(pago.creadoEl).getTime() > DIAS_PARA_PAGAR * 86_400_000
+}
+
 /** El estado de Mercado Pago, en el nuestro. */
 export function estadoDelPago(status: unknown): 'aprobado' | 'rechazado' | 'cancelado' | 'pendiente' {
   if (status === 'approved') return 'aprobado'

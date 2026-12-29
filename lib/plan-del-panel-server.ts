@@ -1,11 +1,14 @@
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionariosGratisPorMes, cupoGratis, nivelQueAlcanza, opcionDePago, type OpcionDePago, type ResumenDelPlan } from '@/lib/planes'
 import { resumenDelPlan } from '@/lib/planes-server'
+import { cursosSinPlan, type SinPlan } from '@/lib/plan-del-curso-server'
 
 export interface PlanDelPanelServidor {
   plan: ResumenDelPlan
   /** Lo que se le ofrece para renovar o subir de nivel, si hay precios cargados. */
   renovar: OpcionDePago | null
+  /** L40-c (H4): las materias y los grupos de cursos del instituto, que hoy no cuentan para el plan. Solo si hay. */
+  sinPlan?: SinPlan
 }
 
 /** El plan «exento»: la válvula cuando la lectura falla. La pantalla no muestra nada del plan. */
@@ -42,7 +45,8 @@ export async function planDelPanel(userId: string, email: string | null): Promis
     // Lo que se le ofrecería si quisiera pasar al nivel siguiente: la pantalla de vencimiento y el banner lo usan para el botón de pago.
     const necesita = Math.max(resumen.alumnos, 1)
     const nivel = resumen.nivel !== null && resumen.nivel > 0 ? resumen.nivel : nivelQueAlcanza(necesita)
-    return { plan: resumen, renovar: nivel === null ? null : opcionDePago(nivel) }
+    const sinPlan = await cursosSinPlan(userId)
+    return { plan: resumen, renovar: nivel === null ? null : opcionDePago(nivel), ...(sinPlan.materias.length > 0 ? { sinPlan } : {}) }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/plan', operation: 'GET' })
     return { plan: planExento(), renovar: null }

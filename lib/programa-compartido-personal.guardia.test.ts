@@ -17,6 +17,7 @@ const PERMITIDAS: { archivo: string; funcion: string; motivo: string }[] = [
   { archivo: 'lib/materia-del-programa-server.ts', funcion: 'materiaDeLaDocenteDe', motivo: 'el puente: busca la de personal = FALSE' },
   { archivo: 'lib/programas-compartidos-banco-server.ts', funcion: 'materiaParaElBanco', motivo: 'solo la llama la práctica, con una materia que accesoParaGenerar ya dio por personal' },
   { archivo: 'app/api/teacher/onboarding/grupo/route.ts', funcion: 'esDeUnCursoDelInstituto', motivo: 'L28-a (C447): la materia de la docente (personal = FALSE) que sale de un curso del instituto' },
+  { archivo: 'lib/plan-del-curso-server.ts', funcion: 'cursosSinPlan', motivo: 'L40-c (H4): las materias de la docente (personal = FALSE) que salen de sus cursos del instituto' },
   { archivo: 'lib/portal-institucion-server.ts', funcion: 'pedidasYaPublicadas', motivo: 'pregunta si ya tiene ESE programa, de cualquier forma' },
 ]
 

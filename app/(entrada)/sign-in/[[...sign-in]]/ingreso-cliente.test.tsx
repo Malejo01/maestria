@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IngresoCliente } from './ingreso-cliente'
-import { INGRESO } from '@/lib/textos'
+import { INGRESO, INSTITUCION } from '@/lib/textos'
 
 let busqueda = ''
 vi.mock('next/navigation', () => ({
@@ -86,5 +86,19 @@ describe('EQC8.1 · con el código pedido, Google no está', () => {
     await userEvent.click(screen.getByRole('button', { name: INGRESO.email.cambiarEmail }))
     expect(screen.getByRole('button', { name: INGRESO.conGoogle })).toBeTruthy()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('/sign-in · L37 (C516) la invitación a un instituto', () => {
+  it('llegando desde el link de invitación, dice que te invitaron y con qué cuenta entrar', () => {
+    busqueda = `callbackUrl=${encodeURIComponent('/teacher/institucion/unirse/abc')}`
+    render(<IngresoCliente conEmail />)
+    expect(screen.getByText(INSTITUCION.unirse.sinSesion)).toBeTruthy()
+  })
+
+  it('con otro destino, la bajada de siempre', () => {
+    busqueda = 'callbackUrl=%2Fteacher'
+    render(<IngresoCliente conEmail />)
+    expect(screen.queryByText(INSTITUCION.unirse.sinSesion)).toBeNull()
   })
 })

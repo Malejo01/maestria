@@ -7,7 +7,12 @@
  * El `fetch` se inyecta: los tests usan respuestas simuladas y nunca las
  * credenciales reales. El token sale de `MERCADOPAGO_ACCESS_TOKEN`.
  */
+import { DIAS_PARA_PAGAR } from './pagos'
+
 const API = 'https://api.mercadopago.com'
+
+/** ISO 8601 con la zona de Argentina (sin horario de verano), como la acepta Mercado Pago. */
+const enHoraArgentina = (fecha: Date) => new Date(fecha.getTime() - 3 * 60 * 60 * 1000).toISOString().replace('Z', '-03:00')
 
 export type Pedir = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -38,7 +43,9 @@ export async function crearPreferencia(
   },
   token: string,
   pedir: Pedir = fetch,
+  ahora: Date = new Date(),
 ): Promise<Preferencia> {
+  const vence = enHoraArgentina(new Date(ahora.getTime() + DIAS_PARA_PAGAR * 24 * 60 * 60 * 1000))
   const vuelta = (estado: string) => `${params.urlBase}/precios/gracias?pago=${encodeURIComponent(params.externalReference)}&estado=${estado}`
   const res = await pedir(`${API}/checkout/preferences`, {
     method: 'POST',
@@ -51,6 +58,11 @@ export async function crearPreferencia(
       auto_return: 'approved',
       notification_url: `${params.urlBase}/api/pagos/mercadopago`,
       statement_descriptor: 'MAESTRIA',
+      // L40-b (H3): el checkout vence a los 7 días, y también el cupón de los medios en efectivo (`date_of_expiration`).
+      expires: true,
+      expiration_date_from: enHoraArgentina(ahora),
+      expiration_date_to: vence,
+      date_of_expiration: vence,
     }),
   })
   if (!res.ok) throw new Error(`Mercado Pago respondió ${res.status} al crear la preferencia`)

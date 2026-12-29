@@ -170,7 +170,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // AS2: mandarla sólo a algunos alumnos. Quién es del grupo y del docente lo valida
     // `crearTareaParaAlumnos`; el plan Aula no manda a alumnos sueltos (402).
     if (destinatarios.alumnos) {
-      const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
+      const bloqueo = await bloqueoIndividual(teacher.id, teacher.email, { grupoId: classroomId })
       if (bloqueo) return bloqueo
       const creada = await crearTareaParaAlumnos(
         teacher.id,

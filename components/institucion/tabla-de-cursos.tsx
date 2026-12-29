@@ -88,12 +88,13 @@ export function TablaDeCursos({
               <tr key={curso.id} data-curso={curso.id}>
                 <th scope="row" className="px-4 py-3 font-semibold text-texto">
                   {curso.curso}
-                  {/* A 390 px la columna Docente no se anuncia: el subtítulo es solo visual. */}
-                  <span aria-hidden="true" className="nota block font-normal text-texto-suave sm:hidden">{curso.docente}</span>
+                  {/* C515 · A 390 px no están las columnas Materia ni Docente: el subtítulo es solo visual. */}
+                  <span aria-hidden="true" className="nota block font-normal text-texto-suave sm:hidden">{curso.materia} · {curso.docente}</span>
                 </th>
                 <td className="hidden px-4 py-3 text-texto sm:table-cell">{curso.materia}</td>
                 <td className="hidden px-4 py-3 text-texto sm:table-cell">{curso.docente}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.alumnos ?? (curso.enRango?.alumnos ? <EnRango rango={curso.enRango.alumnos} /> : <Oculto />)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.tareas}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.entregas ?? (curso.enRango?.entregas ? <EnRango rango={curso.enRango.entregas} /> : <Oculto />)}</td>
                 {conTemasPorCurso && (
                 <td className="px-4 py-3 text-texto">
@@ -120,6 +121,7 @@ export function TablaDeCursos({
                 <th scope="row" className="px-4 py-3 font-semibold text-texto-suave sm:hidden"><TotalVisible /></th>
                 <th scope="row" colSpan={3} className="hidden px-4 py-3 font-semibold text-texto-suave sm:table-cell"><TotalVisible /></th>
                 <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.alumnos ?? ''}</td>
+                <td aria-hidden="true" className="px-4 py-3 text-texto-suave">{c.sinTotal}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.entregas ?? ''}</td>
                 {conTemasPorCurso && <td aria-hidden="true" className="px-4 py-3 text-texto-suave">{c.sinTotal}</td>}
               </tr>

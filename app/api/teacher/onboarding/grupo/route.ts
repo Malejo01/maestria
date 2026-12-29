@@ -6,6 +6,7 @@ import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-s
 import { sql } from '@/lib/db'
 import { asegurarGrupoDe, grupoAbiertoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar, resumenDelPlan } from '@/lib/planes-server'
+import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { lugaresDeLosCursos } from '@/lib/alumnos-docente-server'
 import { otrosCursosConAlumnos, recibePorLink } from '@/lib/recibe-por-link'
 import { ERRORES_API } from '@/lib/textos'
@@ -39,15 +40,18 @@ async function loQueDiriaElPost(teacher: { id: string; email?: string | null }, 
     return typeof error === 'string' && error.trim() ? { bloqueo: error } : {}
   }
   try {
-    const vencido = await bloqueoParaGenerar(teacher.id, teacher.email ?? null)
+    const curso = { materiaId: teacherProgramId }
+    const vencido = await bloqueoParaGenerar(teacher.id, teacher.email ?? null, {}, { curso })
     if (vencido) return texto(vencido)
     const previo = await grupoAbiertoDe(teacher.id, teacherProgramId)
     if (!previo.materia || previo.grupo) return {}
-    const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email ?? null)
+    const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email ?? null, curso)
     if (sinCursos) return texto(sinCursos)
+    const delInstituto = await cursosSinPlan(teacher.id)
+    if (delInstituto.materias.includes(teacherProgramId)) return {} // L40-c: recibe por link siempre.
     const { porCodigo } = await lugaresDeLosCursos(teacher.id)
     // El grupo nuevo no tiene alumnos y todavía no tiene id: cuentan todos los demás.
-    const otros = otrosCursosConAlumnos(porCodigo, 0)
+    const otros = otrosCursosConAlumnos(new Map([...porCodigo].filter(([id]) => !delInstituto.grupos.includes(id))), 0)
     if (otros === 0) return {}
     const plan = await resumenDelPlan(teacher.id, teacher.email ?? null)
     const recibe = recibePorLink({ estado: plan.estado, tipo: plan.tipo, modalidad: plan.modalidad ?? null, enEsteCurso: 0, otrosCursosConAlumnos: otros })
@@ -93,8 +97,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: ERRORES_API.soloDocentes }, { status: 403 })
   }
 
-  // Plan vencido: modo solo lectura (lib/planes.ts).
-  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email)
+  // Plan vencido: modo solo lectura (lib/planes.ts). L40-c: la materia se lee de una copia, solo si el plan frenaría.
+  const curso = async () => {
+    const cuerpo = (await req.clone().json().catch(() => null)) as { teacherProgramId?: unknown } | null
+    return { materiaId: Number(cuerpo?.teacherProgramId) }
+  }
+  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { curso })
   if (bloqueo) return bloqueo
   try {
     const body = (await req.json().catch(() => null)) as { teacherProgramId?: unknown } | null
@@ -110,7 +118,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuyaO }, { status: 404 })
     }
     if (previo.grupo) return NextResponse.json({ grupo: previo.grupo })
-    const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email)
+    const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email, curso)
     if (sinCursos) return sinCursos
 
     const grupo = await asegurarGrupoDe(teacher.id, teacherProgramId)

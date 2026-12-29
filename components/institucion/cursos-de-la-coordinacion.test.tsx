@@ -93,7 +93,7 @@ describe('CursosDeLaCoordinacion', () => {
 
   it('L29 (C455) · en la pantalla y en el nombre de la tabla no queda «curso»', () => {
     const { container } = montar(9)
-    expect(screen.getByRole('table', { name: 'Grupos de la institución' })).toBeTruthy()
+    expect(screen.getByRole('table', { name: 'Grupos del instituto' })).toBeTruthy()
     // Los datos sembrados se llaman «Curso N»: se sacan las filas y queda solo el texto de la interfaz.
     container.querySelectorAll('tbody').forEach((cuerpo) => cuerpo.remove())
     expect(container.textContent).not.toMatch(/curso/i)

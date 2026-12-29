@@ -1,5 +1,6 @@
 'use client'
 
+import { focoDejadoPorElRescate } from '@/lib/foco-al-navegar'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Clock } from 'lucide-react'
@@ -9,12 +10,12 @@ import { Boton } from '@/components/sistema/boton'
 import { Campo, CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import type { CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-institucion-server'
+import type { CursoCerrado, CursoDeLaDocente, ProgramaParaCurso } from '@/lib/cursos-institucion-server'
 import { estadoDelLinkDelCurso, LARGO_MAXIMO_NOMBRE_DE_CURSO, type EstadoDeLaSugerencia } from '@/lib/cursos-institucion'
-import { fechaLargaAR } from '@/lib/fecha-ar'
+import { fechaLargaAR, fechaLargaConAnioAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { cn } from '@/lib/utils'
-import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
+import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, INSTITUCION, SEGUIMIENTO_CURSO as S } from '@/lib/textos'
 
 /**
  * BZ2 · La docente arma sus cursos del instituto: crea uno sobre un programa de su instituto (Superior, publicado), copia el link
@@ -24,11 +25,13 @@ import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, SEGUIMIENTO_CURSO as S } from '@
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor }: { cursosIniciales: CursoDeLaDocente[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string }) {
+export function CursosDocente({ cursosIniciales, cerradosIniciales = [], programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor }: { cursosIniciales: CursoDeLaDocente[]; /** L37-a (C510). */ cerradosIniciales?: CursoCerrado[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string }) {
   const router = useRouter()
   const [cursos, setCursos] = useState(cursosIniciales)
+  const [cerrados, setCerrados] = useState(cerradosIniciales)
   const [links, setLinks] = useState<Record<number, LinkNuevo>>({})
   const [copiado, setCopiado] = useState<number | null>(null)
+  const [noSeCopio, setNoSeCopio] = useState<number | null>(null)
   const [nombre, setNombre] = useState('')
   const [programaId, setProgramaId] = useState('')
   const [errorDeCrear, setErrorDeCrear] = useState<string | null>(null)
@@ -45,6 +48,8 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   /** L29 (C454): el «Cerrar curso» que abrió el diálogo, y si de verdad se cerró (entonces la tarjeta desaparece). */
   const botonDeCerrar = useRef<HTMLButtonElement | null>(null)
   const seCerro = useRef(false)
+  /** L37 (C514): el título que recibe el foco cuando la tarjeta cerrada desaparece. */
+  const destinoTrasCerrar = useRef('')
   const [aviso, setAviso] = useState('')
   /** L28-c (C453): el curso con link vigente cuyo «Nuevo link» espera confirmación. */
   const [aRenovar, setARenovar] = useState<CursoDeLaDocente | null>(null)
@@ -60,6 +65,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   const [conLinkUrgente] = useState<ReadonlySet<number>>(() => new Set(cursosIniciales.filter((c) => ['vencePronto', 'vencido'].includes(estadoDelLinkDelCurso(c, ahora))).map((c) => c.id)))
   /** Primero el link (sin él no entra nadie), después la sugerencia vencida. */
   const urgencia = (id: number) => (conLinkUrgente.has(id) ? 2 : Number(sugerencias[id]?.estado === 'vencida'))
+  const enOrden = [...cursos].sort((a, b) => urgencia(b.id) - urgencia(a.id))
   /** L11-3: el curso cuya materia se está preparando (una a la vez) y el que falló. */
   const [preparandoId, setPreparandoId] = useState<number | null>(null)
   const preparando = useRef(false)
@@ -91,7 +97,8 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     // El foco solo se mueve si está en el botón de ese curso o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
     const activo = document.activeElement
     // El diálogo de confirmación todavía puede estar cerrándose: su botón no es «otro control» que ella eligió.
-    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]')) return
+    // L37 (C520): con el servidor lento, el rescate ya lo llevó al encabezado; ese tampoco es un lugar que ella eligió.
+    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]') && !focoDejadoPorElRescate(activo)) return
     if (enfocar.destino === 'boton') return boton?.focus()
     const campo = campoDe(enfocar.id)
     if (!campo) return
@@ -138,6 +145,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     setErrorDeLink((previo) => (previo?.id === curso.id ? null : previo))
     setAviso('')
     setCopiado(null)
+    setNoSeCopio(null)
     setNuevoId(null)
     const res = await pedirJson<{ token: string; slug: string; venceEl: string }>(`/api/teacher/institucion/cursos/${curso.id}`, {
       method: 'PATCH',
@@ -164,9 +172,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     try {
       await navigator.clipboard.writeText(url)
       setCopiado(id)
+      setNoSeCopio(null)
       setAviso(T.docente.link.copiado)
     } catch {
       setCopiado(null)
+      setNoSeCopio(id)
       setAviso('')
       campoDe(id)?.focus()
     }
@@ -202,7 +212,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
     if ('error' in res) return setErrorDeCerrar(T.docente.cerrar.error)
     const cerrado = aCerrar
     seCerro.current = true
+    const lugar = enOrden.findIndex((c) => c.id === cerrado.id)
+    const vecino = enOrden[lugar + 1] ?? enOrden[lugar - 1]
+    destinoTrasCerrar.current = vecino ? tituloDe(vecino.id) : idCrear
     setCursos((previos) => previos.filter((c) => c.id !== cerrado.id))
+    setCerrados((previos) => [{ id: cerrado.id, nombre: cerrado.nombre, programa: cerrado.programa, cerradoEl: new Date().toISOString(), motivo: 'vos' }, ...previos])
     setACerrar(null)
     setAviso(T.docente.cerrar.listo(cerrado.nombre))
   }
@@ -210,7 +224,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
   return (
     <div className="space-y-6" data-cursos-docente>
       <section aria-labelledby={idCrear} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <h2 id={idCrear} className="titulo-m text-texto">{T.docente.crear.titulo}</h2>
+        <h2 id={idCrear} tabIndex={-1} className="titulo-m text-texto outline-none">{T.docente.crear.titulo}</h2>
         {programas.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{T.docente.sinProgramas}</p>
         ) : (
@@ -234,10 +248,14 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
       <div role="status" className="sr-only">{aviso}</div>
 
       {cursos.length === 0 ? (
-        <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
+        cerrados.length === 0 ? (
+          <EstadoVacio titulo={T.docente.vacio.titulo} detalle={T.docente.vacio.detalle} nivel="h2" />
+        ) : (
+          <EstadoVacio titulo={T.docente.cerrados.sinAbiertos.titulo} detalle={programas.length > 0 ? T.docente.cerrados.sinAbiertos.detalle : undefined} nivel="h2" />
+        )
       ) : (
         <ul role="list" className="space-y-4">
-          {[...cursos].sort((a, b) => urgencia(b.id) - urgencia(a.id)).map((curso) => {
+          {enOrden.map((curso) => {
             const link = links[curso.id]
             const reciente = curso.id === nuevoId
             const hayLink = Boolean(link)
@@ -278,7 +296,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
             return (
               <li key={curso.id} className={cn('space-y-3 rounded-lg border p-4', reciente ? 'border-accion-tenue-borde bg-accion-tenue' : 'border-borde bg-superficie-tarjeta')} data-curso={curso.id} data-curso-nuevo={reciente ? '' : undefined}>
                 <div className="min-w-0">
-                  <h2 id={tituloDe(curso.id)} className="cuerpo-l break-words wrap-anywhere text-texto">{curso.nombre}</h2>
+                  <h2 id={tituloDe(curso.id)} tabIndex={-1} className="cuerpo-l break-words wrap-anywhere text-texto outline-none">{curso.nombre}</h2>
                   <p className="nota break-words text-texto-suave">{curso.programa}</p>
                 </div>
                 {link ? (
@@ -289,6 +307,7 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
                     <Boton variante="principal" aria-describedby={tituloDe(curso.id)} onClick={() => void copiar(curso.id, link.url)}>
                       {copiado === curso.id ? T.docente.link.copiado : T.docente.link.copiar}
                     </Boton>
+                    {noSeCopio === curso.id && <p role="alert" className="cuerpo-s text-texto">{INSTITUCION.noPudimosCopiar}</p>}
                   </div>
                 ) : linkUrgente ? (
                   // Las `key`: sin ellas React reusa el botón enfocado como «Copiar link» y el foco no llega al campo.
@@ -341,6 +360,21 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
         </ul>
       )}
 
+      {cerrados.length > 0 && (
+        <details className="rounded-lg border border-borde bg-superficie-tarjeta px-4" data-cursos-cerrados>
+          <summary className="cuerpo-s min-h-11 cursor-pointer content-center font-semibold text-texto">{T.docente.cerrados.titulo(cerrados.length)}</summary>
+          <ul role="list" className="divide-y divide-borde border-t border-borde">
+            {cerrados.map((c) => (
+              <li key={c.id} className="py-3" data-curso-cerrado={c.id}>
+                <p className="cuerpo-s break-words wrap-anywhere text-texto">{c.nombre}</p>
+                <p className="nota break-words text-texto-suave">{c.programa}</p>
+                <p className="nota text-texto-suave">{T.docente.cerrados.cerrado(fechaLargaConAnioAR(c.cerradoEl), c.motivo ? T.docente.cerrados.motivos[c.motivo] : undefined)}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       <ConfirmarAccion
         abierto={aRenovar !== null}
         titulo={T.docente.link.confirmar.titulo(aRenovar?.nombre ?? '')}
@@ -375,11 +409,11 @@ export function CursosDocente({ cursosIniciales, programas, sugerencias = {}, pr
           setACerrar(null)
           setErrorDeCerrar(null)
         }}
-        // L29 (C454): al cancelar vuelve al botón; si de verdad se cerró, no se toca.
+        // L29 (C454): al cancelar vuelve al botón. L37 (C514): si se cerró, la tarjeta ya no está y va al título vecino.
         alCerrarFoco={(evento) => {
-          if (seCerro.current) return
           evento.preventDefault()
-          botonDeCerrar.current?.focus()
+          if (seCerro.current) document.getElementById(destinoTrasCerrar.current)?.focus()
+          else botonDeCerrar.current?.focus()
         }}
       />
     </div>

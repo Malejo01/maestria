@@ -460,6 +460,17 @@ export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
   return q === null || q > 0
 }
 
+/**
+ * L40-a (H1, H2) · La única regla de «se ofrece el pase» de la materia: sin pase vigente, y sin fecha o hasta el día
+ * del examen inclusive (hora de Argentina). Desde el día siguiente no se ofrece, quede cupo o no. Es solo la oferta:
+ * pagar entrando por la dirección del pago sigue andando. Los pases por turno del instituto tienen su propio calendario
+ * y no pasan por acá.
+ */
+export function seOfreceElPase({ acceso, fechaExamen, hoy }: { acceso: Acceso; fechaExamen: string | null; hoy: Date }): boolean {
+  if (acceso.pase) return false
+  return !examenYaPaso(fechaExamen ? diasHastaElExamen(hoy, fechaExamen) : null)
+}
+
 /** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
 export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
 

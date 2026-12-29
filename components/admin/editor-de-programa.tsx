@@ -64,12 +64,15 @@ export function EditorDePrograma({
   base,
   codigos = null,
   portal = null,
+  cursosAbiertos = 0,
 }: {
   programa: ProgramaParaEditar
   base: string
   codigos?: CodigoDeDescuento[] | null
   /** L19-d · El instituto al que está asignado y si hoy su portal se ve. null: en ninguno (o no se pudo saber). */
   portal?: { nombre: string; visible: boolean } | null
+  /** L37-a (C509): cursos del instituto abiertos sobre este programa. null: la cuenta falló. */
+  cursosAbiertos?: number | null
 }) {
   const router = useRouter()
   const prefijo = useId()
@@ -90,6 +93,8 @@ export function EditorDePrograma({
   const [trabajando, setTrabajando] = useState(false)
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string; donde: 'guardar' | 'estado' } | null>(null)
   const [pidiendoArchivar, setPidiendoArchivar] = useState(false)
+  const [pidiendoCambiarNivel, setPidiendoCambiarNivel] = useState(false)
+  const [nivelGuardado, setNivelGuardado] = useState(programa.nivel)
   /** Lo último que se guardó (o con lo que se abrió el editor), para saber si hay algo sin guardar. */
   const [guardado, setGuardado] = useState(() => firmaDelFormulario(programa.nombre, programa.carrera, programa.anio === null ? '' : String(programa.anio), programa.nivel, aEditable(programa.temario)))
 
@@ -142,7 +147,10 @@ export function EditorDePrograma({
       setVersion(nuevo.version)
       setNombreGuardado(nuevo.nombre)
       // Todo menos «archivar» manda el formulario entero: lo que se mandó es lo guardado.
-      if (!soloEstado) setGuardado(firmaDelFormulario(nombre, carrera, anio, nivel, unidades))
+      if (!soloEstado) {
+        setGuardado(firmaDelFormulario(nombre, carrera, anio, nivel, unidades))
+        setNivelGuardado(nivel)
+      }
     }
     const publicado = !portal
       ? T.estado.publicado
@@ -155,6 +163,23 @@ export function EditorDePrograma({
       donde: extra.estado ? 'estado' : 'guardar',
     })
     router.refresh()
+  }
+
+  /** L38-a (C521): guardar un publicado que deja de ser Superior cierra sus cursos para siempre; con cursos (o sin la cuenta) se pregunta antes. */
+  function guardar() {
+    if (estado === 'publicado' && nivelGuardado === 'Superior' && nivel !== 'Superior' && cursosAbiertos !== 0) setPidiendoCambiarNivel(true)
+    else enviar({})
+  }
+
+  /**
+   * L38-a: los diálogos no tienen disparador propio, así que sin esto el foco cae en el <body>. Vuelve al botón que lo abrió; si
+   * ya no está o está deshabilitado (se está guardando), va al destino de reserva.
+   */
+  const devolverElFoco = (idBoton: string, idReserva: string) => (evento: Event) => {
+    evento.preventDefault()
+    const boton = document.getElementById(idBoton) as HTMLButtonElement | null
+    const destino = boton && !boton.disabled ? boton : document.getElementById(idReserva)
+    destino?.focus()
   }
 
   // El mensaje de WhatsApp lleva el nombre GUARDADO (el que publica el link), no lo que se está tecleando.
@@ -346,11 +371,11 @@ export function EditorDePrograma({
         </Boton>
       </section>
 
-      <section aria-labelledby={`${prefijo}-guardar`} className="space-y-3">
+      <section id={`${prefijo}-zona-guardar`} tabIndex={-1} aria-labelledby={`${prefijo}-guardar`} className="space-y-3">
         <h2 id={`${prefijo}-guardar`} className="sr-only">
           {E.guardar}
         </h2>
-        <Boton variante={estado === 'publicado' ? 'secundario' : 'principal'} disabled={trabajando} onClick={() => enviar({})}>
+        <Boton id={`${prefijo}-boton-guardar`} variante={estado === 'publicado' ? 'secundario' : 'principal'} disabled={trabajando} onClick={guardar}>
           {trabajando ? E.guardando : E.guardar}
         </Boton>
         {estado === 'publicado' && <p className="nota text-texto-suave">{T.estado.guardarPublicado}</p>}
@@ -369,7 +394,7 @@ export function EditorDePrograma({
       </section>
 
       <section aria-labelledby={`${prefijo}-estado`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <h2 id={`${prefijo}-estado`} className="titulo-m text-texto">
+        <h2 id={`${prefijo}-estado`} tabIndex={-1} className="titulo-m text-texto">
           {T.estado.titulo}: {T.estados[estado]}
         </h2>
         <div className="flex flex-wrap gap-3">
@@ -379,7 +404,7 @@ export function EditorDePrograma({
             </Boton>
           )}
           {estado !== 'archivado' && (
-            <Boton variante="secundario" disabled={trabajando} onClick={() => setPidiendoArchivar(true)}>
+            <Boton id={`${prefijo}-boton-archivar`} variante="secundario" disabled={trabajando} onClick={() => setPidiendoArchivar(true)}>
               {T.estado.archivar}
             </Boton>
           )}
@@ -398,7 +423,7 @@ export function EditorDePrograma({
         abierto={pidiendoArchivar}
         titulo={T.estado.archivarTitulo(nombreGuardado)}
         // L19-d · La línea del portal va en el detalle: es lo que el lector de pantalla lee al abrir (y ya parte los nombres largos).
-        detalle={portal ? `${T.estado.archivarDetalle} ${T.estado.archivarEnPortal(portal.nombre)}` : T.estado.archivarDetalle}
+        detalle={[T.estado.archivarDetalle, portal ? T.estado.archivarEnPortal(portal.nombre) : '', cursosAbiertos === null ? T.estado.archivarCursosSinCuenta : cursosAbiertos > 0 ? T.estado.archivarCursos(cursosAbiertos) : ''].filter(Boolean).join(' ')}
         textoConfirmar={T.estado.archivarConfirmar}
         textoCancelar={T.estado.archivarCancelar}
         alCancelar={() => setPidiendoArchivar(false)}
@@ -406,6 +431,7 @@ export function EditorDePrograma({
           setPidiendoArchivar(false)
           enviar({ estado: 'archivado' }, true)
         }}
+        alCerrarFoco={devolverElFoco(`${prefijo}-boton-archivar`, `${prefijo}-estado`)}
       >
         {hayCambiosSinGuardar && (
           <p className="cuerpo-s font-semibold text-texto" data-cambios-sin-guardar>
@@ -413,6 +439,20 @@ export function EditorDePrograma({
           </p>
         )}
       </ConfirmarAccion>
+
+      <ConfirmarAccion
+        abierto={pidiendoCambiarNivel}
+        titulo={T.estado.cambiarNivelTitulo(nombreGuardado, nivel)}
+        detalle={T.estado.cambiarNivelCursos(cursosAbiertos)}
+        textoConfirmar={T.estado.cambiarNivelConfirmar}
+        textoCancelar={T.estado.cambiarNivelCancelar}
+        alCancelar={() => setPidiendoCambiarNivel(false)}
+        alConfirmar={() => {
+          setPidiendoCambiarNivel(false)
+          enviar({})
+        }}
+        alCerrarFoco={devolverElFoco(`${prefijo}-boton-guardar`, `${prefijo}-zona-guardar`)}
+      />
 
       {!publicadoConLink && <p className="cuerpo-s text-texto-suave">{T.compartir.sinPublicar}</p>}
     </div>

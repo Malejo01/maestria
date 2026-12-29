@@ -243,7 +243,7 @@ describe('«Retirar» y el stock (COM2g)', () => {
       expect(valores).toContain(7)
       return [{ id: 8, tema_clave: 'tema a', tipo: 'true_false', pregunta: { question: 'q', correctAnswer: false }, huella: 'h' }]
     })
-    expect(await preguntasRetiradasDelPrograma(7)).toEqual([{ id: 8, temaClave: 'tema a', tipo: 'true_false', texto: 'q', huella: 'h', respuesta: 'Falso', completa: { question: 'q', correctAnswer: false } }])
+    expect(await preguntasRetiradasDelPrograma(7)).toEqual([{ id: 8, temaClave: 'tema a', tipo: 'true_false', texto: 'q', huella: 'h', respuesta: 'Falso', completa: { question: 'q', correctAnswer: false }, motivo: '' }])
   })
 
   it('COM9d: reactivar solo toca una retirada de ESE programa', async () => {

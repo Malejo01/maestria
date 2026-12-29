@@ -56,10 +56,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   // Copiar alumnos de otro grupo propio no suma personas nuevas (ya cuentan),
   // pero con el plan vencido no se suma a nadie (lib/planes.ts).
-  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email)
+  const { id } = await params
+  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { curso: { grupoId: Number(id) } })
   if (bloqueo) return bloqueo
 
-  const { id } = await params
   const classroomId = Number(id)
   if (!esIdDeLaBase(classroomId)) {
     return NextResponse.json({ error: ERRORES_API.noReconocemosElGrupoDeLaLista }, { status: 400 })

@@ -63,7 +63,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const cuestionario = validarCuestionario(pedido.data, grupo.unidades, diagnostico.modo)
     if (!cuestionario) return NextResponse.json({ error: ERRORES_API.eseRepartoNoCorrespondeALa }, { status: 400 })
 
-    const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
+    const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true, curso: { grupoId: diagnostico.classroomId } })
     if (bloqueo) return bloqueo
 
     const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente', uso: 'generar_cuestionario' })

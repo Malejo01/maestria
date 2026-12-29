@@ -73,7 +73,11 @@ export async function POST(req: Request) {
 
   try {
     // Si ya no puede generar (plan vencido o tope), que se entere antes de crear nada.
-    const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
+    // L40-c: el del grupo, por su grupo; el de un alumno, por los grupos de ese alumno.
+    const curso = destino
+      ? { alumnoId: 'userId' in destino ? destino.userId : null, invitacionId: 'invitacionId' in destino ? destino.invitacionId : null }
+      : { grupoId }
+    const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true, curso })
     if (bloqueo) return bloqueo
     if (!(await diagnosticoDisponible())) {
       return NextResponse.json({ error: ERRORES_API.diagnosticoNoDisponible }, { status: 409 })
@@ -98,7 +102,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: DIAGNOSTICO.faltaActualizacion }, { status: 409 })
     }
     // B1: el diagnóstico de un alumno es una función individual (plan Particular).
-    const soloParticular = await bloqueoIndividual(teacher.id, teacher.email)
+    const soloParticular = await bloqueoIndividual(teacher.id, teacher.email, curso)
     if (soloParticular) return soloParticular
     const dificiles = await temasDificilesDe(teacher.id, destino)
     const grupo = await grupoDe(teacher.id, destino, dificiles.materiaId)

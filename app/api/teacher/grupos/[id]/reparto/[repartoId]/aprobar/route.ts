@@ -28,7 +28,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
 
   try {
-    const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
+    const bloqueo = await bloqueoIndividual(teacher.id, teacher.email, { grupoId: Number(id) })
     if (bloqueo) return bloqueo
     // El grupo de la URL tiene que ser el del reparto (como en generar y deshacer).
     const guardado = await leerReparto(teacher.id, reparto)

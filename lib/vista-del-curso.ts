@@ -73,6 +73,8 @@ export interface AlumnoDelCurso {
 export interface VistaDelCurso {
   /** E11 · Quien mira es la coordinación y docente de este curso: la nota de privacidad es otra. */
   coordina?: true
+  /** L40-d (H5) · Con la variable prendida: la coordinación ve totales (cambia la nota de privacidad). */
+  coordinacionVeTotales?: true
   cursoId: number
   curso: string
   programa: string

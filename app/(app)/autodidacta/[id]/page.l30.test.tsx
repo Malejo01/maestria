@@ -257,14 +257,18 @@ describe('C461 · sin cupo', () => {
     expect(formulario(c)).toBeNull()
   })
 
-  it.each([
-    ['en el portal', portal],
-    ['con el examen pasado (sin caja)', { fechaExamen: enDias(-1), plan: [] }],
-  ])('%s, el motivo y el pase siguen a la vista, una vez y sin formulario', async (_caso, extra) => {
-    const c = await montar({ ...sinCupo, ...extra })
+  it('en el portal, el motivo y el pase siguen a la vista, una vez y sin formulario', async () => {
+    const c = await montar({ ...sinCupo, ...portal })
     expect(formulario(c)).toBeNull()
     expect(screen.getAllByText(T.gratis(0))).toHaveLength(1)
     expect(c.querySelectorAll('[data-pase-con-codigo]')).toHaveLength(1)
+  })
+
+  it('con el examen pasado (sin caja), queda el motivo, sin formulario y sin ofrecer el pase (L40-a, H1)', async () => {
+    const c = await montar({ ...sinCupo, fechaExamen: enDias(-1), plan: [] })
+    expect(formulario(c)).toBeNull()
+    expect(screen.getAllByText(T.gratis(0))).toHaveLength(1)
+    expect(c.querySelector('[data-pase-con-codigo]')).toBeNull()
   })
 })
 

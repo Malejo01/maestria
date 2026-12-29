@@ -54,7 +54,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Ya generada: no se gasta de nuevo.
     if (practica.teacherQuizId !== null) return NextResponse.json({ quizId: practica.teacherQuizId, yaGenerada: true })
 
-    const individual = await bloqueoIndividual(teacher.id, teacher.email)
+    const individual = await bloqueoIndividual(teacher.id, teacher.email, { grupoId: guardado.classroomId })
     if (individual) return individual
     const grupo = await grupoPropio(teacher.id, guardado.classroomId)
     if (!grupo) return NextResponse.json({ error: ERRORES_API.laMateriaDelGrupoYaNo }, { status: 404 })
@@ -70,7 +70,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     )
     if (!plan) return NextResponse.json({ error: REPARTO.errores.noCorresponde }, { status: 400 })
 
-    const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
+    const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true, curso: { grupoId: guardado.classroomId } })
     if (bloqueo) return bloqueo
 
     // Reservar ANTES de gastar: otro pedido a la vez para esta práctica no gasta dos veces.

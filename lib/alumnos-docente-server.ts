@@ -166,25 +166,29 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
   return new Map([...porAlumno].map(([userId, temas]) => [userId, armarTemas(temas)]))
 }
 
-/** Los alumnos distintos del docente, invitados incluidos: lo que mide el cupo. */
-export async function contarAlumnosDelDocente(teacherId: string): Promise<number> {
+/** Lo que se cuenta para el cupo, sin los grupos que no entran en el plan (L40-c: los de un curso del instituto en el piloto). */
+async function lugaresCrudos(teacherId: string, sinGrupos: readonly number[]) {
   const [miembros, invitaciones, quitados] = await Promise.all([
     leerMiembros(teacherId),
     leerInvitaciones(teacherId),
     leerQuitadosCrudos(teacherId),
   ])
+  const cuenta = (fila: { grupoId: number }) => !sinGrupos.includes(fila.grupoId)
+  return [miembros.filter(cuenta), invitaciones.filter(cuenta), quitados.filter(cuenta)] as const
+}
+
+/** Los alumnos distintos del docente, invitados incluidos: lo que mide el cupo. */
+export async function contarAlumnosDelDocente(teacherId: string, sinGrupos: readonly number[] = []): Promise<number> {
+  const [miembros, invitaciones, quitados] = await lugaresCrudos(teacherId, sinGrupos)
   return contarLugares(sinEjemplo(miembros), invitaciones, quitados)
 }
 
 /** Ronda T · B1: el total de siempre y los lugares por tipo (particulares y cursos). */
 export async function lugaresDelDocente(
   teacherId: string,
+  sinGrupos: readonly number[] = [],
 ): Promise<{ total: number; porTipo: { particulares: number; cursos: number[] }; porGrupo: Map<number, number> }> {
-  const [miembros, invitaciones, quitados] = await Promise.all([
-    leerMiembros(teacherId),
-    leerInvitaciones(teacherId),
-    leerQuitadosCrudos(teacherId),
-  ])
+  const [miembros, invitaciones, quitados] = await lugaresCrudos(teacherId, sinGrupos)
   const { particulares, cursos, porGrupo } = lugaresPorTipo(sinEjemplo(miembros), invitaciones, quitados)
   return { total: contarLugares(sinEjemplo(miembros), invitaciones, quitados), porTipo: { particulares, cursos }, porGrupo }
 }

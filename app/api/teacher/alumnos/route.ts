@@ -157,7 +157,7 @@ export async function POST(req: Request) {
 
     // El alumno que supera el cupo no entra: se frena acá y la UI muestra la
     // pantalla de límite (lib/planes.ts). Antes de crear nada.
-    const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email)
+    const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email, datos.materia.tipo === 'existente' ? { materiaId: datos.materia.id } : undefined)
     if (bloqueo) return bloqueo
 
     let materiaId: number

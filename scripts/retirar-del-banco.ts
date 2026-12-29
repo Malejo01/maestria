@@ -102,10 +102,14 @@ export function leerFilas(contenido: string): FilaARetirar[] {
   })
 }
 
-/** El formato del retiro del admin, con «F8:», el motivo elegido y el detalle, cortado en el máximo del detalle. */
+/**
+ * El formato del retiro del admin: la medición de origen («F8:» si el detalle no trae otra, como «M2:»), el motivo
+ * elegido y el detalle, cortado en el máximo del detalle.
+ */
 export function motivoDeLaFila(f: FilaARetirar): string {
-  const partes = [f.motivo === 'otro' ? '' : BANCO_DEL_PROGRAMA.varias.motivos[f.motivo], f.detalle.replace(/^F8:\s*/i, '')]
-  const detalle = `F8: ${partes.filter(Boolean).join(' · ')}`.slice(0, MAXIMO_DEL_DETALLE_DE_RETIRO)
+  const origen = /^([A-Za-z]\d+):\s*/.exec(f.detalle)
+  const partes = [f.motivo === 'otro' ? '' : BANCO_DEL_PROGRAMA.varias.motivos[f.motivo], f.detalle.replace(/^[A-Za-z]\d+:\s*/, '')]
+  const detalle = `${origen ? origen[1].toUpperCase() : 'F8'}: ${partes.filter(Boolean).join(' · ')}`.slice(0, MAXIMO_DEL_DETALLE_DE_RETIRO)
   return textoDelRetiro('otro', detalle) as string
 }
 

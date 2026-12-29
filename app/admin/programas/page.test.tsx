@@ -4,7 +4,7 @@
  */
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 
 const { admin, listarProgramas, obtenerPrograma, listarCodigos, institutoDeLosProgramas, capturar } = vi.hoisted(() => ({
   institutoDeLosProgramas: vi.fn(),
@@ -85,5 +85,40 @@ describe('/admin/programas · el portal en la lista (L19-d)', () => {
     institutoDeLosProgramas.mockRejectedValue(falla)
     render(await Lista())
     expect(capturar).toHaveBeenCalledWith(falla, { endpoint: '/admin/programas', operation: 'portal-en-la-lista' })
+  })
+})
+
+describe('/admin/programas · «Pedidos de materia» arriba (L39-b · C528)', () => {
+  const fila = (id: number, extra: Record<string, unknown> = {}) => ({ id, slug: null, nombre: `Materia ${id}`, carrera: '', anio: null, nivel: 'Superior', estado: 'borrador', unidades: 1, temas: 1, alumnos: 0, ...extra })
+  const pedido = { fecha: '2026-12-21T15:00:00.000Z', anio: 2 }
+  const seccion = () => screen.queryByRole('region', { name: 'Pedidos de materia' })
+  const ids = (nodo: Element | null | undefined) => [...(nodo?.querySelectorAll('[data-programa]') ?? [])].map((li) => li.getAttribute('data-programa'))
+  const cargados = () => screen.queryByRole('region', { name: T.lista.titulo })
+
+  beforeEach(() => {
+    admin.actual = { email: 'a@x' }
+    institutoDeLosProgramas.mockResolvedValue({})
+  })
+  afterEach(cleanup)
+
+  it('los borradores pedidos van arriba de todo y no se repiten abajo; uno ya publicado queda en la lista', async () => {
+    listarProgramas.mockResolvedValue([fila(1), fila(2, { pedido }), fila(3, { pedido, estado: 'publicado' })])
+    render(await Lista())
+    expect(ids(seccion())).toEqual(['2'])
+    expect(ids(cargados())).toEqual(['1', '3'])
+    expect(document.querySelectorAll('section')[0]).toBe(seccion())
+  })
+
+  it('sin pedidos no hay sección', async () => {
+    listarProgramas.mockResolvedValue([fila(1)])
+    render(await Lista())
+    expect(seccion()).toBeNull()
+  })
+
+  it('si todo son pedidos, no dice que no cargaste ningún programa', async () => {
+    listarProgramas.mockResolvedValue([fila(2, { pedido })])
+    render(await Lista())
+    expect(screen.queryByText(T.lista.vacia)).toBeNull()
+    expect(cargados()).toBeNull()
   })
 })

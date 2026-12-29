@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
-import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, estadoDeLaSugerencia, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type EstadoDeLaSugerencia, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
+import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION, CONSENTIMIENTO_CURSO_VERSION_TOTALES, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, estadoDeLaSugerencia, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type EstadoDeLaSugerencia, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma, venceElDe } from '@/lib/instituciones'
 import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076, tieneLa077 } from '@/lib/valvulas-institucion'
 import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
@@ -53,6 +54,15 @@ export interface CursoDeLaDocente {
   creadoEl: string
 }
 
+export interface CursoCerrado {
+  id: number
+  nombre: string
+  programa: string
+  cerradoEl: string
+  /** Solo cuando no hay duda. «vos» lo pone la pantalla al cerrarlo: la base no guarda quién cerró. */
+  motivo: 'archivo' | 'vos' | null
+}
+
 export interface ProgramaParaCurso {
   id: number
   nombre: string
@@ -81,6 +91,30 @@ export async function cursosDeLaDocente(docenteId: string): Promise<CursoDeLaDoc
     linkVigente: f.link_vigente === true,
     venceEl: iso(f.vence_el),
     creadoEl: iso(f.creado_el) as string,
+  }))
+}
+
+/**
+ * L37-a (C510) · Los cursos cerrados de la docente en el instituto donde está. La base no guarda el motivo: «se archivó el programa»
+ * solo si sigue archivado y el curso se cerró en el mismo momento del archivo (el cierre corre justo después). Si no, va solo la fecha.
+ */
+export async function cursosCerradosDeLaDocente(docenteId: string): Promise<CursoCerrado[]> {
+  const filas = (await sql`
+    SELECT c.id, c.nombre, p.nombre AS programa, c.cerrado_el,
+           (p.estado = 'archivado' AND c.cerrado_el >= p.actualizado_el AND c.cerrado_el < p.actualizado_el + INTERVAL '1 minute') AS por_archivo
+    FROM cursos_institucion c
+    JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id
+    WHERE c.docente_id = ${docenteId} AND c.cerrado_el IS NOT NULL
+    ORDER BY c.cerrado_el DESC
+    LIMIT 50
+  `) as Record<string, unknown>[]
+  return filas.map((f) => ({
+    id: Number(f.id),
+    nombre: String(f.nombre),
+    programa: String(f.programa),
+    cerradoEl: iso(f.cerrado_el) as string,
+    motivo: f.por_archivo === true ? 'archivo' : null,
   }))
 }
 
@@ -331,8 +365,12 @@ export interface ConsentimientoDelCurso {
  * está en un curso ABIERTO y con docente: la sentencia exige `curso_id = <el curso de la materia>`. Una materia sin curso o con el curso
  * cerrado no se puede prender por acá. Guarda la versión del texto que aceptó.
  */
-export async function cambiarConsentimientoDelCurso(userId: string, materiaId: number, compartir: boolean): Promise<ConsentimientoDelCurso | 'ajena' | 'sin_curso'> {
+export async function cambiarConsentimientoDelCurso(userId: string, materiaId: number, compartir: boolean, versionMostrada?: string): Promise<ConsentimientoDelCurso | 'ajena' | 'sin_curso' | 'texto_cambio'> {
   if (esFuera(materiaId)) return 'ajena'
+  // L40-d · Se guarda solo lo que la alumna leyó: al aceptar, la versión mostrada tiene que ser la que se va a escribir (la v2 solo existe
+  // con la variable prendida). Sin versión (cliente viejo) vale lo de siempre con la variable apagada; prendida, no. Retirar no se exige nunca.
+  const versionComun = totalesDeLinkActivos() ? CONSENTIMIENTO_CURSO_VERSION_TOTALES : CONSENTIMIENTO_CURSO_VERSION
+  const exigir = compartir && (versionMostrada !== undefined || totalesDeLinkActivos())
   const [f] = (await sql`
     UPDATE teacher_programs /* curso-destinatario */ SET
       compartir_con_profe = ${compartir},
@@ -340,14 +378,25 @@ export async function cambiarConsentimientoDelCurso(userId: string, materiaId: n
       retirado_en = CASE WHEN ${compartir} THEN retirado_en WHEN compartir_con_profe THEN NOW() ELSE retirado_en END,
       consentimiento_version = CASE WHEN NOT ${compartir} THEN consentimiento_version
         WHEN EXISTS (SELECT 1 FROM cursos_institucion k JOIN miembros_institucion m ON m.user_id = k.docente_id AND m.institucion_id = k.institucion_id AND m.rol = 'coordinacion' WHERE teacher_programs.curso_id = k.id)
-          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${CONSENTIMIENTO_CURSO_VERSION} END
+          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${versionComun} END
     WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
       AND EXISTS (SELECT 1 FROM cursos_institucion c WHERE teacher_programs.curso_id = c.id AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL)
+      AND (${!exigir}::boolean OR ${versionMostrada ?? ''}::text = CASE
+        WHEN EXISTS (SELECT 1 FROM cursos_institucion k JOIN miembros_institucion m ON m.user_id = k.docente_id AND m.institucion_id = k.institucion_id AND m.rol = 'coordinacion' WHERE teacher_programs.curso_id = k.id)
+          THEN ${CONSENTIMIENTO_CURSO_VERSION_COORDINACION} ELSE ${versionComun} END)
     RETURNING compartir_con_profe, compartido_en, retirado_en, curso_id
   `) as Record<string, unknown>[]
   if (!f) {
     const hay = (await sql`SELECT 1 FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE`) as unknown[]
-    return hay.length === 0 ? 'ajena' : 'sin_curso'
+    if (hay.length === 0) return 'ajena'
+    if (!exigir) return 'sin_curso'
+    // Con el curso en orden y la versión exigida, lo único que pudo frenar la escritura es que el texto cambió.
+    const [curso] = (await sql`
+      SELECT 1 AS en_curso FROM teacher_programs
+      WHERE id = ${materiaId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+        AND EXISTS (SELECT 1 FROM cursos_institucion c WHERE teacher_programs.curso_id = c.id AND c.cerrado_el IS NULL AND c.docente_id IS NOT NULL)
+    `) as unknown[]
+    return curso ? 'texto_cambio' : 'sin_curso'
   }
   return { compartir: f.compartir_con_profe === true, compartidoEn: iso(f.compartido_en), retiradoEn: iso(f.retirado_en) }
 }
@@ -433,6 +482,8 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
   // E11 · Quien coordina y da el curso muestra otro texto: vale el «sí» dado sobre ESE texto.
   const coordina = curso.rol === 'coordinacion'
   const version = coordina ? CONSENTIMIENTO_CURSO_VERSION_COORDINACION : CONSENTIMIENTO_CURSO_VERSION
+  // L40-d · Para la docente vale también el «sí» dado sobre el texto con totales.
+  const otraVersion = coordina ? version : CONSENTIMIENTO_CURSO_VERSION_TOTALES
   const filas = (await sql`
     SELECT t.id AS materia_id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version,
            COUNT(r.id) FILTER (WHERE r.tipo = 'practica')::int AS practicas,
@@ -449,13 +500,15 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
     LEFT JOIN autodidacta_resultados r ON r.program_id = t.id
     WHERE c.id = ${cursoId} AND c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
       AND t.compartir_con_profe = TRUE AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en)
-      AND t.consentimiento_version = ${version}
+      AND (t.consentimiento_version = ${version} OR t.consentimiento_version = ${otraVersion})
     GROUP BY t.id, u.name, t.compartir_con_profe, t.compartido_en, t.retirado_en, t.consentimiento_version
     LIMIT ${MAX_MATERIAS_POR_CURSO}
   `) as Record<string, unknown>[]
   const unidades = unidadesDelTemario(curso.temario)
   const crudos: AlumnoDelCursoCrudo[] = filas.map(crudoDeLaFila)
-  return armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, unidades, crudos, coordina)
+  const vista = armarVistaDelCurso({ id: Number(curso.id), nombre: String(curso.nombre), programa: String(curso.programa) }, unidades, crudos, coordina)
+  if (!coordina && totalesDeLinkActivos()) vista.coordinacionVeTotales = true
+  return vista
 }
 
 /**

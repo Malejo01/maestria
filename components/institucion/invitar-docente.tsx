@@ -33,7 +33,15 @@ export function InvitarDocente({
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const [noSeCopio, setNoSeCopio] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
+  const botonDeGenerar = useRef<HTMLButtonElement>(null)
+  // L37 (C514) · Si falló, el botón estuvo deshabilitado y el foco cayó al body: vuelve a él, salvo que ya esté en otro control.
+  useEffect(() => {
+    if (estado !== 'error' && estado !== 'tope') return
+    const activo = document.activeElement
+    if (!activo || activo === document.body) botonDeGenerar.current?.focus()
+  }, [estado])
   // DE3 · «Generando…» deja el botón deshabilitado y el foco caía al body: cuando el link llega, el foco va al campo.
   useEffect(() => {
     if (!link) return
@@ -44,6 +52,7 @@ export function InvitarDocente({
   async function generar() {
     setEstado('generando')
     setCopiado(false)
+    setNoSeCopio(false)
     try {
       const res = await fetch(endpoint, { method: 'POST' })
       if (res.status === 409) {
@@ -70,8 +79,12 @@ export function InvitarDocente({
     try {
       await navigator.clipboard.writeText(link.url)
       setCopiado(true)
+      setNoSeCopio(false)
     } catch {
       setCopiado(false)
+      setNoSeCopio(true)
+      campo.current?.focus()
+      campo.current?.select()
     }
   }
 
@@ -79,7 +92,7 @@ export function InvitarDocente({
     <section aria-labelledby={idDelTitulo ?? 'invitar-docente'} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-invitar-docente>
       <h2 id={idDelTitulo ?? 'invitar-docente'} className="cuerpo-l text-texto">{T.invitar.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.invitar.detalle}</p>
-      <Boton variante="secundario" className="self-start" onClick={generar} disabled={estado === 'generando'}>
+      <Boton ref={botonDeGenerar} variante="secundario" className="self-start" onClick={generar} disabled={estado === 'generando'}>
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}
       </Boton>
       {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.error}</p>}
@@ -99,6 +112,7 @@ export function InvitarDocente({
           />
           <p className="nota text-texto-suave">{T.invitar.vence(link.vence)}</p>
           <Boton variante="principal" onClick={copiar}>{copiado ? T.invitar.copiado : T.invitar.copiar}</Boton>
+          {noSeCopio && <p className="cuerpo-s text-texto">{T.noPudimosCopiar}</p>}
         </div>
       )}
       </div>

@@ -97,6 +97,8 @@ export function EstadoDelPlan({ datos }: { datos: PlanDelPanel | null }) {
         </h2>
         {plan.venceEl && <p className="cuerpo-s text-texto-suave">{T.detalle(fechaCorta(plan.venceEl))}</p>}
         <p className="cuerpo-s text-texto">{T.detalleGratis(plan.alumnos, plan.cupoGratis)}</p>
+        {/* L40-c (H4): lo de abajo no vale en sus cursos del instituto. */}
+        {datos.sinPlan && <p className="cuerpo-s font-semibold text-texto">{T.cursosDelInstituto}</p>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Lista titulo={T.podes} items={T.puede(plan.cupoGratis)} icono="si" />

@@ -9,6 +9,7 @@ import { classroomDailyNewGuestLimit, countNewGuestsInClassroom } from '@/lib/cl
 import { lugaresDeLosCursos } from '@/lib/alumnos-docente-server'
 import { otrosCursosConAlumnos, recibePorLink } from '@/lib/recibe-por-link'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar, resumenDelPlan } from '@/lib/planes-server'
+import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
@@ -88,8 +89,11 @@ export async function GET() {
       captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'lugares' })
       return null
     })
-    const abiertos = rows.filter((row) => row.status === 'open').map((row) => Number(row.id))
-    const sinLink = lugares ? await cursosSinLink(teacher, abiertos, lugares.porCodigo) : new Set<number>()
+    // L40-c: los grupos de un curso del instituto siempre reciben por link y no le ocupan el curso gratis a los demás.
+    const delInstituto = (await cursosSinPlan(teacher.id)).grupos
+    const abiertos = rows.filter((row) => row.status === 'open').map((row) => Number(row.id)).filter((id) => !delInstituto.includes(id))
+    const porCodigo = lugares ? new Map([...lugares.porCodigo].filter(([id]) => !delInstituto.includes(id))) : null
+    const sinLink = porCodigo ? await cursosSinLink(teacher, abiertos, porCodigo) : new Set<number>()
 
     return NextResponse.json({
       classrooms: rows.map((row, index) => ({
@@ -119,10 +123,15 @@ export async function POST(req: Request) {
   }
 
   // Plan vencido: modo solo lectura (lib/planes.ts).
-  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email)
+  // L40-c: la materia se lee de una copia del pedido, y solo si el plan frenaría.
+  const curso = async () => {
+    const cuerpo = (await req.clone().json().catch(() => null)) as { teacherProgramId?: unknown } | null
+    return { materiaId: Number(cuerpo?.teacherProgramId) }
+  }
+  const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { curso })
   if (bloqueo) return bloqueo
   // B1: en el plan Aula, hasta los cursos pagos.
-  const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email)
+  const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email, curso)
   if (sinCursos) return sinCursos
 
   try {

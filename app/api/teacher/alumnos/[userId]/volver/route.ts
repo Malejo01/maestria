@@ -23,7 +23,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ userId
   if (!esIdDeTexto(userId)) return NextResponse.json({ error: ERRORES_API.eseAlumnoNoEstabaEntreLos }, { status: 404 })
 
   try {
-    const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email)
+    const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email, { alumnoId: userId })
     if (bloqueo) return bloqueo
 
     const sumadas = await volverASumarAlumno(teacher.id, userId)
