@@ -252,7 +252,7 @@ export async function vistaDeCoordinacion(
            COUNT(*) AS respuestas,
            COUNT(*) FILTER (WHERE ra.is_correct) AS correctas
     FROM quiz_attempts q
-    JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id
+    JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id AND ra.answer_payload -> 'noCuenta' IS NULL
     JOIN classrooms c ON c.id = q.classroom_id
     JOIN miembros_institucion mi ON mi.user_id = c.teacher_id AND mi.institucion_id = ${mia.id}
     WHERE c.status = 'open' AND c.id = ANY(${idsConAlumnos}) AND q.user_id <> c.teacher_id
@@ -276,7 +276,7 @@ export async function vistaDeCoordinacion(
            COUNT(*) AS respuestas,
            COUNT(*) FILTER (WHERE ra.is_correct) AS correctas
     FROM quiz_attempts q
-    JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id
+    JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id AND ra.answer_payload -> 'noCuenta' IS NULL
     JOIN classrooms c ON c.id = q.classroom_id
     JOIN miembros_institucion mi ON mi.user_id = c.teacher_id AND mi.institucion_id = ${mia.id}
     WHERE c.status = 'open' AND c.id = ANY(${idsVisibles}) AND q.user_id <> c.teacher_id

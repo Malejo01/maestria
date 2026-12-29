@@ -156,8 +156,8 @@ export function ResultsScreen() {
     if (!correccion) return locales
     const corregidas = answers.flatMap((a): Answer[] => {
       const quedo = correccion.preguntas[a.questionId]
-      // La que el docente sacó mientras se rendía no contó: no se lista ni como bien ni como mal.
-      if (quedo === 'quitada') return []
+      // La que el docente sacó mientras se rendía no contó: no se lista ni como bien ni como mal. Lo mismo la que no cuenta (EQE5.2).
+      if (quedo === 'quitada' || quedo === 'no-cuenta') return []
       return [quedo ? { ...a, isCorrect: quedo === 'bien', gradingStatus: quedo === 'sin-calificar' ? 'ungraded' : 'graded' } : a]
     })
     const graded = correccion.total - correccion.sinCalificar
@@ -172,6 +172,7 @@ export function ResultsScreen() {
       passed: graded > 0 && aprueba(correccion.nota),
     }
   }, [correccion, locales, answers, questions])
+  const noCuentan = correccion ? questions.filter((q) => correccion.preguntas[q.id] === 'no-cuenta') : []
   // EQE2.1: las que suman una parte (la IA las dio por parciales).
   const parciales = results.correctAnswers.concat(results.incorrectAnswers).filter((a) => a.puntaje !== undefined && a.puntaje > 0 && a.puntaje < 1).length
   // EQB39.2: en una tarea, con algo sin corregir la nota todavía puede cambiar.
@@ -254,7 +255,7 @@ export function ResultsScreen() {
     for (const a of answers) {
       const quedo = tareaCambiada ? 'quitada' : correccion?.preguntas[a.questionId]
       if (countsAsIncorrect(a)) {
-        if (quedo === 'quitada') useAppStore.getState().restarWeakPoint(a.topic, config.duenio)
+        if (quedo === 'quitada' || quedo === 'no-cuenta') useAppStore.getState().restarWeakPoint(a.topic, config.duenio)
       } else if (quedo === 'mal') {
         useAppStore.getState().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado, undefined, config.duenio)
       }
@@ -970,6 +971,20 @@ export function ResultsScreen() {
             {revancha}
             {volverAIntentar}
           </div>
+        )}
+
+        {/* EQE5.2: las que la docente marcó «No contar» no están en ninguna de las dos listas. */}
+        {noCuentan.length > 0 && (
+          <Card className="space-y-2 border-borde bg-superficie-tarjeta p-4" data-no-cuentan="">
+            <p className="cuerpo-s font-semibold text-texto">{MI_PROGRESO.noCuentanEnLaNota(noCuentan.length)}</p>
+            <ul role="list" className="space-y-1">
+              {noCuentan.map((q) => (
+                <li key={q.id} className="cuerpo-s text-texto">
+                  <LaTeXRenderer content={q.question} />
+                </li>
+              ))}
+            </ul>
+          </Card>
         )}
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}

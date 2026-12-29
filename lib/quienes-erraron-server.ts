@@ -41,7 +41,7 @@ export async function quienesErraronLaPregunta(teacherId: string, classroomId: n
     )
     SELECT p.user_id, m.display_name, a.is_correct
     FROM primeros p
-    JOIN quiz_answers a ON a.quiz_attempt_id = p.id AND a.question_index = ${indice} AND a.is_correct = false
+    JOIN quiz_answers a ON a.quiz_attempt_id = p.id AND a.question_index = ${indice} AND a.is_correct = false AND a.answer_payload -> 'noCuenta' IS NULL
     JOIN classroom_members m ON m.classroom_id = ${classroomId} AND m.user_id = p.user_id AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id)
     ORDER BY p.user_id ASC
     LIMIT ${TOPE_DE_NOMBRES}

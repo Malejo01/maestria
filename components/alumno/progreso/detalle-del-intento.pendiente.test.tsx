@@ -31,6 +31,12 @@ const QUIENES: [string, (r: AttemptAnswer, i: QuizAttempt) => void][] = [
 ]
 
 describe.each(QUIENES)('%s', (_quien, dibujar) => {
+  it('EQE5.2: la que «no cuenta» lo dice y no se muestra ni bien ni mal', () => {
+    dibujar({ ...pendiente, is_correct: false, answer_payload: { selectedText: 'luna', acceptedAnswers: ['sol'], noCuenta: true } } as AttemptAnswer, tarea)
+    expect(screen.getByText(MI_PROGRESO.noCuenta)).toBeTruthy()
+    expect(screen.queryByRole('img', { name: MI_PROGRESO.mal })).toBeNull()
+  })
+
   it.each([
     ['con clave', pendiente],
     ['sin clave', respuestaSinClave(pendiente)],

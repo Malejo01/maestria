@@ -28,7 +28,7 @@ export async function leerEvidencia(teacherId: string): Promise<Evidencia> {
              to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
              p.subject_name AS materia_nombre,
              (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
-                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
+                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id AND q.answer_payload -> 'noCuenta' IS NULL GROUP BY q.topic_name, q.is_correct) g) AS respuestas
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       LEFT JOIN teacher_programs p ON p.id = c.teacher_program_id

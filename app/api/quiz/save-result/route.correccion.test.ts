@@ -90,6 +90,31 @@ beforeEach(() => {
   m.romper = false
 })
 
+describe('save-result con una pregunta que «no cuenta» (EQE5.2)', () => {
+  beforeEach(async () => {
+    m.preguntas = [mc('a'), { ...mc('b'), noCuenta: true }, mc('d')]
+    // Acá importa lo que va en la transacción: se anota como el resto.
+    const { sql } = await import('@/lib/db')
+    vi.mocked(sql.transaction).mockImplementationOnce((async (consultas: PromiseLike<unknown>[]) => Promise.all(consultas)) as never)
+  })
+
+  it('no entra en las cifras, se guarda con la marca y la corrección lo dice', async () => {
+    const r = await guardar([elige('a', 2), elige('b', 0)])
+    expect(r.correccion).toMatchObject({ correctas: 1, total: 2, nota: 5, preguntas: { b: 'no-cuenta' } })
+    const i = m.ejecutadas.findIndex((t) => t.startsWith('INSERT INTO quiz_answers'))
+    expect(i).toBeGreaterThan(-1)
+    const payloads = m.valores[i].find((v) => Array.isArray(v) && v.some((x) => typeof x === 'string' && x.includes('noCuenta')))
+    expect(payloads).toEqual([null, '{"noCuenta":true}'])
+  })
+
+  it('la transacción comprueba que las marcas no cambiaron mientras se corregía', async () => {
+    await guardar([elige('a', 2)])
+    const i = m.ejecutadas.findIndex((t) => t.includes('cambiaron-las-que-cuentan-'))
+    expect(m.ejecutadas[i]).toContain('FOR SHARE OF q')
+    expect(m.valores[i]).toContainEqual(['b'])
+  })
+})
+
 describe('save-result devuelve la corrección de una tarea', () => {
   it('opción múltiple sin red: una quedó bien y otra mal', async () => {
     const r = await guardar([elige('a', 2, { isCorrect: true }), elige('b', 2, sinRed), elige('d', 0, sinRed)])

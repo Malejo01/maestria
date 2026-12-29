@@ -66,6 +66,17 @@ describe('ResultsScreen · EQC1.10', () => {
     expect(useAppStore.getState().userProgress.weakPoints).toEqual([])
   })
 
+  it('EQE5.2: la que «no cuenta» se dice aparte, sale de las dos listas y no entra en «A reforzar»', () => {
+    m.estado = { tipo: 'guardado', quizAttemptId: 1, correccion: { nota: 10, correctas: 2, total: 2, sinCalificar: 0, preguntas: { b: 'bien', c: 'no-cuenta' } } }
+    dibujar(respuestas, 'no-cuenta')
+    const aparte = document.querySelector('[data-no-cuentan]')!
+    expect(aparte.textContent).toContain('Tu profe decidió que esta pregunta no cuenta en la nota:')
+    expect(aparte.textContent).toContain('Pregunta c')
+    expect(screen.getByText('2 de 2 correctas')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /1\s*incorrectas/i })).toBeNull()
+    expect(useAppStore.getState().userProgress.weakPoints).toEqual([])
+  })
+
   it('con la corrección: nota, encabezado y contadores del servidor, y se avisa una vez', () => {
     m.estado = { tipo: 'guardado', quizAttemptId: 1, correccion: CORRECCION }
     dibujar()

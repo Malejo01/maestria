@@ -11,6 +11,7 @@ import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
  *     cuenta como error, lo sin calificar (`is_correct` nulo) sale del denominador, la nota es la suma de puntajes
  *     (`answer_payload.puntaje`; sin él, 1 o 0 según `is_correct`: EQE2.1) sobre eso, de 0 a 10 con dos decimales y
  *     aprueba con `NOTA_DE_APROBACION`. El UPDATE filtra por la docente (`classrooms.teacher_id`).
+ *     EQE5.2: las respuestas con `answer_payload.noCuenta` quedan afuera (su pregunta ya no está en `total_questions`).
  */
 export async function recalcularIntentoEnTransaccion(
   teacherId: string,
@@ -30,7 +31,7 @@ export async function recalcularIntentoEnTransaccion(
  * La cuenta, para uno o varios intentos (EQE2.3: al corregir una clave se recalculan todos los de la tarea). Va siempre DENTRO de una
  * transacción que ya los bloqueó. Devuelve también la nota que tenía cada uno (`antes`).
  */
-export function consultaDeRecalculo(teacherId: string, ids: readonly number[]) {
+export function consultaDeRecalculo(teacherId: string, ids: readonly number[], deLaTarea = 0) {
   return sql`
       WITH r AS (
         SELECT att.id, att.score AS antes, GREATEST(COALESCE(att.total_questions, 0), COUNT(x.id))::int AS total,
@@ -41,8 +42,13 @@ export function consultaDeRecalculo(teacherId: string, ids: readonly number[]) {
                                  WHEN jsonb_typeof(x.answer_payload->'puntaje') = 'number' THEN LEAST(GREATEST((x.answer_payload->>'puntaje')::numeric, 0), 1)
                                  ELSE x.is_correct::int END), 0)::numeric AS puntos
         FROM quiz_attempts att
-        LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id
-        WHERE att.id = ANY(${ids}::int[])
+        LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id AND x.answer_payload -> 'noCuenta' IS NULL
+        -- EQE5.2: o todos los de una tarea, sin haber leído sus ids antes (0: ninguna). UNION y no OR: con el OR se recorre toda la tabla.
+        WHERE att.id IN (
+          SELECT unnest(${ids}::int[])
+          UNION
+          SELECT t.id FROM classroom_assignments a JOIN quiz_attempts t ON t.assignment_id = a.id WHERE a.teacher_quiz_id = ${deLaTarea}::int
+        )
         GROUP BY att.id
       ), s AS (
         SELECT id, antes, total, LEAST(sin, total) AS sin, bien, puntos FROM r

@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { noCuenta } from '@/lib/no-contar'
 import { consultaDeRecalculo } from '@/lib/recalcular-intento-server'
 import type { ResumenDelRecalculo } from '@/lib/clave-cambiada'
 import { OTRA_VERSION, recorregirFila, type FilaPorRecorregir } from '@/lib/recorregir-clave'
@@ -44,14 +45,14 @@ export async function loteDeRecalculo(teacherId: string, quizId: number, pregunt
   })
   if (cambios.length === 0) return { pasos: [], resumir: () => ({ ...NADA, quedaron }) }
   const intentos = [...new Set(cambios.map((c) => Number(c.fila.intento_id)))].sort((a, b) => a - b)
-  const porCorregir = cambios.filter((c) => c.nueva.isCorrect === null && c.fila.is_correct !== null).length
+  const porCorregir = cambios.filter((c) => c.nueva.isCorrect === null && c.fila.is_correct !== null && !noCuenta(c.fila.answer_payload)).length
 
   return {
     pasos: [
       sql`SELECT att.id FROM quiz_attempts att WHERE att.id = ANY(${intentos}::int[]) ORDER BY att.id FOR UPDATE`,
       sql`
         UPDATE quiz_answers x
-           SET is_correct = t.es_correcta, correct_answer = t.correcta, answer_payload = t.payload::jsonb, explanation = t.explicacion
+           SET is_correct = t.es_correcta, correct_answer = t.correcta, answer_payload = NULLIF((COALESCE(t.payload::jsonb, '{}'::jsonb) - 'noCuenta') || jsonb_strip_nulls(jsonb_build_object('noCuenta', x.answer_payload -> 'noCuenta')), '{}'::jsonb), explanation = t.explicacion
           FROM unnest(
             ${cambios.map((c) => Number(c.fila.id))}::int[], ${cambios.map((c) => c.fila.is_correct)}::boolean[],
             ${cambios.map((c) => c.nueva.isCorrect)}::boolean[], ${cambios.map((c) => c.nueva.correctAnswer)}::int[],
