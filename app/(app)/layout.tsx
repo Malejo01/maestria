@@ -7,8 +7,23 @@ import { COOKIE_CONTEXTO_ALUMNO, leerContexto } from '@/lib/contexto-alumno'
 import { SessionProvider } from 'next-auth/react'
 import { getSession, getViewer } from '@/lib/auth-session'
 import { leerModalidad } from '@/lib/modalidad-server'
+import { cursosDisponibles, quedaComoAlumnaPorSuCurso } from '@/lib/cursos-institucion-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { COOKIE_DE_PERFIL, normalizarPerfil } from '@/lib/perfil-de-inicio'
 import { quienEntroDe } from '@/lib/quien-entro'
+
+/**
+ * L55 (C668) · La cuenta sin rol que ya estaba sumada a un curso queda como alumna al entrar. Solo con la sesión sin rol. Va acá, antes
+ * de dibujar: más abajo la bienvenida consulta el rol guardado antes de que esté escrito. La sesión vieja la pone al día ella.
+ */
+async function alumnaPorSuCurso(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<void> {
+  if (!viewer || viewer.isGuest || viewer.role) return
+  try {
+    if (await cursosDisponibles()) await quedaComoAlumnaPorSuCurso(viewer.id)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/(app)/layout', operation: 'rol-de-alumno' })
+  }
+}
 
 /**
  * Marco de las pantallas de la app (todo lo que no es entrada ni cuestionario a
@@ -23,6 +38,7 @@ export default async function AppShellLayout({ children }: { children: React.Rea
   // Con la sesión inicial el estado es «autenticado» o «sin sesión» desde el primer render,
   // también en el HTML del servidor. Las dos lecturas salen del mismo JWT y corren juntas.
   const [session, viewer] = await Promise.all([getSession(), getViewer()])
+  await alumnaPorSuCurso(viewer)
   // AG2: sólo el docente con cuenta necesita la modalidad (para llamar «Grupos» o «Alumnos» a su destino).
   const modalidad = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? await leerModalidad(viewer.id) : null
 

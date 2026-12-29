@@ -71,11 +71,13 @@ export function SumarseAlCurso({
   // L55 (C668): quien quedó sumado y sin rol. Antes de ir a la materia, el mismo POST lo deja como alumna y se refresca la sesión.
   // Con `traspaso: 'no'`: acá no se reclama lo de ninguna invitada. Si falla, se entra igual.
   const entrando = useRef(false)
+  const [abriendo, setAbriendo] = useState(false)
   async function irSinRol(e: MouseEvent) {
     if (sesionDeAhora.current?.user?.isOnboarded || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     if (entrando.current) return
     entrando.current = true
+    setAbriendo(true)
     await pedirJson(`/api/i/${encodeURIComponent(slug)}/cursos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -140,8 +142,11 @@ export function SumarseAlCurso({
           <h1 id={idTitulo} className="titulo-m text-texto">{curso}</h1>
           <p className="cuerpo-s text-texto">{T.sumarse.yaEstas}</p>
           <Boton variante="principal" asChild>
-            <Link href={`/autodidacta/${materiaId}`} onClick={(e) => void irSinRol(e)}>{T.sumarse.irAMiMateria}</Link>
+            <Link href={`/autodidacta/${materiaId}`} aria-busy={abriendo || undefined} onClick={(e) => void irSinRol(e)}>{T.sumarse.irAMiMateria}</Link>
           </Boton>
+          <div role="status" className="empty:sr-only">
+            {abriendo && <p className="cuerpo-s text-texto-suave">{T.sumarse.abriendoTuMateria}</p>}
+          </div>
         </>
       ) : estado === 'propio' ? (
         <>

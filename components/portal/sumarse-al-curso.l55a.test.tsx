@@ -57,6 +57,18 @@ describe('C668 · la sesión sin rol, después de sumarse', () => {
     expect(m.update.mock.invocationCallOrder[0]).toBeLessThan(m.push.mock.invocationCallOrder[0])
   })
 
+  it('«ya estás» sin rol: mientras guarda dice «Abriendo tu materia…», en una región viva que ya estaba, y el link queda ocupado', async () => {
+    m.sesion.actual = { user: { id: 'alu-1', role: null, isOnboarded: false } }
+    m.pedirJson.mockReturnValue(new Promise(() => {}))
+    yaEsta()
+    const region = screen.getByRole('status')
+    expect(region.textContent).toBe('')
+    expect(screen.getByRole('link', { name: 'Ir a mi materia' }).getAttribute('aria-busy')).toBeNull()
+    await irAMiMateria()
+    expect(region.textContent).toBe('Abriendo tu materia…')
+    expect(screen.getByRole('link', { name: 'Ir a mi materia' }).getAttribute('aria-busy')).toBe('true')
+  })
+
   it('«ya estás» con rol: es un link común, sin pedidos', async () => {
     m.sesion.actual = { user: { id: 'alu-1', role: 'ALUMNO', isOnboarded: true } }
     yaEsta()

@@ -8400,6 +8400,8 @@ export const INSTITUCION = {
     listo: (nombre: string) => `Listo, ya sos docente de ${nombre}.`,
     /** Borrador L46 (C581). En «Hoy», C670: Aprobado por el consejo (L55). */
     armarPrimerCurso: 'Armar mi primer curso',
+    /** ux57: en «Hoy», con cursos cerrados. Aprobado por el consejo (L55). */
+    armarUnCurso: 'Armar un curso',
     irAlPanel: 'Ir a mi panel',
     // Borrador (CX2): para que Mauro lo apruebe. Para revisar con Mauro.
     comoAlumno: (accion: string) => `Tu cuenta está como alumno. Para sumarte, cambiala a docente desde el menú de tu cuenta («${accion}») y volvé a abrir este link.`,
@@ -9761,6 +9763,8 @@ export const CURSOS_INSTITUTO = {
     /** BZ5 (P1-4): el link que no sirve (vencido, renovado, de un curso cerrado o mal copiado): no dice cuál. */
     linkNoSirve: { titulo: 'Este link no sirve', detalle: 'Puede haber vencido, haberse renovado o estar mal copiado. Pedile a tu docente un link nuevo.', irAlInicio: 'Ir al inicio' },
     irAMiMateria: 'Ir a mi materia',
+    /** L55 (C668, aprobado por el consejo): mientras se prepara la cuenta de quien ya estaba en el curso. */
+    abriendoTuMateria: 'Abriendo tu materia…',
     /** Borrador (L19) */
     verTusCursos: 'Ver tus cursos',
     esTuCurso: 'Este es tu propio curso: no te podés sumar como alumno.',
@@ -9871,7 +9875,8 @@ export const SEGUIMIENTO_CURSO = {
   flojos: (n: number) => (n === 1 ? '1 flojo' : `${n} flojos`),
   /** Aprobado por el consejo (L55), C671: debajo de los chips. */
   temasSinDatos: (n: number) => `${n} sin datos`,
-  pocasRespuestas: 'Con pocas respuestas por tema todavía no aparece «Bien».',
+  /** Aprobado por el consejo (L55), ux57: vale también con muchas respuestas mal. */
+  pocasRespuestas: '«Bien» aparece recién cuando hay varias respuestas correctas en un tema.',
   /** Aprobado por el consejo (L55), C672: la actividad de quien hizo algo y ninguna práctica; «Solo…» solo si es lo único que hizo. */
   soloHizo: { diagnostico: 'Solo diagnóstico', simulacro: 'Solo simulacro', otro: 'Sin prácticas todavía' },
   verTemas: 'Ver temas',

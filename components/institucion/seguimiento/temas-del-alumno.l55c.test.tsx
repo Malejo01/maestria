@@ -5,7 +5,7 @@ import { Chips, actividadDe } from './temas-del-alumno'
 
 /** L55 · C671 y C672: lo que se lee debajo de los chips y en la actividad. Datos ficticios. */
 afterEach(cleanup)
-const nota = 'Con pocas respuestas por tema todavía no aparece «Bien».'
+const nota = '«Bien» aparece recién cuando hay varias respuestas correctas en un tema.'
 const leer = (a: Parameters<typeof Chips>[0]['a']) => render(<Chips a={a} />).container.textContent ?? ''
 
 describe('debajo de los chips', () => {

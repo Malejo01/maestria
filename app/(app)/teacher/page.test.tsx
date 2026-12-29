@@ -6,7 +6,7 @@ vi.mock('@/lib/tareas-del-docente-server', () => ({ leerTareasDelDocente: m.tare
 vi.mock('@/lib/esta-semana-server', () => ({ leerEstaSemana: m.semana }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer, getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: m.plan }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos, cursosCerradosDeLaDocente: async () => [], programasParaCurso: async () => [] }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.mia }))
 const captura = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: captura }))

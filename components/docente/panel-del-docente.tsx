@@ -99,7 +99,7 @@ export interface LinkPorVencer {
  * de la barra. El estado y los datos están en use-panel-docente.ts; cada
  * pestaña es un componente de components/docente/.
  */
-export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, coordinacion = false, coordinaSinMaterias = false, conCursoDelInstituto = false, soloCursosDelInstituto = false, armarPrimerCurso = false, sinLineaDelPlan = false, sugerenciasVencidas = [], linksPorVencer = [], avisoDelPiloto = null }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** C448: coordina un instituto: la tarjeta que lleva a su coordinación. */ coordinacion?: boolean; /** C518: coordina y el servidor no le encontró materias propias; vale hasta que llega la cuenta del navegador. */ coordinaSinMaterias?: boolean; /** C449: tiene al menos un curso abierto del instituto: las tarjetas van primeras y la guía, plegada. */ conCursoDelInstituto?: boolean; /** C579: tiene un curso abierto del instituto y ninguna materia propia (lo decide el servidor): sin línea del plan ni primeros pasos. */ soloCursosDelInstituto?: boolean; /** C670: docente de un instituto sin materias ni curso abierto (lo decide el servidor). */ armarPrimerCurso?: boolean; /** C618: solo da cursos del instituto y el plan no cuenta a nadie: sin la línea del plan en ninguna sección. */ sinLineaDelPlan?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia (C423: con las dos se muestran las dos). */ linksPorVencer?: readonly LinkPorVencer[]; /** L48-7: desde 15 días antes de que los cursos del instituto cuenten en el plan (lo decide el servidor). */ avisoDelPiloto?: AvisoDelFinDelPiloto | null }) {
+export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciales, ahoraDelServidor, cursosDelInstituto = false, coordinacion = false, coordinaSinMaterias = false, conCursoDelInstituto = false, soloCursosDelInstituto = false, armarPrimerCurso = false, conCursosCerrados = false, sinLineaDelPlan = false, sugerenciasVencidas = [], linksPorVencer = [], avisoDelPiloto = null }: { planInicial?: PlanDelPanel | null; /** EQB9.1: la primera página de Mis tareas leída en el servidor (`?seccion=tareas`); con ella el panel no la pide al montar. */ tareasIniciales?: readonly unknown[] | null; /** EQB9.1b: la hora del servidor (ISO) para «Programada para…», igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** EQB7.1: «Esta semana» leída en el servidor; con ella el panel no la pide al montar. */ estaSemanaInicial?: EstaSemanaDatos | null; /** BZ5: la docente es miembro docente de un instituto y los cursos están disponibles: un acceso discreto en «Hoy». */ cursosDelInstituto?: boolean; /** C448: coordina un instituto: la tarjeta que lleva a su coordinación. */ coordinacion?: boolean; /** C518: coordina y el servidor no le encontró materias propias; vale hasta que llega la cuenta del navegador. */ coordinaSinMaterias?: boolean; /** C449: tiene al menos un curso abierto del instituto: las tarjetas van primeras y la guía, plegada. */ conCursoDelInstituto?: boolean; /** C579: tiene un curso abierto del instituto y ninguna materia propia (lo decide el servidor): sin línea del plan ni primeros pasos. */ soloCursosDelInstituto?: boolean; /** C670: docente de un instituto sin materias ni curso abierto (lo decide el servidor). */ armarPrimerCurso?: boolean; /** ux57: de esos, tiene cursos cerrados: el que arme no es el primero. */ conCursosCerrados?: boolean; /** C618: solo da cursos del instituto y el plan no cuenta a nadie: sin la línea del plan en ninguna sección. */ sinLineaDelPlan?: boolean; /** CR2: cursos cuya sugerencia de temas venció en los últimos 7 días. */ sugerenciasVencidas?: readonly { cursoId: number; curso: string }[]; /** L21-b: cursos con el link por vencer o recién vencido; su aviso va antes que el de la sugerencia (C423: con las dos se muestran las dos). */ linksPorVencer?: readonly LinkPorVencer[]; /** L48-7: desde 15 días antes de que los cursos del instituto cuenten en el plan (lo decide el servidor). */ avisoDelPiloto?: AvisoDelFinDelPiloto | null }) {
   const panel = usePanelDocente({ tareasIniciales, ahoraDelServidor })
   const enHoy = CURSOS_INSTITUTO.docente.enHoy
   const [link] = linksPorVencer
@@ -222,6 +222,8 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
   const leyendoMaterias = cuantasMaterias === null && !materiasConError && !conCursoDelInstituto
   // L55 · C670: vale hasta que la cuenta del navegador encuentre una materia.
   const porElCurso = armarPrimerCurso && !cuantasMaterias
+  // Quien además da particular puede tener alumnos o tareas sin materias activas: su semana no se oculta.
+  const sinSemanaPorElCurso = porElCurso && !teacherQuizzes.length && !planDatos?.plan.alumnos && !lecturaDeLaSemana.datos?.resumen.total
   // C512 · Quien coordina y no tiene materias propias empieza por la coordinación (solo en «Hoy»). C518: hasta que llega la cuenta vale lo que leyó el servidor, así no salta.
   const empiezaPorCoordinar = seccionDeLaBarra === 'hoy' && coordinacion && (cuantasMaterias === null ? coordinaSinMaterias : cuantasMaterias === 0)
   // C522 · Y sin alumnos, «Esta semana» no se dibuja vacía: ese vacío habla de sumar al primer alumno.
@@ -335,7 +337,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
               {porElCurso ? (
                 <div data-armar-primer-curso>
                   <Boton asChild>
-                    <Link href="/teacher/institucion/cursos">{INSTITUCION.unirse.armarPrimerCurso}</Link>
+                    <Link href="/teacher/institucion/cursos">{conCursosCerrados ? INSTITUCION.unirse.armarUnCurso : INSTITUCION.unirse.armarPrimerCurso}</Link>
                   </Boton>
                 </div>
               ) : sinMateria ? (
@@ -406,7 +408,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
           </div>
           {/* BD4: mientras la semana no llegó se reserva su lugar: «Recomendar» y el pie no bajan al llegar. */}
           {/* C522 · Quien empieza por coordinar casi nunca tiene semana: no se reserva un lugar que se va a cerrar. */}
-          {!empiezaPorCoordinar && !soloCursosDelInstituto && !porElCurso && !lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
+          {!empiezaPorCoordinar && !soloCursosDelInstituto && !sinSemanaPorElCurso && !lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
           {/* BS0b2: «{nombre} entró de nuevo: ¿es la misma persona?» de todos sus grupos (nada si no hay pares o falta la 075). */}
           <EntroDeNuevo />
           {soloCursosDelInstituto ? (
@@ -422,7 +424,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
               }
             />
           ) : (
-            !porElCurso && !sinSemanaPropia && <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
+            !sinSemanaPorElCurso && !sinSemanaPropia && <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           )}
           <Recomendar />
         </div>

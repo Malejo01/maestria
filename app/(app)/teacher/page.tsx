@@ -7,7 +7,7 @@ import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
-import { cursosDeLaDocente, cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { cursosCerradosDeLaDocente, cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
 import { leerEstaSemana, type EstaSemana } from '@/lib/esta-semana-server'
 import { seccionDocenteDeLaUrl } from '@/lib/navegacion'
 import { estadoDelLinkDelCurso } from '@/lib/cursos-institucion'
@@ -99,6 +99,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   let conCursoDelInstituto = false
   let soloCursosDelInstituto = false
   let armarPrimerCurso = false
+  let conCursosCerrados = false
   let sinLineaDelPlan = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let linksPorVencer: LinkPorVencer[] = []
@@ -185,7 +186,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
           if (cursosLeidos && !coordina) {
             const sinNinguna = (await conTope(async () => ((await getTeacherViewer()) ? sinMateriasPropias(docente.id) : false), 'cursos-sin-materias')) === true
             soloCursos = conCurso && sinNinguna
-            armar = !conCurso && sinNinguna
+            // Sin un programa publicado, el botón llevaría a una pantalla vacía y «Hoy» se quedaría sin «Crear materia».
+            armar = !conCurso && sinNinguna && (await conTope(async () => (await programasParaCurso(docente.id)).length > 0, 'programas-para-curso')) === true
           }
         }
       } catch (error) {
@@ -203,6 +205,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     conCursoDelInstituto = leidoInstituto.conCurso
     soloCursosDelInstituto = leidoInstituto.soloCursos
     armarPrimerCurso = leidoInstituto.armar
+    // ux57: si ya cerró alguno, el que arme no es el primero. Sin poder leerlos, tampoco se lo llama así.
+    if (armarPrimerCurso) conCursosCerrados = (await conTope(async () => (await cursosCerradosDeLaDocente(docente.id)).length > 0, 'cursos-cerrados')) !== false
     sugerenciasVencidas = leidoInstituto.vencidas
     linksPorVencer = leidoInstituto.links
     // L51 (C618): la línea del plan está en todas las secciones; solo se pregunta cuando no cuenta a nadie.
@@ -212,5 +216,5 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     // L48-7 (J4): con un curso del instituto abierto, desde 15 días antes de que empiece a contar en el plan.
     avisoDelPiloto = conCursoDelInstituto ? avisoDelFinDelPiloto(process.env, new Date()) : null
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} armarPrimerCurso={armarPrimerCurso} sinLineaDelPlan={sinLineaDelPlan} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} avisoDelPiloto={avisoDelPiloto} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} armarPrimerCurso={armarPrimerCurso} conCursosCerrados={conCursosCerrados} sinLineaDelPlan={sinLineaDelPlan} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} avisoDelPiloto={avisoDelPiloto} />
 }

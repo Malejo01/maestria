@@ -9,7 +9,7 @@ vi.mock('./db', () => ({ sql: Object.assign(m.sql, { transaction: vi.fn() }) }))
 vi.mock('./materia-del-programa-server', () => ({ materiaDelProgramaDe: m.materiaDe, crearMateriaDelPrograma: m.crear }))
 vi.mock('./programas-compartidos-server', () => ({ obtenerPrograma: m.programa }))
 
-import { olvidarLa076, sumarse } from './cursos-institucion-server'
+import { olvidarLa076, quedaComoAlumnaPorSuCurso, sumarse } from './cursos-institucion-server'
 import { nuevoTokenDeInvitacion } from './instituciones'
 
 const token = nuevoTokenDeInvitacion()
@@ -53,5 +53,16 @@ describe('C668 · sumarse con el rol vacío', () => {
     expect(await sumarse('alu-1', 'demo', token)).toMatchObject({ ok: true, yaEstaba: true })
     const [t] = textos().filter((x) => x.includes('UPDATE users'))
     expect(t).toMatch(/role IS NULL[\s\S]*OR EXISTS \(SELECT 1 FROM teacher_programs y WHERE y\.id = \? AND y\.user_id = \? AND y\.curso_id = \?\)/)
+  })
+})
+
+describe('C668 · entra sin pasar por el link, sin rol', () => {
+  it('una sola sentencia: solo sin rol, y solo con una materia suya, personal y de un curso', async () => {
+    await quedaComoAlumnaPorSuCurso('alu-1')
+    const [t] = textos()
+    expect(textos()).toHaveLength(1)
+    expect(t).toMatch(/UPDATE users\s+SET role = 'ALUMNO', is_onboarded = TRUE/)
+    expect(t).toMatch(/AND role IS NULL[\s\S]*EXISTS \(SELECT 1 FROM teacher_programs t WHERE t\.user_id = \? AND t\.personal = TRUE AND t\.curso_id IS NOT NULL\)/)
+    expect(m.sql.mock.calls[0].slice(1)).toEqual(['alu-1', 'alu-1'])
   })
 })
