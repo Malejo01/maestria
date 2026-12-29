@@ -5,7 +5,7 @@ vi.mock('@/lib/db', () => ({ sql: (t: TemplateStringsArray, ...v: unknown[]) => 
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: vi.fn(async (f: unknown[]) => f) }))
 
-import { conIntentosDeMas, conLoDeMas, darOtroIntento, otroIntentoDeLaTarea } from './intentos-de-mas-server'
+import { conIntentosDeMas, conLoDeMas, darOtroIntento, otroIntentoDeLaTarea, plazosPropiosVigentes, quitarPlazos } from './intentos-de-mas-server'
 
 const AHORA = new Date('2026-12-29T12:00:00Z')
 const TAREA = { id: 9, opens_at: null, due_at: null, max_attempts: 1, classroom_status: 'open', tipo: null, solo_user_id: null, solo_invitacion_id: null }
@@ -85,8 +85,32 @@ describe('EQE6.1 · a quién se le ofrece', () => {
     expect([o.puedeRendir('u1', 0), o.puedeRendir('u1', 1), o.puedeRendir('u2', 1), o.puedeRendir('u2', 2)]).toEqual([true, false, true, false])
   })
 
+  it('cerrada: dice hasta cuándo tiene quien tiene su propio plazo, y nada de uno que ya pasó', async () => {
+    base({ tarea: VENCIDA, dados: [{ user_id: 'u2', cuantos: 0, hasta: '2027-01-05T00:00:00Z' }, { user_id: 'u3', cuantos: 0, hasta: '2020-01-01T00:00:00Z' }] })
+    const o = (await otroIntentoDeLaTarea(4, 9, AHORA))!
+    expect([o.plazoPropio('u1'), o.plazoPropio('u2'), o.plazoPropio('u3')]).toEqual([null, '2027-01-05T00:00:00.000Z', null])
+  })
+
   it('sin la 089 no se ofrece', async () => {
     base({ con089: false })
     expect(await otroIntentoDeLaTarea(4, 9, AHORA)).toBeNull()
+  })
+})
+
+describe('EQE6.1 · los plazos propios', () => {
+  it('sin la 089, o sin tareas, no se lee ni se escribe la tabla', async () => {
+    base({ con089: false })
+    expect(await plazosPropiosVigentes({ tareas: [9] })).toEqual([])
+    await quitarPlazos(9)
+    expect(m.sql.mock.calls.every(([t]) => String(t).includes('to_regclass'))).toBe(true)
+    expect(await plazosPropiosVigentes({ tareas: [] })).toEqual([])
+  })
+
+  it('quitarlos es de una persona o de toda la tarea', async () => {
+    base()
+    await quitarPlazos(9, 'u1')
+    await quitarPlazos(9)
+    const escrituras = m.sql.mock.calls.filter(([t]) => String(t).includes('SET hasta = NULL'))
+    expect(escrituras.map(([, valores]) => valores)).toEqual([[9, 'u1', 'u1'], [9, null, null]])
   })
 })

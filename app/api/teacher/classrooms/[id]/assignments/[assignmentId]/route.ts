@@ -12,7 +12,7 @@ import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API, FECHA_DE_LA_TAREA } from '@/lib/textos'
 import { cierreYaPasado } from '@/lib/fecha-de-cierre'
 import { anotarCambioDeFecha } from '@/lib/cambio-de-fecha-server'
-import { otroIntentoDeLaTarea } from '@/lib/intentos-de-mas-server'
+import { otroIntentoDeLaTarea, quitarPlazos } from '@/lib/intentos-de-mas-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { pendientesDeFila, pendientesDelPromedio } from '@/lib/nota-parcial'
@@ -183,7 +183,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         .map((f) => ({
           ...estadoDelAlumno(Number(f.intentos), enVivoPorAlumno.get(f.user_id)),
           ...(Number(f.intentos) === 0 && entroDespuesDelVencimiento(f.joined_at, tarea.due_at) ? { entroDespues: true } : {}),
-          ...(otroIntento && !otroIntento.puedeRendir(f.user_id, Number(f.intentos)) ? { sePuedeDarOtro: true } : {}),
+          ...(!otroIntento ? {} : !otroIntento.puedeRendir(f.user_id, Number(f.intentos)) ? { sePuedeDarOtro: true } : otroIntento.plazoPropio(f.user_id) ? { plazoPropio: otroIntento.plazoPropio(f.user_id) } : {}),
           memberId: Number(f.member_id),
           userId: f.user_id,
           nombre: f.display_name,
@@ -270,6 +270,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       WHERE id = ${context.assignmentId} AND classroom_id = ${context.classroomId}
       RETURNING id, classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at
     `
+
+    // EQE6.1: cerrar a mano cierra también para quien tenía su propio plazo.
+    if (rows[0] && cerrar) await quitarPlazos(context.assignmentId)
 
     // EQE6.2: el alumno se entera por la campanita. «Deshacer» un cierre no es una novedad: la tarea queda como estaba.
     if (rows[0] && !cerrar && body?.restaurar !== true) {

@@ -12,6 +12,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
@@ -57,6 +58,8 @@ export interface AlumnoEnTarea {
   estado?: 'hecha' | 'empezo' | 'sin_empezar'
   /** EQE6.1 · No le queda nada por hacer en la tarea: se le puede dar otro intento (o más tiempo). */
   sePuedeDarOtro?: boolean
+  /** EQE6.1 · La tarea cerró, pero esta persona tiene hasta esta fecha. */
+  plazoPropio?: string
   respondidas?: number | null
   total?: number | null
 }
@@ -67,6 +70,8 @@ export function estadoDeAlumno(a: Pick<AlumnoEnTarea, 'intentos' | 'estado'>): '
 }
 export function textoDeEstado(a: AlumnoEnTarea, disponible = true, cerrada = false, aunEntrega = false): string {
   const e = estadoDeAlumno(a)
+  // EQE6.1 · Con su propio plazo, para esta persona sigue abierta.
+  if (a.plazoPropio) cerrada = false
   // Un diagnóstico recién cerrado todavía recibe a quien lo estaba haciendo (sin «En vivo» no se sabe quién: no se afirma).
   if (aunEntrega && (e === 'empezo' || !disponible)) cerrada = false
   // EQD6.1 · Cerrada, quien no entregó ya no está «sin empezar»: la misma cuenta que «Quién falta» (EQC8.2).
@@ -74,6 +79,8 @@ export function textoDeEstado(a: AlumnoEnTarea, disponible = true, cerrada = fal
   if (!disponible) return e === 'hecha' ? T.estado.hecha : T.estado.noSeSabe
   return e === 'hecha' ? T.estado.hecha : e === 'empezo' ? T.estado.empezo(a.respondidas ?? null, a.total ?? null) : T.estado.sinEmpezar
 }
+
+const conSuPlazo = (a: Pick<AlumnoEnTarea, 'plazoPropio'>) => (a.plazoPropio ? { hasta: new Date(a.plazoPropio) } : {})
 
 /** EQB36.1b · Entregó y no hay nada calificado: no hay nota todavía. */
 const faltaCorregir = (a: Pick<AlumnoEnTarea, 'intentos' | 'mejor'>) => a.intentos > 0 && a.mejor === null
@@ -227,6 +234,16 @@ export function PlanillaDeTarea({
   const [vencida, setVencida] = useState(false)
   const [dando, setDando] = useState<{ alumno: AlumnoEnTarea; volverA: HTMLElement | null } | null>(null)
   const [avisoDeOtro, setAvisoDeOtro] = useState('')
+  async function quitarPlazo(alumno: AlumnoEnTarea) {
+    setAvisoDeOtro('')
+    const r = await pedirJson(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/otro-intento`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: alumno.userId }),
+    })
+    setAvisoDeOtro('error' in r ? r.error || OTRO_INTENTO.noSePudo : OTRO_INTENTO.quitado(alumno.nombre))
+    if (!('error' in r)) leer()
+  }
   const [erradas, setErradas] = useState<{ erradas: number; repaso: string | null } | null>(null)
   const idFinDeLista = useId()
   const leer = useCallback(() => setVuelta((n) => n + 1), [])
@@ -438,6 +455,7 @@ export function PlanillaDeTarea({
                     <td role="cell" className={cn(C.celda, 'font-medium', CELDA_DE_TARJETA)} data-estado-de-alumno={estadoDeAlumno(alumno)}><Rotulo>{T.estado.columna}</Rotulo>{' '}
                       {/* EQD6.1 (QA) · El valor y lo que lleva abajo van juntos: en la tarjeta, en la columna del valor. */}
                       <div>{textoDeEstado(alumno, estadoDisponible, cerrada, aunEntrega)}
+                      {alumno.plazoPropio && <span className="nota block font-normal text-texto-suave" data-plazo-propio="">{OTRO_INTENTO.tieneHasta(fechaYHoraNumAR(alumno.plazoPropio))}</span>}
                       {/* EQC15.2 · Sin columna de nota, lo que falta corregir va acá. */}
                       {esDiagnostico && <span className="block"><PorCorregir alumno={alumno} tareaId={tareaId} /></span>}</div>
                     </td>
@@ -458,11 +476,11 @@ export function PlanillaDeTarea({
                           {mensaje && (
                             <span className="block font-normal">
                               {alumno.intentos === 0 ? (
-                                sinRecordar ? null : (
+                                sinRecordar && !alumno.plazoPropio ? null : (
                                   // Por debajo de `xl` «Recordarle» y «Copiar el mensaje» van en el menú «…» de la fila.
                                   <span className="not-print:max-xl:hidden xl:[&>span]:flex-nowrap print:[&>span]:flex-nowrap" data-recordarle-en-fila>
                                     {/* EQB14.1 · «Copiar el mensaje» como ícono: con los dos textos la fila se apilaba y medía el doble. */}
-                                    <BotonWhatsApp compacto copiarAria={W.de(W.copiar, alumno.nombre)} etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                                    <BotonWhatsApp compacto copiarAria={W.de(W.copiar, alumno.nombre)} etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje, ...conSuPlazo(alumno) })} />
                                   </span>
                                 )
                               ) : (
@@ -475,8 +493,9 @@ export function PlanillaDeTarea({
                             </span>
                           )}
                           <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
-                            recordatorio={mensaje && alumno.intentos === 0 && !sinRecordar ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
+                            recordatorio={mensaje && alumno.intentos === 0 && (!sinRecordar || alumno.plazoPropio) ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje, ...conSuPlazo(alumno) }) : undefined}
                             otroIntento={alumno.sePuedeDarOtro ? { etiqueta: OTRO_INTENTO.accion(alumno.intentos > 0), abrir: (volverA) => { setAvisoDeOtro(''); setDando({ alumno, volverA }) } } : undefined}
+                            quitarPlazo={alumno.plazoPropio ? () => void quitarPlazo(alumno) : undefined}
                           />
                         </span>
                       </td>

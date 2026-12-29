@@ -17,7 +17,7 @@ export function DarOtroIntento({
   tareaId,
   tarea,
   alumno,
-  vencida,
+  vencida: vencidaAlAbrir,
   alCerrar,
   alDar,
   devolverElFoco,
@@ -37,6 +37,9 @@ export function DarOtroIntento({
   const [atajo, setAtajo] = useState<ClaveDeAtajo | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Pudo vencer con la planilla abierta: el servidor lo dice y aparece la fecha.
+  const [vencioRecien, setVencioRecien] = useState(false)
+  const vencida = vencidaAlAbrir || vencioRecien
   const elegida = vencida ? aFecha(valor) : null
   const yaPaso = cierreYaPasado(elegida, null, ahora, 0)
 
@@ -45,14 +48,17 @@ export function DarOtroIntento({
     if (cierreYaPasado(elegida, null, new Date(), 0)) return setError(FECHA_DE_LA_TAREA.yaPaso)
     setGuardando(true)
     setError(null)
-    const res = await pedirJson(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/otro-intento`, {
+    const res = await pedirJson<{ yaPodia?: boolean }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/otro-intento`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId: alumno.userId, ...(elegida ? { hasta: elegida.toISOString() } : {}) }),
     })
     setGuardando(false)
-    if ('error' in res) return setError(res.error || T.noSePudo)
-    alDar(T.listo(alumno.nombre, elegida ? fechaYHoraNumAR(elegida.toISOString()) : null))
+    if ('error' in res) {
+      if (res.codigo === 'falta-hasta') setVencioRecien(true)
+      return setError(res.error || T.noSePudo)
+    }
+    alDar(res.data?.yaPodia ? T.yaPodia(alumno.nombre) : T.listo(alumno.nombre, elegida ? fechaYHoraNumAR(elegida.toISOString()) : null))
   }
 
   const errorDelCampo = yaPaso && !valor.startsWith('0') ? FECHA_DE_LA_TAREA.yaPaso : error

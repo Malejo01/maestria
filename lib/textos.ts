@@ -1488,7 +1488,6 @@ export const MENSAJES_WHATSAPP = {
   },
 } as const
 
-/** EQC12.1 · El «Hasta» de una tarea ya mandada. */
 /** EQE6.3 (J11) · «Ver como alumno» con un curso propio. */
 export const VISTA_DEL_CURSO = {
   detalle: (curso: string) => `Así ve «${curso}» alguien que recién entra. Podés abrir las tareas: no se guarda nada.`,
@@ -1505,11 +1504,15 @@ export const OTRO_INTENTO = {
   accion: (yaLaHizo: boolean) => (yaLaHizo ? 'Darle otro intento' : 'Darle más tiempo'),
   titulo: (nombre: string) => `Que ${nombre} pueda hacerla de nuevo`,
   detalle: (tarea: string, yaLaHizo: boolean, vencida: boolean) =>
-    `${yaLaHizo ? `Va a tener un intento más en «${tarea}». Lo que ya entregó queda, y vale su mejor nota.` : `Va a poder hacer «${tarea}» aunque ya cerró.`}${vencida ? ' Elegí hasta cuándo.' : ''} Para el resto no cambia nada.`,
+    `${!yaLaHizo ? `Va a poder hacer «${tarea}» aunque ya cerró.` : `${vencida ? `Va a poder volver a hacer «${tarea}» aunque ya cerró.` : `Va a tener un intento más en «${tarea}».`} Lo que ya entregó queda, y vale su mejor nota.`}${vencida ? ' Elegí hasta cuándo.' : ''} Para el resto no cambia nada.`,
   dar: 'Dárselo',
   dando: 'Guardando…',
   cancelar: 'Cancelar',
   listo: (nombre: string, hasta: string | null) => `Listo: ${nombre} ya puede hacerla${hasta ? ` hasta el ${hasta}` : ' de nuevo'}. Contale: la tarea le aparece en «Tareas».`,
+  yaPodia: (nombre: string) => `${nombre} ya podía hacerla: no cambió nada.`,
+  tieneHasta: (cuando: string) => `Tiene hasta el ${cuando}`,
+  quitar: 'Quitarle el plazo',
+  quitado: (nombre: string) => `Listo: la tarea volvió a quedar cerrada para ${nombre}.`,
   noDisponible: 'Todavía no se puede dar otro intento. Probá más tarde.',
   noEsDelCurso: 'Esa persona no tiene esta tarea en el curso.',
   noCorresponde: 'En esta tarea no se puede dar otro intento.',
@@ -1517,6 +1520,7 @@ export const OTRO_INTENTO = {
   noSePudo: 'No pudimos guardarlo. Probá de nuevo.',
 } as const
 
+/** EQC12.1 · El «Hasta» de una tarea ya mandada. */
 export const FECHA_DE_LA_TAREA = {
   yaPaso: 'Esa fecha ya pasó. Elegí una de ahora en adelante.',
   cambiar: 'Cambiar la fecha',

@@ -127,9 +127,13 @@ function pasosDeListas(guestId: string, userId: string): Paso[] {
   ]
 }
 
-/** EQE6.1 (089) · Lo que la docente le sumó a la invitada; si la cuenta ya tenía lo suyo en esa tarea, queda lo de la cuenta. */
+/** EQE6.1 (089) · Lo que la docente le sumó a la invitada; si la cuenta ya tenía lo suyo en esa tarea, queda lo más amplio de las dos. */
 function pasosDeIntentosDeMas(guestId: string, userId: string): Paso[] {
   return [
+    () => sql`
+        UPDATE intentos_de_mas e SET cuantos = GREATEST(e.cuantos, g.cuantos), hasta = GREATEST(e.hasta, g.hasta)
+        FROM intentos_de_mas g WHERE g.user_id = ${guestId} AND e.user_id = ${userId} AND e.assignment_id = g.assignment_id
+      `,
     () => sql`
         UPDATE intentos_de_mas g SET user_id = ${userId}
         WHERE g.user_id = ${guestId} AND NOT EXISTS (SELECT 1 FROM intentos_de_mas e WHERE e.assignment_id = g.assignment_id AND e.user_id = ${userId})

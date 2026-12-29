@@ -41,6 +41,22 @@ describe('EQE6.1 · Darle otro intento', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).hasta).toMatch(/Z$/)
   })
 
+  it('si ya podía hacerla, no anuncia una fecha que no se guardó', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ok: true, yaPodia: true }))
+    const alDar = montar(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Dárselo' }))
+    await waitFor(() => expect(alDar).toHaveBeenCalledWith('Ana ya podía hacerla: no cambió nada.'))
+  })
+
+  it('si venció con la planilla abierta, pide la fecha', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ error: 'La tarea ya cerró: elegí hasta cuándo la puede hacer.', codigo: 'falta-hasta' }, { status: 400 }))
+    montar(false)
+    expect(screen.queryByRole('group')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Dárselo' }))
+    expect(await screen.findByRole('group')).toBeTruthy()
+    expect(document.body.textContent).toContain('elegí hasta cuándo')
+  })
+
   it('si falla, lo dice y no se cierra', async () => {
     fetchMock.mockImplementation(async () => Response.json({ error: 'En esta tarea no se puede dar otro intento.' }, { status: 409 }))
     const alDar = montar(false)

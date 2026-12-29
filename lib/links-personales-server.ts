@@ -322,6 +322,7 @@ export function consultasDeUnion(
   }
   if (o.has('practicas_extra')) q.push(sql`UPDATE practicas_extra SET user_id = ${viejo} WHERE user_id = ${nuevo} AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   if (o.has('intentos_de_mas')) {
+    q.push(sql`UPDATE intentos_de_mas e SET cuantos = GREATEST(e.cuantos, g.cuantos), hasta = GREATEST(e.hasta, g.hasta) FROM intentos_de_mas g WHERE g.user_id = ${nuevo} AND e.user_id = ${viejo} AND e.assignment_id = g.assignment_id AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
     q.push(sql`UPDATE intentos_de_mas g SET user_id = ${viejo} WHERE g.user_id = ${nuevo} AND NOT EXISTS (SELECT 1 FROM intentos_de_mas e WHERE e.user_id = ${viejo} AND e.assignment_id = g.assignment_id) AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})`)
   }
   if (o.has('respuestas_reveladas')) {

@@ -17,6 +17,7 @@ import { pistasDelAlumno } from '@/lib/pistas-en-tareas-server'
 import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { lecturaDelError } from '@/lib/lectura-docente'
 import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
+import { conIntentosDeMas, plazosPropiosVigentes } from '@/lib/intentos-de-mas-server'
 import { leerInvitaciones, leerMiembros } from '@/lib/miembros-docente-server'
 import {
   armarFilas,
@@ -728,7 +729,9 @@ export interface FichaAlumno {
  * detrás de `conDestinatarios`): una tarea para otros alumnos no cuenta.
  */
 export async function leerTareaPendiente(teacherId: string, userId: string): Promise<FichaAlumno['tareaPendiente']> {
-  const candidatas = (await sql`
+  // EQE6.1: también la que ya cerró pero esa persona tiene su propio plazo.
+  const conPlazo = (await plazosPropiosVigentes({ userId })).map((p) => p.assignmentId)
+  const leidas = (await sql`
     SELECT a.id, q.title, a.due_at, c.join_code, c.id AS classroom_id, c.teacher_program_id AS materia_id,
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
@@ -739,10 +742,11 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
     WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active' AND m.user_id = ${userId}
       AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
       AND (a.opens_at IS NULL OR a.opens_at <= NOW())
-      AND (a.due_at IS NULL OR a.due_at >= NOW())
+      AND (a.due_at IS NULL OR a.due_at >= NOW() OR a.id = ANY(${conPlazo}::int[]))
       AND NOT EXISTS (SELECT 1 FROM quiz_attempts att WHERE att.assignment_id = a.id AND att.user_id = m.user_id)
     ORDER BY a.created_at DESC, a.id DESC
   `) as Fila[]
+  const candidatas = conPlazo.length > 0 ? await conIntentosDeMas(leidas, userId) : leidas
   const visibles = (await conDestinatarios(candidatas)).filter((fila) => visibleParaAlumno(destinatarioDeFila(fila), userId))
   const fila = visibles[0]
   if (!fila) return null

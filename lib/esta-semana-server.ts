@@ -23,6 +23,7 @@ import { armarNotasBajas, type TareaConNotaBaja } from '@/lib/notas-bajas'
 import { masErradasDeLaTarea } from '@/lib/preguntas-de-la-tarea-server'
 import { MINIMO_DE_ALUMNOS } from '@/lib/preguntas-de-la-tarea'
 import type { TareaQueCerro } from '@/lib/inicio-docente'
+import { plazosPropiosVigentes } from '@/lib/intentos-de-mas-server'
 import { seMuestraComoParticular, type Modalidad } from '@/lib/modalidad'
 import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import {
@@ -571,7 +572,7 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
   if (tareasCrudas.length === 0) return { porAlumno: new Map(), porTarea: [], vencidas: [], aMirar: [] }
   const conLista = await conDestinatarios(tareasCrudas)
   const ids = tareasCrudas.map((t) => Number(t.id))
-  const [miembros, entregas, invitados] = await Promise.all([
+  const [miembros, entregas, invitados, plazos] = await Promise.all([
     sql`
       SELECT m.classroom_id, m.user_id, m.joined_at
       FROM classroom_members m
@@ -584,6 +585,8 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
       WHERE att.assignment_id = ANY(${ids})
     ` as unknown as Promise<Fila[]>,
     leerInvitados(),
+    // EQE6.1 · A quien la docente le dio su propio plazo todavía no se le venció.
+    plazosPropiosVigentes({ tareas: ids }),
   ])
   // EQC8.2 · La docente probando su grupo no es una alumna: ni falta ni cuenta en «X de N».
   const suyos = miembros.filter((m) => String(m.user_id) !== teacherId)
@@ -608,7 +611,8 @@ async function leerTareasPorAlumno(teacherId: string, leerInvitados: () => Promi
     // EQC8.2 · Las mismas lecturas.
     vencidas: vencidasSinEntregar({
       tareas: conLista.flatMap((t, i) => (t.cerrada && t.due_at && !t.retirada ? [{ ...tareas[i], titulo: String(t.title ?? ''), venceEl: new Date(t.due_at as string).toISOString() }] : [])),
-      ...datos,
+      miembros: datos.miembros,
+      entregas: [...datos.entregas, ...plazos],
       invitados: sinEntrar,
     }),
     porTarea,

@@ -64,12 +64,34 @@ export async function tareasConOtroIntento(userId: string, dias: number): Promis
   return filas.map((f) => Number(f.assignment_id))
 }
 
+/**
+ * Las entregas que todavía no vencieron para alguien: a esa persona le dieron su propio plazo, aunque la tarea haya cerrado. La
+ * usan las cuentas de la docente («vencida sin entregar», «Recordarle»). Con `userId`, solo las suyas.
+ */
+export async function plazosPropiosVigentes(de: { tareas: number[] } | { userId: string }): Promise<{ assignmentId: number; userId: string }[]> {
+  if (('tareas' in de && de.tareas.length === 0) || !(await tieneLa089())) return []
+  const filas = (
+    'tareas' in de
+      ? await sql`SELECT assignment_id, user_id FROM intentos_de_mas WHERE hasta > NOW() AND assignment_id = ANY(${de.tareas}::int[])`
+      : await sql`SELECT assignment_id, user_id FROM intentos_de_mas WHERE hasta > NOW() AND user_id = ${de.userId}`
+  ) as { assignment_id: number; user_id: string }[]
+  return filas.map((f) => ({ assignmentId: Number(f.assignment_id), userId: f.user_id }))
+}
+
+/** Saca los plazos propios de una tarea: el de una persona («Quitarle el plazo») o los de todas («Cerrar tarea» cierra para todos). */
+export async function quitarPlazos(assignmentId: number, userId: string | null = null): Promise<void> {
+  if (!(await tieneLa089())) return
+  await sql`UPDATE intentos_de_mas SET hasta = NULL WHERE assignment_id = ${assignmentId} AND (${userId}::text IS NULL OR user_id = ${userId})`
+}
+
 /** Lo que la docente ve de una tarea para ofrecer «Darle otro intento». null: sin la 089, o no corresponde (diagnóstico, curso cerrado). */
 export interface OtroIntento {
   /** La tarea venció: hay que elegir hasta cuándo la puede hacer. */
   vencida: boolean
   /** Le queda algo por hacer en la tarea (no se le ofrece). */
   puedeRendir: (userId: string, intentos: number) => boolean
+  /** La tarea cerró, pero esta persona tiene hasta esta fecha (ISO). null: le corre la del curso. */
+  plazoPropio: (userId: string) => string | null
 }
 
 interface TareaParaOtroIntento extends Ventana {
@@ -115,8 +137,13 @@ export async function otroIntentoDeLaTarea(classroomId: number, assignmentId: nu
   if (!tarea || !admiteOtro(tarea, ahora)) return null
   const dados = (await sql`SELECT user_id, cuantos, hasta FROM intentos_de_mas WHERE assignment_id = ${assignmentId}`) as { user_id: string; cuantos: number; hasta: Date | string | null }[]
   const porAlumno = new Map(dados.map((d) => [d.user_id, d]))
+  const vencida = vencio(tarea, ahora)
   return {
-    vencida: vencio(tarea, ahora),
+    vencida,
+    plazoPropio: (userId) => {
+      const hasta = vencida ? porAlumno.get(userId)?.hasta : null
+      return hasta && new Date(hasta) > ahora ? new Date(hasta).toISOString() : null
+    },
     puedeRendir: (userId, intentos) => canStartAssignment(estadoCon(conLoDeMas(tarea, porAlumno.get(userId)), intentos, ahora)),
   }
 }
@@ -150,7 +177,7 @@ export async function darOtroIntento(classroomId: number, assignmentId: number, 
            ${hasta ? hasta.toISOString() : null}::timestamptz
     FROM classroom_assignments a WHERE a.id = ${assignmentId}
     ON CONFLICT (assignment_id, user_id) DO UPDATE
-      SET cuantos = GREATEST(intentos_de_mas.cuantos, EXCLUDED.cuantos), hasta = GREATEST(intentos_de_mas.hasta, EXCLUDED.hasta), creado_el = NOW()
+      SET cuantos = GREATEST(intentos_de_mas.cuantos, EXCLUDED.cuantos), hasta = COALESCE(EXCLUDED.hasta, intentos_de_mas.hasta), creado_el = NOW()
   `
   return 'ok'
 }

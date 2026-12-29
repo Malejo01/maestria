@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRef, useState } from 'react'
-import { Check, ClipboardPlus, Copy, MessageCircle, ListChecks, MoreHorizontal, RotateCcw, UserRound } from 'lucide-react'
+import { Check, ClipboardPlus, Copy, MessageCircle, ListChecks, TimerOff, MoreHorizontal, RotateCcw, UserRound } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -11,7 +11,7 @@ import { usePantallaAncha } from '@/hooks/use-pantalla-ancha'
 import { hrefDeArmarParaAlumno } from '@/lib/tarea-para-alumno'
 import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
-import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, OTRO_INTENTO, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const W = MENSAJES_WHATSAPP.botones
@@ -31,6 +31,7 @@ export function AccionesDeFila({
   entrego,
   recordatorio,
   otroIntento,
+  quitarPlazo,
 }: {
   nombre: string
   userId: string
@@ -41,6 +42,8 @@ export function AccionesDeFila({
   recordatorio?: string
   /** EQE6.1 · «Darle otro intento» (o más tiempo, si no la hizo); recibe el foco que hay que devolver al cerrar. */
   otroIntento?: { etiqueta: string; abrir: (volverA: HTMLElement | null) => void }
+  /** EQE6.1 · Tiene su propio plazo en una tarea que ya cerró: se le puede sacar. */
+  quitarPlazo?: () => void
 }) {
   const ancha = usePantallaAncha()
   const disparador = useRef<HTMLButtonElement>(null)
@@ -86,6 +89,12 @@ export function AccionesDeFila({
             <DropdownMenuItem className={ITEM} onSelect={() => otroIntento.abrir(disparador.current)}>
               <RotateCcw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
               {otroIntento.etiqueta}
+            </DropdownMenuItem>
+          )}
+          {quitarPlazo && (
+            <DropdownMenuItem className={ITEM} onSelect={quitarPlazo}>
+              <TimerOff aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {OTRO_INTENTO.quitar}
             </DropdownMenuItem>
           )}
           {recordatorio && !ancha && (

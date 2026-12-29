@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDeTarea } from './planilla-de-tarea'
-import { MENSAJES_WHATSAPP, NOTA_PARCIAL, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, NOTA_PARCIAL, OTRO_INTENTO, PAGINA_DEL_GRUPO, vocabularioDe } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('next/navigation', () => ({
@@ -703,5 +703,33 @@ describe('EQD6.1 (QA) · «Quién hizo» en A4 vertical y a 768', () => {
     const enlace = [...tabla.querySelectorAll('tbody a')].find((a) => /por corregir/.test(a.textContent ?? ''))!
     expect(enlace.parentElement!.tagName).toBe('DIV')
     expect(enlace.closest('td')!.children).toHaveLength(2)
+  })
+})
+
+describe('PlanillaDeTarea · EQE6.1 · quien tiene su propio plazo en una tarea cerrada', () => {
+  it('no figura «No entregó», dice hasta cuándo, se le puede recordar y se le puede quitar', async () => {
+    const pedidos: { url: string; init?: RequestInit }[] = []
+    const fila = { memberId: 1, verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null, estado: 'sin_empezar' }
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      pedidos.push({ url: String(url), init })
+      return Response.json({ vencida: true, alumnos: [{ ...fila, userId: 'u1', nombre: 'Ana', plazoPropio: '2099-12-31T02:59:00.000Z' }, { ...fila, memberId: 2, userId: 'u2', nombre: 'Beto', sePuedeDarOtro: true }] })
+    }))
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="T" cerrada mensaje={{ tarea: 'T', hasta: null, link: 'https://x/aula/ABC' }} />)
+    const estados = await waitFor(() => {
+      const e = [...document.querySelectorAll('[data-estado-de-alumno]')].map((x) => x.textContent ?? '')
+      expect(e).toHaveLength(2)
+      return e
+    })
+    expect(estados[0]).toContain('Tiene hasta el 30/12')
+    expect(estados[0]).not.toContain(PAGINA_DEL_GRUPO.tareas.planilla.estado.noEntrego)
+    expect(estados[1]).toContain(PAGINA_DEL_GRUPO.tareas.planilla.estado.noEntrego)
+    expect(document.querySelectorAll('[data-recordarle-en-fila]')).toHaveLength(1)
+    const usuario = userEvent.setup()
+    await usuario.click(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.tareas.planilla.masAcciones('Ana') }))
+    await usuario.click(await screen.findByRole('menuitem', { name: OTRO_INTENTO.quitar }))
+    expect(await screen.findByText(OTRO_INTENTO.quitado('Ana'))).toBeTruthy()
+    const borrado = pedidos.find((p) => p.init?.method === 'DELETE')!
+    expect(borrado.url).toBe('/api/teacher/classrooms/1/assignments/5/otro-intento')
+    expect(JSON.parse(String(borrado.init!.body))).toEqual({ userId: 'u1' })
   })
 })
