@@ -13,6 +13,7 @@
 --   DELETE FROM invitaciones_institucion WHERE rol = 'coordinacion' AND usada_el IS NULL
 --   DROP INDEX idx_miembros_institucion_una_coordinacion
 --   ALTER TABLE invitaciones_institucion DROP COLUMN rol
+--   DELETE FROM schema_migrations WHERE version = '093'
 
 ALTER TABLE invitaciones_institucion ADD COLUMN IF NOT EXISTS rol TEXT NOT NULL DEFAULT 'docente' CHECK (rol IN ('docente', 'coordinacion'));
 

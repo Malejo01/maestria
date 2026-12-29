@@ -52,6 +52,23 @@ describe('la ficha del admin', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(T.invitar.yaTieneCoordinacion)
   })
 
+  it('si falla el de coordinación, el foco vuelve a su botón', async () => {
+    responder(500, {})
+    render(<DocentesDelInstituto institucionId={3} invitaciones={[]} docentes={[]} puedeInvitarCoordinacion />)
+    fireEvent.click(boton()!)
+    await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(boton()))
+  })
+
+  it('con «ya tiene», el botón de coordinación se va y el foco queda en el de docente', async () => {
+    responder(409, { codigo: 'ya_tiene_coordinacion' })
+    render(<DocentesDelInstituto institucionId={3} invitaciones={[]} docentes={[]} puedeInvitarCoordinacion />)
+    fireEvent.click(boton()!)
+    await screen.findByRole('alert')
+    expect(boton()).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: T.invitar.boton })))
+  })
+
   it.each([
     ['admin', <DocentesDelInstituto key="a" institucionId={3} invitaciones={[{ ...fila, coordinacion: true }, { ...fila, id: 2 }]} docentes={[]} />],
     ['coordinación', <GestionDeLaInstitucion key="c" invitaciones={[{ ...fila, coordinacion: true }, { ...fila, id: 2 }]} docentes={[]} />],
@@ -59,6 +76,36 @@ describe('la ficha del admin', () => {
     render(pantalla)
     expect(screen.getAllByText(T.gestion.pendientes.deCoordinacion)).toHaveLength(1)
     expect(document.querySelector('[data-invitacion="1"]')!.textContent).toContain(T.gestion.pendientes.deCoordinacion)
+  })
+})
+
+describe('una invitación vencida', () => {
+  const filas = [{ ...fila, vencida: true }, { ...fila, id: 2 }]
+  it.each([
+    ['admin', <DocentesDelInstituto key="a" institucionId={3} invitaciones={filas} docentes={[]} />],
+    ['coordinación', <GestionDeLaInstitucion key="c" invitaciones={filas} docentes={[]} />],
+  ])('no ofrece «Revocar» (%s); la vigente sí', (_quien, pantalla) => {
+    render(pantalla)
+    expect(document.querySelector('[data-invitacion="1"] button')).toBeNull()
+    expect(document.querySelector('[data-invitacion="2"] button')!.textContent).toBe(T.gestion.pendientes.revocar)
+  })
+})
+
+describe('el aviso de revocar', () => {
+  const casos = [
+    ['con alguna vigente', [{ ...fila, vencida: true }, { ...fila, id: 2 }], true],
+    ['con todas vencidas', [{ ...fila, vencida: true }], false],
+  ] as const
+  it.each(casos)('%s', (_caso, filas, seVe) => {
+    for (const pantalla of [
+      <DocentesDelInstituto key="a" institucionId={3} invitaciones={[...filas]} docentes={[]} />,
+      <GestionDeLaInstitucion key="c" invitaciones={[...filas]} docentes={[]} />,
+    ]) {
+      const { container } = render(pantalla)
+      expect(container.textContent!.includes(T.gestion.pendientes.revocarAviso)).toBe(seVe)
+      expect(container.textContent).toContain(T.gestion.pendientes.detalle)
+      cleanup()
+    }
   })
 })
 

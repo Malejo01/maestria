@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** L57: el link de coordinación de un instituto que ya tiene una se avisa al abrirlo. */
-const m = vi.hoisted(() => ({ asignada: vi.fn(), invitacion: vi.fn(), puede: vi.fn() }))
+const m = vi.hoisted(() => ({ asignada: vi.fn(), invitacion: vi.fn(), puede: vi.fn(), mia: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => ({ id: 'u1', isGuest: false }) }))
 vi.mock('@/lib/instituciones', () => ({ institucionesActivas: () => true }))
-vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede, rolDeLaCuenta: async () => 'ALUMNO', miInstitucion: async () => null }))
-vi.mock('@/lib/invitacion-de-coordinacion-server', () => ({ coordinacionYaAsignada: m.asignada, esInvitacionDeCoordinacion: async () => true }))
+vi.mock('@/lib/instituciones-server', () => ({ institucionDeLaInvitacion: m.invitacion, puedeSumarseComoDocente: m.puede, rolDeLaCuenta: async () => 'ALUMNO', miInstitucion: m.mia }))
+vi.mock('@/lib/invitacion-de-coordinacion-server', () => ({ coordinacionYaAsignada: m.asignada }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: async () => true }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('next/navigation', () => ({ notFound: vi.fn() }))
-vi.mock('@/components/institucion/aceptar-invitacion', () => ({ AceptarInvitacion: () => 'con-boton' }))
+vi.mock('@/components/institucion/aceptar-invitacion', () => ({ AceptarInvitacion: ({ coordinacion }: { coordinacion?: boolean }) => `con-boton coordinacion=${Boolean(coordinacion)}` }))
+vi.mock('@/components/institucion/ya-sos-docente', () => ({ YaSosDocente: ({ institucion, coordinacion }: { institucion: string; coordinacion?: boolean }) => `ya ${institucion} coordinacion=${Boolean(coordinacion)}` }))
 vi.mock('@/components/institucion/coordinacion-ocupada', () => ({ CoordinacionOcupada: () => 'ocupada' }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -22,6 +23,7 @@ beforeEach(() => {
   m.puede.mockResolvedValue(true)
   m.invitacion.mockResolvedValue({ nombre: 'Instituto eqa' })
   m.asignada.mockResolvedValue(true)
+  m.mia.mockResolvedValue(null)
 })
 
 describe('abrir el link', () => {
@@ -37,6 +39,21 @@ describe('abrir el link', () => {
   })
   it('sin coordinación asignada, como siempre', async () => {
     m.asignada.mockResolvedValue(false)
-    expect(await abrir()).toContain('con-boton')
+    expect(await abrir()).toContain('con-boton coordinacion=false')
+  })
+  it('el de coordinación lo dice la misma lectura de la invitación', async () => {
+    m.asignada.mockResolvedValue(false)
+    m.invitacion.mockResolvedValue({ nombre: 'Instituto eqa', coordinacion: true })
+    expect(await abrir()).toContain('con-boton coordinacion=true')
+  })
+  it('si esa lectura falla, no se ofrece nada', async () => {
+    m.invitacion.mockRejectedValue(new Error('timeout'))
+    expect(await abrir()).not.toContain('con-boton')
+  })
+  it.each([['docente', false], ['coordinacion', true]])('quien vuelve a su link usado siendo %s lee que ya está', async (rol, coordinacion) => {
+    m.asignada.mockResolvedValue(false)
+    m.invitacion.mockResolvedValue(null)
+    m.mia.mockResolvedValue({ id: 3, nombre: 'Instituto eqa', rol })
+    expect(await abrir()).toContain(`ya Instituto eqa coordinacion=${coordinacion}`)
   })
 })

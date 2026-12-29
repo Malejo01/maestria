@@ -128,17 +128,33 @@ export type ResultadoDeUnirse =
 /** El índice de la 093: una sola coordinación por instituto. */
 const INDICE_DE_UNA_COORDINACION = 'idx_miembros_institucion_una_coordinacion'
 
-/** Lo que se muestra antes de aceptar: a qué institución te invitan. Sin sumarte. */
-export async function institucionDeLaInvitacion(token: string): Promise<{ nombre: string } | null> {
+/**
+ * Lo que se muestra antes de aceptar: a qué institución te invitan y, con la 093, si es para coordinar. Sin sumarte. El rol sale de
+ * la misma consulta: leído aparte, una falla mostraba como de docente un link que después sumaba como coordinación.
+ */
+export async function institucionDeLaInvitacion(token: string): Promise<{ nombre: string; coordinacion?: true } | null> {
   if (!tokenConForma(token) || !(await institucionesDisponibles())) return null
-  const filas = (await sql`
-    SELECT i.nombre
-    FROM invitaciones_institucion v
-    JOIN instituciones i ON i.id = v.institucion_id
-    WHERE v.token_hash = ${hashDelToken(token)} AND v.usada_el IS NULL AND v.vence_el > NOW()
-    LIMIT 1
-  `) as { nombre: string }[]
-  return filas[0] ? { nombre: filas[0].nombre } : null
+  let filas: { nombre: string; rol?: RolEnInstitucion }[]
+  try {
+    filas = (await sql`
+      SELECT i.nombre, v.rol
+      FROM invitaciones_institucion v
+      JOIN instituciones i ON i.id = v.institucion_id
+      WHERE v.token_hash = ${hashDelToken(token)} AND v.usada_el IS NULL AND v.vence_el > NOW()
+      LIMIT 1
+    `) as { nombre: string; rol: RolEnInstitucion }[]
+  } catch (error) {
+    // Solo si falta la columna (sin la 093): con otro error, lanza y la pantalla no ofrece nada.
+    if (!esFaltaDeMigracion(error)) throw error
+    filas = (await sql`
+      SELECT i.nombre
+      FROM invitaciones_institucion v
+      JOIN instituciones i ON i.id = v.institucion_id
+      WHERE v.token_hash = ${hashDelToken(token)} AND v.usada_el IS NULL AND v.vence_el > NOW()
+      LIMIT 1
+    `) as { nombre: string }[]
+  }
+  return filas[0] ? { nombre: filas[0].nombre, ...(filas[0].rol === 'coordinacion' ? { coordinacion: true as const } : {}) } : null
 }
 
 /**

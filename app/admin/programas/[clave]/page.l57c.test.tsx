@@ -44,12 +44,12 @@ async function linea({ filas = [] as unknown[], sale = true, perfil = PEDIDO as 
 
 describe('C685 · el aviso del pedido', () => {
   it('con email guardado y el aviso prendido', async () => {
-    expect(await linea({ filas: [{ uno: 1 }] })).toBe(CON)
+    expect(await linea({ filas: [{ pendiente: true }] })).toBe(CON)
     const consulta = (m.sql.mock.calls[0][0] as string[]).join('?')
     expect(consulta).toContain('FROM avisos_de_pedido')
     expect(consulta).toContain("estado = 'pendiente'")
     expect(consulta).toContain('email IS NOT NULL')
-    expect(consulta).not.toMatch(/SELECT[^F]*\bemail\b/)
+    expect(consulta).not.toMatch(/SELECT\s+(a\.)?email\b|AS email/)
     expect(m.sql.mock.calls[0]).toContain(7)
   })
 
@@ -65,7 +65,12 @@ describe('C685 · el aviso del pedido', () => {
   })
 
   it('con email guardado y el aviso apagado no dice nada', async () => {
-    expect(await linea({ filas: [{ uno: 1 }], sale: false })).toBeNull()
+    expect(await linea({ filas: [{ pendiente: true }], sale: false })).toBeNull()
+  })
+
+  it('dejó aviso y la fila ya no está pendiente (enviado, u omitido por el barrido): no dice nada', async () => {
+    expect(await linea({ filas: [{ pendiente: false }] })).toBeNull()
+    expect((m.sql.mock.calls[0][0] as string[]).join('?')).not.toMatch(/WHERE[\s\S]*AND estado/)
   })
 
   it('un pedido viejo con el email en la marca no dice nada: ni se le manda ni es que no lo dejó', async () => {

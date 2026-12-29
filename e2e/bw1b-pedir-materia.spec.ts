@@ -76,8 +76,8 @@ test('un tope del servidor se muestra como mensaje, sin romper el formulario', a
 /**
  * COM8a · La casilla «Avisame por mail cuando esté lista» (con la 083 corrida en staging). Con la IA interceptada, a 390 px:
  * sin tildar y deshabilitada mientras no hay email; con el email, se tilda y el cuerpo interceptado lleva `avisame`; sin tildar, no.
- * Que el servidor guarde la fila y no el email en la marca lo cubren los tests de la ruta, no este e2e. Sin la 083 el formulario no
- * muestra la casilla: este test se saltea.
+ * Que el servidor guarde la fila y no el email en la marca lo cubren los tests de la ruta, no este e2e. Con el aviso apagado (sin la
+ * 083 o sin el envío de mail) el formulario no muestra la casilla ni pide email (L57, C682): corre el test de abajo y este se saltea.
  */
 test('COM8a · la casilla «Avisame» aparece sin tildar y deshabilitada sin email; tildada, el pedido lleva avisame (IA interceptada)', async ({ page }) => {
   const cuerpos: string[] = []
@@ -91,7 +91,7 @@ test('COM8a · la casilla «Avisame» aparece sin tildar y deshabilitada sin ema
   await page.goto(RUTA)
   await esperarHidratacion(page)
   const casilla = page.getByLabel('Avisame por mail cuando esté lista', { exact: true })
-  test.skip((await casilla.count()) === 0, 'Sin la migración 083 en staging el formulario no muestra la casilla (es lo esperado)')
+  test.skip((await casilla.count()) === 0, 'Con el aviso apagado el formulario no muestra la casilla (lo cubre el test de C682)')
 
   await expect(casilla).not.toBeChecked()
   await expect(casilla).toBeDisabled()
@@ -129,3 +129,30 @@ test('COM8a · la casilla «Avisame» aparece sin tildar y deshabilitada sin ema
   expect(cuerpos[1]).toMatch(/name="avisame"\r?\n\r?\ntrue/)
 })
 
+test('C682 · con el aviso apagado no se pide el email, y el pedido sale igual (IA interceptada)', async ({ page }) => {
+  const cuerpos: string[] = []
+  await page.route('**/api/i/instituto-demo/pedir-materia', async (route) => {
+    cuerpos.push(route.request().postData() ?? '')
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) })
+  })
+  await page.route('**/api/i/instituto-demo/entrar', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, nombre: 'Ana', esInvitado: true, creado: true }) }))
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(RUTA)
+  await esperarHidratacion(page)
+  test.skip((await page.getByLabel('Avisame por mail cuando esté lista', { exact: true }).count()) > 0, 'Con el aviso prendido el email se pide (lo cubre el test de COM8a)')
+
+  await expect(page.getByLabel('Tu email (opcional)', { exact: true })).toHaveCount(0)
+  await expect(page.locator('input[type="email"]')).toHaveCount(0)
+
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana Prueba C682')
+  await page.getByLabel('Nombre de la materia', { exact: true }).fill('Lengua sin aviso (ficticia)')
+  await page.getByLabel('Programa de la materia', { exact: true }).setInputFiles(PROGRAMA)
+  await elegirCarreraSiLaPide(page)
+  await page.getByRole('button', { name: 'Enviar el pedido' }).click()
+  await expect(page.getByText('¡Gracias! Lo revisamos y, cuando esté para practicar, va a aparecer en esta página.')).toBeVisible()
+  expect(cuerpos).toHaveLength(1)
+  expect(cuerpos[0]).toContain('name="nombre"')
+  expect(cuerpos[0]).not.toContain('name="email"')
+  expect(cuerpos[0]).not.toContain('name="avisame"')
+})

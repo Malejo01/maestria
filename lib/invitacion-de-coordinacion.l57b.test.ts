@@ -7,8 +7,8 @@ vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/instituciones', async (original) => ({ ...(await original<typeof import('./instituciones')>()), institucionesActivas: () => true }))
 vi.mock('@/lib/valvulas-institucion', async (original) => ({ ...(await original<typeof import('./valvulas-institucion')>()), tieneLa066: async () => true }))
 
-import { coordinacionYaAsignada, crearInvitacionDeCoordinacion, hayInvitacionDeCoordinacion, idsDeInvitacionesDeCoordinacion, esInvitacionDeCoordinacion } from './invitacion-de-coordinacion-server'
-import { unirseConInvitacion } from './instituciones-server'
+import { coordinacionYaAsignada, crearInvitacionDeCoordinacion, hayInvitacionDeCoordinacion, idsDeInvitacionesDeCoordinacion } from './invitacion-de-coordinacion-server'
+import { institucionDeLaInvitacion, unirseConInvitacion } from './instituciones-server'
 import { nuevoTokenDeInvitacion } from './instituciones'
 
 const texto = (llamada: unknown[]) => (llamada[0] as string[]).join('?').replace(/\s+/g, ' ')
@@ -49,7 +49,27 @@ describe('crear el link de coordinación', () => {
     expect(await crearInvitacionDeCoordinacion(3, 'adm')).toEqual({ ok: false, motivo: 'apagado' })
     expect(await hayInvitacionDeCoordinacion()).toBe(false)
     expect(await idsDeInvitacionesDeCoordinacion(3)).toEqual([])
-    expect(await esInvitacionDeCoordinacion(token)).toBe(false)
+  })
+})
+
+describe('lo que se lee al abrir el link', () => {
+  it('el nombre y el rol salen de la misma consulta', async () => {
+    sqlMock.mockResolvedValue([{ nombre: 'Instituto eqa', rol: 'coordinacion' }])
+    expect(await institucionDeLaInvitacion(token)).toEqual({ nombre: 'Instituto eqa', coordinacion: true })
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+    expect(texto(sqlMock.mock.calls[0])).toContain('v.rol')
+  })
+  it('uno de docente, como siempre', async () => {
+    sqlMock.mockResolvedValue([{ nombre: 'Instituto eqa', rol: 'docente' }])
+    expect(await institucionDeLaInvitacion(token)).toEqual({ nombre: 'Instituto eqa' })
+  })
+  it('sin la columna, la consulta de antes', async () => {
+    sqlMock.mockRejectedValueOnce(sinColumna()).mockResolvedValueOnce([{ nombre: 'Instituto eqa' }])
+    expect(await institucionDeLaInvitacion(token)).toEqual({ nombre: 'Instituto eqa' })
+  })
+  it('con otro error, lanza: no se lee como invitación de docente', async () => {
+    sqlMock.mockRejectedValue(new Error('timeout'))
+    await expect(institucionDeLaInvitacion(token)).rejects.toThrow('timeout')
   })
 })
 

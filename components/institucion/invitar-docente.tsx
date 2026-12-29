@@ -40,11 +40,16 @@ export function InvitarDocente({
   const [noSeCopio, setNoSeCopio] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
   const botonDeGenerar = useRef<HTMLButtonElement>(null)
+  const botonDeCoordinacion = useRef<HTMLButtonElement>(null)
+  const pidioCoordinacion = useRef(false)
+  // L57 · Con «ya tiene», ese botón no vuelve en esta pantalla: no hay nada que reintentar.
+  const [yaCoordinado, setYaCoordinado] = useState(false)
   // L37 (C514) · Si falló, el botón estuvo deshabilitado y el foco cayó al body: vuelve a él, salvo que ya esté en otro control.
   useEffect(() => {
     if (estado !== 'error' && estado !== 'tope' && estado !== 'coordinada') return
     const activo = document.activeElement
-    if (!activo || activo === document.body) botonDeGenerar.current?.focus()
+    // Al botón que se había tocado; si el de coordinación ya no está, al de docente.
+    if (!activo || activo === document.body) ((pidioCoordinacion.current && botonDeCoordinacion.current) || botonDeGenerar.current)?.focus()
   }, [estado])
   // DE3 · «Generando…» deja el botón deshabilitado y el foco caía al body: cuando el link llega, el foco va al campo.
   // Por la dirección y no por el objeto: quitar el aviso de la anterior no le saca el foco a quien está revocando.
@@ -73,6 +78,7 @@ export function InvitarDocente({
   )
 
   async function generar(coordinacion = false) {
+    pidioCoordinacion.current = coordinacion
     setEstado('generando')
     setCopiado(false)
     setNoSeCopio(false)
@@ -82,6 +88,7 @@ export function InvitarDocente({
         // Por código y no por texto: una pestaña abierta antes de un cambio de textos no debe decir otra cosa.
         const codigo = ((await res.json().catch(() => null)) as { codigo?: string } | null)?.codigo
         setLink(null)
+        if (codigo === 'ya_tiene_coordinacion') setYaCoordinado(true)
         setEstado(codigo === 'ya_tiene_coordinacion' ? 'coordinada' : codigo === 'tope' ? 'tope' : 'error')
         return
       }
@@ -127,8 +134,8 @@ export function InvitarDocente({
       <Boton ref={botonDeGenerar} variante="secundario" className="self-start" onClick={() => void generar()} disabled={estado === 'generando'}>
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}
       </Boton>
-      {conCoordinacion && (
-        <Boton variante="secundario" className="self-start" onClick={() => void generar(true)} disabled={estado === 'generando'}>
+      {conCoordinacion && !yaCoordinado && (
+        <Boton ref={botonDeCoordinacion} variante="secundario" className="self-start" onClick={() => void generar(true)} disabled={estado === 'generando'}>
           {T.invitar.botonCoordinacion}
         </Boton>
       )}

@@ -5124,9 +5124,9 @@ export const PROGRAMAS_ADMIN = {
     volver: 'Volver a Programas',
     /** Borrador L39 (C525). */
     irAlBanco: 'Ir al banco de preguntas',
-    /** Borrador L39 (C528): solo en un borrador que pidió un alumno desde el portal. */
     /** Aprobado por el consejo (L57), C685: al abrir un pedido, si a quien lo pidió se le avisa. */
     avisoDelPedido: { sinAviso: 'No dejó aviso: la materia va a aparecer en el portal cuando la publiques.', seManda: 'Se le manda un mail al publicar.' },
+    /** Borrador L39 (C528): solo en un borrador que pidió un alumno desde el portal. */
     pedidoDeAlumno: (fecha: string, anio: number | null) => `Lo pidió un alumno el ${fecha}${anio ? ` (${anio}.º año)` : ''}. Revisá las unidades y los temas antes de publicarlo.`,
     alumnosYNumeros: 'Ver cómo les va a los alumnos',
     datos: 'Datos de la materia',

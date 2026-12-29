@@ -126,7 +126,7 @@ export function GestionDeLaInstitucion({
     <>
       <section aria-labelledby="gestion-pendientes" className="space-y-3" data-invitaciones-pendientes>
         <h2 id="gestion-pendientes" ref={tituloDePendientes} tabIndex={-1} className="titulo-m text-texto outline-none">{g.pendientes.titulo}</h2>
-        {invitaciones.length > 0 && <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle} {g.pendientes.revocarAviso}</p>}
+        {invitaciones.length > 0 && <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.some((i) => !i.vencida) && ` ${g.pendientes.revocarAviso}`}</p>}
         {invitaciones.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
         ) : (
@@ -139,13 +139,16 @@ export function GestionDeLaInstitucion({
                   {inv.coordinacion && <p className="nota text-texto">{g.pendientes.deCoordinacion}</p>}
                   {inv.id === recienGenerada && <p className="nota font-semibold text-texto">{g.pendientes.recienGenerada}</p>}
                 </div>
-                <Boton variante="secundario" disabled={ocupado !== null} onClick={(e) => {
-                  botonDeRevocar.current = e.currentTarget
-                  seRevoco.current = false
-                  setPorRevocar({ id: inv.id, creada: inv.creada })
-                }}>
-                  {ocupado === `inv-${inv.id}` ? g.pendientes.revocando : g.pendientes.revocar}
-                </Boton>
+                {/* L57 · Una vencida ya no abre: no hay nada que revocar. */}
+                {!inv.vencida && (
+                  <Boton variante="secundario" disabled={ocupado !== null} onClick={(e) => {
+                    botonDeRevocar.current = e.currentTarget
+                    seRevoco.current = false
+                    setPorRevocar({ id: inv.id, creada: inv.creada })
+                  }}>
+                    {ocupado === `inv-${inv.id}` ? g.pendientes.revocando : g.pendientes.revocar}
+                  </Boton>
+                )}
               </li>
             ))}
           </ul>

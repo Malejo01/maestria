@@ -41,19 +41,6 @@ export async function idsDeInvitacionesDeCoordinacion(institucionId: number): Pr
   }, [])
 }
 
-/** Para lo que lee quien abre el link, antes de aceptarlo. */
-export async function esInvitacionDeCoordinacion(token: string): Promise<boolean> {
-  return oSinNada('token', async () => {
-    if (!tokenConForma(token)) return false
-    const filas = (await sql`
-      SELECT 1 AS hay FROM invitaciones_institucion
-      WHERE token_hash = ${hashDelToken(token)} AND usada_el IS NULL AND vence_el > NOW() AND rol = 'coordinacion'
-      LIMIT 1
-    `) as { hay: number }[]
-    return filas.length > 0
-  }, false)
-}
-
 /**
  * ¿Es un link de coordinación sin usar de un instituto que ya tiene una? No mira el vencimiento: al aceptarse uno, los otros
  * quedan vencidos, y a quien los abre se le dice por qué. Uno revocado se borra y no llega acá.
