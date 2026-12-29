@@ -8398,7 +8398,7 @@ export const INSTITUCION = {
     sumando: 'Sumándote…',
     /** Borrador L46 (C581). */
     listo: (nombre: string) => `Listo, ya sos docente de ${nombre}.`,
-    /** Borrador L46 (C581). */
+    /** Borrador L46 (C581). En «Hoy», C670: Aprobado por el consejo (L55). */
     armarPrimerCurso: 'Armar mi primer curso',
     irAlPanel: 'Ir a mi panel',
     // Borrador (CX2): para que Mauro lo apruebe. Para revisar con Mauro.
@@ -9668,7 +9668,8 @@ export const CURSOS_INSTITUTO = {
       deNuevo: 'Sugerir de nuevo',
       deNuevoDe: (curso: string) => `Sugerir de nuevo temas a ${curso}`,
     },
-    detalle: 'Armá un curso sobre un programa de tu instituto, pasale el link a tus alumnos y ellos deciden si comparten su avance con vos.',
+    /** Aprobado por el consejo (L55), C669. */
+    detalle: 'Armá un curso sobre un programa de tu instituto y pasales el link a tus alumnos. Para sumarse entran con una cuenta de Google, y ellos deciden si comparten su avance con vos.',
     nota: 'Acá no ves quién se sumó: solo ves a quienes eligieron compartir con vos, y eso va a estar en el seguimiento.',
     sinProgramas: 'Todavía no hay programas de nivel Superior publicados para tu instituto. Cuando haya, vas a poder armar un curso.',
     vacio: { titulo: 'Todavía no armaste ningún curso', detalle: 'Elegí un programa y poné un nombre para crear el primero.' },
@@ -9836,7 +9837,8 @@ export const SEGUIMIENTO_CURSO = {
   comparten: (n: number) => (n === 1 ? '1 comparte' : `${n} comparten`),
   sinNadie: 'Todavía nadie comparte su avance con vos en este curso.',
   sinNadieDetalle: 'Cuando alguien elija compartir, aparece acá.',
-  sinCursosAbiertos: { titulo: 'Todavía no tenés cursos abiertos', detalle: 'Armá uno para ver quiénes comparten su avance con vos.', enlace: 'Ir a tus cursos' },
+  /** Aprobado por el consejo (L55), C673b. */
+  sinCursosAbiertos: { titulo: 'No tenés cursos abiertos', detalle: 'Armá uno para ver quiénes comparten su avance con vos.', enlace: 'Ir a tus cursos' },
   sinPracticas: 'Todavía no practicó',
   /** Borrador (L13.4): con 0 prácticas y temas con nivel. */
   soloOtras: 'Estos temas salen de su diagnóstico o de un simulacro.',
@@ -9867,6 +9869,11 @@ export const SEGUIMIENTO_CURSO = {
   bien: (n: number) => `${n} bien`,
   regular: (n: number) => `${n} regular`,
   flojos: (n: number) => (n === 1 ? '1 flojo' : `${n} flojos`),
+  /** Aprobado por el consejo (L55), C671: debajo de los chips. */
+  temasSinDatos: (n: number) => `${n} sin datos`,
+  pocasRespuestas: 'Con pocas respuestas por tema todavía no aparece «Bien».',
+  /** Aprobado por el consejo (L55), C672: la actividad de quien hizo algo y ninguna práctica; «Solo…» solo si es lo único que hizo. */
+  soloHizo: { diagnostico: 'Solo diagnóstico', simulacro: 'Solo simulacro', otro: 'Sin prácticas todavía' },
   verTemas: 'Ver temas',
   ocultarTemas: 'Ocultar temas',
   sinTemas: 'Todavía no hay temas con datos.',

@@ -30,7 +30,7 @@ describe('BZ3 · armarVistaDelCurso', () => {
     const v = armarVistaDelCurso(curso, TEMARIO, [alumno(1), alumno(2)])
     expect(v.comparten).toBe(2)
     expect(Object.keys(v).sort()).toEqual(['alumnos', 'comparten', 'curso', 'cursoId', 'programa', 'unidades'])
-    expect(Object.keys(v.alumnos[0]).sort()).toEqual(['bien', 'flojos', 'materiaId', 'nombre', 'practicas', 'regular', 'temas', 'tramo'])
+    expect(Object.keys(v.alumnos[0]).sort()).toEqual(['bien', 'flojos', 'materiaId', 'nombre', 'practicas', 'regular', 'sinDatos', 'temas', 'tramo']) // L55 (C671): `sinDatos` sale de restar los temas ya listados
   })
 
   it('retirar el consentimiento lo saca de la vista', () => {
@@ -138,7 +138,7 @@ describe('CG4 · por unidad', () => {
   it('la vista no trae ningún número nuevo por unidad: de las unidades, solo posición y título', () => {
     const v = armarVistaDelCurso(curso, tres, [alumno(1, { porTema: bienEn('Dominio', 3) })])
     expect(Object.keys(v).sort()).toEqual(['alumnos', 'comparten', 'curso', 'cursoId', 'programa', 'unidades'])
-    expect(Object.keys(v.alumnos[0]).sort()).toEqual(['bien', 'flojos', 'materiaId', 'nombre', 'practicas', 'regular', 'temas', 'tramo'])
+    expect(Object.keys(v.alumnos[0]).sort()).toEqual(['bien', 'flojos', 'materiaId', 'nombre', 'practicas', 'regular', 'sinDatos', 'temas', 'tramo']) // L55 (C671): `sinDatos` sale de restar los temas ya listados
   })
 
   it('unidadesDelTemario: conserva el orden y tolera basura', () => {

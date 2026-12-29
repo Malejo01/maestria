@@ -20,6 +20,8 @@ export interface AlumnoDelCursoCrudo {
   materiaId: number
   nombre: string | null
   practicas: number
+  diagnosticos?: number
+  simulacros?: number
   tramo: TramoDeActividad
   /** Los `por_tema` de todos sus resultados, ya aplanados. */
   porTema: readonly ResultadoDeTema[]
@@ -68,6 +70,10 @@ export interface AlumnoDelCurso {
   flojos: number
   /** Solo los temas con nivel (los «sin datos» no se listan). */
   temas: TemaDelAlumno[]
+  /** L55 (C671) · Cuántos temas del programa quedaron sin datos; solo viene si hay alguno. */
+  sinDatos?: number
+  /** L55 (C672) · No hizo ninguna práctica pero sí esto («otro»: diagnóstico y simulacro). */
+  soloHizo?: 'diagnostico' | 'simulacro' | 'otro'
 }
 
 export interface VistaDelCurso {
@@ -157,7 +163,13 @@ export function armarAlumnoDelCurso(unidades: readonly UnidadDelCurso[], a: Alum
     }
   })
   const cuenta = (n: NivelVisible) => temas.filter((t) => t.nivel === n).length
-  return { materiaId: a.materiaId, nombre: a.nombre?.trim() ?? '', practicas: a.practicas, tramo: a.tramo, bien: cuenta('bien'), regular: cuenta('regular'), flojos: cuenta('flojo'), temas }
+  const sinDatos = unidades.reduce((n, u) => n + u.temas.length, 0) - temas.length
+  const soloHizo = a.practicas > 0 ? null : a.diagnosticos ? (a.simulacros ? 'otro' : 'diagnostico') : a.simulacros ? 'simulacro' : null
+  return {
+    materiaId: a.materiaId, nombre: a.nombre?.trim() ?? '', practicas: a.practicas, tramo: a.tramo, bien: cuenta('bien'), regular: cuenta('regular'), flojos: cuenta('flojo'), temas,
+    ...(sinDatos > 0 ? { sinDatos } : {}),
+    ...(soloHizo ? { soloHizo } : {}),
+  }
 }
 
 /** CG4 · Los temas de UN alumno agrupados por unidad, en el orden del programa y sin las unidades vacías. Solo reagrupa. */

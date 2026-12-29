@@ -289,16 +289,27 @@ export async function sumarse(userId: string, slug: string, token: unknown, esIn
     materiaCreada = creada.creada
   }
 
+  // L55 (C668): quien se suma a un curso es alumna. En la misma sentencia, la cuenta sin rol queda ALUMNO con la bienvenida hecha
+  // (lo único obligatorio de la bienvenida del alumno son esas dos columnas); si la suma no pasó, o ya tiene rol, no se toca.
+  // También alcanza a «ya estás en este curso»: quien se sumó antes y quedó sin rol sale de ahí al volver a abrir el link.
   const filas = (await sql`
-    UPDATE teacher_programs t SET curso_id = ${curso.id}, compartir_con_profe = FALSE,
-      retirado_en = CASE WHEN t.compartir_con_profe AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en) THEN NOW() ELSE t.retirado_en END
-    WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active'
-      AND t.programa_compartido_id = ${curso.programaId}
-      AND t.curso_id IS DISTINCT FROM ${curso.id}
-      AND (SELECT COUNT(*) FROM teacher_programs x WHERE x.curso_id = ${curso.id} AND x.status = 'active') < ${MAX_MATERIAS_POR_CURSO}
-      AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.is_guest = FALSE)
-      AND EXISTS (SELECT 1 FROM cursos_institucion k WHERE k.id = ${curso.id} AND k.cerrado_el IS NULL AND k.revocado_el IS NULL AND k.vence_el > NOW())
-    RETURNING t.id
+    WITH sumada AS (
+      UPDATE teacher_programs t SET curso_id = ${curso.id}, compartir_con_profe = FALSE,
+        retirado_en = CASE WHEN t.compartir_con_profe AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en) THEN NOW() ELSE t.retirado_en END
+      WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE AND t.status = 'active'
+        AND t.programa_compartido_id = ${curso.programaId}
+        AND t.curso_id IS DISTINCT FROM ${curso.id}
+        AND (SELECT COUNT(*) FROM teacher_programs x WHERE x.curso_id = ${curso.id} AND x.status = 'active') < ${MAX_MATERIAS_POR_CURSO}
+        AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${userId} AND u.is_guest = FALSE)
+        AND EXISTS (SELECT 1 FROM cursos_institucion k WHERE k.id = ${curso.id} AND k.cerrado_el IS NULL AND k.revocado_el IS NULL AND k.vence_el > NOW())
+      RETURNING t.id
+    ), rol AS (
+      UPDATE users SET role = 'ALUMNO', is_onboarded = TRUE, updated_at = NOW()
+      WHERE id = ${userId} AND role IS NULL
+        AND (EXISTS (SELECT 1 FROM sumada)
+          OR EXISTS (SELECT 1 FROM teacher_programs y WHERE y.id = ${materiaId} AND y.user_id = ${userId} AND y.curso_id = ${curso.id}))
+    )
+    SELECT id FROM sumada
   `) as { id: number }[]
   const quedo = { materiaId, cursoId: curso.id, curso: curso.nombre, docente: curso.docente }
   if (filas.length > 0) return { ok: true, ...quedo, yaEstaba: false }
@@ -451,6 +462,8 @@ function crudoDeLaFila(f: Record<string, unknown>): AlumnoDelCursoCrudo {
     materiaId: Number(f.materia_id),
     nombre: typeof f.name === 'string' ? f.name : null,
     practicas: Number(f.practicas ?? 0),
+    diagnosticos: Number(f.diagnosticos ?? 0),
+    simulacros: Number(f.simulacros ?? 0),
     tramo: TRAMOS.has(String(f.tramo)) ? (f.tramo as AlumnoDelCursoCrudo['tramo']) : 'sin_actividad',
     porTema: aplanarPorTema(f.por_tema),
     compartir: f.compartir_con_profe === true,
@@ -491,6 +504,8 @@ export async function leerVistaDelCurso(docenteId: string, cursoId: number): Pro
                 WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '7 days' THEN 'esta_semana'
                 WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '14 days' THEN '1_2_semanas'
                 ELSE 'mas_de_2' END AS tramo,
+           COUNT(r.id) FILTER (WHERE r.tipo = 'diagnostico')::int AS diagnosticos,
+           COUNT(r.id) FILTER (WHERE r.tipo = 'simulacro')::int AS simulacros,
            COALESCE(jsonb_agg(r.por_tema) FILTER (WHERE r.id IS NOT NULL), '[]'::jsonb) AS por_tema
     FROM cursos_institucion c
     JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
@@ -537,6 +552,8 @@ export async function leerComoTeVeTuDocente(userId: string, materiaId: number): 
                 WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '7 days' THEN 'esta_semana'
                 WHEN MAX(r.creado_el) FILTER (WHERE r.tipo = 'practica') > NOW() - INTERVAL '14 days' THEN '1_2_semanas'
                 ELSE 'mas_de_2' END AS tramo,
+           COUNT(r.id) FILTER (WHERE r.tipo = 'diagnostico')::int AS diagnosticos,
+           COUNT(r.id) FILTER (WHERE r.tipo = 'simulacro')::int AS simulacros,
            COALESCE(jsonb_agg(r.por_tema) FILTER (WHERE r.id IS NOT NULL), '[]'::jsonb) AS por_tema
     FROM teacher_programs t
     JOIN users u ON u.id = t.user_id AND u.is_guest = FALSE

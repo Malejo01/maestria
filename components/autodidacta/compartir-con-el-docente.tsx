@@ -7,7 +7,7 @@ import { AnclaASeccion } from '@/components/sistema/ancla-a-seccion'
 import { Aviso } from '@/components/sistema/aviso'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
+import { actividadDe, Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { useCursoInicial } from '@/components/autodidacta/materia-inicial'
 import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
 import { partirElConsentimiento, versionDelTextoMostrado, type SugerenciaDelCurso } from '@/lib/cursos-institucion'
@@ -206,8 +206,8 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
         <p className="cuerpo-s text-texto">{compartiendo ? V.siComparte : V.noComparte}</p>
         <div role="group" {...(conTitulo ? { 'aria-labelledby': idTitulo } : { 'aria-label': V.filaEtiqueta })} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={fila.tramo}>
           <p className="cuerpo font-semibold text-texto">{fila.nombre || S.sinNombre}</p>
-          <p className="cuerpo-s text-texto">{S.practicasYTramo(fila.practicas, S.tramos[fila.tramo])}</p>
-          {fila.practicas === 0 && fila.temas.length === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
+          <p className="cuerpo-s text-texto">{S.practicasYTramo(fila.practicas, actividadDe(fila))}</p>
+          {fila.practicas === 0 && fila.temas.length === 0 && !fila.soloHizo ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
             <>
               <Chips a={fila} />
               <ListaDeTemas a={fila} />

@@ -120,7 +120,7 @@ describe('/teacher/institucion/seguimiento (BZ3)', () => {
     const el = await Pagina(props())
     expect(esReal(el)).toBe(true)
     const html = renderToStaticMarkup(el as never)
-    expect(html).toContain('Todavía no tenés cursos abiertos')
+    expect(html).toContain('No tenés cursos abiertos')
     expect(html).toContain('Armá uno para ver quiénes comparten su avance con vos.')
     expect(html).toContain('href="/teacher/institucion/cursos"')
     expect(html).toContain('Ir a tus cursos')
