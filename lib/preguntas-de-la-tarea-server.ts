@@ -62,7 +62,7 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
     SELECT p.user_id, a.question_id, a.question_index, a.question_text, a.question_type, a.options,
            a.selected_answer, a.correct_answer, a.answer_payload, a.topic_name, a.is_correct
     FROM primeros p
-    JOIN quiz_answers a ON a.quiz_attempt_id = p.id
+    JOIN quiz_answers a ON a.quiz_attempt_id = p.id AND a.answer_payload -> 'noCuenta' IS NULL
     ORDER BY a.question_index ASC, p.user_id ASC
     LIMIT ${TOPE_DE_RESPUESTAS}
   `) as Fila[]

@@ -87,7 +87,7 @@ async function leerIntento(intentoId: number): Promise<DatosDelIntento | null> {
   const alumno = String(f.alumno ?? '')
   if (!esNombreUtil(alumno)) return null
   const respuestas = (await sql`
-    SELECT topic_name, is_correct FROM quiz_answers WHERE quiz_attempt_id = ${intentoId}
+    SELECT topic_name, is_correct FROM quiz_answers WHERE quiz_attempt_id = ${intentoId} AND answer_payload -> 'noCuenta' IS NULL
   `) as Fila[]
   const temas = Array.isArray(f.topics) ? (f.topics as unknown[]).map(String) : []
   return {

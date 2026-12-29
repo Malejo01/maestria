@@ -319,6 +319,8 @@ describe('la coordinación nunca pide personas ni respuestas', () => {
   const sqlDeLaVista = fuente
     .slice(fuente.indexOf('export async function vistaDeCoordinacion'), fuente.indexOf('BG2 · Gestión de la institución'))
     .replace(/\b(m|q)\.user_id <> c\.teacher_id/g, 'sin_la_duenia')
+    // EQE5.2 · Lo mismo con el filtro de las preguntas que no cuentan: no selecciona el payload.
+    .replace(/ra\.answer_payload -> 'noCuenta' IS NULL/g, 'que_cuenta')
 
   it('el SQL no selecciona nombres, mails, ids de alumnos, respuestas ni textos de preguntas', () => {
     for (const prohibida of ['display_name', 'm.user_id', 'q.user_id,', 'email', 'selected_answer', 'correct_answer', 'question_text', 'answer_payload', 'explanation']) {

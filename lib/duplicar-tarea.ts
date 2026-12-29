@@ -6,6 +6,7 @@
  * Puro.
  */
 
+import { sinMarcas } from '@/lib/no-contar'
 import { MIS_TAREAS } from '@/lib/textos'
 import { TOPES_DOCENTE } from '@/lib/topes-docente'
 
@@ -50,9 +51,8 @@ export function sinMarcaDeVersion(titulo: string): string {
 /** Las preguntas de la copia: las mismas, con ids en orden (q1, q2…). */
 export function preguntasDeLaCopia(preguntas: unknown): Record<string, unknown>[] {
   if (!Array.isArray(preguntas)) return []
-  return preguntas
-    .filter((p): p is Record<string, unknown> => typeof p === 'object' && p !== null)
-    .map((p, i) => ({ ...p, id: `q${i + 1}` }))
+  // EQE5.2: la copia nadie la rindió: nace sin «no contar».
+  return sinMarcas(preguntas.filter((p): p is Record<string, unknown> => typeof p === 'object' && p !== null)).map((p, i) => ({ ...p, id: `q${i + 1}` }))
 }
 
 type EnLaLista = { id: number; title: string; mandadas?: unknown }

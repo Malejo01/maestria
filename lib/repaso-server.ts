@@ -71,6 +71,7 @@ async function filasDelAlumno(userId: string, ahora = new Date()): Promise<FilaG
     LEFT JOIN classroom_assignments asg ON asg.id = t.assignment_id
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE t.user_id = ${userId}
+      AND a.answer_payload -> 'noCuenta' IS NULL
       -- AK: las preguntas de un diagnóstico no se repasan: traerían qué respondió bien y la respuesta correcta.
       AND NOT ${esDiagnostico('t', 'tq')}
       AND a.created_at > NOW() - make_interval(days => ${VENTANA_DIAS_REPASO})
@@ -160,6 +161,7 @@ async function filasLivianasDelAlumno(userId: string, ahora: Date): Promise<(Fil
     LEFT JOIN classroom_assignments asg ON asg.id = t.assignment_id
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE t.user_id = ${userId}
+      AND a.answer_payload -> 'noCuenta' IS NULL
       -- AK: las preguntas de un diagnóstico no se repasan: traerían qué respondió bien y la respuesta correcta.
       AND NOT ${esDiagnostico('t', 'tq')}
       AND a.created_at > NOW() - make_interval(days => ${VENTANA_DIAS_REPASO})

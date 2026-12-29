@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { estadoDeLaCorta, leerMarcaDelDocente } from '@/lib/cortas-revisadas'
 import { esPuntajeParcial, puntajeDe } from '@/lib/answer-grading'
-import { PANTALLA_DE_RESULTADOS, ENSAYO, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import { PANTALLA_DE_RESULTADOS, ENSAYO, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS, REVISION_DEL_CUESTIONARIO } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { formatAttemptAnswerText, partesDeRespuestaGuardada } from './texto-de-respuesta'
@@ -70,6 +70,8 @@ export function DetalleDelIntento({
         const pendiente = respuesta.question_type === 'short_answer' && estadoDeLaCorta(respuesta.answer_payload, respuesta.is_correct) === 'sin-calificar'
         const textoPendiente = esPractica ? MI_PROGRESO.quedoSinCalificar : MI_PROGRESO.esperaATuDocente
         // EQE3 · La que suma una parte no va en verde con «Bien».
+        // EQE5.2: ni bien ni mal.
+        const noCuenta = respuesta.answer_payload?.noCuenta === true
         const parcial = !pendiente && respuesta.is_correct === true && esPuntajeParcial(respuesta.answer_payload?.puntaje)
         const correcta = pendiente || esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? '' : formatAttemptAnswerText(respuesta, 'correct')
         return (
@@ -81,11 +83,13 @@ export function DetalleDelIntento({
               <div
                 className={cn(
                   'rounded-md border p-3',
-                  pendiente || parcial ? 'border-borde bg-superficie-tarjeta' : respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
+                  noCuenta || pendiente || parcial ? 'border-borde bg-superficie-tarjeta' : respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
                 )}
               >
                 <div className="flex items-start gap-2">
-                  {pendiente ? (
+                  {noCuenta ? (
+                    <CircleMinus role="img" aria-label={REVISION_DEL_CUESTIONARIO.noContar.marca} className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+                  ) : pendiente ? (
                     <Clock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
                   ) : parcial ? (
                     <CircleMinus role="img" aria-label={MI_PROGRESO.revisadaValoracion.parcial} className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
@@ -98,6 +102,7 @@ export function DetalleDelIntento({
                     <p className="cuerpo-s flex gap-1 font-semibold text-texto">
                       <span className="shrink-0">{i + 1}.</span> <LaTeXRenderer content={respuesta.question_text} className="min-w-0 break-words" />
                     </p>
+                    {noCuenta && <p className="nota font-semibold text-texto" data-no-cuenta="">{MI_PROGRESO.noCuenta}</p>}
                     <RevisadaPorTuProfe payload={respuesta.answer_payload} />
                     {respuesta.answer_payload?.claveCorregida === true && <p className="nota text-texto">{MI_PROGRESO.claveCorregida}</p>}
                     {pendiente && <p className="nota font-semibold text-texto">{textoPendiente}</p>}

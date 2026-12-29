@@ -195,6 +195,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         CROSS JOIN (VALUES (false), (true)) AS v(con_sueltas)
         WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL AND att.user_id <> ${teacher.id}
+          AND ans.answer_payload -> 'noCuenta' IS NULL
           -- EQD1.4: el diagnóstico que se quedó sin tarea no entra: no es práctica.
           AND (att.assignment_id IS NOT NULL OR NOT ${fueDiagnostico('att')})
           -- EQB36.3d: sólo de miembros activos, como las tarjetas.
@@ -218,7 +219,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                COUNT(*) FILTER (WHERE ans.is_correct)::int AS correct
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
-        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL
+        WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> '' AND ans.is_correct IS NOT NULL AND ans.answer_payload -> 'noCuenta' IS NULL
         GROUP BY att.user_id, ans.topic_name
       `,
       sql`

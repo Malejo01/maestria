@@ -53,6 +53,8 @@ export function respuestaSinClave<T extends object>(fila: T): T {
     if (typeof p.puntaje === 'number') pasan.puntaje = p.puntaje
     // EQE3 · Que la docente corrigió la clave se dice; cuál es, no.
     if (p.claveCorregida === true) pasan.claveCorregida = true
+    // EQE5.2: que no cuenta se dice siempre.
+    if (p.noCuenta === true) pasan.noCuenta = true
     const conPartes = partes ? { ...pasan, partesElegidas: partes } : pasan
     f.answer_payload = marca ? { ...conPartes, [CAMPO_REVISADA]: { valoracion: marca.valoracion, nota: marca.nota } } : conPartes
   }

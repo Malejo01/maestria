@@ -83,7 +83,8 @@ describe('repasoParaAvisar (LS315)', () => {
   it('la consulta que recorre las 3.000 filas no trae opciones, respuesta, explicación ni payload', async () => {
     m.respuestas = [respuesta('¿Uno?', false, 5)]
     await repasoParaAvisar('a1', AHORA)
-    const primera = m.textos[0]
+    // EQE5.2: filtrar las que no cuentan no es traer el payload.
+    const primera = m.textos[0].replace("a.answer_payload -> 'noCuenta' IS NULL", 'que_cuenta')
     for (const columna of ['options', 'correct_answer', 'answer_payload', 'explanation']) expect(primera).not.toContain(columna)
     // Y filtra igual que la consulta del repaso: sin diagnósticos, en la ventana, sólo tareas vencidas.
     expect(primera).toMatch(DEJA_AFUERA_LOS_DIAGNOSTICOS)

@@ -60,6 +60,7 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: 
     LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = a.id
     WHERE (a.question_type = 'essay' OR a.answer_payload ->> 'tipo' = 'essay')
       AND a.is_correct IS NULL
+      AND a.answer_payload -> 'noCuenta' IS NULL
       AND ce.confirmada_el IS NULL
       AND (${respuestaId ?? null}::int IS NULL OR a.id = ${respuestaId ?? null}::int)
       -- EQB37.2: dentro de la consulta, para que el tope se aplique después del filtro.
@@ -111,7 +112,7 @@ async function conCortasEnEspera(teacherId: string, ensayos: EnsayoParaCorregir[
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active'
       WHERE a.question_type = 'short_answer'
         AND a.answer_payload ->> 'tipo' IS NULL
-        AND (a.is_correct IS NOT TRUE OR COALESCE(a.answer_payload->'correccionIa'->'parcial' = 'true'::jsonb AND jsonb_typeof(a.answer_payload->'puntaje') = 'number', false)) AND NOT COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false)
+        AND (a.is_correct IS NOT TRUE OR COALESCE(a.answer_payload->'correccionIa'->'parcial' = 'true'::jsonb AND jsonb_typeof(a.answer_payload->'puntaje') = 'number', false)) AND NOT COALESCE(jsonb_typeof(a.answer_payload->'corregidaPorDocente') = 'object' AND a.answer_payload->'corregidaPorDocente'->>'valoracion' IN ('bien','parcial','mal'), false) AND a.answer_payload->'noCuenta' IS NULL
         AND (att.user_id, asg.id) IN (SELECT u.alumno, u.tarea FROM unnest(${ensayos.map((e) => e.alumnoId)}::text[], ${ensayos.map((e) => e.tareaId)}::int[]) AS u(alumno, tarea))
       GROUP BY att.user_id, asg.id
       LIMIT 200
@@ -154,6 +155,7 @@ export async function contarParaCorregir(teacherId: string): Promise<number> {
       LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = a.id
       WHERE (a.question_type = 'essay' OR a.answer_payload ->> 'tipo' = 'essay')
         AND a.is_correct IS NULL
+        AND a.answer_payload -> 'noCuenta' IS NULL
         AND ce.confirmada_el IS NULL
     `) as Fila[]
     return Number(fila?.n ?? 0)
