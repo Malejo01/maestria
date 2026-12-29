@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { sql } from '@/lib/db'
+import { sinMarcas } from '@/lib/no-contar'
 import type { Question, TeacherQuizStatus } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { cursosSinPlan } from '@/lib/plan-del-curso-server'
@@ -158,7 +159,7 @@ export async function POST(req: Request) {
         ${status},
         ${JSON.stringify(selectedTopics)},
         ${questions.length},
-        ${JSON.stringify(questions)},
+        ${JSON.stringify(sinMarcas(questions))},
         ${pedagogyContext},
         NOW(),
         NOW()

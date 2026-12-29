@@ -5,6 +5,8 @@ import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
+import { esIdDeLaBase } from '@/lib/id-valido'
+import { esPreguntaQueNoCuenta } from '@/lib/no-contar-server'
 import { esPantallaDeQuienPide } from '@/lib/duenio-del-pedido-server'
 import { CODIGO_DE_OTRA_CUENTA } from '@/lib/resultado-del-cliente'
 
@@ -84,6 +86,11 @@ export async function POST(req: Request) {
     // EQC6.6: el apunte de una pantalla que quedó de otra persona no entra en la cuenta de quien está ahora.
     if (!(await esPantallaDeQuienPide(body.duenio, userId))) {
       return NextResponse.json({ error: ERRORES_API.entroOtraPersona, codigo: CODIGO_DE_OTRA_CUENTA }, { status: 409 })
+    }
+
+    // EQE5.2: una pregunta que la docente sacó de la cuenta no suma a «A reforzar».
+    if (esIdDeLaBase(body.assignmentId) && typeof body.questionId === 'string' && (await esPreguntaQueNoCuenta(body.assignmentId, body.questionId))) {
+      return NextResponse.json({ tip: null })
     }
 
     const safeTopicId = topicId || topicName.toLowerCase().replace(/\s+/g, '-')

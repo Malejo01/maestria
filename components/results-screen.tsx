@@ -416,6 +416,9 @@ export function ResultsScreen() {
             topicName: answer.topicName,
             misconceptionType: data.misconceptionType || VE.errorSinTipo,
             tip: data.tipText,
+            // EQE5.2: si su docente la sacó de la cuenta, el servidor no lo anota.
+            assignmentId: config.assignmentId ?? undefined,
+            questionId: answer.questionId,
             // EQC6.6: si ahora está otra persona, el servidor no lo anota (409) y acá no cambia nada.
             duenio: config.duenio ?? viewerIdConocido() ?? undefined,
           }),
