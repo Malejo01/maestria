@@ -1,7 +1,7 @@
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import { formatearUsd, type GastoDeUnDocenteEnUnDia } from '@/lib/gasto-ia'
-import { GASTO_IA as T } from '@/lib/textos'
+import { etiquetaDeTabla, GASTO_IA as T } from '@/lib/textos'
 
 /** BA2 · Quienes pasaron el tope diario (sólo observación: no bloquea a nadie). */
 export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEnUnDia[]; tope: number }) {
@@ -12,7 +12,7 @@ export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEn
       {filas.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.tope.vacio}</p>
       ) : (
-        <TablaConScroll etiqueta={T.tope.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <TablaConScroll etiqueta={etiquetaDeTabla(T.tope.titulo)} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <table className="w-full min-w-[30rem] border-collapse text-left">
             <caption className="sr-only">{T.tope.titulo}</caption>
             <thead>

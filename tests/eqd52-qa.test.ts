@@ -8,7 +8,7 @@ describe('EQD5.2 (QA)', () => {
     ['la cabecera de la ficha parte la materia', 'components/docente/ficha-alumno.tsx', /'flex min-w-0 flex-col gap-4 \[overflow-wrap:anywhere\] sm:flex-row sm:items-start'/],
     ['la respuesta en Correcciones parte', 'components/docente/correcciones.tsx', /bg-superficie-tarjeta \[overflow-wrap:anywhere\]" data-ensayo=/],
     ['el fieldset de un criterio puede angostarse', 'components/docente/correcciones.tsx', /<fieldset className="min-w-0 space-y-2">/],
-    ['la vista previa cerrada mide un renglón', 'components/docente/correcciones.tsx', /nota block max-h-\[1lh\] overflow-hidden truncate/],
+    ['la vista previa cerrada mide un renglón', 'components/docente/correcciones.tsx', /nota line-clamp-1 max-h-\[1lh\] text-texto-suave \[overflow-wrap:anywhere\]/],
     ['quitar de la ficha parte', 'components/docente/ficha-alumno.tsx', /BOTONES_QUE_PARTEN\)\} data-quitar-del-grupo/],
     ['guardar qué prepara parte', 'components/docente/editor-preparacion.tsx', /cn\('flex flex-wrap items-center gap-3', BOTONES_QUE_PARTEN\)/],
     ['armar diagnóstico parte', 'components/docente/seccion-diagnostico.tsx', /cn\('flex max-w-full flex-col gap-1 sm:shrink-0 sm:items-end', BOTONES_QUE_PARTEN\)/],

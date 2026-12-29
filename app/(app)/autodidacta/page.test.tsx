@@ -81,7 +81,9 @@ describe('/autodidacta · BK5c', () => {
     render(<Pagina />)
     expect(await screen.findByRole('heading', { name: 'Todavía no subiste ninguna materia.' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Subir mi primera materia/ })).toBeNull()
-    expect(screen.getByText(AUTODIDACTA.vacio.detalle)).toBeTruthy()
+    // C540: un solo párrafo (el de la entrada), así «Crear mi materia» sube.
+    expect(screen.queryByText(/Subí el programa de lo que estudiás/)).toBeNull()
+    expect(screen.getByText(AUTODIDACTA.entradaDetalle)).toBeTruthy()
     expect(screen.getByRole('heading', { name: AUTODIDACTA.ninguna })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Nueva materia' })).toBeNull()
     expect(document.querySelectorAll('form')).toHaveLength(1)

@@ -2,7 +2,7 @@ import { useId } from 'react'
 import Link from 'next/link'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import type { FilaDelInstituto } from '@/lib/como-va-el-instituto-server'
-import { ALUMNOS_DEL_PROGRAMA as T } from '@/lib/textos'
+import { ALUMNOS_DEL_PROGRAMA as T, etiquetaDeTabla } from '@/lib/textos'
 
 /** CX3 · Los números sin nombre de BR3, un programa por fila. Solo recibe conteos ya leídos. */
 export function ComoVaElInstituto({ filas }: { filas: readonly FilaDelInstituto[] }) {
@@ -31,7 +31,7 @@ export function ComoVaElInstituto({ filas }: { filas: readonly FilaDelInstituto[
         ))}
       </ul>
       <div className="hidden sm:block" data-como-va-tabla>
-      <TablaConScroll etiqueta={T.titulo} primeraFija className="rounded-lg border border-borde bg-superficie-tarjeta">
+      <TablaConScroll etiqueta={etiquetaDeTabla(T.titulo)} primeraFija className="rounded-lg border border-borde bg-superficie-tarjeta">
         <table aria-label={T.titulo} className="cuerpo-s w-full text-left">
           <thead>
             <tr>

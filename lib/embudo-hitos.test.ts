@@ -28,12 +28,13 @@ describe('conversiones y división por cero', () => {
     expect(dividir(null, 3)).toBeNull()
     expect(dividir(Number.NaN, 3)).toBeNull()
   })
-  it('entre pares consecutivos; sin base, null', () => {
+  it('L42 (C547) · cada hito sobre «Registro»; sin registros, null', () => {
     const c = conversionesDe({ registro: 4, primera_materia: 2, primer_alumno: 0, primera_tarea: 0, primera_entrega: 0, activado: 0, primer_pago: 0 })
     expect(c[0]).toEqual({ de: 'registro', a: 'primera_materia', valor: 0.5 })
     expect(c[1].valor).toBe(0)
-    expect(c[2].valor).toBeNull()
+    expect(c[2]).toEqual({ de: 'registro', a: 'primera_tarea', valor: 0 })
     expect(c).toHaveLength(6)
+    expect(conversionesDe({ registro: 0, primera_materia: 0, primer_alumno: 0, primera_tarea: 0, primera_entrega: 0, activado: 0, primer_pago: 0 })[0].valor).toBeNull()
   })
   it('formatos', () => {
     expect(formatearConversion(0.456)).toBe('46 %')
@@ -66,7 +67,7 @@ describe('cohortes', () => {
     const meta = filas.find((f) => f.canal === 'meta' && f.campana === null)!
     expect(meta.conteos).toMatchObject({ registro: 3, primera_materia: 2, primer_alumno: 1, activado: 1, primer_pago: 0 })
     expect(meta.conversiones[0].valor).toBeCloseTo(2 / 3)
-    expect(meta.conversiones[1].valor).toBeCloseTo(1 / 2)
+    expect(meta.conversiones[1].valor).toBeCloseTo(1 / 3)
     const x = filas.find((f) => f.campana === 'AD-X')!
     expect(x.conteos.registro).toBe(2)
   })

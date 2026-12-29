@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ComoVaElInstituto } from './como-va-el-instituto'
+import { ALUMNOS_DEL_PROGRAMA as T, etiquetaDeTabla } from '@/lib/textos'
 
 const filas = [
   { programaId: 4, nombre: 'Análisis I', entraron: 12, aceptaron: 5, sobre: 'todos' as const, diagnostico: 9, practicaron: 6 },
   { programaId: 8, nombre: 'Álgebra', entraron: 5, aceptaron: 4, sobre: 'aceptaron' as const, diagnostico: 3, practicaron: 2 },
 ]
+
+describe('L42 · C546 · la región de la tabla', () => {
+  it('no se llama como su sección (axe landmark-unique)', () => {
+    const html = renderToStaticMarkup(<ComoVaElInstituto filas={filas} />)
+    const region = html.match(/<div[^>]*role="region"[^>]*>/)?.[0] ?? ''
+    expect(region).toContain(`aria-label="${etiquetaDeTabla(T.titulo)}"`)
+  })
+})
 
 describe('CX3 · ComoVaElInstituto', () => {
   const html = renderToStaticMarkup(<ComoVaElInstituto filas={filas} />)

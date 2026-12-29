@@ -51,3 +51,11 @@ describe('CargaFallida', () => {
     expect(raiz.className).not.toContain('py-12')
   })
 })
+
+describe('L44 · C570: el texto del bloque de error', () => {
+  it('habla en criollo y el detalle técnico sigue a la vista', () => {
+    render(<CargaFallida que="tus alumnos" detalle="500 · Internal" onReintentar={() => {}} />)
+    expect(screen.getByText('No es que esté vacío: algo falló al cargar. Probá de nuevo en un rato; si sigue igual, avisanos.')).toBeTruthy()
+    expect(screen.getByText('500 · Internal')).toBeTruthy()
+  })
+})

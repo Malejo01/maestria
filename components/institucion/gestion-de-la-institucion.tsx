@@ -39,6 +39,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   // LS444 · Revocar una invitación no se deshace (el link deja de abrir): se confirma, con la fecha en que se creó.
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
   const [avisoDeRevocada, setAvisoDeRevocada] = useState<string | null>(null)
+  const [avisoDeQuitada, setAvisoDeQuitada] = useState<string | null>(null)
   /** L29 (C454): el «Revocar» que abrió el diálogo, y si la invitación de verdad ya no está. */
   const botonDeRevocar = useRef<HTMLButtonElement | null>(null)
   const tituloDePendientes = useRef<HTMLHeadingElement>(null)
@@ -48,6 +49,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
     setOcupado(`inv-${id}`)
     setFallo(null)
     setAvisoDeRevocada(null)
+    setAvisoDeQuitada(null)
     try {
       const res = await fetch(`/api/teacher/institucion/invitaciones/${id}`, { method: 'DELETE' })
       if (res.status === 404) {
@@ -73,6 +75,9 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
     const docente = porQuitar
     setOcupado(`doc-${docente.userId}`)
     setFallo(null)
+    // L46 (C580) · El aviso de lo anterior no puede quedar como si fuera el de esto.
+    setAvisoDeRevocada(null)
+    setAvisoDeQuitada(null)
     try {
       const res = await fetch(`/api/teacher/institucion/docentes/${encodeURIComponent(docente.userId)}`, { method: 'DELETE' })
       if (res.status === 404 || res.status === 409) {
@@ -88,6 +93,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
       if (!res.ok) throw new Error(String(res.status))
       seQuito.current = true
       setPorQuitar(null)
+      setAvisoDeQuitada(g.confirmar.listo(docente.nombre))
       router.refresh()
     } catch {
       setFallo('quitar')
@@ -101,7 +107,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
     <>
       <section aria-labelledby="gestion-pendientes" className="space-y-3" data-invitaciones-pendientes>
         <h2 id="gestion-pendientes" ref={tituloDePendientes} tabIndex={-1} className="titulo-m text-texto outline-none">{g.pendientes.titulo}</h2>
-        <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.length > 0 && ` ${g.pendientes.revocarAviso}`}</p>
+        {invitaciones.length > 0 && <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle} {g.pendientes.revocarAviso}</p>}
         {invitaciones.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
         ) : (
@@ -152,9 +158,10 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
             </li>
           ))}
         </ul>
+        {avisoDeQuitada && <p aria-hidden="true" className="cuerpo-s text-texto [overflow-wrap:anywhere]">{avisoDeQuitada}</p>}
       </section>
 
-      <Anuncio texto={avisoDeRevocada} />
+      <Anuncio texto={avisoDeQuitada ?? avisoDeRevocada} />
       <ConfirmarAccion
         abierto={porRevocar !== null}
         titulo={g.pendientes.revocarDialogo.titulo(porRevocar?.creada ?? '')}

@@ -9,6 +9,13 @@ import { COMENTARIO_MAX, RECOMENDARIA, type Momento, type Recomendaria } from '@
 import { ENCUESTA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
+/** L41 · Contestadas o cerradas en esta pestaña: el layout no se vuelve a leer al navegar y su lectura queda vieja. */
+const resueltas = new Set<string>()
+/** Para los tests: cada uno arranca sin ninguna. */
+export function olvidarEncuestasResueltas() {
+  resueltas.clear()
+}
+
 /**
  * BR4 · La encuesta de «Me preparo solo». Una tarjeta que no bloquea nada y se puede cerrar: después de la 2.ª práctica
  * o TP («¿Te sirvió?») y junto a «¿Cómo te fue?» (post examen). Pregunta al servidor si le toca (una sola vez por materia
@@ -17,7 +24,8 @@ import { cn } from '@/lib/utils'
  */
 export function Encuesta({ materiaId, momento, className, inicial }: { materiaId: number; momento: Momento; className?: string; /** CI5 · Si le toca, leído en el servidor: la tarjeta nace dibujada y no empuja lo de abajo. Sin esto, lo pregunta al montar como siempre. */ inicial?: boolean }) {
   const id = useId()
-  const [pendiente, setPendiente] = useState(inicial ?? false)
+  const clave = `${materiaId}:${momento}`
+  const [pendiente, setPendiente] = useState(() => (inicial === true && resueltas.has(clave) ? false : (inicial ?? false)))
   const [estado, setEstado] = useState<'preguntando' | 'enviado' | 'cerrado'>('preguntando')
   const [puntaje, setPuntaje] = useState<number | null>(null)
   const [recomendaria, setRecomendaria] = useState<Recomendaria | null>(null)
@@ -48,6 +56,7 @@ export function Encuesta({ materiaId, momento, className, inicial }: { materiaId
       setError(true)
       return false
     }
+    resueltas.add(clave)
     return true
   }
 

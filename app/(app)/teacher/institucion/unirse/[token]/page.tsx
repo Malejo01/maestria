@@ -6,7 +6,9 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { InvitacionConCuentaDeAlumno } from '@/components/institucion/invitacion-con-cuenta-de-alumno'
-import { institucionDeLaInvitacion, puedeSumarseComoDocente, rolDeLaCuenta } from '@/lib/instituciones-server'
+import { institucionDeLaInvitacion, miInstitucion, puedeSumarseComoDocente, rolDeLaCuenta } from '@/lib/instituciones-server'
+import { cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { YaSosDocente } from '@/components/institucion/ya-sos-docente'
 import { captureRouteFailure } from '@/lib/observability'
 import { INSTITUCION as T, NO_ENCONTRADA, TITULOS as TIT } from '@/lib/textos'
 
@@ -45,6 +47,17 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
     captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'invitacion' })
   }
 
+  // L46 (C582) · Quien ya es docente del instituto y vuelve a su invitación usada no lee «ya no sirve».
+  let yaDocenteDe: { nombre: string; conCursos: boolean } | null = null
+  if (!invitacion && !esAlumno) {
+    try {
+      const mia = await miInstitucion(viewer.id)
+      if (mia?.rol === 'docente') yaDocenteDe = { nombre: mia.nombre, conCursos: await cursosDisponibles().catch(() => false) }
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'membresia' })
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 py-8">
       {invitacion && esAlumno ? (
@@ -52,6 +65,8 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
       ) : invitacion ? (
         // CW7 · El encabezado lo dibuja AceptarInvitacion: al sumarse se reemplaza por el aviso, que pasa a ser el h1.
         <AceptarInvitacion token={token} nombre={invitacion.nombre} />
+      ) : yaDocenteDe ? (
+        <YaSosDocente institucion={yaDocenteDe.nombre} conCursos={yaDocenteDe.conCursos} />
       ) : (
         <EstadoVacio nivel="h1" titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle}
           // Una cuenta sin rol no ve la Bienvenida en esta URL (el gate la deja pasar): el link malo no puede ser un callejón sin salida.

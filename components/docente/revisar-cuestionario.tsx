@@ -12,9 +12,10 @@ import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Campo } from '@/components/sistema/campo'
-import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
+import { Esqueleto, Latido, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
+import { EditorDePregunta, VistaDePregunta, enfocarFaltante } from '@/components/teacher-quiz-review'
+import { faltanteDe } from '@/lib/pregunta-completa'
 import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision, type EstadoDeLaRevision } from '@/lib/borrador-docente'
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
@@ -70,6 +71,10 @@ export interface RevisarCuestionarioProps {
   bancoMateria?: () => Promise<number | null>
   /** AS1: vuelve a pedir la generación con los mismos parámetros (sin preguntas es el botón principal). */
   onReintentar?: () => void
+  /** L47 (C588): lo que explicó el servidor; sin él, se habla de la conexión. */
+  mensajeDelServidor?: string | null
+  /** L47 (C588): antes de este momento (429) no se ofrece volver a pedir. */
+  reintentarDesde?: number | null
   /** AS5: «Mandar la tarea» (principal) y «Probarlo yo». */
   despuesDeGuardar?: { onMandar: () => void; onProbar: () => void }
   /** BM2f · El nombre de la tarea (opcional): con el sugerido de placeholder; vacío = se usa el sugerido. */
@@ -105,12 +110,16 @@ export function RevisarCuestionario({
   anuncio: anuncioDeAccion = '',
   despuesDeGuardar,
   onReintentar,
+  mensajeDelServidor = null,
+  reintentarDesde = null,
   bancoMateria,
   iaNoDisponible = false,
   nombreDeLaTarea,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [borrador, setBorrador] = useState<Question | null>(null)
+  // L47 · C587: cuántas veces se quiso aplicar sin terminar (0: todavía ninguna).
+  const [intento, setIntento] = useState(0)
   // El pie fijo publica su alto en --alto-barra-de-accion: el círculo de feedback se apoya encima.
   const refDelPie = useBarraDeAccion()
 
@@ -211,23 +220,53 @@ export function RevisarCuestionario({
   const aMitad = puedeCompletar(estado, total, llegaron)
   const faltan = faltantes(total, llegaron)
   // AS1: sin preguntas y sin generación en curso, el principal es «Reintentar» (si hay cómo pedirlo de nuevo).
-  const reintentable = Boolean(onReintentar) && principalEsReintentar(estado, llegaron)
-  const noSePuedeGuardar = guardando || esperandoPreguntas || enCurso
-  // Un botón apagado dice por qué.
-  const motivoDeEspera = guardando || reintentable ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
-
-  // CL6a: «Editar» desde el aviso lleva el foco al editor (el aviso se desmonta y el foco caería en el título).
-  const focoAlEditor = useRef(false)
+  // L47 (C588): con 429, ni «Reintentar» ni «Pedir las que faltan» hasta que pase el plazo.
+  const [plazoVencido, setPlazoVencido] = useState<number | null>(null)
   useEffect(() => {
-    if (!editandoId || !focoAlEditor.current) return
-    focoAlEditor.current = false
+    if (!reintentarDesde) return
+    const espera = setTimeout(() => setPlazoVencido(reintentarDesde), Math.max(0, reintentarDesde - Date.now()))
+    return () => clearTimeout(espera)
+  }, [reintentarDesde])
+  const enEspera = estado === 'error' && Boolean(reintentarDesde) && plazoVencido !== reintentarDesde
+  const reintentable = !enEspera && Boolean(onReintentar) && principalEsReintentar(estado, llegaron)
+  // L47 (C591): el botón de volver a pedir desaparece con el foco: va al título (el de la revisión o el del aviso).
+  const focoTrasReintentar = useRef(false)
+  useEffect(() => {
+    if (!focoTrasReintentar.current) return
+    if (estado !== 'generando') focoTrasReintentar.current = false
+    const activo = document.activeElement
+    if (!activo || activo === document.body || activo === refDelTitulo.current) refDelTitulo.current?.focus()
+  }, [estado, sinNinguna])
+  const volverAPedir = (pedir: () => void) => () => {
+    focoTrasReintentar.current = true
+    pedir()
+  }
+  // Un botón apagado dice por qué.
+  const motivoDeEspera = guardando || reintentable || enEspera ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
+
+  // CL6a + L47 (C590): al abrir el editor el foco va al enunciado (desde «Editar» o desde el aviso).
+  useEffect(() => {
+    if (!editandoId) return
     enfocarEditor(porAtributo('data-editor-de', editandoId))
   }, [editandoId, porAtributo])
 
-  function empezarAEditar(item: PreguntaEnRevision, desdeElAviso = false) {
-    focoAlEditor.current = desdeElAviso
+  useEffect(() => {
+    if (intento > 0 && editandoId) enfocarFaltante(porAtributo('data-editor-de', editandoId))
+    // Al escribir no cambia ninguna de las tres: el foco solo se mueve con cada intento (al abrir, `intento` es 0).
+  }, [intento, editandoId, porAtributo])
+
+  function empezarAEditar(item: PreguntaEnRevision) {
+    setIntento(0)
     setEditandoId(item.id)
     setBorrador(structuredClone(item.pregunta))
+  }
+
+  // L47 · C587: con una sin terminar no se manda a guardar (el server la rechaza): se abre su editor en el campo.
+  function guardarSiEstanCompletas() {
+    const incompleta = preguntas.find((p) => !borrandoIds.includes(p.id) && faltanteDe(p.pregunta))
+    if (!incompleta) return onGuardar()
+    if (editandoId !== incompleta.id) empezarAEditar(incompleta)
+    setIntento((n) => n + 1)
   }
 
   function cerrarEdicion() {
@@ -246,7 +285,7 @@ export function RevisarCuestionario({
               <h2 ref={refDelTitulo} tabIndex={-1} className="titulo-m text-texto outline-none">
                 {iaNoDisponible ? T.sinPreguntas.iaNoDisponible.titulo : T.sinPreguntas.titulo}
               </h2>
-              <p className="cuerpo-s text-texto">{iaNoDisponible ? T.sinPreguntas.iaNoDisponible.cuerpo : T.sinPreguntas.cuerpo}</p>
+              <p className="cuerpo-s text-texto">{iaNoDisponible ? T.sinPreguntas.iaNoDisponible.cuerpo : (mensajeDelServidor ?? T.sinPreguntas.cuerpo)}</p>
               {iaNoDisponible && (
                 <Boton variante="secundario" asChild>
                   <Link href={HREF_DEL_BANCO}>{T.sinPreguntas.iaNoDisponible.banco}</Link>
@@ -300,11 +339,11 @@ export function RevisarCuestionario({
           // AS8: el aviso arriba de la lista, con ícono y a tamaño de lectura.
           <div role={estado === 'error' ? 'alert' : 'status'} className="flex items-start gap-3 rounded-lg border border-flojo bg-flojo-fondo p-3">
             <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
-            <p className="cuerpo-s text-texto">{estado === 'error' ? T.errorConFaltantes(faltan) : T.cortado(llegaron, total)}</p>
+            <p className="cuerpo-s text-texto">{estado !== 'error' ? T.cortado(llegaron, total) : mensajeDelServidor ? T.errorDelServidorConFaltantes(mensajeDelServidor, faltan) : T.errorConFaltantes(faltan)}</p>
           </div>
         )}
         {aMitad && !guardado && !reintentable && (
-          <Boton variante="secundario" disabled={noSePuedeGuardar} onClick={onGuardar}>
+          <Boton variante="secundario" disabled={esperandoPreguntas || enCurso} aria-disabled={guardando || undefined} className="aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave" onClick={() => !guardando && guardarSiEstanCompletas()}>
             {guardando ? T.guardando : T.guardarLasQueLlegaron(llegaron)}
           </Boton>
         )}
@@ -345,11 +384,14 @@ export function RevisarCuestionario({
                     <EditorDePregunta
                       question={borrador}
                       onChange={(cambios) => setBorrador({ ...borrador, ...cambios } as Question)}
+                      faltante={intento > 0 ? faltanteDe(borrador) : null}
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Boton
                       onClick={() => {
+                        // L47 · C587
+                        if (faltanteDe(borrador)) return setIntento((n) => n + 1)
                         onEditar(item.id, { ...borrador, origin: 'editada' } as Question)
                         setAprobadas((antes) => new Set([...antes, clave]))
                         cerrarEdicion()
@@ -373,7 +415,7 @@ export function RevisarCuestionario({
                       <p className="nota text-texto-suave">{T.sinVerificarDetalle}</p>
                     </div>
                   )}
-                  {!guardado && <AvisoDeClave pregunta={item.pregunta} numero={item.indice} onEditar={() => empezarAEditar(item, true)} />}
+                  {!guardado && <AvisoDeClave pregunta={item.pregunta} numero={item.indice} onEditar={() => empezarAEditar(item)} />}
                   <div className="max-w-prose">
                     <VistaDePregunta question={item.pregunta} />
                   </div>
@@ -397,8 +439,10 @@ export function RevisarCuestionario({
                         variante="secundario"
                         // Mientras rehace, el botón dice «Rehaciendo…»: ese texto visible es su nombre (WCAG 2.5.3).
                         aria-label={rehaciendo.includes(item.id) ? undefined : T.aria.rehacer(item.indice)}
-                        disabled={rehaciendo.includes(item.id)}
-                        onClick={() => onRehacer(item.id)}
+                        // L47 (C591): con `disabled` el navegador le saca el foco.
+                        aria-disabled={rehaciendo.includes(item.id) || undefined}
+                        className="aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave"
+                        onClick={() => !rehaciendo.includes(item.id) && onRehacer(item.id)}
                       >
                         <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {rehaciendo.includes(item.id) ? T.rehaciendo : T.rehacer}
@@ -422,14 +466,17 @@ export function RevisarCuestionario({
 
         {esqueletos > 0 && (
           <li className="list-none">
-            <ZonaDeCarga etiqueta={T.armandoTodo} className="space-y-3">
+            <ZonaDeCarga etiqueta={T.armandoTodo} sinLatido className="space-y-3">
               {Array.from({ length: esqueletos }, (_, i) => (
                 <div key={i} data-esqueleto className="min-w-0 space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                   <p aria-hidden="true" className="cuerpo-s text-texto-suave">
                     {T.armando(llegaron + i + 1, total)}
                   </p>
-                  <Esqueleto className="h-4 w-4/5" />
-                  <Esqueleto className="h-4 w-3/5" />
+                  {/* L47 (C593): late lo gris; el texto queda quieto para no perder contraste. */}
+                  <Latido className="space-y-3">
+                    <Esqueleto className="h-4 w-4/5" />
+                    <Esqueleto className="h-4 w-3/5" />
+                  </Latido>
                 </div>
               ))}
             </ZonaDeCarga>
@@ -453,10 +500,15 @@ export function RevisarCuestionario({
       {
         // En el <body>: un ancestro con `transform` (una animación de entrada) haría que `fixed` se ancle a él y no a la pantalla.
         typeof document !== 'undefined' &&
+          // L47 (C588): con 429 y sin ninguna pregunta no hay nada que ofrecer ni que contar: sin pie.
+          !(enEspera && llegaron === 0) &&
           createPortal(
             <div
               ref={refDelPie}
               data-pie-de-revision
+              // L47 (C593): va en el <body>, fuera de <main>: con nombre, es un landmark (axe «region»).
+              role="region"
+              aria-label={T.pieEtiqueta}
               className="fixed inset-x-0 bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-superficie-tarjeta p-4"
             >
               {guardado ? (
@@ -503,15 +555,15 @@ export function RevisarCuestionario({
                     </div>
                   )}
                   {reintentable ? (
-                    <Boton className="grow" onClick={onReintentar}>
+                    <Boton className="grow" onClick={volverAPedir(() => onReintentar!())}>
                       {T.reintentar}
                     </Boton>
                   ) : aMitad ? (
-                    <Boton className="grow" disabled={guardando || enCurso} onClick={onCompletarFaltantes}>
+                    !enEspera && <Boton className="grow" disabled={guardando || enCurso} onClick={volverAPedir(onCompletarFaltantes)}>
                       {T.pedirFaltan(faltan)}
                     </Boton>
                   ) : (
-                    <Boton className="grow" disabled={noSePuedeGuardar} onClick={onGuardar}>
+                    !enEspera && <Boton className="grow aria-disabled:border aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:bg-superficie-base" disabled={esperandoPreguntas || enCurso} aria-disabled={guardando || undefined} onClick={() => !guardando && guardarSiEstanCompletas()}>
                       {guardando ? T.guardando : T.guardar}
                     </Boton>
                   )}

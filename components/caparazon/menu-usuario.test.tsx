@@ -295,3 +295,16 @@ describe('MenuUsuario — Mi inicio (AN1)', () => {
     expect(screen.queryByRole('menuitemradio')).toBeNull()
   })
 })
+
+describe('MenuUsuario · L43 · C561 · el renglón resaltado', () => {
+  it('el texto suave pasa a `text-texto` en todo renglón resaltado (4,44:1 en claro)', async () => {
+    fetchMock.mockImplementation(() => new Promise<Response>(() => {}))
+    const usuario = userEvent.setup({ delay: null })
+    render(<MenuUsuario nombre="Karina Álvarez" email="eqa-l43@ejemplo.test" rol="DOCENTE" vistaPrevia={false} />)
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
+    const menu = await screen.findByRole('menu')
+    const conTextoSuave = [...menu.querySelectorAll('[role^="menuitem"]')].filter((item) => item.querySelector('.text-texto-suave'))
+    expect(conTextoSuave.length).toBeGreaterThan(0)
+    for (const item of conTextoSuave) expect(item.className).toContain('focus:[&_.text-texto-suave]:text-texto')
+  })
+})

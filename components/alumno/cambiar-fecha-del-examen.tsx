@@ -89,7 +89,7 @@ export function CambiarFechaDelExamen({
             setMensaje(null)
           }}
         >
-          {T.cambiarFecha}
+          {fechaExamen ? T.cambiarFecha : T.ponerFecha}
         </button>
       )}
       <AnimatePresence initial={false}>

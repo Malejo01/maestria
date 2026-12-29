@@ -34,6 +34,9 @@ export default function ProbarPage() {
         ))}
       </ul>
       <p className="nota text-center text-texto-suave">{T.sinGuardar}</p>
+      <noscript>
+        <p className="cuerpo-s text-center font-semibold text-texto">{T.sinJs}</p>
+      </noscript>
       <Link href="/" className="cuerpo-s font-semibold text-texto underline underline-offset-4">
         {T.volver}
       </Link>

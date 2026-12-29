@@ -11,7 +11,8 @@ import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { faltanteDe, type FaltanteDePregunta } from '@/lib/pregunta-completa'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -178,6 +179,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   const [guardadoComo, setGuardadoComo] = useState<string>(() => stableStringify(conIdsUnicos(quiz.questions)))
   const [questions, setQuestions] = useState<Question[]>(() => structuredClone(conIdsUnicos(quiz.questions)))
   const [editando, setEditando] = useState<number | null>(() => (editarPregunta !== undefined && quiz.questions[editarPregunta] ? editarPregunta : null))
+  // L47 · C587: cuántas veces se quiso cerrar o guardar con la pregunta abierta sin terminar (0: todavía ninguna).
+  const [intento, setIntento] = useState(0)
+  useEffect(() => {
+    if (intento > 0 && editando !== null) enfocarFaltante(document.querySelector(`[data-editor-de="${editando}"]`))
+    // Al escribir no cambia ninguna: el foco solo se mueve con cada intento (al abrir otra, `intento` vuelve a 0).
+  }, [intento, editando])
   // EQD5.1: lo editado sin guardar también queda en el equipo.
   const borradorLocal = useRef<ControlDelBorrador>(null)
   const preguntasGuardadas = useMemo(() => JSON.parse(guardadoComo) as Question[], [guardadoComo])
@@ -357,6 +364,12 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   /** EQB17.2 · Lo editado cuenta como revisado al dejar el editor («Listo» o «Editar» otra). Si se sale sin guardar, se pierde con el cambio. */
   const editar = (siguiente: number | null) => {
+    // L47 · C587: la que se editó no se deja sin enunciado o sin la correcta.
+    if (editando !== null && editadaDesdeLoGuardado(questions[editando], guardadoComo) && faltanteDe(questions[editando])) {
+      setIntento((n) => n + 1)
+      return
+    }
+    setIntento(0)
     if (editando !== null && editadaDesdeLoGuardado(questions[editando], guardadoComo)) {
       setAprobadas((actuales) => new Set([...actuales, claves[editando]]))
     }
@@ -425,6 +438,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   const guardar = useCallback(
     async (strategy: 'in_place' | 'copy', status?: 'saved', listo?: boolean): Promise<TeacherQuiz | null> => {
+      // L47 · C587: lo tocado (o todo, al pasar un borrador a listo) tiene que estar completo.
+      const incompleta = questions.findIndex((q) => (listo || editadaDesdeLoGuardado(q, guardadoComo)) && faltanteDe(q))
+      if (incompleta >= 0) {
+        setEditando(incompleta)
+        setIntento((n) => n + 1)
+        return null
+      }
       setGuardando(true)
       try {
         const res = await fetch(`/api/teacher/quizzes/${quiz.id}`, {
@@ -808,7 +828,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
                 {enEdicion ? (
                   <div data-editor-de={index} tabIndex={-1} className="outline-none">
-                    <EditorDePregunta question={q} onChange={(cambios) => actualizar(index, cambios)} />
+                    <EditorDePregunta question={q} onChange={(cambios) => actualizar(index, cambios)} faltante={intento > 0 ? faltanteDe(q) : null} />
                   </div>
                 ) : (
                   <VistaDePregunta question={q} />
@@ -1175,37 +1195,61 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
 // ─── Editor de una pregunta ──────────────────────────────────────────────────
 
+/** L47 · C587: el foco va al campo que falta; si no es un campo de texto (marcar la correcta), al primer control. */
+export function enfocarFaltante(contenedor: Element | null) {
+  const destino = contenedor?.querySelector<HTMLElement>('[data-faltante]') ?? contenedor?.querySelector<HTMLElement>('input, button')
+  destino?.focus()
+}
+
 export function EditorDePregunta({
   question,
   onChange,
+  faltante = null,
 }: {
   question: Question
   onChange: (cambios: Partial<Question>) => void
+  /** L47 · C587: lo que impidió aplicar; se dice junto a su campo, que recibe el foco (`enfocarFaltante`). */
+  faltante?: FaltanteDePregunta | null
 }) {
+  const idError = useId()
+  const marcas = (campo: string) =>
+    faltante?.campo === campo ? { 'data-faltante': true, 'aria-invalid': true, 'aria-describedby': idError } : {}
+  const error = (campo: string) =>
+    faltante?.campo === campo ? (
+      <p id={idError} role="alert" className="nota font-semibold text-flojo">
+        {faltante.mensaje}
+      </p>
+    ) : null
   return (
-    <div className="space-y-3">
+    // L47 (C593): los campos del editor, a 44 px.
+    <div className="space-y-3 [&_input:not([type=radio],[type=checkbox])]:min-h-11 [&_textarea]:min-h-11">
       <Campo label={RC.enunciado}>
         <Textarea autoComplete="off"
+          {...marcas('enunciado')}
           value={question.question}
           rows={3}
           onChange={(e) => onChange({ question: e.target.value } as Partial<Question>)}
         />
       </Campo>
+      {error('enunciado')}
 
       {question.type === 'multiple_choice' && (
-        <Campo label={RC.opcionesMarcaLaCorrecta}>
+        <Campo grupo label={RC.opcionesMarcaLaCorrecta}>
           <div className="space-y-2">
             {question.options.map((opcion, i) => (
               <div key={i} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name={`correcta-${question.id}`}
-                  checked={question.correctAnswer === i}
-                  onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
-                  className="size-5 shrink-0 accent-accion"
-                  aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
-                />
+                <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input
+                    type="radio"
+                    name={`correcta-${question.id}`}
+                    checked={question.correctAnswer === i}
+                    onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
+                    className="size-5 shrink-0 accent-accion"
+                    aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
+                  />
+                </label>
                 <Input autoComplete="off"
+                  {...marcas(`opcion-${i}`)}
                   value={opcion}
                   onChange={(e) => {
                     const options = [...question.options]
@@ -1215,28 +1259,33 @@ export function EditorDePregunta({
                 />
               </div>
             ))}
+            {question.options.map((_, i) => <Fragment key={i}>{error(`opcion-${i}`)}</Fragment>)}
+            {error('correcta')}
           </div>
         </Campo>
       )}
 
       {question.type === 'multiple_response' && (
-        <Campo label={TIPOS_MOODLE_TEXTOS.variasCorrectas.editor}>
+        <Campo grupo label={TIPOS_MOODLE_TEXTOS.variasCorrectas.editor}>
           <div className="space-y-2">
             {question.options.map((opcion, i) => (
               <div key={i} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="size-5 shrink-0 accent-accion"
-                  checked={question.correctAnswers.includes(i)}
-                  onChange={(e) => {
-                    const correctAnswers = e.target.checked
-                      ? [...question.correctAnswers, i].sort((a, b) => a - b)
-                      : question.correctAnswers.filter((x) => x !== i)
-                    onChange({ correctAnswers } as Partial<Question>)
-                  }}
-                  aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
-                />
+                <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0 accent-accion"
+                    checked={question.correctAnswers.includes(i)}
+                    onChange={(e) => {
+                      const correctAnswers = e.target.checked
+                        ? [...question.correctAnswers, i].sort((a, b) => a - b)
+                        : question.correctAnswers.filter((x) => x !== i)
+                      onChange({ correctAnswers } as Partial<Question>)
+                    }}
+                    aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
+                  />
+                </label>
                 <Input autoComplete="off"
+                  {...marcas(`opcion-${i}`)}
                   value={opcion}
                   onChange={(e) => {
                     const options = [...question.options]
@@ -1246,6 +1295,8 @@ export function EditorDePregunta({
                 />
               </div>
             ))}
+            {question.options.map((_, i) => <Fragment key={i}>{error(`opcion-${i}`)}</Fragment>)}
+            {error('correcta')}
           </div>
         </Campo>
       )}
@@ -1257,6 +1308,7 @@ export function EditorDePregunta({
               {question.pairs.map((par, i) => (
                 <div key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                   <Input autoComplete="off"
+                    {...marcas(`par-${i}-left`)}
                     value={par.left}
                     aria-label={TIPOS_MOODLE_TEXTOS.emparejamiento.izquierda(i + 1)}
                     onChange={(e) => {
@@ -1266,6 +1318,7 @@ export function EditorDePregunta({
                   />
                   <span aria-hidden="true">→</span>
                   <Input autoComplete="off"
+                    {...marcas(`par-${i}-right`)}
                     value={par.right}
                     aria-label={TIPOS_MOODLE_TEXTOS.emparejamiento.derecha(i + 1)}
                     onChange={(e) => {
@@ -1277,6 +1330,7 @@ export function EditorDePregunta({
               ))}
             </div>
           </Campo>
+          {faltante?.campo.startsWith('par') && error(faltante.campo)}
           <Campo label={TIPOS_MOODLE_TEXTOS.emparejamiento.distractoresEditor}>
             <Textarea autoComplete="off"
               rows={2}
@@ -1291,34 +1345,42 @@ export function EditorDePregunta({
         <Campo label={TIPOS_MOODLE_TEXTOS.ordenamiento.editor}>
           <Textarea autoComplete="off"
             rows={5}
+            {...marcas('items')}
             value={question.items.join('\n')}
             onChange={(e) => onChange({ items: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } as Partial<Question>)}
           />
         </Campo>
       )}
 
+      {question.type === 'ordering' && error('items')}
+
       {question.type === 'calculated' && <EditorDeCalculada question={question} onChange={onChange} />}
+      {question.type === 'calculated' && error('formula')}
 
       {question.type === 'essay' && <EditorDeRubrica question={question} onChange={onChange} />}
 
       {question.type === 'missing_word' && (
         <>
           <Campo label={TIPOS_MOODLE_TEXTOS.palabraFaltante.editorTexto}>
-            <Textarea autoComplete="off" rows={2} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
+            <Textarea autoComplete="off" {...marcas('texto')} rows={2} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
           </Campo>
-          <Campo label={RC.opcionesMarcaLaCorrecta}>
+          {error('texto')}
+          <Campo grupo label={RC.opcionesMarcaLaCorrecta}>
             <div className="space-y-2">
               {question.options.map((opcion, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name={`correcta-${question.id}`}
-                    checked={question.correctAnswer === i}
-                    onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
-                    className="size-5 shrink-0 accent-accion"
-                    aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
-                  />
+                  <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+                    <input
+                      type="radio"
+                      name={`correcta-${question.id}`}
+                      checked={question.correctAnswer === i}
+                      onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
+                      className="size-5 shrink-0 accent-accion"
+                      aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
+                    />
+                  </label>
                   <Input autoComplete="off"
+                    {...marcas(`opcion-${i}`)}
                     value={opcion}
                     onChange={(e) => {
                       const options = [...question.options]
@@ -1328,6 +1390,8 @@ export function EditorDePregunta({
                   />
                 </div>
               ))}
+              {question.options.map((_, i) => <Fragment key={i}>{error(`opcion-${i}`)}</Fragment>)}
+              {error('correcta')}
             </div>
           </Campo>
         </>
@@ -1336,11 +1400,13 @@ export function EditorDePregunta({
       {(question.type === 'gapselect' || question.type === 'ddwtos') && (
         <>
           <Campo label={TIPOS_MOODLE_TEXTOS.huecos.editorTexto}>
-            <Textarea autoComplete="off" rows={4} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
+            <Textarea autoComplete="off" {...marcas('texto')} rows={4} value={question.text} onChange={(e) => onChange({ text: e.target.value } as Partial<Question>)} />
           </Campo>
+          {error('texto')}
           <Campo label={TIPOS_MOODLE_TEXTOS.huecos.editorPalabras}>
             <Textarea autoComplete="off"
               rows={5}
+              {...marcas('palabras')}
               value={question.choices.join('\n')}
               onChange={(e) => onChange({ choices: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } as Partial<Question>)}
             />
@@ -1349,7 +1415,7 @@ export function EditorDePregunta({
       )}
 
       {question.type === 'true_false' && (
-        <Campo label={RC.respuestaCorrecta}>
+        <Campo grupo label={RC.respuestaCorrecta}>
           <div className="flex gap-2">
             {[true, false].map((valor) => (
               <Button
@@ -1357,7 +1423,7 @@ export function EditorDePregunta({
                 type="button"
                 size="sm"
                 variant={question.correctAnswer === valor ? 'default' : 'outline'}
-                className={cn(question.correctAnswer === valor && HOVER_LLENO)}
+                className={cn('min-h-11', question.correctAnswer === valor && HOVER_LLENO)}
                 onClick={() => onChange({ correctAnswer: valor } as Partial<Question>)}
               >
                 {valor ? RC.verdadero : RC.falso}
@@ -1367,15 +1433,19 @@ export function EditorDePregunta({
         </Campo>
       )}
 
+      {question.type === 'true_false' && error('correcta')}
+
       {question.type === 'numeric' && (
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo label={RC.respuestaNumerica}>
             <CampoNumerico
+              {...marcas('respuesta')}
               valor={question.correctAnswer}
               fraccion={question.fraccion}
               onValor={(valor, _vacio, fraccion) => {
                 // K2: escribir una fracción la guarda como fracción; un decimal la saca.
-                if (valor !== null) onChange({ correctAnswer: valor, fraccion: fraccion ?? undefined } as Partial<Question>)
+                // L47: vaciada o ilegible queda sin respuesta; si no, se aplicaría el número anterior.
+                onChange({ correctAnswer: valor, fraccion: fraccion ?? undefined } as Partial<Question>)
               }}
             />
           </Campo>
@@ -1414,9 +1484,12 @@ export function EditorDePregunta({
         </div>
       )}
 
+      {question.type === 'numeric' && error('respuesta')}
+
       {question.type === 'short_answer' && (
         <Campo label={RC.respuestasAceptadas}>
           <Textarea autoComplete="off"
+            {...marcas('respuesta')}
             rows={3}
             value={question.acceptedAnswers.join('\n')}
             onChange={(e) =>
@@ -1427,6 +1500,8 @@ export function EditorDePregunta({
           />
         </Campo>
       )}
+
+      {question.type === 'short_answer' && error('respuesta')}
 
       <Campo label={RC.explicacion}>
         <Textarea autoComplete="off"
@@ -1571,7 +1646,11 @@ function CampoNumerico({
   valor,
   fraccion,
   onValor,
+  ...marcas
 }: {
+  'data-faltante'?: boolean
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
   /** Nombre accesible propio, cuando el <Campo> que lo envuelve rotula a más de un campo. */
   nombre?: string
   valor: number | null
@@ -1588,6 +1667,7 @@ function CampoNumerico({
       aria-label={nombre}
       value={texto}
       aria-invalid={texto.trim() !== '' && leerRespuesta(texto) === null}
+      {...marcas}
       onChange={(e) => {
         setTexto(e.target.value)
         const lectura = leerRespuesta(e.target.value)
@@ -1597,7 +1677,18 @@ function CampoNumerico({
   )
 }
 
-function Campo({ label, children }: { label: string; children: React.ReactNode }) {
+function Campo({ label, children, grupo = false }: { label: string; children: React.ReactNode; /** L47: varios controles con su propia etiqueta. */ grupo?: boolean }) {
+  const id = useId()
+  if (grupo) {
+    return (
+      <div role="group" aria-labelledby={id} className="space-y-1">
+        <span id={id} className="nota font-semibold text-texto-suave">
+          {label}
+        </span>
+        {children}
+      </div>
+    )
+  }
   return (
     <label className="block space-y-1">
       <span className="nota font-semibold text-texto-suave">{label}</span>

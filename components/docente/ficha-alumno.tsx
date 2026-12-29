@@ -11,7 +11,7 @@ import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-prog
 import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
-import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
+import { LISTA_DE_LA_DOCENTE, PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { hrefDeArmarParaAlumno, materiaParaArmarle } from '@/lib/tarea-para-alumno'
@@ -30,7 +30,7 @@ import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
-import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, TEMA_CON_MATERIA } from '@/lib/textos'
+import { NO_ENCONTRADA_DOCENTE, faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, TEMA_CON_MATERIA } from '@/lib/textos'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -187,7 +187,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
     />
   )
 
-  if (noEncontrado && !ficha) return <PaginaNoEncontrada inicio="/teacher" />
+  if (noEncontrado && !ficha) return <PaginaNoEncontrada inicio={LISTA_DE_LA_DOCENTE.alumno} propia={NO_ENCONTRADA_DOCENTE.alumno} />
   if (error && !ficha) {
     return (
       <div className="flex flex-col gap-3">
@@ -531,7 +531,7 @@ function PlanillaDeIntentos({ intentos, userId }: { intentos: Ficha['intentos'];
                 <td className="py-3 pr-3 align-top text-texto">
                   {intento.tarea !== null && intento.asignacionId !== null && !intento.diagnostico ? (
                     // CE5 · La fila abre las respuestas de este alumno en esta tarea (la revisión, filtrada por alumno).
-                    <Link href={urlDeRevisionDelAlumno(userId, intento.asignacionId)} aria-label={T.planilla.verRespuestas(intento.tarea)} data-ver-respuestas className="font-semibold text-accion hover:text-accion-hover hover:underline">
+                    <Link href={urlDeRevisionDelAlumno(userId, intento.asignacionId)} aria-label={T.planilla.verRespuestas(intento.tarea)} data-ver-respuestas className="inline-flex min-h-11 items-center font-semibold text-accion hover:text-accion-hover hover:underline">
                       {intento.tarea}
                     </Link>
                   ) : (

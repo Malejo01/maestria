@@ -150,6 +150,24 @@ export default async function RaizPage() {
           <CampoCodigo />
         </TarjetaEntrada>
       </section>
+
+      <nav aria-label={PORTADA.pie.etiqueta}>
+        <ul role="list" className="flex flex-wrap items-center justify-center gap-x-6">
+          {(
+            [
+              ['/precios', PORTADA.pie.precios],
+              ['/ayuda', PORTADA.pie.ayuda],
+              ['/novedades', PORTADA.pie.novedades],
+            ] as const
+          ).map(([href, texto]) => (
+            <li key={href}>
+              <Link href={href} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-texto underline underline-offset-4">
+                {texto}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   )
 }

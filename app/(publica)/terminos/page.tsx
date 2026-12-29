@@ -1,3 +1,6 @@
+import Link from 'next/link'
+import { Logo } from '@/components/sistema/logo'
+import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { Metadata } from 'next'
 import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '@/lib/legal-config'
 
@@ -8,7 +11,11 @@ export const metadata: Metadata = {
 
 export default function TerminosPage() {
   return (
-    <div className="max-w-4xl mx-auto py-8 md:py-12 prose prose-stone dark:prose-invert">
+    <div className="w-full max-w-4xl mx-auto py-8 md:py-12 prose prose-stone dark:prose-invert">
+      {/* L45 (C573): fuera de la barra, la manera de volver a la portada (con sesión, la barra ya la tiene). */}
+      <Link href="/" aria-label={ETIQUETAS_ACCESIBLES.logo} className="not-prose mb-6 inline-block [[data-con-barra]_&]:hidden">
+        <Logo />
+      </Link>
       <h1>Términos y Condiciones de Uso</h1>
       <p className="text-texto-suave">Última actualización: {LEGAL_LAST_UPDATED}</p>
 
@@ -47,7 +54,7 @@ export default function TerminosPage() {
         <p>
           Los <strong>Alumnos</strong> acceden a la Plataforma de dos maneras posibles: a través de una sesión de
           invitado (&quot;Guest Session&quot;) mediante un código provisto por su Docente —que es la vía recomendada
-          para el uso escolar y no requiere correo electrónico—, o bien creando una <strong>cuenta propia</strong>
+          para el uso escolar y no requiere correo electrónico—, o bien creando una <strong>cuenta propia</strong>{' '}
           con autenticación de Google. Los Alumnos se comprometen a:
         </p>
         <ul role="list">
@@ -112,7 +119,7 @@ export default function TerminosPage() {
       <section>
         <h2>8. Jurisdicción y Ley Aplicable</h2>
         <p>
-          Los presentes Términos y Condiciones se regirán e interpretarán de acuerdo con las leyes de la 
+          Los presentes Términos y Condiciones se regirán e interpretarán de acuerdo con las leyes de la{' '}
           <strong>República Argentina</strong>. Cualquier controversia derivada de la aplicación, interpretación o 
           ejecución de los mismos, será sometida a la jurisdicción de los Tribunales Ordinarios competentes correspondientes 
           al domicilio del responsable de la Plataforma.

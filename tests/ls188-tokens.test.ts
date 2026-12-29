@@ -22,7 +22,7 @@ const ARCHIVOS = [
   'components/docente/grupo/controles-de-planilla.tsx',
   'components/docente/esqueletos.tsx',
   'components/classroom-report-parts.tsx',
-  'app/(app)/privacidad/page.tsx',
+  'app/(publica)/privacidad/page.tsx',
   'app/(app)/practicar/practicar-cliente.tsx',
 ]
 const SUELTAS = /\btext-(?:xs|sm|base|lg|xl)\b|text-\[(?!15px)\d+px\]|\brounded-(?:xl|2xl)\b|\bbg-card\b|\bborder-border\b|\b(?:text|bg|border)-primary\b|\b(?:text|bg|border)-primary\/|muted-foreground/

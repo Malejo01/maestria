@@ -41,7 +41,7 @@ export function TarjetaDeMateria({
       : TRABAJO_PRACTICO.empezado.progreso(empezado.conRespuesta, empezado.total)
     : null
   // C457: el cupo se descuenta al generar, así que la última práctica dejada a medias se puede seguir.
-  const botonDeHoy = tarjeta?.puedePracticarHoy || (tarjeta?.sinCupo && progresoEmpezado)
+  const botonDeHoy = tarjeta?.puedePracticarHoy || tarjeta?.puedeHacerSimulacro || (tarjeta?.sinCupo && progresoEmpezado)
   return (
     <div data-materia={materia.id} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <Link href={`/autodidacta/${materia.id}`} className="flex min-h-11 items-center justify-between gap-3 hover:text-accion">
@@ -105,6 +105,10 @@ export function TarjetaDeMateria({
               {progresoEmpezado ? (
                 <Link href={`/autodidacta/${materia.id}`} aria-label={T.lista.seguirDe(materia.nombre, progresoEmpezado)} data-seguir="">
                   {T.lista.seguir}
+                </Link>
+              ) : tarjeta?.puedeHacerSimulacro ? (
+                <Link href={`/autodidacta/${materia.id}#para-hoy`} aria-label={T.lista.hacerElSimulacroDe(materia.nombre)}>
+                  {T.lista.hacerElSimulacro}
                 </Link>
               ) : (
                 <Link href={`/autodidacta/${materia.id}#para-hoy`} aria-label={T.lista.practicarHoyDe(materia.nombre)}>

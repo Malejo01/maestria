@@ -133,14 +133,16 @@ describe('C475 · sin cupo, lo resaltado tiene acción', () => {
   it('«Para hoy» sin cupo va sin marco de acción y con el texto nuevo', async () => {
     const c = await montar(sinCupo)
     neutra(q(c, '[data-practica-de-hoy]'))
-    expect(q(c, '[data-sin-cupo-hoy]').textContent).toBe('Ya usaste las prácticas gratis en esta materia. Podés mirar cómo vas en Mi progreso.')
+    expect(q(c, '[data-sin-cupo-hoy]').textContent).toBe('Ya usaste las prácticas gratis en esta materia. Podés mirar cómo vas en cada unidad.')
   })
 
-  it.each([
-    ['en la semana del final', enDias(5)],
-    ['el día del examen', enDias(0)],
-  ])('%s sin cupo, la caja va sin marco de acción', async (_caso, fechaExamen) => {
-    const c = await montar({ ...sinCupo, fechaExamen })
+  it('en la semana del final sin cupo no hay caja (C538)', async () => {
+    const c = await montar({ ...sinCupo, fechaExamen: enDias(5) })
+    expect(c.querySelector('[data-semana-del-final]')).toBeNull()
+  })
+
+  it('el día del examen sin cupo, la caja va sin marco de acción', async () => {
+    const c = await montar({ ...sinCupo, fechaExamen: enDias(0) })
     neutra(q(c, '[data-semana-del-final]'))
   })
 

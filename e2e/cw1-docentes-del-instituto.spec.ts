@@ -11,7 +11,7 @@ import { BASE } from './base'
  *   1. El admin (stg-admin-qa), en la ficha del instituto: «Generar link», el link visible y «Vence el…».
  *   2. La docente sembrada abre el link, «Sumarme», y queda en `miembros_institucion` con rol `docente`.
  *   3. De vuelta en la ficha: la docente está en la lista y la invitación ya no figura como sin usar.
- *   4. Una segunda invitación se revoca con la confirmación y su link da «Este link ya no sirve».
+ *   4. Una segunda invitación se revoca con la confirmación y su link no suma a nadie (L46, C582: quien ya es docente lee «ya sos docente»).
  *   5. La docente (no admin) pidiendo la ruta del admin recibe 404.
  *   6. A 390 y 1280 px: sin desborde y axe sin serious ni critical. Pedidos a rutas de IA: 0.
  *
@@ -135,7 +135,7 @@ test('la ficha, recargada con goto: la docente figura y la invitación ya no est
   await expect(ficha().getByRole('button', { name: /^Quitar/ })).toHaveCount(0)
 })
 
-test('una segunda invitación se revoca con la confirmación, y su link ya no sirve', async () => {
+test('una segunda invitación se revoca con la confirmación, y su link no suma', async () => {
   const segundo = await generarLink()
   expect(segundo).not.toBe(link)
   await abrirFicha()
@@ -147,15 +147,15 @@ test('una segunda invitación se revoca con la confirmación, y su link ya no si
   await dialogo.getByRole('button', { name: new RegExp(`^${T.gestion.pendientes.revocarDialogo.si}$`) }).click()
   await expect(ficha().locator('[data-invitacion]')).toHaveCount(0, { timeout: 30_000 })
   await expect(ficha().getByText(T.gestion.pendientes.vacio)).toBeVisible()
-  // La docente ya integra el instituto: el link revocado no suma a nadie y muestra que no sirve.
+  // La docente ya integra el instituto: el link revocado no suma a nadie y, como ya es docente, se lo dice (L46, C582).
   await docente.goto(new URL(segundo).pathname)
-  await expect(contenido(docente).getByRole('heading', { name: T.unirse.invalida.titulo })).toBeVisible({ timeout: 60_000 })
+  await expect(contenido(docente).getByRole('heading', { name: T.unirse.listo(NOMBRE_INSTITUTO) })).toBeVisible({ timeout: 60_000 })
   expect(await aparece(contenido(docente).getByRole('button', { name: new RegExp(`^${T.unirse.boton}$`) }), 1500)).toBe(false)
 })
 
 test('quien no es admin recibe 404 en la ruta del admin', async () => {
   // Señal positiva primero: la docente está con sesión (la página de unirse la leyó).
-  await expect(contenido(docente).getByRole('heading', { name: T.unirse.invalida.titulo })).toBeVisible()
+  await expect(contenido(docente).getByRole('heading', { name: T.unirse.listo(NOMBRE_INSTITUTO) })).toBeVisible()
   const r = await docente.request.post(`/api/admin/instituciones/portal/${institutoId}/invitaciones`)
   expect(r.status()).toBe(404)
   const d = await docente.request.delete(`/api/admin/instituciones/portal/${institutoId}/invitaciones/1`)

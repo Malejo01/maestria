@@ -134,3 +134,11 @@ describe('L37-d · C518: el primer pintado, antes de que lleguen las materias', 
     expect(document.querySelector('[data-contador]')).not.toBeNull()
   })
 })
+
+describe('L46 · C585 · el Hoy de la coordinación tiene su h1', () => {
+  it.each([true, false])('sin materias propias: %s', (sinMaterias) => {
+    useAppStore.setState({ materiasDelDocente: sinMaterias ? 0 : 2 })
+    render(<PanelDelDocente coordinacion cursosDelInstituto coordinaSinMaterias={sinMaterias} />)
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Hoy'])
+  })
+})

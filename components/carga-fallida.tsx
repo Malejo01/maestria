@@ -25,6 +25,7 @@ export function CargaFallida({
   onReintentar,
   compacta = false,
   delAlumno = false,
+  aSalvo = T.sinDetalle,
 }: {
   que: string
   /** Detalle técnico. Sin él, el bloque dice solo que los datos están a salvo (un único mensaje). */
@@ -34,6 +35,8 @@ export function CargaFallida({
   compacta?: boolean
   /** EQD3.3 · La lee un alumno: sin el texto del error; solo se dice si fue la conexión. */
   delAlumno?: boolean
+  /** C563 · Sin `detalle`, la línea que dice qué está a salvo. */
+  aSalvo?: string
 }) {
   useEffect(() => {
     if (delAlumno && detalle && detalle !== ERRORES.sinConexion) console.error('[carga-fallida]', detalle)
@@ -50,7 +53,7 @@ export function CargaFallida({
           <p className="nota break-words px-4 text-texto-suave">{detalle}</p>
         </>
       ) : (
-        <p className="nota mx-auto max-w-sm text-texto-suave">{T.sinDetalle}</p>
+        <p className="nota mx-auto max-w-sm text-texto-suave">{aSalvo}</p>
       )}
       <Boton variante="secundario" onClick={onReintentar}>
         {T.reintentar}

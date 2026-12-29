@@ -45,6 +45,7 @@ export function TarjetaDeGrupo({
   particular = false,
   vocabulario = (texto) => texto,
   cursoQueRecibe = '',
+  mostrarNombre = false,
 }: {
   grupo: DatosDeLaTarjeta
   materia: string
@@ -56,6 +57,8 @@ export function TarjetaDeGrupo({
   vocabulario?: Vocabulario
   /** EQB28.2 · El nombre del curso que sí recibe, para decirlo cuando éste no. */
   cursoQueRecibe?: string
+  /** C556 · La materia tiene otro grupo: la tarjeta del link dice cuál es éste. */
+  mostrarNombre?: boolean
 }) {
   // EQB33.3 · Los nombres accesibles dicen «curso» a quien da un curso, sin tocar el nombre que puso.
   const esCurso = vocabulario('grupo') === 'curso'
@@ -93,7 +96,7 @@ export function TarjetaDeGrupo({
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={copiado ? undefined : particular ? T.particular.copiarLink(materia) : esCurso ? T.copiarLinkCurso(grupo.name) : T.copiarLink(grupo.name)}
+        aria-label={copiado ? undefined : particular ? T.particular.copiarLink(mostrarNombre ? `${materia} · ${grupo.name}` : materia) : esCurso ? T.copiarLinkCurso(grupo.name) : T.copiarLink(grupo.name)}
         onClick={async (evento) => {
           evento.stopPropagation()
           try {
@@ -123,7 +126,7 @@ export function TarjetaDeGrupo({
           <h2 className="titulo-m min-w-0 text-texto [overflow-wrap:anywhere]">
             <a
               href={ruta}
-              className="enlace-del-grupo inline-flex items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline"
+              className="enlace-del-grupo inline-flex min-h-11 items-center gap-1 outline-none after:absolute after:inset-0 after:rounded-lg after:content-[''] hover:underline"
               onClick={(evento) => {
                 if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button !== 0) return
                 evento.preventDefault()
@@ -131,7 +134,10 @@ export function TarjetaDeGrupo({
                 router.push(ruta)
               }}
             >
-              {materia}
+              <span className="min-w-0">
+                {materia}
+                {mostrarNombre && <span className="cuerpo-s block text-texto-suave">{grupo.name}</span>}
+              </span>
               <ChevronRight aria-hidden="true" className="size-5 text-texto-suave" strokeWidth={TRAZO_ICONO} />
             </a>
           </h2>

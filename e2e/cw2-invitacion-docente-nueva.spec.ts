@@ -124,7 +124,7 @@ test('1 · la cuenta sin rol abre el link, se suma y llega a «Cursos del instit
   await contenido(nueva).getByRole('button', { name: INSTITUCION.unirse.boton, exact: true }).click()
   const aviso = contenido(nueva).locator('[data-aviso-union]')
   await expect(aviso).toContainText(INSTITUCION.unirse.listo(NOMBRE_INSTITUTO), { timeout: 60_000 })
-  const cursos = aviso.getByRole('link', { name: CURSOS_INSTITUTO.docente.enCuenta.titulo, exact: true })
+  const cursos = aviso.getByRole('link', { name: INSTITUCION.unirse.armarPrimerCurso, exact: true })
   expect(await aparece(cursos, 10_000), 'con cursos disponibles, el enlace principal es «Cursos del instituto»').toBe(true)
   await expect(aviso.getByRole('link', { name: INSTITUCION.unirse.irAlPanel, exact: true })).toBeVisible()
   await sinGraves(nueva, 'invitación aceptada a 1280')

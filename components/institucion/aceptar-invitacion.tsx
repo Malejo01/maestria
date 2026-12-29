@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { Boton } from '@/components/sistema/boton'
-import { CUENTA, CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
+import { YaSosDocente } from '@/components/institucion/ya-sos-docente'
+import { CUENTA, INSTITUCION as T } from '@/lib/textos'
 
 /**
  * BC2 · El botón «Sumarme» de la invitación.
  * CW7 · Con `nombre`, dibuja también el encabezado de la invitación (h1 y párrafo de privacidad), que desaparece al sumarse:
- * el h1 pasa a ser el aviso «Ya integrás …».
+ * el h1 pasa a ser el aviso «Listo, ya sos docente de …».
  */
 export function AceptarInvitacion({ token, nombre }: { token: string; /** El instituto al que invitan: si falta, no se dibuja el encabezado. */ nombre?: string }) {
   const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida' | 'cuenta_de_alumno'>('quieto')
@@ -62,26 +63,7 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
         </header>
       )}
       <div aria-live="polite" className="empty:sr-only" data-aviso-union>
-        {institucion && (
-          <div className="space-y-3">
-            <h1 ref={tituloDelAviso} tabIndex={-1} className="titulo-l text-texto outline-none">{T.unirse.listo(institucion)}</h1>
-            {/* CW7 · Enlaces comunes y no `Link`: la navegación del cliente reusa el caparazón de alumna ya pintado (el rol nuevo llega del servidor, y `router.refresh()` acá recargaría la página con el link ya usado). */}
-            {conCursos ? (
-              <div className="flex flex-wrap gap-3">
-                <Boton variante="principal" asChild>
-                  <a href="/teacher/institucion/cursos">{CURSOS_INSTITUTO.docente.enCuenta.titulo}</a>
-                </Boton>
-                <Boton variante="secundario" asChild>
-                  <a href="/teacher">{T.unirse.irAlPanel}</a>
-                </Boton>
-              </div>
-            ) : (
-              <Boton variante="principal" asChild>
-                <a href="/teacher">{T.unirse.irAlPanel}</a>
-              </Boton>
-            )}
-          </div>
-        )}
+        {institucion && <YaSosDocente institucion={institucion} conCursos={conCursos} tituloRef={tituloDelAviso} />}
       </div>
       {!institucion && (
         <div className="space-y-3">

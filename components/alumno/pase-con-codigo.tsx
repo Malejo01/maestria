@@ -20,7 +20,7 @@ type Cubre = { porcentaje: number; canje: boolean } | { motivo: string } | null
  * palabras: «Tu instituto te regala el pase» si cubre todo, o el porcentaje.
  * Sin código, es el botón de siempre.
  */
-export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; textoDelPase: string }) {
+export function PaseConCodigo({ materiaId, textoDelPase, dias }: { materiaId: number; textoDelPase: string; /** C534 · Días hasta el examen; null sin fecha. Pasado el examen el pase no se ofrece (L40). */ dias: number | null }) {
   const [codigo, setCodigo] = useState<string | null>(null)
   const [cubre, setCubre] = useState<Cubre>(null)
   const [activando, setActivando] = useState(false)
@@ -77,7 +77,7 @@ export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; 
 
   return (
     <div className="space-y-2" data-codigo-del-link={codigo && cubre && 'porcentaje' in cubre ? (cubre.canje ? 'regalo' : 'descuento') : undefined}>
-      <p className="nota text-texto">{T.paseExplicado}</p>
+      <p className="nota text-texto">{dias === null ? T.paseExplicado.sinFecha : dias === 0 ? T.paseExplicado.elDiaDelExamen : T.paseExplicado.conFecha}</p>
       {cubre && 'porcentaje' in cubre && cubre.canje ? (
         <>
           <p className="cuerpo-s font-semibold text-logrado">{C.regalado}</p>

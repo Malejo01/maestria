@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { CARGA_FALLIDA, NO_ENCONTRADA } from '@/lib/textos'
+import { CARGA_FALLIDA, NO_ENCONTRADA_DOCENTE } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
@@ -27,9 +27,8 @@ describe('FichaAlumno · LS458 · alumno que no existe o no es tuyo', () => {
   it('404: la pantalla «No encontramos esta página» con el link al inicio de la docente', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ error: 'Ese alumno no está en tus grupos.' }), { status: 404 }))
     render(<FichaAlumno userId="otro" />)
-    expect(await screen.findByRole('heading', { name: NO_ENCONTRADA.titulo })).toBeTruthy()
-    expect(screen.getByText(NO_ENCONTRADA.detalle)).toBeTruthy()
-    expect((screen.getByRole('link', { name: NO_ENCONTRADA.irAlInicio }) as HTMLAnchorElement).getAttribute('href')).toBe('/teacher')
+    expect(await screen.findByRole('heading', { name: NO_ENCONTRADA_DOCENTE.alumno.titulo })).toBeTruthy()
+    expect((screen.getByRole('link', { name: NO_ENCONTRADA_DOCENTE.alumno.boton }) as HTMLAnchorElement).getAttribute('href')).toBe('/teacher?seccion=alumnos')
     expect(screen.queryByRole('button', { name: CARGA_FALLIDA.reintentar })).toBeNull()
     expect(screen.queryByText(/no está en tus grupos/i)).toBeNull()
   })
@@ -38,6 +37,6 @@ describe('FichaAlumno · LS458 · alumno que no existe o no es tuyo', () => {
     vi.mocked(fetch).mockResolvedValue(new Response('{}', { status: 500 }))
     render(<FichaAlumno userId="otro" />)
     expect(await screen.findByRole('button', { name: CARGA_FALLIDA.reintentar })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: NO_ENCONTRADA.titulo })).toBeNull()
+    expect(screen.queryByRole('heading', { name: NO_ENCONTRADA_DOCENTE.alumno.titulo })).toBeNull()
   })
 })

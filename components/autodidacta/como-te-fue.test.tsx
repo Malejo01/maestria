@@ -190,3 +190,22 @@ describe('ComoTeFue (COM6b) · en una cuenta, guardada: false sigue como en COM6
     expect(await screen.findByText('Fecha nueva del examen')).toBeTruthy()
   })
 })
+
+describe('C533 · cada botón dice lo suyo mientras guarda', () => {
+  const abrir = async (nombre: string) => {
+    pedirJson.mockReturnValue(new Promise(() => {}))
+    render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: nombre }))
+    return screen.getAllByRole('button')
+  }
+
+  it.each([
+    ['Aprobé', ['Archivando…', 'No aprobé', 'Todavía no rendí']],
+    ['No aprobé', ['Aprobé', 'Guardando…', 'Todavía no rendí']],
+    ['Todavía no rendí', ['Aprobé', 'No aprobé', 'Guardando…']],
+  ])('al tocar «%s»', async (nombre, textos) => {
+    const botones = await abrir(nombre)
+    expect(botones.map((b) => b.textContent)).toEqual(textos)
+    expect(botones.every((b) => (b as HTMLButtonElement).disabled)).toBe(true)
+  })
+})
