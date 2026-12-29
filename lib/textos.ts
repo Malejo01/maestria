@@ -3164,6 +3164,10 @@ export const MI_PROGRESO = {
   esperaATuDocente: 'Falta que la corrija tu docente',
   quedoSinCalificar: 'Quedó sin calificar',
   /** EQB35.2 · La fila de una tarea con cortas pendientes: los aciertos son solo sobre las calificadas. */
+  /** EQE3 · En lugar de «2/2» cuando alguna respuesta sumó solo una parte. */
+  conPuntosParciales: 'con puntos parciales',
+  /** EQE3 (G4) · Su respuesta se volvió a corregir porque la correcta estaba mal cargada. */
+  claveCorregida: 'Tu profe corrigió la respuesta correcta de esta pregunta y se volvió a calcular tu nota.',
   sobreCalificadas: (aciertos: number, calificadas: number) => `${aciertos}/${calificadas} ${calificadas === 1 ? 'calificada' : 'calificadas'}`,
   titulo: 'Mi progreso',
   /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
@@ -6086,6 +6090,15 @@ export const TAREA_IMPRESA = {
   noEntregar: 'No se entrega a los alumnos.',
 } as const
 
+/** EQE2.1 · Cuánto de una pregunta es un puntaje de 0 a 1, dicho en palabras. */
+export function parteDeLaPregunta(puntaje: number): string {
+  if (puntaje >= 1) return 'la pregunta entera'
+  if (puntaje === 0.25) return 'un cuarto de la pregunta'
+  if (puntaje === 0.5) return 'la mitad de la pregunta'
+  if (puntaje === 0.75) return 'tres cuartos de la pregunta'
+  return `el ${Math.round(puntaje * 100)} % de la pregunta`
+}
+
 /** Ronda W · W5: la respuesta larga (ensayo) y su corrección. */
 export const ENSAYO = {
   loQueSeEspera: 'Lo que se va a mirar en tu respuesta:',
@@ -6096,8 +6109,8 @@ export const ENSAYO = {
   enCorreccionDetalle: 'Esta respuesta la corrige tu docente. Cuando la corrija, vas a ver la nota y su devolución. Mientras tanto no cuenta para tu nota.',
   enCorreccionCorto: 'En corrección: la corrige tu docente.',
   enCorreccionResultados: (n: number) => (n === 1 ? '1 respuesta larga en corrección: la nota es sin ella hasta que tu docente la corrija.' : `${n} respuestas largas en corrección: la nota es sin ellas hasta que tu docente las corrija.`),
-  /** EQD7.1: cómo cuenta una nota parcial en la del intento (`aprueba`, `valeComoAcierto`). */
-  cuentaEnLaNota: (bien: boolean) => `En la nota de la tarea cuenta como ${bien ? 'bien' : 'mal'}.`,
+  /** EQD7.1 · EQE2.1: cuánto suma en la nota del intento (`puntajeDe`). */
+  cuentaEnLaNota: (puntaje: number) => (puntaje > 0 ? `En la nota de la tarea suma ${parteDeLaPregunta(puntaje)}.` : 'En la nota de la tarea no suma.'),
   corregida: (nota: string) => `Corregida: ${nota}`,
   devolucionDelDocente: 'La devolución de tu docente',
   rubrica: {
@@ -6175,14 +6188,14 @@ export const CORTAS_REVISADAS = {
   cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
   vacio: {
     titulo: 'No hay respuestas cortas para revisar',
-    detalle: 'Acá aparecen las respuestas cortas que la IA dio por malas o no pudo corregir, en las tareas que mandaste.',
+    detalle: 'Acá aparecen las respuestas cortas que la IA dio por malas o por parciales, o que no pudo corregir, en las tareas que mandaste.',
   },
   noDisponible: 'No se pudieron leer las respuestas cortas. Probá de nuevo en un rato.',
   tarea: (t: string) => `En «${t}»`,
   respuestaDelAlumno: 'Lo que escribió',
   aceptadas: 'Lo que se aceptaba',
   laIa: 'Lo que dijo la IA',
-  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala' },
+  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala', parcial: 'La dio por parcial' },
   /** Es de antes de que se guardara lo que dice la IA: no se le atribuye ningún veredicto. */
   sinDatoDeLaIa: 'No quedó guardado lo que dijo la IA.',
   /** Respuestas anteriores a que se guardara el motivo (y tareas sin la migración 070). */
@@ -6191,7 +6204,10 @@ export const CORTAS_REVISADAS = {
   tuCorreccion: 'Tu corrección',
   valoraciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
   /** EQB2.3 · El botón de elegir dice lo que pasa con la nota; «Revisada por vos: Parcial» sigue corto. */
-  opciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial (cuenta como bien)' },
+  opciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial (suma una parte)' },
+  /** EQE2.1 · Lo que se elige al marcar «Parcial». */
+  cuantoSuma: '¿Cuánto suma?',
+  partes: { 0.25: 'Un cuarto', 0.5: 'La mitad', 0.75: 'Tres cuartos', 1: 'Entera, como hasta ahora' } as Record<number, string>,
   nota: 'Nota para el alumno (opcional)',
   notaAyuda: 'La ve en su historial, junto a «Revisada por tu profe».',
   guardar: 'Guardar revisión',
@@ -6205,8 +6221,10 @@ export const CORTAS_REVISADAS = {
   deAcuerdoEnLaPregunta: (n: number) => `Estoy de acuerdo con la IA en las ${n} de esta pregunta`,
   confirmarEnBloque: {
     titulo: (n: number) => (n === 1 ? '¿Confirmás la corrección de la IA?' : `¿Confirmás las ${n} correcciones de la IA?`),
-    detalle: (bien: number, mal: number) =>
-      `${bien === 1 ? '1 queda Bien' : `${bien} quedan Bien`} y ${mal === 1 ? '1 queda Mal' : `${mal} quedan Mal`}. Cada una se puede cambiar después en «Ya revisadas».`,
+    detalle: (bien: number, mal: number, parcial = 0) =>
+      `${bien === 1 ? '1 queda Bien' : `${bien} quedan Bien`}${parcial > 0 ? ', ' : ' y '}${mal === 1 ? '1 queda Mal' : `${mal} quedan Mal`}${
+        parcial > 0 ? ` y ${parcial === 1 ? '1 queda Parcial (suma la mitad)' : `${parcial} quedan Parcial (suman la mitad)`}` : ''
+      }. Cada una se puede cambiar después en «Ya revisadas».`,
     si: (n: number) => `Sí, confirmar las ${n}`,
     no: 'Volver',
   },
@@ -6220,7 +6238,10 @@ export const CORTAS_REVISADAS = {
   sinPendientes: 'No hay respuestas cortas esperando tu revisión.',
   guardando: 'Guardando…',
   yaRevisada: (v: string) => `Revisada por vos: ${v}`,
+  sumaHoy: (puntaje: number) => `Hoy suma ${parteDeLaPregunta(puntaje)}.`,
   guardada: (alumno: string, nota: string) => `Listo: el intento de ${alumno} quedó en ${nota}.`,
+  /** EQE3 · Del mismo alumno quedan largas en esa tarea: esa nota no es la final. */
+  faltanLargas: (n: number) => `Todavía ${n === 1 ? 'falta' : 'faltan'} ${contar(n, 'respuesta larga', 'respuestas largas')} en esta tarea: la nota puede cambiar.`,
   noSePudo: 'No se pudo guardar la revisión. Probá de nuevo.',
   elegiUna: 'Elegí Bien, Mal o Parcial.',
 } as const
@@ -7009,6 +7030,8 @@ export const ERRORES_API = {
   repartoNoEsTuyo: 'Ese reparto no es tuyo',
   noReconocemosLaTareaDeLaLista: 'No reconocemos esa tarea. Volvé a la lista y elegila de nuevo.',
   usuarioNoEncontrado: 'No encontramos tu usuario.',
+  /** EQE3 · Una pestaña que quedó abierta después de borrar la cuenta. */
+  cuentaYaNoExiste: 'Esta cuenta ya no existe. Cerrá la sesión y volvé a entrar.',
   // LS494 · Los textos que las rutas tenían escritos en el código (misma redacción que antes; los que nombran detalles técnicos están anotados en docs/calidad/ls494-errores-de-api.md).
   noEncontrado: 'No encontrado',
   noSePudoLeerElUso: 'No se pudo leer el uso de IA',
@@ -7321,8 +7344,18 @@ export const AVISOS_DE_EXITO = {
     titulo: 'Guardado como copia',
     detalle: (tareasMandadas: number) =>
       tareasMandadas === 0
-        ? 'El original quedó intacto, con los intentos ya rendidos.'
-        : `El original quedó intacto, con los intentos ya rendidos. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
+        ? 'La versión anterior quedó guardada.'
+        : `La versión anterior quedó guardada. ${contar(tareasMandadas, 'tarea mandada usa', 'tareas mandadas usan')} la versión nueva.`,
+    /** EQE2.3 (G4) · Qué pasó con las notas ya puestas. */
+    notas: ({ notas, subieron, bajaron, porCorregir, quedaron }: { notas: number; subieron: number; bajaron: number; porCorregir: number; quedaron: number }) => {
+      const detalle = [subieron > 0 && contar(subieron, 'subió', 'subieron'), bajaron > 0 && contar(bajaron, 'bajó', 'bajaron')].filter(Boolean).join(' y ')
+      const cambio = detalle ? `${contar(notas, 'nota cambió', 'notas cambiaron')}: ${detalle}.` : 'Ninguna nota cambió.'
+      return [
+        cambio,
+        porCorregir > 0 && `${contar(porCorregir, 'respuesta corta espera', 'respuestas cortas esperan')} tu corrección.`,
+        quedaron > 0 && `${contar(quedaron, 'respuesta era de una versión anterior de la pregunta y quedó como estaba', 'respuestas eran de una versión anterior de la pregunta y quedaron como estaban')}.`,
+      ].filter(Boolean).join(' ')
+    },
   },
 } as const
 
@@ -7734,15 +7767,93 @@ export const MI_CUENTA = {
   volver: 'Volver a mi panel',
   /** El renglón de arriba del menú, que lleva a la página. */
   enMenu: 'Mi cuenta',
-  enMenuDetalle: 'Cómo das clases, mails, novedades',
+  enMenuDetalle: 'Tu nombre, mails, cómo das clases, borrar la cuenta',
+  enMenuDetalleAlumno: 'Tu nombre, borrar la cuenta',
   detalle: 'Lo que cambiás pocas veces, todo junto.',
-  comoDasClases: { titulo: 'Cómo das clases', detalle: 'Cambia cómo cuentan los alumnos en tu plan gratis.' },
+  comoDasClases: { titulo: 'Cómo das clases', detalle: 'Cambia cómo cuentan los alumnos en tu plan.' },
   mails: { titulo: 'Mails que recibís', detalle: 'Elegí cuáles te llegan.' },
   novedades: { titulo: 'Novedades', detalle: 'Lo que sumamos a MaestrIA.' },
   admin: { titulo: 'Administración', detalle: 'El panel de administrador.' },
   vista: {
     titulo: 'Usar mi cuenta como alumno',
     detalle: 'Cambia tu cuenta de verdad. Para mirar la app como la ve un alumno, sin cambiar nada, usá «Ver como alumno» del menú.',
+  },
+} as const
+
+/** EQE2.2 (G3) · El nombre y el email, en «Mi cuenta» (docente y alumno). */
+export const DATOS_DE_LA_CUENTA = {
+  titulo: 'Tus datos',
+  nombre: 'Tu nombre',
+  ayudaDocente: 'Así te ven tus alumnos.',
+  ayudaAlumno: 'Así te ven tus docentes. Si en la lista de un curso figurás con otro nombre, ahí queda ese.',
+  email: 'Email',
+  ayudaEmail: 'Es con el que entrás y no se cambia desde acá.',
+  sinEmail: 'Sin email',
+  guardar: 'Guardar nombre',
+  guardando: 'Guardando…',
+  guardado: 'Listo, guardamos tu nombre.',
+  corto: (min: number) => `El nombre tiene que tener al menos ${contar(min, 'carácter', 'caracteres')}.`,
+  fallo: 'No pudimos guardar tu nombre. Probá de nuevo.',
+  /** La pantalla del alumno. */
+  detalleAlumno: 'Tu nombre y tu cuenta.',
+  volverAlumno: 'Volver a mis tareas',
+} as const
+
+/** EQE2.2 (G3) · Borrar la cuenta: qué se pierde, la confirmación escrita y la pantalla de después. */
+export const BAJA_DE_CUENTA = {
+  titulo: 'Borrar mi cuenta',
+  renglon: 'Antes de borrarla te mostramos qué se pierde.',
+  volver: 'Volver a Mi cuenta',
+  bajada: 'Se borra para siempre y no se puede deshacer. Mirá primero qué se pierde.',
+  contando: 'Contando lo que tenés en tu cuenta…',
+  noSePudoContar: 'No pudimos ver lo que tenés en tu cuenta. Probá de nuevo.',
+  reintentar: 'Probar de nuevo',
+  seBorra: 'Qué se borra',
+  comoDocente: 'Lo que armaste como docente',
+  comoAlumno: 'Lo que hiciste como alumno',
+  materias: (n: number) => contar(n, 'materia', 'materias'),
+  tareas: (n: number) => contar(n, 'tarea guardada', 'tareas guardadas'),
+  grupos: (n: number) => contar(n, 'curso o grupo', 'cursos y grupos'),
+  cursosDelInstituto: (n: number) => `${contar(n, 'curso del instituto', 'cursos del instituto')}: deja de tener docente`,
+  alumnos: (n: number) => contar(n, 'alumno se queda sin tus cursos', 'alumnos se quedan sin tus cursos'),
+  notasDeAlumnos: (n: number) =>
+    `No vas a ver más sus entregas. Quienes tienen cuenta siguen viendo cuántas respuestas tuvieron bien (${contar(n, 'intento', 'intentos')}), pero sin la nota, el curso ni la tarea.`,
+  /** Quien entró sin cuenta ve sus notas solo desde el grupo. */
+  notasDeInvitados: (n: number) => `Quienes entraron sin cuenta dejan de ver sus notas: ${contar(n, 'intento', 'intentos')}.`,
+  devoluciones: 'Nadie va a poder volver a hacer tus tareas. Lo que ya les escribiste al corregir les queda en su historial.',
+  tareasEntregadas: (n: number) => contar(n, 'tarea entregada, con su nota', 'tareas entregadas, con sus notas'),
+  intentos: (n: number) => `Todo tu historial (${contar(n, 'intento', 'intentos')}, con las tareas incluidas) y tu progreso`,
+  materiasPersonales: (n: number) => `${contar(n, 'materia', 'materias')} de «Me preparo solo»`,
+  cursosDeAlumno: (n: number) => `Salís de ${contar(n, 'curso o grupo', 'cursos y grupos')} y tu docente deja de ver tus entregas.`,
+  nada: 'Todavía no tenés materias, tareas ni resultados guardados. Se borran tu nombre, tu email y tu acceso.',
+  planVigente: (hasta: string | null) =>
+    `${hasta ? `Tenés un plan pago vigente hasta el ${hasta}.` : 'Tenés un plan pago vigente.'} Se pierde al borrar la cuenta y la plata no se devuelve automáticamente.`,
+  abrir: 'Borrar mi cuenta',
+  dialogo: {
+    titulo: (email: string | null) => (email ? `¿Borrar la cuenta ${email}?` : '¿Borrar tu cuenta?'),
+    detalle: 'Se borra para siempre, con todo lo de la lista. No hay forma de recuperarla.',
+    etiqueta: (palabra: string) => `Para confirmar, escribí ${palabra}`,
+    falta: (palabra: string) => `Escribí ${palabra} para confirmar.`,
+    confirmar: 'Borrar para siempre',
+    cancelar: 'Quedarme con mi cuenta',
+    borrando: 'Borrando…',
+  },
+  fallo: 'No pudimos borrar tu cuenta. No se borró nada: probá de nuevo.',
+  /** Los motivos que frenan el borrado. El texto termina antes del email de soporte, que la pantalla pone como link. */
+  bloqueado: 'Tu cuenta no se puede borrar desde acá',
+  bloqueos: {
+    pago_pendiente: 'Tenés un pago pendiente. Esperá a que se resuelva o escribí a soporte:',
+    tiene_pagos: 'Tu cuenta tiene pagos registrados. Para borrarla, escribí a soporte:',
+    unica_coordinacion: 'Sos la única persona a cargo de tu instituto. Para borrar la cuenta, escribí a soporte:',
+    admin: 'Las cuentas de administración no se borran desde la app. Si hace falta, escribí a soporte:',
+  },
+  conSoporte: (motivo: string, email: string) => `${motivo} ${email}`,
+  palabraMal: (palabra: string) => `Para borrar la cuenta hay que escribir ${palabra}.`,
+  otroOrigen: 'No pudimos confirmar que el pedido salió de MaestrIA. Volvé a intentarlo desde la app.',
+  borrada: {
+    titulo: 'Borramos tu cuenta',
+    detalle: 'Tu cuenta y lo que tenía ya no están. Si algún día querés volver, podés crear una cuenta nueva.',
+    inicio: 'Ir al inicio',
   },
 } as const
 
@@ -9175,6 +9286,9 @@ export const PANTALLA_DE_RESULTADOS = {
   actualizado: (nota: string, porAhora: boolean) => `Al guardar corregimos lo que faltaba: tu nota${porAhora ? ' por ahora' : ''} es ${nota} de 10.`,
   correctasDeTotal: (correctas: number, total: number) => `${correctas} de ${total} correctas`,
   porcentajeDeAciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
+  /** EQE2.1 · Respuestas que la IA dio por parciales: por qué la nota no coincide con la cuenta de correctas. */
+  parcialesEnLaNota: (n: number) => (n === 1 ? '1 respuesta quedó parcial: suma la mitad en la nota.' : `${n} respuestas quedaron parciales: cada una suma la mitad en la nota.`),
+  parcialEnLaNota: (puntaje: number) => `Quedó parcial: suma ${parteDeLaPregunta(puntaje)} en la nota.`,
   /** EQB33.1 · Con respuestas sin calificar, sobre cuántas se calcula. */
   porcentajeSobreCalificadas: (porcentaje: number, calificadas: number) =>
     `${porcentaje}% de aciertos sobre ${calificadas === 1 ? 'la única calificada' : `las ${calificadas} calificadas`}`,
@@ -9359,10 +9473,17 @@ export const REVISION_DEL_CUESTIONARIO = {
   guardarComoCopia: 'Guardar como copia',
   cancelar: 'Cancelar',
   /** EQC13.1 */
-  cambiasteLaClave: 'Cambiaste la respuesta correcta. Quien ya la rindió sigue viendo la anterior: avisale.',
-  copiaDetalle: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
+  /** EQE2.3 (G4) */
+  seRecalculan: 'Cambiaste la respuesta correcta: al guardar se recalculan las notas de quienes ya la rindieron, y van a ver la nueva.',
+  /** EQE2.3 · También cambió lo que se leía: lo que respondieron era sobre otra pregunta. */
+  noSeRecalculan: (n: number) =>
+    n === 1
+      ? 'En una pregunta cambió más que cuál es la correcta (el enunciado, las opciones, el gráfico o el tipo): quienes ya la respondieron conservan su nota.'
+      : `En ${n} preguntas cambió más que cuál es la correcta (el enunciado, las opciones, el gráfico o el tipo): quienes ya las respondieron conservan su nota.`,
+  copiaDetalle: 'Guardar como copia conserva la versión anterior, y hace que los grupos pasen a usar la versión corregida de acá en adelante.',
+  notasQuietas: 'Las notas ya puestas no se mueven.',
   /** EQC12.3 · La particular no tiene grupos. */
-  copiaDetalleParticular: 'Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante. Las notas ya puestas no se mueven.',
+  copiaDetalleParticular: 'Guardar como copia conserva la versión anterior, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante.',
   yaFueRendido: 'Esta tarea ya fue rendida',
   usarLaNueva: 'Usar la nueva',
   pedirOtra: 'Pedir otra',
@@ -10364,10 +10485,9 @@ export const FORMULA_ANCHA = {
   etiqueta: 'Fórmula ancha',
 } as const
 
-/** EQD7.2 · Al corregir, antes de confirmar. */
+/** EQD7.2 · Al corregir, antes de confirmar. EQE2.1: cuánto suma, de 0 a 1. */
 export const CUENTA_EN_LA_NOTA = {
-  bien: 'Esta respuesta va a contar como bien en la nota.',
-  mal: 'Esta respuesta va a contar como mal en la nota.',
+  suma: (puntaje: number) => (puntaje > 0 ? `Esta respuesta va a sumar ${parteDeLaPregunta(puntaje)} en la nota.` : 'Esta respuesta no va a sumar en la nota.'),
 } as const
 
 /** EQD7.2 (revisión) · Importar sin materia: creada, se vuelve a traer las preguntas. */

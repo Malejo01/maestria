@@ -28,7 +28,7 @@ vi.mock('@/lib/db', () => {
     if (t.includes('FROM quiz_answers')) {
       if (t.startsWith('SELECT COUNT(*)')) return [{ n: quienes.length }]
       // La segunda lectura de cortas (revisadas y buenas): ninguna.
-      if (t.includes('AND NOT (a.is_correct IS NOT TRUE')) return []
+      if (t.includes('AND NOT ((a.is_correct IS NOT TRUE')) return []
       return quienes.map((u, i) => ({ respuesta_id: i + 1, intento_id: i + 1, question_index: 0, question_text: 'Consigna', answer_payload: {}, is_correct: null, created_at: '2026-12-22T12:00:00Z', user_id: u, alumno: u, grupo: '3° A', grupo_id: 4, asignacion_id: 1, tarea_id: 1, title: 'Tarea 1', questions: [] }))
     }
     if (/INTERVAL '7 days'/.test(t)) {

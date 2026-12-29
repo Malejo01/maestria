@@ -2,7 +2,7 @@
 
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
-import { cambioAlgunaClave } from '@/lib/clave-cambiada'
+import { clavesCambiadas, type ResumenDelRecalculo } from '@/lib/clave-cambiada'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
 import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, vocabularioDe } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
@@ -28,7 +28,7 @@ import {
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Boton } from '@/components/sistema/boton'
+import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -149,12 +149,12 @@ function origenDe(question: Question): 'ai' | 'ai_regenerada' | 'editada' {
 }
 
 /** EQC12.2 · Qué hace «Guardar como copia», con el vocabulario de la docente. Se monta con el diálogo: el plan se lee solo ahí. */
-function DetalleDeLaCopia() {
+function DetalleDeLaCopia({ conNotasQuietas }: { conNotasQuietas: boolean }) {
   const { datos, cargado } = usePlanDocente()
   // Hasta saber la modalidad no se escribe: a la docente de curso le decía «grupos» un instante.
   if (!cargado) return <Cargando />
   const modalidad = datos?.plan?.modalidad
-  return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}</p>
+  return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}{conNotasQuietas ? ` ${RC.notasQuietas}` : ''}</p>
 }
 
 export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false }: TeacherQuizReviewProps) {
@@ -235,6 +235,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
   /** EQB11.2 · Al aplicar, el aviso y su botón se van: el foco pasa a «Guardar», que queda activo. */
   const botonGuardar = useRef<HTMLButtonElement>(null)
   const focoPendiente = useRef(false)
+  /** EQE3 · Cuántas notas cambiaron con el último guardado: el aviso emergente se va, esto queda. */
+  const [notasRecalculadas, setNotasRecalculadas] = useState('')
   /** Radix devuelve el foco al cerrar (tras la animación de salida): si Aplicar lo pidió, va a «Guardar» y no al botón «Corregir». */
   const alCerrarFoco = (e: Event) => {
     if (!focoPendiente.current) return
@@ -468,6 +470,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         }
 
         const guardado = data.quiz as Record<string, unknown>
+        const cambiaronClaves = clavesCambiadas(JSON.parse(guardadoComo) as Question[], questions).recorregibles.size > 0
         const delServidor = (guardado.questions as Question[]) ?? questions
         const normalizado: TeacherQuiz = {
           ...quiz,
@@ -504,10 +507,13 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
           ...(data.original ? { original: data.original as { id: number; title: string } } : {}),
         })
 
+        const notas = data.copiado && cambiaronClaves && data.recalculo ? AVISOS_DE_EXITO.tareaGuardadaComoCopia.notas(data.recalculo as ResumenDelRecalculo) : ''
+        setNotasRecalculadas(notas)
         toast({
+          ...(notas ? { duration: 15_000 } : {}),
           title: data.copiado ? AVISOS_DE_EXITO.tareaGuardadaComoCopia.titulo : AVISOS_DE_EXITO.tareaGuardada.titulo,
           description: data.copiado
-            ? AVISOS_DE_EXITO.tareaGuardadaComoCopia.detalle(Number(data.reasignadas ?? 0))
+            ? `${AVISOS_DE_EXITO.tareaGuardadaComoCopia.detalle(Number(data.reasignadas ?? 0))}${notas ? ` ${notas}` : ''}`
             : AVISOS_DE_EXITO.tareaGuardada.detalle(normalizado.questions.length),
         })
         return normalizado
@@ -527,6 +533,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
+  const cambiadas = conflicto ? clavesCambiadas(JSON.parse(guardadoComo) as Question[], questions) : null
   const Rotulo = tituloComoPagina || enDialogo ? 'p' : 'h2'
   /** EQB19.3 · La que acompaña al contador en la barra fija. */
   const accionFija = esBorrador ? 'listo' : onAprobarYMandar && !yaMandada ? 'mandar' : 'guardar'
@@ -571,6 +578,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
         {!sucio && accionFija !== 'guardar' && botonDeGuardar}
       </div>
+      {notasRecalculadas && (
+        <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" data-notas-recalculadas="">
+          {notasRecalculadas}
+        </p>
+      )}
 
       {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
           además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
@@ -930,8 +942,16 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
       {/* ─── Conflicto: ya hay alumnos que rindieron ───────────────────────── */}
       <Dialog open={conflicto !== null} onOpenChange={(open) => !open && setConflicto(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
+        <DialogContent
+          className="max-w-lg"
+          onCloseAutoFocus={(e) => {
+            // EQE3 · Al pedir el guardado «Guardar» queda apagado y pierde el foco: al cancelar se le devuelve.
+            if (!botonGuardar.current || botonGuardar.current.disabled) return
+            e.preventDefault()
+            botonGuardar.current.focus()
+          }}
+        >
+          <DialogHeader className="min-w-0 [overflow-wrap:anywhere]">
             <DialogTitle>{RC.yaFueRendido}</DialogTitle>
             <DialogDescription>
               {conflicto && (
@@ -942,6 +962,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   {RC.yaLoRindieron(conflicto.totalStudents)} {RC.intentos(conflicto.totalAttempts)} {RC.enTotal}
                 </>
               )}
+              {/* EQE2.3 (G4) · Corregir una clave rehace las notas ya puestas. EQE3: en la descripción, para que un lector lo diga al abrir. */}
+              {cambiadas && cambiadas.recorregibles.size > 0 && <span className="mt-2 block font-semibold text-texto">{RC.seRecalculan}</span>}
+              {cambiadas && cambiadas.distintas > 0 && <span className="mt-2 block font-semibold text-texto">{RC.noSeRecalculan(cambiadas.distintas)}</span>}
             </DialogDescription>
           </DialogHeader>
 
@@ -958,13 +981,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
             </ul>
           )}
 
-          <DetalleDeLaCopia />
-          {/* EQC13.1 · La copia no toca los intentos hechos: quien ya rindió sigue leyendo la clave anterior. */}
-          {conflicto && cambioAlgunaClave(JSON.parse(guardadoComo) as Question[], questions) && (
-            <p className="cuerpo-s font-semibold text-texto">{RC.cambiasteLaClave}</p>
-          )}
+          <DetalleDeLaCopia conNotasQuietas={cambiadas === null || cambiadas.recorregibles.size + cambiadas.distintas === 0} />
 
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className={cn('flex min-w-0 flex-wrap justify-end gap-2 [&_button]:h-auto', BOTONES_QUE_PARTEN)}>
             <Button variant="outline" onClick={() => setConflicto(null)}>
               {RC.cancelar}
             </Button>

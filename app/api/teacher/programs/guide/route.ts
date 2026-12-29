@@ -404,12 +404,6 @@ export async function POST(req: Request) {
       )
     }
 
-    // Con el archivo temporal ya localizado: si no existe, la request murió
-    // antes de costar nada y no tiene por qué consumir cupo.
-    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'guia_programa' })
-    if (!guard.ok) return guard.response
-    guardAbierto = guard
-
     const upload = uploads[0] as { file_name: string; mime_type: string; file_data: Buffer | Uint8Array }
     const mimeType = normalizarMimeDePrograma(upload.file_name, upload.mime_type)
     const fileBuffer = Buffer.isBuffer(upload.file_data) ? upload.file_data : Buffer.from(upload.file_data)
@@ -428,19 +422,20 @@ export async function POST(req: Request) {
     })
 
     // EQC14.5: pasado de los topes no se lee una parte ni va entero al modelo.
-    if (porGrande) {
-      await guard.fail()
-      return NextResponse.json({ error: porGrande }, { status: 422 })
-    }
+    if (porGrande) return NextResponse.json({ error: porGrande }, { status: 422 })
 
     // Una imagen o un escaneo no tienen texto para buscar el ancla: van
     // enteros al modelo, como en /extract (I1).
     const modo = elModeloLoLee(mimeType) ? comoLeerPrograma({ mimeType, texto: extractedText, paginas }) : 'texto'
 
     if (modo === 'texto' && (!extractedText || extractedText.length < 100)) {
-      await guard.fail()
       return NextResponse.json({ error: NO_SE_PUDO_LEER }, { status: 422 })
     }
+
+    // EQE3: con el archivo ya leído. Si no existe o no se puede leer, no se llama al modelo y no consume cupo.
+    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'guia_programa' })
+    if (!guard.ok) return guard.response
+    guardAbierto = guard
 
     const section = extractCurriculumSection(extractedText)
     const lines = section

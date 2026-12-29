@@ -526,11 +526,13 @@ export async function leerMisAlumnos(
     // AK3: la mejor proporción de cada tarea (sin diagnósticos) por alumno, para la nota de tareas.
     sql`
       SELECT att.user_id, att.assignment_id,
-             MAX(att.correct_answers::float / NULLIF(att.total_questions - COALESCE(att.ungraded_answers, 0), 0)) AS mejor,
+             -- EQE2.1: la nota guardada (de 0 a 1), no los aciertos; sin nada calificado no cuenta.
+             MAX(att.score / 10.0) FILTER (WHERE att.total_questions > COALESCE(att.ungraded_answers, 0)) AS mejor,
              -- EQB40.1b: para decir si la nota todavía puede cambiar (lib/nota-parcial.ts).
              COALESCE(SUM(att.ungraded_answers), 0)::int AS sin_calificar,
              MAX(att.score) FILTER (WHERE COALESCE(att.ungraded_answers, 0) = 0) AS mejor_completo,
-             MAX((att.correct_answers + att.ungraded_answers) * 10.0 / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente
+             -- EQE2.1: lo más que puede quedar: los puntos de hoy (nota sobre lo corregido) más todo lo pendiente.
+             MAX((att.score * (att.total_questions - att.ungraded_answers) + att.ungraded_answers * 10.0) / NULLIF(att.total_questions, 0)) FILTER (WHERE att.ungraded_answers > 0) AS tope_pendiente
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       JOIN classroom_assignments asg ON asg.id = att.assignment_id
@@ -667,6 +669,8 @@ export interface IntentoDeAlumno {
   correctas: number
   calificadas: number
   sinCalificar: number
+  /** EQE2.1: la nota guardada del intento (`score`): con puntajes parciales no sale de los aciertos. */
+  nota?: number
   /** C444 · Cuántas de este intento salen en «Lo que erró» (`erradaALaVista`). */
   erradasALaVista?: number
   completadoEl: string
@@ -769,7 +773,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     sql`
       SELECT att.id, att.subject, att.topics, att.correct_answers, att.total_questions,
              COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
-             q.title AS tarea, a.teacher_quiz_id AS tarea_id, att.assignment_id,
+             q.title AS tarea, a.teacher_quiz_id AS tarea_id, att.assignment_id, att.score,
              (att.assignment_id IS NOT NULL) AS de_tarea,
              ${esDiagnostico('att', 'q')} AS es_diagnostico,
              p.subject_name AS materia_del_grupo,
@@ -785,7 +789,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     ` as unknown as Promise<Fila[]>,
     // AK3: el resumen sale de TODOS los intentos, no de los 50 que lista la planilla.
     sql`
-      SELECT att.assignment_id, att.total_questions, att.correct_answers, COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
+      SELECT att.assignment_id, att.score, att.total_questions, att.correct_answers, COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
              (att.assignment_id IS NOT NULL) AS de_tarea,
              ${esDiagnostico('att', 'q')} AS es_diagnostico
       FROM quiz_attempts att
@@ -835,6 +839,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       materia: String(fila.subject),
       temas: Array.isArray(fila.topics) ? fila.topics.map(String) : [],
       correctas: Number(fila.correct_answers),
+      ...(fila.score === null || fila.score === undefined ? {} : { nota: Number(fila.score) }),
       calificadas: Number(fila.total_questions) - sinCalificar,
       sinCalificar,
       erradasALaVista: Number(fila.erradas_a_la_vista ?? 0),
@@ -856,6 +861,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       asignacionId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
       ejercicios: Number(fila.total_questions),
       correctas: Number(fila.correct_answers),
+      ...(fila.score === null || fila.score === undefined ? {} : { nota: Number(fila.score) }),
       calificadas: Number(fila.total_questions) - Number(fila.sin_calificar),
       completadoEl: new Date(fila.completed_at as string).toISOString(),
     })),

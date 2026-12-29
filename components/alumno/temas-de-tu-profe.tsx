@@ -60,7 +60,7 @@ export function TemasDeTuProfe({ alResolver, inicial, alIrAPorTuCuenta }: { alRe
   }
 
   return (
-    <section aria-labelledby="temas-de-tu-profe" className="mx-auto flex max-w-3xl flex-col gap-3 px-4 pt-2" data-seccion="temas-de-tu-profe">
+    <section aria-labelledby="temas-de-tu-profe" className="mx-auto flex max-w-2xl flex-col gap-3 px-4 pt-2" data-seccion="temas-de-tu-profe">
       {/* BE2: el atajo es un botón de verdad, a todo el ancho en el celular: se ve sin bajar y se toca sin errar. */}
       <Boton asChild variante="secundario" className="w-full sm:w-auto sm:self-start">
         <a href="#practicar-por-tu-cuenta" onClick={irAPorTuCuenta} data-atajo="por-tu-cuenta">

@@ -2,16 +2,18 @@ import { captureRouteFailure } from '@/lib/observability'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Building2, ChevronRight, GraduationCap, Mail, Megaphone, ShieldCheck } from 'lucide-react'
+import { Building2, ChevronRight, GraduationCap, Mail, Megaphone, ShieldCheck, Trash2 } from 'lucide-react'
 import { CambiarDeVista } from '@/components/cuenta/cambiar-de-vista'
+import { DatosDeLaCuenta } from '@/components/cuenta/datos-de-la-cuenta'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
-import { getTeacherViewer } from '@/lib/auth-session'
+import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { sql } from '@/lib/db'
 import { puedeDarCursos, puedeVerLaCoordinacion } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
-import { CURSOS_INSTITUTO, INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
+import { BAJA_DE_CUENTA, CURSOS_INSTITUTO, DATOS_DE_LA_CUENTA, INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.titulo }
@@ -21,15 +23,31 @@ export const metadata: Metadata = { title: T.titulo }
  * renglones: Cómo das clases, Mails que recibís, Novedades, Administración (sólo para la lista de admin) y el
  * cambio real de rol. El plan y «Mi inicio» siguen en el menú.
  *
- * Es del docente. Quien no lo sea vuelve al inicio.
+ * EQE2.2 (G3) · Arriba, el nombre y el email; abajo, borrar la cuenta. El alumno con cuenta ve solo eso (nada de avisos ni
+ * planes de docente). El invitado no tiene cuenta y vuelve al inicio.
  */
 export default async function MiCuentaPage() {
-  const viewer = await getTeacherViewer()
-  if (!viewer) redirect('/')
-  const esAdmin = isAdminEmail(viewer.email)
+  const quien = await getViewer()
+  if (!quien || quien.isGuest) redirect('/')
+  // El nombre, de la base: el de la sesión puede estar atrasado.
+  const [viewer, filas] = await Promise.all([getTeacherViewer(), sql`SELECT name, email FROM users WHERE id = ${quien.id} LIMIT 1`])
+  const fila = (filas as { name: string | null; email: string | null }[])[0]
+  if (!fila) redirect('/')
+  const borrar = (
+    <Link href="/cuenta/borrar" data-cuenta-borrar="" className="flex min-h-14 items-center gap-3 rounded-lg border border-borde bg-superficie-tarjeta px-4 py-3 hover:bg-superficie-suave">
+      <Trash2 aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
+      <span className="min-w-0 flex-1">
+        <span className="cuerpo-s block font-semibold text-texto">{BAJA_DE_CUENTA.titulo}</span>
+        <span className="nota block text-texto-suave">{BAJA_DE_CUENTA.renglon}</span>
+      </span>
+      <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
+    </Link>
+  )
+
+  const esAdmin = !!viewer && isAdminEmail(viewer.email)
   // BC2: sin MAESTRIA_INSTITUCIONES=1 (o sin la 066) devuelve null sin consultar nada: el renglón no existe.
   // LS497: el renglón de coordinación es opcional: si la lectura falla, no aparece (nunca se muestra de más) y la cuenta se ve igual.
-  const institucion = await miInstitucion(viewer.id).catch((error) => {
+  const institucion = !viewer ? null : await miInstitucion(viewer.id).catch((error) => {
     captureRouteFailure(error, { endpoint: '/cuenta', operation: 'mi-institucion' })
     return null
   })
@@ -56,41 +74,50 @@ export default async function MiCuentaPage() {
   return (
     // El padding de abajo deja pasar la barra inferior del celular por encima del último renglón.
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 pb-28 pt-8 sm:px-6 md:pb-8" data-mi-cuenta>
-      <Link href="/teacher" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
-        {T.volver}
+      <Link href={viewer ? '/teacher' : '/aulas'} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+        {viewer ? T.volver : DATOS_DE_LA_CUENTA.volverAlumno}
       </Link>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto" data-recorrido="cuenta-titulo">{T.titulo}</h1>
-        <p className="cuerpo-s text-texto-suave">{viewer.email ? `${viewer.email}. ${T.detalle}` : T.detalle}</p>
+        <p className="cuerpo-s text-texto-suave">{viewer ? T.detalle : DATOS_DE_LA_CUENTA.detalleAlumno}</p>
       </header>
 
-      <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
-        {renglones.map(({ href, icono: Icono, texto, dato, recorrido }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              {...{ [dato]: '' }}
-              data-recorrido={recorrido}
-              className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-superficie-suave"
-            >
-              <Icono aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
-              <span className="min-w-0 flex-1">
-                <span className="cuerpo-s block font-semibold text-texto">{texto.titulo}</span>
-                <span className="nota block text-texto-suave">{texto.detalle}</span>
-              </span>
-              <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <DatosDeLaCuenta nombre={fila.name ?? ''} email={fila.email} esDocente={!!viewer} />
 
-      <section aria-labelledby="mi-cuenta-vista" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-        <h2 id="mi-cuenta-vista" className="cuerpo-l text-texto">
-          {T.vista.titulo}
-        </h2>
-        <p className="cuerpo-s text-texto-suave">{T.vista.detalle}</p>
-        <CambiarDeVista rol="DOCENTE" />
-      </section>
+      {/* Lo del docente: el alumno solo tiene sus datos y la baja. */}
+      {viewer && (
+        <>
+          <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+            {renglones.map(({ href, icono: Icono, texto, dato, recorrido }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  {...{ [dato]: '' }}
+                  data-recorrido={recorrido}
+                  className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-superficie-suave"
+                >
+                  <Icono aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
+                  <span className="min-w-0 flex-1">
+                    <span className="cuerpo-s block font-semibold text-texto">{texto.titulo}</span>
+                    <span className="nota block text-texto-suave">{texto.detalle}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <section aria-labelledby="mi-cuenta-vista" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+            <h2 id="mi-cuenta-vista" className="cuerpo-l text-texto">
+              {T.vista.titulo}
+            </h2>
+            <p className="cuerpo-s text-texto-suave">{T.vista.detalle}</p>
+            <CambiarDeVista rol="DOCENTE" />
+          </section>
+        </>
+      )}
+
+      {borrar}
     </div>
   )
 }

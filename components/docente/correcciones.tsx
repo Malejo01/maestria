@@ -10,7 +10,7 @@ import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
 import { useBorradorLocal } from '@/hooks/use-borrador-local'
 import { AvisoDeBorrador } from '@/components/sistema/aviso-de-borrador'
 import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
-import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
+import { claveDelPendiente, useContarALaVista, useCuentasDeCorrecciones, useInformarPendientes } from '@/components/docente/pendientes-del-alumno'
 import { notaEnPantalla } from '@/lib/nota'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisarQueCambioLoPendiente } from '@/lib/para-corregir'
@@ -18,7 +18,7 @@ import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { LARGO_MAXIMO_DEVOLUCION, NIVELES, notaDeLosCriterios, redondearNota, type Correccion, type Nivel } from '@/lib/ensayo'
 import type { EnsayoParaCorregir } from '@/lib/correcciones-server'
 import { CODIGO_SESION_VENCIDA, errorParaMostrar } from '@/lib/sesion-vencida'
-import { aprueba } from '@/lib/answer-grading'
+import { puntajeDe } from '@/lib/answer-grading'
 import { CUENTA_EN_LA_NOTA as CUENTA, ENSAYO, ETIQUETAS_ACCESIBLES, SESION_VENCIDA } from '@/lib/textos'
 
 const T = ENSAYO.correcciones
@@ -314,10 +314,10 @@ function TarjetaDeEnsayo({
           {error}
         </p>
       )}
-      {/* EQD7.2 · Antes de confirmar: cómo cuenta esta respuesta en la nota (lo decide `aprueba`, como al guardar). */}
+      {/* EQD7.2 · Antes de confirmar: cuánto suma esta respuesta en la nota (su nota sobre 10, como al guardar). */}
       {!quedo && (
         <p role="status" className="cuerpo-s text-texto empty:sr-only" data-cuenta-como>
-          {notaValida ? CUENTA[aprueba(redondearNota(notaNumero)) ? 'bien' : 'mal'] : null}
+          {notaValida ? CUENTA.suma(puntajeDe({ puntaje: redondearNota(notaNumero) / 10 })) : null}
         </p>
       )}
       {quedo ? (
@@ -342,7 +342,7 @@ function TarjetaDeEnsayo({
           </Boton>
         </div>
       ) : (
-      <Boton ref={botonConfirmar} onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[motivo && `${idNota}-falta`, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
+      <Boton ref={botonConfirmar} className="h-auto max-w-full shrink whitespace-normal text-center" onClick={confirmar} disabled={estado !== 'quieto' || !nivelCompleto || !notaValida} aria-describedby={[motivo && `${idNota}-falta`, errorDeNota && idDelError(idNota)].filter(Boolean).join(' ') || undefined}>
         {estado === 'confirmando' ? T.confirmando : haySiguiente ? T.confirmarYSeguir : T.confirmar}
       </Boton>
       )}
@@ -383,6 +383,19 @@ function Consigna({ texto, id, nivel = 2 }: { texto: string; id: number; nivel?:
           <div className="cuerpo-l whitespace-pre-line text-texto">
             <TextoConFormulas texto={texto} />
           </div>
+          {/* EQE3 · Quien la leyó entera la pliega desde acá. El foco vuelve al resumen, que es lo que queda. */}
+          <button
+            type="button"
+            className="nota min-h-11 font-semibold text-accion underline underline-offset-2"
+            onClick={(e) => {
+              const detalle = e.currentTarget.closest('details')
+              if (!detalle) return
+              detalle.open = false
+              detalle.querySelector('summary')?.focus()
+            }}
+          >
+            {T.plegarConsigna}
+          </button>
         </details>
       )}
     </>
@@ -458,7 +471,7 @@ export function Correcciones({
   const regionDelAviso = useRef<HTMLDivElement>(null)
   // L17-a · Las ya confirmadas: con dos confirmaciones en vuelo, la lista que ve la segunda todavía trae la primera.
   const confirmadas = useRef(new Set<number>())
-  const delAlumno = usePendientesDelAlumno()
+  const cuentas = useCuentasDeCorrecciones()
   useInformarPendientes('largas', ensayos.length)
   // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
   useEffect(() => {
@@ -486,6 +499,14 @@ export function Correcciones({
   const tareaElegida = lasTareas.some(([v]) => v === elegidaTarea) ? elegidaTarea : ''
   const seVe = (e: EnsayoParaCorregir) => (!grupoElegido || String(e.grupoId) === grupoElegido) && (!tareaElegida || String(e.tareaId) === tareaElegida)
   const afuera = ensayos.filter((e) => !seVe(e)).length
+  useContarALaVista('largas', ensayos.length - afuera)
+  const anotarLargas = cuentas?.anotarLargas
+  useEffect(() => {
+    if (!anotarLargas) return
+    const porAlumno = new Map<string, number>()
+    for (const e of ensayos) porAlumno.set(claveDelPendiente(e.alumnoId, e.tareaId), (porAlumno.get(claveDelPendiente(e.alumnoId, e.tareaId)) ?? 0) + 1)
+    anotarLargas(porAlumno)
+  }, [anotarLargas, ensayos])
   const hayParaElegirTarea = opcionesDe(ensayos, (e) => [String(e.tareaId), e.tarea]).length > 1
 
   const grupos: Grupo[] = []
@@ -534,8 +555,9 @@ export function Correcciones({
     // L17-a · Del mismo alumno en la misma tarea quedan más: la nota todavía no es la final.
     confirmadas.current.add(e.respuestaId)
     const largas = ensayos.filter((x) => !confirmadas.current.has(x.respuestaId) && x.tareaId === e.tareaId && x.alumnoId === e.alumnoId).length
-    // Las cortas se cuentan al cargar; con el filtro, si ya no queda ninguna en pantalla, tampoco de esta tarea.
-    const faltan = largas + (delAlumno ? Math.min(e.cortasEnEspera, delAlumno.cortas) : e.cortasEnEspera)
+    // EQE3 · Las cortas de esta tarea se cuentan al cargar, y se descuentan las que se resolvieron en esta misma pantalla.
+    const resueltas = cuentas?.resueltas.current.get(claveDelPendiente(e.alumnoId, e.tareaId)) ?? 0
+    const faltan = largas + Math.max(0, e.cortasEnEspera - resueltas)
     if (faltan > 0) return setAviso(T.faltanDelAlumno(faltan, e.alumno))
     // La nota que quedó en el intento, con el mismo formato que las cortas («8,6 sobre 10»); sin ella (respuesta vieja), el aviso de siempre.
     setAviso(nota === null ? T.confirmada : T.confirmadaConNota(e.alumno, notaEnPantalla(nota)))

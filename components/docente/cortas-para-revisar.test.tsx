@@ -77,7 +77,7 @@ describe('BO3b · Respuestas cortas para revisar', () => {
   it('BO3d · el «Listo: …» desaparece si se vuelve a cambiar la valoración o la nota', async () => {
     servidor(() => json({ ok: true, nota: 7.5 }))
     render(<CortasParaRevisar inicial={[base]} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Parcial (cuenta como bien)' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Parcial (suma una parte)' }))
     fireEvent.click(screen.getByRole('button', { name: /Guardar revisión/ }))
     expect(await screen.findByText(/quedó en 7,5 sobre 10/)).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Bien' }))
@@ -100,14 +100,15 @@ describe('BO3b · Respuestas cortas para revisar', () => {
   it('Parcial con una nota: manda la valoración y la nota, y se ve el resultado en el momento', async () => {
     const pedidos = servidor(() => json({ ok: true, valoracion: 'parcial', nota: 7.5 }))
     render(<CortasParaRevisar inicial={[base]} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Parcial (cuenta como bien)' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Parcial (suma una parte)' }))
     fireEvent.change(screen.getByRole('textbox', { name: /Nota para el alumno/ }), { target: { value: 'Casi: faltó la luz.' } })
     fireEvent.click(screen.getByRole('button', { name: /Guardar revisión/ }))
     expect(await screen.findByText('Listo: el intento de Ana Ejemplo quedó en 7,5 sobre 10.')).toBeTruthy()
     expect(pedidos[0].url).toBe('/api/teacher/correcciones/cortas')
-    expect(pedidos[0].cuerpo).toEqual({ respuestaId: 5, valoracion: 'parcial', nota: 'Casi: faltó la luz.' })
+    expect(pedidos[0].cuerpo).toEqual({ respuestaId: 5, valoracion: 'parcial', nota: 'Casi: faltó la luz.', puntaje: 0.5 })
     // Pasa a «revisada» y deja de esperar.
     expect(screen.getByText('Revisada por vos: Parcial')).toBeTruthy()
+    expect(screen.getByText('Hoy suma la mitad de la pregunta.')).toBeTruthy()
     expect(screen.queryByText('1 espera tu revisión')).toBeNull()
   })
 
@@ -136,7 +137,7 @@ describe('BO3b · Respuestas cortas para revisar', () => {
   it('una ya revisada se puede cambiar: viene con la valoración de la docente y su nota', () => {
     render(<CortasParaRevisar inicial={[{ ...base, estado: 'revisada', correcta: true, marca: { valoracion: 'parcial', nota: 'Casi.', el: 'x' } }]} />)
     expect(screen.getByText('Revisada por vos: Parcial')).toBeTruthy()
-    expect((screen.getByRole('radio', { name: 'Parcial (cuenta como bien)' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: 'Parcial (suma una parte)' }) as HTMLInputElement).checked).toBe(true)
     expect((screen.getByRole('textbox', { name: /Nota para el alumno/ }) as HTMLTextAreaElement).value).toBe('Casi.')
   })
 
@@ -456,12 +457,19 @@ describe('EQD6.1 · con `?tarea=`, solo las de esa tarea', () => {
 })
 
 describe('EQD7.2 · antes de guardar se lee cómo cuenta', () => {
-  it('parcial cuenta como bien y mal como mal', () => {
+  it('parcial suma la mitad (o lo que elija) y mal no suma; lo elegido viaja', async () => {
+    const pedidos = servidor(() => json({ ok: true, nota: 7.5 }))
     const { container } = render(<CortasParaRevisar inicial={[base]} />)
     const linea = () => container.querySelector('[data-cuenta-como]')!.textContent
     fireEvent.click(screen.getByRole('radio', { name: CORTAS_REVISADAS.opciones.parcial }))
-    expect(linea()).toBe(CUENTA_EN_LA_NOTA.bien)
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.suma(0.5))
     fireEvent.click(screen.getByRole('radio', { name: CORTAS_REVISADAS.opciones.mal }))
-    expect(linea()).toBe(CUENTA_EN_LA_NOTA.mal)
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.suma(0))
+    expect(screen.queryByRole('radio', { name: 'Tres cuartos' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: CORTAS_REVISADAS.opciones.parcial }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Tres cuartos' }))
+    expect(linea()).toBe(CUENTA_EN_LA_NOTA.suma(0.75))
+    fireEvent.click(screen.getByRole('button', { name: CORTAS_REVISADAS.guardarDe('Ana Ejemplo') }))
+    await vi.waitFor(() => expect(pedidos[0]?.cuerpo).toMatchObject({ valoracion: 'parcial', puntaje: 0.75 }))
   })
 })

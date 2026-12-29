@@ -46,6 +46,7 @@ export const RUTAS_PUBLICAS = [
   '/sin-conexion',        // X4: la página que muestra el service worker sin internet
   '/icono-pwa',           // X4: los íconos de la app instalada
   '/api/cron',            // Y2: el cron de Vercel (cada ruta exige su secreto)
+  '/cuenta-borrada',        // EQE2.2: se llega sin sesión, después de borrar la cuenta
   '/novedades',           // Y3: lo nuevo de MaestrIA (sirve antes de registrarse)
   '/avisos-mail/baja',    // AI1: «No quiero recibir estos mails» (lo autoriza el token firmado del link)
   '/api/avisos-mail/baja', // AI1: el one-click de List-Unsubscribe-Post (mismo token)

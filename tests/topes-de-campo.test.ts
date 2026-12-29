@@ -132,6 +132,11 @@ const TABLA: Record<string, Fila> = {
     ],
   },
   // ─── Alumno ────────────────────────────────────────────────────────────────
+  // EQE2.2: el nombre de la cuenta.
+  'components/cuenta/datos-de-la-cuenta.tsx|80': {
+    cliente: 80,
+    servidores: [{ campo: 'nombre de la cuenta', valor: constante('lib/nombre-de-cuenta.ts', 'NOMBRE_MAXIMO'), aplicadoEn: { archivo: 'app/api/user/profile/route.ts', contiene: 'leerNombreDeCuenta' } }],
+  },
   'components/entrada/link-de-grupo.tsx|80': {
     cliente: 80,
     servidores: [{ campo: 'nombre del invitado al entrar a un grupo', valor: { archivo: 'app/api/classrooms/join/route.ts', patron: /nombreDePersonaLimpio\(body\?\.displayName, (\d+)\)/ }, aplicadoEn: { archivo: 'app/api/classrooms/join/route.ts', contiene: 'nombreDePersonaLimpio(body?.displayName, 80)' } }],

@@ -47,6 +47,7 @@ function responder(t: string): unknown {
     if (m.fallaLaColumna) throw new Error('sin conexión')
     return m.columna ? [{ '?column?': 1 }] : []
   }
+  if (t.startsWith('SELECT id FROM users WHERE id')) return [{ id: 'u' }]
   if (t.includes('SELECT q.questions')) return [{ questions: [PREGUNTA] }]
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
     return [{ id: 12, classroom_id: 4, opens_at: null, due_at: m.venceEl, max_attempts: null, classroom_status: 'open', solo_user_id: null, solo_invitacion_id: null, tipo: m.tipo, questions: [], quiz_id: 5, teacher_program_id: 31, subject_name: 'Física', selected_topics: [] }]

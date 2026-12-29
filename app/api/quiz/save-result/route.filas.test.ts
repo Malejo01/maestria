@@ -23,7 +23,7 @@ vi.mock('@/lib/db', () => {
       return {
         consulta,
         then(ok: (v: unknown) => unknown, mal: (e: unknown) => unknown) {
-          return Promise.resolve(consulta.texto.includes('nextval') ? [{ id: 31 }] : consulta.texto.includes('pg_constraint') ? checkDeLaBase : []).then(ok, mal)
+          return Promise.resolve(consulta.texto.includes('nextval') ? [{ id: 31 }] : consulta.texto.startsWith('SELECT id FROM users WHERE id') ? [{ id: 'u' }] : consulta.texto.includes('pg_constraint') ? checkDeLaBase : []).then(ok, mal)
         },
       }
     },

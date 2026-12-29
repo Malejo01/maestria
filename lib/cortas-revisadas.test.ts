@@ -120,6 +120,8 @@ describe('BO3d · una sola definición de «espera revisión»', () => {
     ['sin calificar con is_correct nulo', { gradingStatus: 'ungraded' }, null, true],
     ['sin calificar con is_correct falso', { gradingStatus: 'ungraded' }, false, true],
     ['la IA la dio por buena', { correccionIa: { isCorrect: true, feedback: null } }, true, false],
+    ['la IA la dio por parcial y suma la mitad', { correccionIa: { isCorrect: true, feedback: null, parcial: true }, puntaje: 0.5 }, true, true],
+    ['parcial de la IA de antes, que suma entera', { correccionIa: { isCorrect: true, feedback: null, parcial: true } }, true, false],
     ['correcta resuelta sola', { selectedText: 'a' }, true, false],
     ['ya revisada (aunque quede mala)', { ...marca }, false, false],
     ['ya revisada y buena', { ...marca }, true, false],
@@ -128,7 +130,8 @@ describe('BO3d · una sola definición de «espera revisión»', () => {
   it.each(CASOS)('%s', (_n, payload, correcta, espera) => {
     expect(esperaRevisionDeLaFila(payload, correcta)).toBe(espera)
     // La misma respuesta, ya armada para la pantalla (lista y pestaña): da lo mismo.
-    expect(esperaRevision({ estado: estadoDeLaCorta(payload, correcta), correcta })).toBe(espera)
+    const p = payload as { puntaje?: number }
+    expect(esperaRevision({ estado: estadoDeLaCorta(payload, correcta), correcta, ia: leerCorreccionIa(payload), puntaje: p.puntaje })).toBe(espera)
   })
 
   it('la nota de la marca se limpia al leerla', () => {

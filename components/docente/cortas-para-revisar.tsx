@@ -3,13 +3,14 @@
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
 import { useEffect, useId, useRef, useState } from 'react'
 import { VolverALaFicha } from '@/components/docente/filtro-de-revision'
-import { useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
+import { claveDelPendiente, useContarALaVista, useCuentasDeCorrecciones, useInformarPendientes, usePendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { ChevronDown } from 'lucide-react'
 import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { CUENTA_EN_LA_NOTA as CUENTA } from '@/lib/textos'
+import { PUNTAJE_PARCIAL, PUNTAJES_PARCIALES, esPuntajeParcial } from '@/lib/answer-grading'
 import { CODIGO_ALUMNO_QUITADO, LARGO_NOTA, agruparPorPregunta, confirmablesDelGrupo, esperaRevision, valeComoAcierto, valoracionDeLaIa, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
 import type { CortaParaRevisar } from '@/lib/cortas-revisadas-server'
 import { notaEnPantalla } from '@/lib/nota'
@@ -33,7 +34,7 @@ function QueDijoLaIa({ corta }: { corta: CortaParaRevisar }) {
   if (ia) {
     return (
       <div className="flex flex-col gap-1">
-        <p className="cuerpo-s font-semibold text-texto">{ia.isCorrect ? T.iaDijo.bien : T.iaDijo.mal}</p>
+        <p className="cuerpo-s font-semibold text-texto">{ia.parcial ? T.iaDijo.parcial : ia.isCorrect ? T.iaDijo.bien : T.iaDijo.mal}</p>
         <p className="cuerpo-s whitespace-pre-line text-texto-suave">{ia.feedback ?? T.sinMotivo}</p>
       </div>
     )
@@ -42,7 +43,7 @@ function QueDijoLaIa({ corta }: { corta: CortaParaRevisar }) {
   return <p className="cuerpo-s text-texto">{corta.estado === 'sin-calificar' ? T.sinCorreccionDeLaIa : T.sinDatoDeLaIa}</p>
 }
 
-type AlGuardar = (c: CortaParaRevisar, v: Valoracion, nota: string | null, mensaje: string) => void
+type AlGuardar = (c: CortaParaRevisar, v: Valoracion, nota: string | null, puntaje: number | undefined, mensaje: string) => void
 /** EQB40.2 · La respuesta es de alguien que ya no está: su tarjeta sale de la lista (`enElLote`: sin mover el foco todavía). */
 type AlQuitar = (c: CortaParaRevisar, mensaje: string, enElLote?: boolean) => void
 /** CP3 · Una respuesta del lote que volvió bien (`nota` es la del intento recalculado). */
@@ -51,6 +52,10 @@ type AlConfirmarVarias = (r: { corta: CortaParaRevisar; valoracion: Valoracion; 
 function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, bloqueada = false }: { corta: CortaParaRevisar; alGuardar: AlGuardar; alQuitar: AlQuitar; alCambiar: () => void; tarjetaRef: (el: HTMLElement | null) => void; bloqueada?: boolean }) {
   const [valoracion, setValoracion] = useState<Valoracion | null>(() => valoracionInicial(corta))
   const [nota, setNota] = useState(corta.marca?.nota ?? '')
+  // EQE2.1 · Una «Parcial» de antes suma entera, y así se queda si la docente no elige otra cosa.
+  const parcialEntera = corta.marca?.valoracion === 'parcial' && corta.puntaje === undefined
+  // Cuánto vale «Parcial»: lo ya guardado o la mitad.
+  const [parte, setParte] = useState<number>(() => (parcialEntera ? 1 : esPuntajeParcial(corta.puntaje) ? corta.puntaje : PUNTAJE_PARCIAL))
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const opciones = useRef<HTMLFieldSetElement>(null)
@@ -70,13 +75,13 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
   const propuestaDeLaIa = pendiente ? valoracionDeLaIa(corta.ia) : null
 
   /** Un solo camino al servidor: «Guardar revisión» y «Estoy de acuerdo con la IA» mandan el mismo cuerpo. */
-  async function enviar(v: Valoracion, boton: HTMLElement) {
+  async function enviar(v: Valoracion, boton: HTMLElement, enviado: number = parte) {
     setGuardando(true)
     setError('')
     const r = await pedirJson<{ nota: number }>('/api/teacher/correcciones/cortas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ respuestaId: corta.respuestaId, valoracion: v, nota }),
+      body: JSON.stringify({ respuestaId: corta.respuestaId, valoracion: v, nota, ...(v === 'parcial' ? { puntaje: enviado } : {}) }),
     })
     setGuardando(false)
     if ('error' in r) {
@@ -90,7 +95,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
     }
     // CE7a · La pestaña «Corregir respuestas (N)» vuelve a contar.
     avisarQueCambioLoPendiente()
-    alGuardar(corta, v, nota.trim() || null, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
+    alGuardar(corta, v, nota.trim() || null, v === 'parcial' && enviado !== 1 ? enviado : undefined, T.guardada(corta.alumno, notaEnPantalla(r.data.nota)))
   }
 
   function guardar(boton: HTMLElement) {
@@ -109,7 +114,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
   }
 
   // CE3 · Marcó un veredicto distinto del que propuso la IA: «de acuerdo» guardaría otra cosa que lo que ve en pantalla.
-  const otraOpcion = propuestaDeLaIa !== null && valoracion !== propuestaDeLaIa
+  const otraOpcion = propuestaDeLaIa !== null && (valoracion !== propuestaDeLaIa || (valoracion === 'parcial' && parte !== PUNTAJE_PARCIAL))
   const revisada = corta.marca ? T.yaRevisada(T.valoraciones[corta.marca.valoracion]) : null
   const nombreDelGrupo = `corta-${corta.respuestaId}`
 
@@ -121,6 +126,8 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
         </h4>
         <p className="nota text-texto-suave">{corta.grupo}</p>
         {revisada && <p className="nota font-semibold text-texto">{revisada}</p>}
+        {/* EQE2.1 · Una «Parcial» de antes (sin `puntaje`) sigue sumando entera: se dice. */}
+        {corta.marca?.valoracion === 'parcial' && <p className="nota text-texto-suave" data-suma-hoy="">{T.sumaHoy(corta.puntaje ?? 1)}</p>}
       </header>
 
       <section className="flex flex-col gap-1">
@@ -143,9 +150,25 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
           ))}
         </div>
       </fieldset>
-      {/* EQD7.2 · Antes de guardar: cómo cuenta en la nota. */}
+      {valoracion === 'parcial' && (
+        <fieldset className="flex flex-col gap-2" data-cuanto-suma="">
+          <legend className="nota font-semibold text-texto">{T.cuantoSuma}</legend>
+          <div className="flex flex-wrap gap-2">
+            {(parcialEntera ? [...PUNTAJES_PARCIALES, 1] : PUNTAJES_PARCIALES).map((p) => (
+              <label key={p} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-control px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
+                <input type="radio" name={`${nombreDelGrupo}-parte`} value={p} checked={parte === p} disabled={bloqueada} onChange={() => {
+                  setParte(p)
+                  alCambiar()
+                }} />
+                {T.partes[p]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {/* EQD7.2 · Antes de guardar: cuánto suma en la nota. */}
       <p role="status" className="cuerpo-s text-texto empty:sr-only" data-cuenta-como>
-        {valoracion ? CUENTA[valeComoAcierto(valoracion) ? 'bien' : 'mal'] : null}
+        {valoracion ? CUENTA.suma(valoracion === 'parcial' ? parte : valeComoAcierto(valoracion) ? 1 : 0) : null}
       </p>
 
       <label className="flex flex-col gap-1">
@@ -163,7 +186,7 @@ function TarjetaDeCorta({ corta, alGuardar, alQuitar, alCambiar, tarjetaRef, blo
       <div className="flex flex-wrap gap-2">
         {propuestaDeLaIa && (
           <Boton
-            onClick={(e) => void enviar(propuestaDeLaIa, e.currentTarget)}
+            onClick={(e) => void enviar(propuestaDeLaIa, e.currentTarget, PUNTAJE_PARCIAL)}
             disabled={guardando || otraOpcion || bloqueada}
             aria-label={T.deAcuerdoDe(corta.alumno)}
             aria-describedby={otraOpcion ? idDelAvisoDeAcuerdo : undefined}
@@ -232,7 +255,7 @@ function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, al
       // Si la docente tocó una durante el lote, no se pisa.
       if (tocadasRef.current.has(respuesta.respuestaId)) continue
       setProgreso({ x: hechas + 1, n: lote.length })
-      // En serie y sin «parcial»: el mismo pedido de hoy, uno por uno.
+      // En serie, el mismo pedido de hoy, uno por uno («parcial» sin puntaje: la mitad).
       const r = await pedirJson<{ nota: number }>('/api/teacher/correcciones/cortas', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -299,7 +322,7 @@ function GrupoDePregunta({ grupo, alGuardar, alQuitar, alTerminarConQuitadas, al
       {enBloque && <ConfirmarAccion
         abierto={dialogo}
         titulo={T.confirmarEnBloque.titulo(n)}
-        detalle={T.confirmarEnBloque.detalle(conteo.bien, conteo.mal)}
+        detalle={T.confirmarEnBloque.detalle(conteo.bien, conteo.mal, conteo.parcial)}
         textoConfirmar={T.confirmarEnBloque.si(n)}
         textoCancelar={T.confirmarEnBloque.no}
         confirmarComo="secundario"
@@ -358,6 +381,22 @@ export function CortasParaRevisar({ inicial, disponible = true, tareaInicial }: 
   // L17-a · Con el filtro por alumno: cuántas quedan (para el encabezado) y a dónde volver.
   const ficha = usePendientesDelAlumno()?.ficha
   useInformarPendientes('cortas', disponible ? pendientes.length : null)
+  useContarALaVista('cortas', pendientes.length)
+  // EQE3 · Las que esperaban al cargar y ya no: la larga del mismo alumno, al confirmarse, no las cuenta como pendientes.
+  const cuentas = useCuentasDeCorrecciones()
+  const anotarResueltas = cuentas?.anotarResueltas
+  const [alCargar] = useState(inicial)
+  useEffect(() => {
+    if (!anotarResueltas) return
+    const esperan = new Set(cortas.filter(esperaRevision).map((c) => c.respuestaId))
+    const porAlumno = new Map<string, number>()
+    for (const c of alCargar) {
+      if (!esperaRevision(c) || esperan.has(c.respuestaId)) continue
+      const clave = claveDelPendiente(c.alumnoId, c.assignmentId)
+      porAlumno.set(clave, (porAlumno.get(clave) ?? 0) + 1)
+    }
+    anotarResueltas(porAlumno)
+  }, [anotarResueltas, cortas, alCargar])
   // Siempre lo último: el cierre de `alConfirmarVarias` vive todo el lote.
   const cortasRef = useRef(cortas)
   useEffect(() => {
@@ -383,18 +422,19 @@ export function CortasParaRevisar({ inicial, disponible = true, tareaInicial }: 
     else tarjetas.current.delete(id)
   }
 
-  const alGuardar: AlGuardar = (corta, valoracion, nota, mensaje) => {
+  const alGuardar: AlGuardar = (corta, valoracion, nota, puntaje, mensaje) => {
     if (esperaRevision(corta)) {
       const orden = gruposPendientes.flatMap((g) => g.respuestas)
       const k = orden.findIndex((c) => c.respuestaId === corta.respuestaId)
       const vecina = orden[k + 1] ?? orden[k - 1]
       foco.current = { id: vecina ? vecina.respuestaId : null }
     }
-    setAviso(mensaje)
+    const largas = cuentas?.largas.current.get(claveDelPendiente(corta.alumnoId, corta.assignmentId)) ?? 0
+    setAviso(largas > 0 ? `${mensaje} ${T.faltanLargas(largas)}` : mensaje)
     setCortas((prev) =>
       prev.map((c) =>
         c.respuestaId === corta.respuestaId
-          ? { ...c, estado: 'revisada' as const, correcta: valoracion !== 'mal', marca: { valoracion, nota, el: new Date().toISOString() } }
+          ? { ...c, estado: 'revisada' as const, correcta: valoracion !== 'mal', marca: { valoracion, nota, el: new Date().toISOString() }, puntaje }
           : c,
       ),
     )
@@ -442,7 +482,7 @@ export function CortasParaRevisar({ inicial, disponible = true, tareaInicial }: 
     setCortas((prev) =>
       prev.map((c) =>
         c.respuestaId === corta.respuestaId
-          ? { ...c, estado: 'revisada' as const, correcta: valoracion !== 'mal', marca: { valoracion, nota: null, el: new Date().toISOString() } }
+          ? { ...c, estado: 'revisada' as const, correcta: valoracion !== 'mal', marca: { valoracion, nota: null, el: new Date().toISOString() }, puntaje: valoracion === 'parcial' ? PUNTAJE_PARCIAL : undefined }
           : c,
       ),
     )

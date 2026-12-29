@@ -14,6 +14,9 @@ import { tieneLa062 } from '@/lib/diagnostico-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 import { preguntaIncompletaEntre } from '@/lib/pregunta-completa'
+import { clavesCambiadas, type ClavesCambiadas, type ResumenDelRecalculo } from '@/lib/clave-cambiada'
+import { loteDeRecalculo, SIN_RECALCULO, sumarResumenes } from '@/lib/recorregir-clave-server'
+import type { Question } from '@/lib/types'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -25,8 +28,10 @@ import { preguntaIncompletaEntre } from '@/lib/pregunta-completa'
  * UNA transacción, con la copia ya como diagnóstico antes de recibirlas (EQD2.6): o pasa entero o no pasa nada, y se puede reintentar.
  * Lo que puede faltar por migración se averigua antes: sin la 027 `tipo` viene null; sin la 062 no se nombra `variante`.
  * El INSERT de la copia (`insertar`, con el id ya reservado) es el primer paso: si algo falla no queda una copia suelta.
+ *
+ * EQE2.3 (G4): si cambió una respuesta correcta, los intentos ya hechos se vuelven a corregir en esa misma transacción.
  */
-async function pasarALaCopia(originalId: number, copiaId: number, original: { tipo?: unknown; diagnostico_id?: unknown }, insertar: ReturnType<typeof sql>) {
+async function pasarALaCopia(docenteId: string, originalId: number, copiaId: number, original: { tipo?: unknown; diagnostico_id?: unknown }, insertar: ReturnType<typeof sql>, claves: ClavesCambiadas) {
   const tipo = typeof original.tipo === 'string' ? original.tipo : null
   const conVariante = original.diagnostico_id != null && (await tieneLa062())
   const pasos = [insertar]
@@ -50,8 +55,26 @@ async function pasarALaCopia(originalId: number, copiaId: number, original: { ti
      WHERE teacher_quiz_id = ${originalId}
     RETURNING id
   `)
+  const lugarDeLasAsignaciones = pasos.length - 1
+  const lote = await loteDeRecalculo(docenteId, originalId, claves.recorregibles)
+  if (lote) pasos.push(...lote.pasos)
   const resultados = (await sql.transaction(pasos)) as unknown[][]
-  return { copia: resultados[0][0] as Record<string, unknown>, tipo: tipo ?? 'tarea', reasignadas: resultados[resultados.length - 1].length }
+  const recalculo = await conLosDeUltimoMomento(docenteId, copiaId, claves, lote ? lote.resumir(resultados[resultados.length - 1]) : SIN_RECALCULO)
+  return { copia: resultados[0][0] as Record<string, unknown>, tipo: tipo ?? 'tarea', reasignadas: resultados[lugarDeLasAsignaciones].length, recalculo }
+}
+
+/** Quien entregó justo mientras se guardaba quedó con la clave vieja: una segunda pasada, que casi siempre no encuentra nada. */
+async function conLosDeUltimoMomento(docenteId: string, copiaId: number, claves: ClavesCambiadas, hasta: typeof SIN_RECALCULO): Promise<ResumenDelRecalculo> {
+  try {
+    const lote = await loteDeRecalculo(docenteId, copiaId, claves.recorregibles)
+    if (!lote) return { ...hasta, distintas: claves.distintas }
+    const resultados = lote.pasos.length > 0 ? ((await sql.transaction(lote.pasos)) as unknown[][]) : [[]]
+    return { ...sumarResumenes(hasta, lote.resumir(resultados[resultados.length - 1])), distintas: claves.distintas }
+  } catch (error) {
+    // La copia y las notas de antes ya están guardadas.
+    captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'PATCH' })
+    return { ...hasta, distintas: claves.distintas }
+  }
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -239,7 +262,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           RETURNING id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at
         `
 
-        const { copia, tipo, reasignadas } = await pasarALaCopia(quizId, copiaId, existing, insertar)
+        const claves = clavesCambiadas(conIdsUnicos(preguntasGuardadas ?? []) as Question[], questions as Question[])
+        const { copia, tipo, reasignadas, recalculo } = await pasarALaCopia(userId, quizId, copiaId, existing, insertar, claves)
 
         // EQC12.2: que no queden dos tareas con el mismo nombre. Si no se puede, la copia ya está guardada igual.
         let original: { id: number; title: string } | undefined
@@ -265,6 +289,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           originalId: quizId,
           original,
           reasignadas,
+          recalculo,
         })
       }
     }

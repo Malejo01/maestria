@@ -258,6 +258,8 @@ export const PESO_MAXIMO_BYTES = 5 * 1024 * 1024
 
 /** Sin un evento nuevo del servidor en este tiempo, el cliente no espera más. */
 export const ESPERA_SIN_NOVEDADES_MS = 45_000
+/** EQE3 · Hasta la primera novedad entran la subida y la lectura del archivo (hasta 20 s en un PDF), que va antes de abrir el cupo. */
+export const ESPERA_DE_LA_PRIMERA_NOVEDAD_MS = ESPERA_SIN_NOVEDADES_MS + 20_000
 
 /** CA1 · Pasado este tiempo leyendo, el aviso dice «Ya casi». */
 export const ESPERA_PARA_YA_CASI_MS = 5_000

@@ -202,12 +202,14 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
     expect(item('Usar mi cuenta como alumno')).toBeNull()
   })
 
-  it('el alumno ve Ayuda, pero no el plan, «Mi cuenta» ni las novedades del docente', async () => {
+  it('el alumno ve Ayuda y «Mi cuenta», pero no el plan ni las novedades del docente', async () => {
     await abrir({ rol: 'ALUMNO' })
     expect(item('Ayuda')).toBeTruthy()
     expect(item(/^Mi plan/)).toBeNull()
     expect(item('Novedades')).toBeNull()
-    expect(document.querySelector('a[href="/cuenta"]')).toBeNull()
+    // EQE2.2: el renglón de su nombre lleva a su «Mi cuenta», sin lo del docente.
+    expect(item(/^Irina Ejemplo/)?.getAttribute('href')).toBe('/cuenta')
+    expect(item(/^Irina Ejemplo/)?.textContent).toContain('Tu nombre, borrar la cuenta')
     expect(item('Cambiar mi cuenta a docente')).toBeTruthy()
   })
 

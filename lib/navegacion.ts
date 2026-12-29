@@ -98,6 +98,14 @@ export function navDelDocente(modalidad: Modalidad | null | undefined, inicio?: 
 /** «Cómo das clases» (se abre desde el panel). Vive acá, y no en el componente de cliente, para que también la lea el servidor. */
 export const RUTA_COMO_DAS_CLASES = '/teacher?comoDasClases=1'
 
+/**
+ * EQE3 · Quien todavía no tiene nada y ya está en «Me preparo solo» ve «Mis materias» desde el principio: antes la barra
+ * cambiaba de nombre justo al crear la primera, y parecía otro lugar.
+ */
+function contextoEnLaRuta(contexto: ContextoAlumno | null | undefined, pathname: string): ContextoAlumno | null | undefined {
+  return contexto === 'nada' && (pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) ? 'materias' : contexto
+}
+
 function esRutaDocente(pathname: string): boolean {
   return pathname === '/teacher' || pathname.startsWith('/teacher/')
 }
@@ -105,9 +113,10 @@ function esRutaDocente(pathname: string): boolean {
 /**
  * Las pantallas legales las ve cualquiera y no pertenecen a ningún rol; /cuenta/avisos es del docente pero no es una pantalla de alumno (AI1).
  * AT1: lo mismo vale para «Mi cuenta» (/cuenta), la página a la que lleva el menú de la cuenta.
+ * EQE2.2: el alumno con cuenta también tiene la suya (y /cuenta/borrar), con su propia barra.
  */
 function esRutaNeutral(pathname: string): boolean {
-  if (pathname === '/terminos' || pathname === '/privacidad' || pathname === '/cuenta' || pathname === '/cuenta/avisos') return true
+  if (pathname === '/terminos' || pathname === '/privacidad' || pathname === '/cuenta' || pathname === '/cuenta/avisos' || pathname === '/cuenta/borrar') return true
   // AG2: la ayuda, las novedades y los precios los usa cualquiera y llevan la barra de quien mira.
   return ['/ayuda', '/novedades', '/precios'].some((ruta) => pathname === ruta || pathname.startsWith(ruta + '/'))
 }
@@ -151,7 +160,7 @@ export function resolverCaparazon(quien: QuienMira | null, pathname: string): Ca
 
   // ALUMNO, o una cuenta que todavía no eligió rol: mientras no elija, la
   // pantalla de bienvenida tapa todo, así que esta barra no llega a verse.
-  return { contexto: 'alumno', entradas: navDelAlumno(quien.contextoAlumno), vistaPrevia: false, campanita: 'alumno' }
+  return { contexto: 'alumno', entradas: navDelAlumno(contextoEnLaRuta(quien.contextoAlumno, pathname)), vistaPrevia: false, campanita: 'alumno' }
 }
 
 /** BV6b · La coordinación del instituto y su vista de ejemplo: no son de ninguna pestaña ni piden la acción primaria de la barra. */
@@ -202,7 +211,7 @@ export function entradaActiva(
   }
 
   if (contexto === 'alumno') {
-    if (pistas.contextoAlumno === 'materias' && (pathname === '/aulas' || pathname.startsWith('/aulas/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/'))) return 'materias'
+    if (contextoEnLaRuta(pistas.contextoAlumno, pathname) === 'materias' && (pathname === '/aulas' || pathname.startsWith('/aulas/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/'))) return 'materias'
     if (pathname === '/aulas' || pathname.startsWith('/aulas/')) return 'tareas'
     if (pathname === '/practicar' || pathname.startsWith('/practicar/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) return 'practicar'
     if (pathname === '/history' || pathname === '/tips') return 'progreso'

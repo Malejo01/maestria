@@ -72,6 +72,6 @@ describe('POST /api/teacher/programs/guide — EQC14.5: un PDF que pasa los tope
     expect(error).toContain('601 páginas')
     expect(error).toContain('Subí solo las páginas del programa o escribí los temas a mano.')
     expect(generateObject).not.toHaveBeenCalled()
-    expect(fail).toHaveBeenCalled()
+    expect(guardAiCall, 'no consume cupo').not.toHaveBeenCalled()
   })
 })

@@ -518,7 +518,8 @@ test('5-6 · corregida con 6 y con 4 y corta «Parcial»: dice cómo cuenta; el 
     const despues = await avisoDeCorreccion(a.page)
     const enAviso = despues.dice.match(/Ese intento quedó en ([\d,]+)/)?.[1]
     console.log(`[eqd7 6] ${apodo}, todo corregido (${JSON.stringify(final)}): «${despues.dice}»`)
-    const esperada = notaLarga === 6 ? 10 : 6.7
+    // EQE2.1: (1 de la opción + 0,5 de la parcial + la larga sobre 10) / 3.
+    const esperada = notaLarga === 6 ? 7 : 6.3
     expect.soft(Math.round(final.score * 10) / 10, 'la cuenta de la nota').toBe(esperada)
     expect.soft(Number((enAviso ?? '').replace(',', '.')), 'la nota del aviso es la de la base').toBe(esperada)
     if (notaLarga === 6) await axe(a.page, 'campanita con la nota')
@@ -530,20 +531,17 @@ test('5-6 · corregida con 6 y con 4 y corta «Parcial»: dice cómo cuenta; el 
     await a.page.waitForTimeout(1000)
     const visto = await texto(zona)
     console.log(`[eqd7 5] ${apodo} Mi progreso: ${visto.slice(0, 900)}`)
-    expect.soft(visto).toContain(ENSAYO.cuentaEnLaNota(notaLarga === 6))
+    expect.soft(visto).toContain(ENSAYO.cuentaEnLaNota(notaLarga / 10))
     const parcial = zona.locator('[data-revisada-por-tu-profe]')
     await expect.soft(parcial).toContainText('Parcial')
-    await expect.soft(parcial).toContainText(ENSAYO.cuentaEnLaNota(true))
-    const bienVeces = visto.split(ENSAYO.cuentaEnLaNota(true)).length - 1
-    const malVeces = visto.split(ENSAYO.cuentaEnLaNota(false)).length - 1
-    expect.soft([bienVeces, malVeces], 'corta parcial como bien; la larga según la nota').toEqual(notaLarga === 6 ? [2, 0] : [1, 1])
+    await expect.soft(parcial).toContainText(ENSAYO.cuentaEnLaNota(0.5))
     expect.soft(visto, 'la nota en pantalla coincide con la del aviso').toContain(enAviso ?? '(sin nota)')
     expect.soft(await a.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     await axe(a.page, `Mi progreso ${apodo} ${ancho}`)
     if (notaLarga === 4) {
       await a.page.setViewportSize({ width: 390, height: 844 })
       await a.page.waitForTimeout(800)
-      await zona.getByText(ENSAYO.cuentaEnLaNota(false)).scrollIntoViewIfNeeded()
+      await zona.getByText(ENSAYO.cuentaEnLaNota(0.4)).scrollIntoViewIfNeeded()
       await a.page.screenshot({ path: `${carpetaDeCapturas('eqd')}/e7-corregida-4-390.png` })
     }
   }

@@ -1,14 +1,15 @@
 'use client'
 
-import { AlertCircle, CheckCircle, Clock, Lightbulb, XCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle, CircleMinus, Clock, Lightbulb, XCircle } from 'lucide-react'
 import { EnsayoEnHistorial, esEnsayoGuardado } from '@/components/alumno/ensayo-en-historial'
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { estadoDeLaCorta, leerMarcaDelDocente, valeComoAcierto } from '@/lib/cortas-revisadas'
-import { ENSAYO, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import { estadoDeLaCorta, leerMarcaDelDocente } from '@/lib/cortas-revisadas'
+import { esPuntajeParcial, puntajeDe } from '@/lib/answer-grading'
+import { PANTALLA_DE_RESULTADOS, ENSAYO, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { formatAttemptAnswerText, partesDeRespuestaGuardada } from './texto-de-respuesta'
@@ -68,6 +69,8 @@ export function DetalleDelIntento({
         // EQB34.2 · Mismo criterio que el resultado (EQB33.1): la corta que nadie calificó no está bien ni mal.
         const pendiente = respuesta.question_type === 'short_answer' && estadoDeLaCorta(respuesta.answer_payload, respuesta.is_correct) === 'sin-calificar'
         const textoPendiente = esPractica ? MI_PROGRESO.quedoSinCalificar : MI_PROGRESO.esperaATuDocente
+        // EQE3 · La que suma una parte no va en verde con «Bien».
+        const parcial = !pendiente && respuesta.is_correct === true && esPuntajeParcial(respuesta.answer_payload?.puntaje)
         const correcta = pendiente || esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? '' : formatAttemptAnswerText(respuesta, 'correct')
         return (
           <li key={respuesta.id}>
@@ -78,12 +81,14 @@ export function DetalleDelIntento({
               <div
                 className={cn(
                   'rounded-md border p-3',
-                  pendiente ? 'border-borde bg-superficie-tarjeta' : respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
+                  pendiente || parcial ? 'border-borde bg-superficie-tarjeta' : respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
                 )}
               >
                 <div className="flex items-start gap-2">
                   {pendiente ? (
                     <Clock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+                  ) : parcial ? (
+                    <CircleMinus role="img" aria-label={MI_PROGRESO.revisadaValoracion.parcial} className="mt-0.5 size-5 shrink-0 text-texto-suave" strokeWidth={TRAZO_ICONO} />
                   ) : respuesta.is_correct ? (
                     <CheckCircle role="img" aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
                   ) : (
@@ -94,6 +99,7 @@ export function DetalleDelIntento({
                       <span className="shrink-0">{i + 1}.</span> <LaTeXRenderer content={respuesta.question_text} className="min-w-0 break-words" />
                     </p>
                     <RevisadaPorTuProfe payload={respuesta.answer_payload} />
+                    {respuesta.answer_payload?.claveCorregida === true && <p className="nota text-texto">{MI_PROGRESO.claveCorregida}</p>}
                     {pendiente && <p className="nota font-semibold text-texto">{textoPendiente}</p>}
                     {!respuesta.is_correct && (
                       <>
@@ -148,12 +154,13 @@ export function DetalleDelIntento({
 /** BO3 · La docente revisó esta respuesta corta: se dice, con su valoración y la nota que le dejó, si la hay. */
 function RevisadaPorTuProfe({ payload }: { payload: Record<string, unknown> | null | undefined }) {
   const marca = leerMarcaDelDocente(payload)
-  if (!marca) return null
+  // EQE2.1: sin revisar, la que la IA dio por parcial dice cuánto suma (en la práctica no queda `correccionIa`). Un ensayo lo dice en su devolución.
+  if (!marca) return esPuntajeParcial(payload?.puntaje) && !payload?.estadoDeCorreccion ? <p className="nota text-texto">{PANTALLA_DE_RESULTADOS.parcialEnLaNota(puntajeDe({ puntaje: payload?.puntaje }))}</p> : null
   return (
     <div className="nota flex flex-col gap-0.5 text-texto" data-revisada-por-tu-profe="">
       <p className="font-semibold">
         {MI_PROGRESO.revisadaPorTuProfe}: {MI_PROGRESO.revisadaValoracion[marca.valoracion]}
-        {marca.valoracion === 'parcial' && <span className="block font-normal text-texto">{ENSAYO.cuentaEnLaNota(valeComoAcierto(marca.valoracion))}</span>}
+        {marca.valoracion === 'parcial' && <span className="block font-normal text-texto">{ENSAYO.cuentaEnLaNota(puntajeDe({ isCorrect: true, puntaje: payload?.puntaje }))}</span>}
       </p>
       {marca.nota && <p className="whitespace-pre-line">{marca.nota}</p>}
     </div>
