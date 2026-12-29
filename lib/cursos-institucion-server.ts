@@ -330,18 +330,6 @@ export async function sumarse(userId: string, slug: string, token: unknown, esIn
   return { ok: false, motivo: esInv?.is_guest === false ? 'tope' : 'invitado' }
 }
 
-/**
- * L55 (C668) · Quien se sumó antes del arreglo y quedó sin rol, y entra sin pasar por el link: queda ALUMNO con la bienvenida hecha.
- * Solo con el rol vacío y con una materia personal dentro de un curso. Quien llama ya sabe que hay cursos (076) y que la sesión no tiene rol.
- */
-export async function quedaComoAlumnaPorSuCurso(userId: string): Promise<void> {
-  await sql`
-    UPDATE users SET role = 'ALUMNO', is_onboarded = TRUE, updated_at = NOW()
-    WHERE id = ${userId} AND role IS NULL
-      AND EXISTS (SELECT 1 FROM teacher_programs t WHERE t.user_id = ${userId} AND t.personal = TRUE AND t.curso_id IS NOT NULL)
-  `
-}
-
 /** «Salir del curso»: suelta la materia (sus resultados siguen siendo suyos). false si la materia no es suya o no está en un curso. */
 export async function salir(userId: string, materiaId: number): Promise<boolean> {
   if (esFuera(materiaId)) return false

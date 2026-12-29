@@ -130,32 +130,3 @@ test('C668 · 390: quien quedó sumada y sin rol sale de ahí al volver a abrir 
     await ctx.close()
   }
 })
-
-test('C668 · 390: quien quedó sumada y sin rol y entra directo a la materia no ve la bienvenida', async ({ browser }) => {
-  test.setTimeout(300_000)
-  const sql = await sqlPromesa
-  const curso = await cursoConLink(sql, 'd')
-  const cuenta = `${PREFIJO}-directa`
-  await persona(sql, cuenta, 'Cuenta Ficticia Directa', null)
-  const [materia] = (await sql`
-    INSERT INTO teacher_programs (user_id, subject_name, icon_name, color_name, pedagogy_profile, units, nivel, created_from, status, personal, programa_compartido_id, curso_id, created_at, updated_at)
-    VALUES (${cuenta}, ${`Materia Ficticia L55 directa ${SUFIJO}`}, 'book-open', 'teal', '{}'::jsonb, ${JSON.stringify(UNIDADES)}::jsonb, 'Superior', 'upload', 'active', TRUE, ${curso.programaId}, ${curso.id}, NOW(), NOW())
-    RETURNING id`) as { id: number }[]
-
-  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
-  try {
-    await ctx.route(IA, (r) => r.abort())
-    await sinPrimeraVez(ctx)
-    const page = await ctx.newPage()
-    page.setDefaultTimeout(60_000)
-    await entrarConId(page, cuenta)
-    await page.goto(`/autodidacta/${materia.id}`, { timeout: 120_000 })
-
-    await expect(contenido(page).getByText(CURSOS_INSTITUTO.consentimiento.recienSumada.titulo(curso.nombre))).toBeVisible({ timeout: 120_000 })
-    await expect(page.getByText('¿Cómo entrás?')).toHaveCount(0)
-    const [u] = (await sql`SELECT role, is_onboarded FROM users WHERE id = ${cuenta}`) as { role: string | null; is_onboarded: boolean }[]
-    expect(u).toEqual({ role: 'ALUMNO', is_onboarded: true })
-  } finally {
-    await ctx.close()
-  }
-})
