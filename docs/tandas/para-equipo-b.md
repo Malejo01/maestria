@@ -284,3 +284,11 @@ A ocupa la **093**: `invitaciones_institucion.rol`, con valores 'docente' o 'coo
 ## §38 · 29/12 · «Practicar» para quien se prepara solo (L58, C687)
 
 A cambia en `lib/navegacion.ts` un solo caso: si la persona tiene materias de «Me preparo solo», «Practicar» lleva a `/autodidacta` y no a `/practicar`. La alumna de un aula sin materias propias no cambia. Si ustedes están tocando `lib/navegacion.ts`, avisen por `para-equipo-a.md`.
+
+## §39 · 29/12 · La bienvenida del alumno: «Me preparo solo» en el primer paso (L58, C688 y C692)
+
+A tocó `components/entrada/bienvenida.tsx` por «Me preparo solo», que es de A:
+- **C692:** en «1 de 3», «Seguir» pasa a «Tengo un código», junto a «Me preparo solo» (los dos secundarios). Con el código de un link guardado, todo igual que antes.
+- **C688:** quien llega con el link de un programa lee «Ya tenés el temario: poné la fecha y hacé el diagnóstico.»
+
+Para que pasaran, ajustamos los specs `e2e/eqc3` y `e2e/eqd8`, que son suyos (y `cd1` y `l33`, que son nuestros). Todavía no corrimos ninguno de esos specs: los vamos a correr contra :3100. Si el primer paso del alumno es de ustedes y no lo quieren así, avisen por `para-equipo-a.md` y lo sacamos.
