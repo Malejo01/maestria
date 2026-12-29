@@ -1,3 +1,4 @@
+import type { UsoDelBasico } from '@/lib/autodidacta-server'
 import { sql } from '@/lib/db'
 import { marcaDeCuentaBorrada } from '@/lib/marca-de-cuenta-borrada'
 import { captureRouteFailure } from '@/lib/observability'
@@ -18,43 +19,14 @@ export const DIAS_CON_MARCA = 31
 
 export { marcaDeCuentaBorrada }
 
-/** Un uso del básico del mes de una materia del instituto (al volver lo lee `lib/autodidacta-server.ts`). */
-export interface UsoDelBasico {
-  programa_compartido_id: number
-  tipo: string
-  creado_el: string
-}
-
-/**
- * Lo del básico que usó en los últimos 31 días, para guardarlo en `cuentas_borradas`. Es la misma consulta que
- * `usosDelBasicoParaConservar` de A (L40-f): al juntar las ramas queda una sola. Se lee ANTES de borrar y no lanza: ninguna
- * falla puede impedir el borrado.
- */
-export async function usosDelBasicoAntesDeBorrar(userId: string): Promise<UsoDelBasico[]> {
-  try {
-    const filas = (await sql`
-      SELECT to_jsonb(p) ->> 'programa_compartido_id' AS programa, u.tipo, u.creado_el
-      FROM autodidacta_usos u
-      JOIN teacher_programs p ON p.id = u.program_id AND p.user_id = u.user_id
-      WHERE u.user_id = ${userId} AND COALESCE((to_jsonb(p) ->> 'personal')::boolean, false) = true AND to_jsonb(p) ->> 'programa_compartido_id' IS NOT NULL
-        AND u.creado_el > NOW() - make_interval(days => ${DIAS_CON_MARCA})
-      ORDER BY u.creado_el DESC
-      LIMIT 500
-    `) as { programa: string | number; tipo: string; creado_el: string | Date }[]
-    return filas.map((f) => ({ programa_compartido_id: Number(f.programa), tipo: f.tipo, creado_el: new Date(f.creado_el).toISOString() }))
-  } catch (error) {
-    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/consumo-de-cuentas-borradas-server', operation: 'usosDelBasicoAntesDeBorrar' })
-    return []
-  }
-}
-
 /** Las marcas que ya no sirven a ningún cupo: el consumo queda, la marca no. */
 const consultasDeLimpieza = () => [
   sql`UPDATE ai_usage_log SET cuenta_borrada = NULL WHERE cuenta_borrada IS NOT NULL AND created_at <= NOW() - make_interval(days => ${DIAS_CON_MARCA})`,
   sql`DELETE FROM practicas_extra WHERE cuenta_borrada IS NOT NULL AND creada_el <= NOW() - make_interval(days => ${DIAS_CON_MARCA})`,
   // La prueba se conserva sin plazo (una por persona); los usos del básico, lo que dura el mes.
   sql`UPDATE cuentas_borradas SET usos_del_basico = '[]'::jsonb WHERE usos_del_basico <> '[]'::jsonb AND borrada_el <= NOW() - make_interval(days => ${DIAS_CON_MARCA})`,
-  sql`DELETE FROM cuentas_borradas WHERE prueba_iniciada_el IS NULL AND usos_del_basico = '[]'::jsonb`,
+  // `beneficios` es de la 088 (J6): se nombra así para que ande sin ella.
+  sql`DELETE FROM cuentas_borradas c WHERE prueba_iniciada_el IS NULL AND usos_del_basico = '[]'::jsonb AND COALESCE(to_jsonb(c) -> 'beneficios', '{}'::jsonb) = '{}'::jsonb`,
 ]
 
 /** Las sentencias que conservan el consumo, para la transacción que borra la cuenta (antes del DELETE de `users`). */

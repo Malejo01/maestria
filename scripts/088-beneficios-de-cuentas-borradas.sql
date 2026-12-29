@@ -1,0 +1,26 @@
+-- Migration: borrar la cuenta y volver no devuelve beneficios (EQE5.1, decision J6)
+-- Version: 088
+-- Description:
+--   users.pago_antes             la persona ya habia pagado con una cuenta que borro: el descuento por referido es para el primer pago.
+--   users.materias_de_antes      cuantas materias de «Me preparo solo» con algo gratis usado tenia en cuentas que borro: ocupan lugar en el tope.
+--   cuentas_borradas.beneficios  lo mismo, con los codigos de descuento usados, mientras la cuenta esta borrada:
+--                                {"codigos":[{"id":1,"el":"..."}],"pago":true,"materias":2}. Vacio ({}) si no habia nada.
+--                                No tiene plazo: dura hasta que la persona vuelve, y ahi pasa a su cuenta nueva.
+--
+-- No guarda el nombre, el email, el id de la persona, el nombre de sus materias ni el monto de sus pagos. No cambia ninguna fila.
+-- Se puede volver a correr. Necesita la 087.
+--
+-- LA VALVULA: sin la 088 la app borra los beneficios con la cuenta, como hasta ahora.
+--
+-- EL ORDEN: primero se publica el codigo y despues se corre la 088.
+--
+-- COMO VOLVER ATRAS (no se ejecuta, es la receta, y no se corre sin el OK de Mauro; pierde lo conservado):
+--   ALTER TABLE cuentas_borradas DROP COLUMN beneficios
+--   ALTER TABLE users DROP COLUMN pago_antes, DROP COLUMN materias_de_antes
+
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS pago_antes BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS materias_de_antes SMALLINT NOT NULL DEFAULT 0;
+
+-- Va ultima a proposito: la app conserva los beneficios recien cuando existe esta columna, o sea con las de arriba ya hechas.
+ALTER TABLE cuentas_borradas ADD COLUMN IF NOT EXISTS beneficios JSONB NOT NULL DEFAULT '{}'::jsonb;

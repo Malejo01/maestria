@@ -1,6 +1,8 @@
+import { usosDelBasicoParaConservar } from '@/lib/autodidacta-server'
 import { sql } from '@/lib/db'
 import { identificador } from '@/lib/ingreso-email'
-import { consultasQueConservanElConsumo, usosDelBasicoAntesDeBorrar } from '@/lib/consumo-de-cuentas-borradas-server'
+import { beneficiosAntesDeBorrar, consultasQueConservanLosBeneficios } from '@/lib/beneficios-de-cuentas-borradas-server'
+import { consultasQueConservanElConsumo } from '@/lib/consumo-de-cuentas-borradas-server'
 import { bloqueosDeBaja, type LoQueSePierde, type MotivoDeBloqueo } from '@/lib/baja-de-cuenta'
 import { fechaDeDiaAR, fechaLargaConAnioAR } from '@/lib/fecha-ar'
 import { hoyArgentino } from '@/lib/preparacion'
@@ -33,6 +35,8 @@ interface Esquema {
   ensayos: boolean
   /** La 087: el consumo de IA queda sin la persona. */
   consumoSeConserva: boolean
+  /** La 088: lo que ya usó de beneficios no vuelve. */
+  beneficiosSeConservan: boolean
 }
 
 async function leerEsquema(): Promise<Esquema> {
@@ -50,7 +54,10 @@ async function leerEsquema(): Promise<Esquema> {
               WHERE table_schema = current_schema() AND table_name = 'student_misconceptions' AND column_name = 'resolved_by') AS resuelto_por,
       to_regclass('correcciones_ensayo') IS NOT NULL AS ensayos,
       -- La 087 crea esta tabla al final: si está, las columnas y las claves también.
-      to_regclass('cuentas_borradas') IS NOT NULL AS consumo_se_conserva
+      to_regclass('cuentas_borradas') IS NOT NULL AS consumo_se_conserva,
+      -- La 088 la crea al final.
+      EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_schema = current_schema() AND table_name = 'cuentas_borradas' AND column_name = 'beneficios') AS beneficios_se_conservan
   `) as Fila[]
   const f = filas[0] ?? {}
   return {
@@ -64,6 +71,7 @@ async function leerEsquema(): Promise<Esquema> {
     resueltoPor: f.resuelto_por === true,
     ensayos: f.ensayos === true,
     consumoSeConserva: f.consumo_se_conserva === true,
+    beneficiosSeConservan: f.beneficios_se_conservan === true,
   }
 }
 
@@ -268,7 +276,8 @@ export async function borrarCuenta(persona: PersonaQueSeBorra, esAdmin: boolean)
   }
   // Con `pagos.user_id` en NULL el pago queda, sin la persona.
   if (esquema.pagos && esquema.pagosSeConservan) consultas.push(sql`UPDATE pagos SET user_id = NULL WHERE user_id = ${userId}`)
-  if (esquema.consumoSeConserva) consultas.push(...consultasQueConservanElConsumo(persona, todos, persona.email ? await usosDelBasicoAntesDeBorrar(userId) : []))
+  if (esquema.consumoSeConserva) consultas.push(...consultasQueConservanElConsumo(persona, todos, persona.email ? await usosDelBasicoParaConservar(userId) : []))
+  if (esquema.beneficiosSeConservan && persona.email) consultas.push(...consultasQueConservanLosBeneficios(persona.email, await beneficiosAntesDeBorrar(userId)))
   // Antes que la cuenta: si no, `claimed_by_user_id` quedaría en NULL y el invitado volvería a andar.
   if (invitados.length > 0) consultas.push(sql`DELETE FROM users WHERE id = ANY(${invitados}) AND is_guest = true`)
   consultas.push(sql`DELETE FROM users WHERE id = ${userId}`)

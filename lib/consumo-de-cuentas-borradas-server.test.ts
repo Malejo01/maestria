@@ -44,7 +44,7 @@ describe('al borrar', () => {
     expect(JSON.stringify(consultas)).not.toContain('ana@example.com')
   })
   it('los usos del básico viajan con la marca; al volver no se pierden: los lee la materia del instituto', () => {
-    const uso = { programa_compartido_id: 3, tipo: 'practica', creado_el: '2026-12-20T12:00:00Z' }
+    const uso = { programa_compartido_id: 3, tipo: 'practica' as const, creado_el: '2026-12-20T12:00:00Z' }
     const consultas = consultasQueConservanElConsumo({ id: 'u1', email: 'a@x.com' }, ['u1'], [uso]) as unknown as Consulta[]
     const guarda = consultas.find((c) => c.texto.includes('INSERT INTO cuentas_borradas'))!
     expect(guarda.valores).toContain(JSON.stringify([uso]))
