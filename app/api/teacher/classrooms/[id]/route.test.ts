@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * LS499 · PATCH y DELETE /api/teacher/classrooms/[id]. Solo la dueña del grupo lo edita o lo borra: la base simulada
  * anota las consultas y se exige que todo UPDATE/DELETE lleve el id de la docente de la sesión.
  */
-const { getTeacherViewer, getOwnedClassroom, createUniqueJoinCode, consultas, base, captureRouteFailure } = vi.hoisted(() => ({
+const { getTeacherViewer, getOwnedClassroom, createUniqueJoinCode, consultas, base, captureRouteFailure, bloqueoParaCrearGrupo } = vi.hoisted(() => ({
+  bloqueoParaCrearGrupo: vi.fn(),
   getTeacherViewer: vi.fn(),
   getOwnedClassroom: vi.fn(),
   createUniqueJoinCode: vi.fn(),
@@ -16,6 +17,7 @@ const { getTeacherViewer, getOwnedClassroom, createUniqueJoinCode, consultas, ba
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer }))
 vi.mock('@/lib/classrooms-server', () => ({ getOwnedClassroom, createUniqueJoinCode }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoParaCrearGrupo }))
 vi.mock('@/lib/db', () => ({
   sql: async (partes: TemplateStringsArray, ...valores: unknown[]) => {
     consultas.push({ texto: partes.join('?').replace(/\s+/g, ' ').trim(), valores })
@@ -123,5 +125,46 @@ describe('LS499 · DELETE /api/teacher/classrooms/[id]', () => {
     base.falla = true
     expect((await DELETE(new Request('http://x'), params('4'))).status).toBe(500)
     expect(captureRouteFailure).toHaveBeenCalledOnce()
+  })
+})
+
+describe('EQE5.7 · reabrir un curso se frena con el tope, igual que crear uno', () => {
+  const cerrado = { ...propio, status: 'closed', teacher_program_id: 9 }
+  const tope = () => Response.json({ error: 'Ya tenés todos los cursos de tu plan.', plan: { motivo: 'sin_cursos' } }, { status: 402 })
+
+  beforeEach(() => {
+    getTeacherViewer.mockResolvedValue({ id: 'doc-1', email: 'profe@example.com' })
+    getOwnedClassroom.mockResolvedValue(cerrado)
+    bloqueoParaCrearGrupo.mockResolvedValue(null)
+  })
+
+  it('con el tope alcanzado: el mismo 402 que al crear, y no escribe', async () => {
+    bloqueoParaCrearGrupo.mockResolvedValue(tope())
+    const res = await PATCH(patch({ status: 'open' }), params('4'))
+    expect(res.status).toBe(402)
+    expect(await res.json()).toMatchObject({ plan: { motivo: 'sin_cursos' } })
+    expect(escrituras()).toEqual([])
+    expect(bloqueoParaCrearGrupo).toHaveBeenCalledWith('doc-1', 'profe@example.com', { grupoId: 4, materiaId: 9 })
+  })
+
+  it('con lugar (o exenta, o curso del instituto: la función devuelve null) se reabre', async () => {
+    expect((await PATCH(patch({ status: 'open' }), params('4'))).status).toBe(200)
+    expect(escrituras()).toHaveLength(1)
+  })
+
+  it('el grupo de ejemplo no cuenta en el tope: se reabre', async () => {
+    bloqueoParaCrearGrupo.mockResolvedValue(tope())
+    base.filas = [{ ejemplo: 'true' }]
+    expect((await PATCH(patch({ status: 'open' }), params('4'))).status).toBe(200)
+  })
+
+  it.each([
+    ['uno ya abierto', propio, { status: 'open' }],
+    ['cerrar', propio, { status: 'closed' }],
+    ['renombrar uno cerrado', cerrado, { name: '4° B' }],
+  ])('%s no mira el tope', async (_caso, grupo, cuerpo) => {
+    getOwnedClassroom.mockResolvedValue(grupo)
+    expect((await PATCH(patch(cuerpo), params('4'))).status).toBe(200)
+    expect(bloqueoParaCrearGrupo).not.toHaveBeenCalled()
   })
 })

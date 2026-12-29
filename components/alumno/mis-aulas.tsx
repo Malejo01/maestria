@@ -481,6 +481,7 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
         {
           subject: `classroom-${classroom.id}`,
           subjectName: assignment.subjectName || classroom.subjectName,
+          area: classroom.pedagogyProfile?.area,
           // El nivel es el del grupo, no el del perfil del alumno: es lo que
           // decide con qué registro se le explica un error.
           nivel: classroom.nivel ?? undefined,

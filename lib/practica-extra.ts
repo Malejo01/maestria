@@ -69,6 +69,8 @@ export interface ProgramaDelGrupo {
   nivel: string | null
   grado: string | null
   carrera: string | null
+  /** EQE5.5: para la coma o el punto decimal. */
+  area?: string | null
 }
 
 export interface ConfigDePracticaExtra {
@@ -83,6 +85,7 @@ export interface ConfigDePracticaExtra {
   carrera?: string
   pedagogyContext?: string
   teacherProgramId: number
+  area?: string
 }
 
 const texto = (v: string | null | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
@@ -132,6 +135,7 @@ export function configDeLaTarea(tarea: TareaGuardada, programa: ProgramaDelGrupo
     ...(carrera && !SIN_CARRERA.test(carrera) ? { carrera } : {}),
     ...(texto(tarea.pedagogyContext) ? { pedagogyContext: texto(tarea.pedagogyContext) } : {}),
     teacherProgramId: programa.id,
+    ...(texto(programa.area) ? { area: texto(programa.area) } : {}),
   }
 }
 

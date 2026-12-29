@@ -230,6 +230,8 @@ export type Question =
 export interface QuizConfig {
   subject: string
   subjectName: string
+  /** EQE5.5: el área del programa del grupo, si se tiene (decide la coma o el punto decimal). */
+  area?: string
   nivel?: string
   grado?: string
   difficulty?: 'basico' | 'intermedio' | 'avanzado'

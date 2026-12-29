@@ -3,7 +3,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { ATRIBUTO_DE_OPCION } from '@/components/quiz-atajos'
-import { comaDecimal } from '@/lib/numeros'
+import { useComaDecimal } from '@/components/notacion-decimal'
 import { formulaATexto } from '@/lib/formula-a-texto'
 import { textoLegible } from '@/lib/formula-legible'
 import { llevaFormula } from './con-formulas'
@@ -14,12 +14,12 @@ import { cn } from '@/lib/utils'
 import type { MultipleChoiceQuestion } from '@/lib/types'
 
 /** El `aria-label` de una opción, o `undefined` si el contenido ya alcanza como nombre. */
-function etiquetaDeOpcion(letra: string, opcion: string, estado: string): string | undefined {
+function etiquetaDeOpcion(letra: string, opcion: string, estado: string, decimales: (t: string) => string): string | undefined {
   const conFormula = llevaFormula(opcion)
   if (!conFormula && !estado) return undefined
   // Lo que la lectura aproximada deja con «$» («$100$», «$ x+1 $») se dice con el texto legible.
-  const dicho = conFormula ? formulaATexto(opcion) : comaDecimal(opcion)
-  return `${letra}. ${conFormula && dicho.includes('$') ? textoLegible(opcion) : dicho}${estado}`.replace('. (', ' (')
+  const dicho = conFormula ? formulaATexto(opcion) : decimales(opcion)
+  return `${letra}. ${conFormula && dicho.includes('$') ? textoLegible(opcion, decimales) : dicho}${estado}`.replace('. (', ' (')
 }
 
 interface MultipleChoiceInputProps {
@@ -53,6 +53,7 @@ export function MultipleChoiceInput({
 }: MultipleChoiceInputProps) {
   // L2: radiogroup con roving tabindex (patrón WAI-ARIA): un solo Tab entra al
   // grupo, ↑/↓ mueven el foco entre opciones y Espacio elige la enfocada.
+  const comaDecimal = useComaDecimal()
   const [enfocada, setEnfocada] = useState<number | null>(null)
   const activa = enfocada ?? selected ?? 0
 
@@ -149,7 +150,7 @@ export function MultipleChoiceInput({
             role="radio"
             aria-checked={isSelected}
             // KaTeX deja partes ocultas al lector: con fórmula, el nombre sale del texto plano (axe button-name). Con la respuesta enviada, también el estado (antes lo decían los íconos).
-            aria-label={etiquetaDeOpcion(letter, optionValue, showCorrect ? ' (correcta)' : showIncorrect ? ' (tu respuesta, incorrecta)' : enviadaSinCorregir ? ` ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : '')}
+            aria-label={etiquetaDeOpcion(letter, optionValue, showCorrect ? ' (correcta)' : showIncorrect ? ' (tu respuesta, incorrecta)' : enviadaSinCorregir ? ` ${ETIQUETAS_ACCESIBLES.correccion.sinCorregir}` : '', comaDecimal)}
             tabIndex={index === activa ? 0 : -1}
             {...{ [ATRIBUTO_DE_OPCION]: index }}
             onFocus={() => setEnfocada(index)}

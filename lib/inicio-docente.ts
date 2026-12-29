@@ -107,18 +107,22 @@ export function fraseDeLosQueEntregaron(nombres: string[]): string {
   return T.entregaron.varios(a, b, resto.length)
 }
 
-type EntregasDeUna = { id: number; titulo: string; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }
+type EntregasDeUna = { id: number; titulo: string; entregaron: number; de: number; cerrada?: boolean; grupoId?: number; venceEl?: string }
 
 /**
- * EQB9.5 · De varias tareas, la que pide acción: primero las abiertas (`cerrada` calculado por el servidor, nunca acá); dentro de cada grupo,
- * la que tiene más faltantes (`de - entregaron`) y, con igual cantidad, la más nueva (id mayor). Si todas cerraron, rige lo mismo entre ellas.
+ * EQB9.5 · De varias tareas, la que pide acción: primero las abiertas (`cerrada` calculado por el servidor, nunca acá); entre ellas,
+ * la que tiene más faltantes (`de - entregaron`) y, con igual cantidad, la más nueva (id mayor).
+ * EQE5.6 · Si todas cerraron, entre las que tienen faltantes, la que cerró más recientemente (sin el dato, rige lo de las abiertas).
  */
-export function tareaConMasFaltantes<T extends { id: number; entregaron: number; de: number; cerrada?: boolean; grupoId?: number }>(tareas: readonly T[]): T | null {
+export function tareaConMasFaltantes<T extends { id: number; entregaron: number; de: number; cerrada?: boolean; grupoId?: number; venceEl?: string }>(tareas: readonly T[]): T | null {
   const faltan = (t: T) => (Number.isFinite(t.de - t.entregaron) ? t.de - t.entregaron : 0)
   const abiertas = tareas.filter((t) => !t.cerrada)
-  const candidatas = abiertas.length > 0 ? abiertas : tareas
+  const conFaltantes = tareas.filter((t) => faltan(t) > 0)
+  const candidatas = abiertas.length > 0 ? abiertas : conFaltantes.length > 0 ? conFaltantes : tareas
+  const cerro = (t: T) => (abiertas.length > 0 ? 0 : Date.parse(t.venceEl ?? '') || 0)
+  const gana = (a: T, b: T) => (cerro(a) - cerro(b) || faltan(a) - faltan(b) || a.id - b.id) > 0
   let mejor: T | null = null
-  for (const t of candidatas) if (!mejor || faltan(t) > faltan(mejor) || (faltan(t) === faltan(mejor) && t.id > mejor.id)) mejor = t
+  for (const t of candidatas) if (!mejor || gana(t, mejor)) mejor = t
   return mejor
 }
 
@@ -243,9 +247,9 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   if (!conArranque && e.tareasSinAprobar > 0) {
     urgentes.push({ clave: 'sin-aprobar', tipo: 'sinAprobar', texto: T.sinAprobar.texto(e.tareasSinAprobar), boton: T.sinAprobar.boton, etiqueta: T.sinAprobar.etiqueta(e.tareasSinAprobar), href: e.primeraSinAprobar ? `/teacher?seccion=tareas&revisar=${e.primeraSinAprobar}` : '/teacher?seccion=tareas' })
   }
-  // EQC8.2 · Se nombra la que más falta (con igual cantidad, la que venció último) y el resto se cuenta.
+  // EQC8.2 · Se nombra una y el resto se cuenta. EQE5.6: la que venció último (a igual momento, la que más falta).
   const vencidas = e.vencidas ?? []
-  const [vencida] = [...vencidas].sort((a, b) => b.faltan - a.faltan || Date.parse(b.venceEl) - Date.parse(a.venceEl) || b.id - a.id)
+  const [vencida] = [...vencidas].sort((a, b) => Date.parse(b.venceEl) - Date.parse(a.venceEl) || b.faltan - a.faltan || b.id - a.id)
   if (vencida) {
     const frase = T.vencida.texto(vencida.faltan, vencida.titulo, diaEnQueVencio(vencida.venceEl, e.ahora ?? new Date()))
     urgentes.push({

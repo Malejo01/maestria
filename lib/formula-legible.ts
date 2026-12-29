@@ -403,25 +403,26 @@ function formulaLegible(pedazo: string, antes: string, despues: string): string 
   return t
 }
 
-export function textoLegible(texto: string): string {
+/** `decimales`: cómo se dicen los números con punto (EQE5.5: en programación quedan como están). */
+export function textoLegible(texto: string, decimales: (t: string) => string = comaDecimal): string {
   const pedazos = partirFormulas(texto)
   let salida = ''
   pedazos.forEach((p, i) => {
-    if (!p.formula) salida += comaDecimal(p.texto.replace(/\\\$/g, '$'))
+    if (!p.formula) salida += decimales(p.texto.replace(/\\\$/g, '$'))
     else {
       const sigue = pedazos[i + 1]
       // Otra fórmula pegada cuenta como algo pegado.
       const leida = formulaLegible(p.texto, salida.slice(-1), sigue ? (sigue.formula ? 'x' : sigue.texto) : '')
       // Lo que no se entendió queda como estaba escrito.
-      salida += leida === p.texto ? leida : comaDecimal(leida)
+      salida += leida === p.texto ? leida : decimales(leida)
     }
   })
   return salida
 }
 
 /** Los textos de una lista de opciones: dos distintas nunca se leen igual. */
-export function textosLegibles(lista: readonly string[]): string[] {
-  const legibles = lista.map(textoLegible)
+export function textosLegibles(lista: readonly string[], decimales: (t: string) => string = comaDecimal): string[] {
+  const legibles = lista.map((t) => textoLegible(t, decimales))
   const distintas = new Map<string, string[]>()
   lista.forEach((original, i) => {
     const vistas = distintas.get(legibles[i]) ?? []
