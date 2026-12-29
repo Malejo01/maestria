@@ -69,6 +69,12 @@ describe('C676 · los temas solo salen de los grupos', () => {
     expect(d.textContent).not.toContain('la tabla de arriba')
   })
 
+  it('con la llave apagada y sin grupos, la sección queda como estaba', async () => {
+    const d = await pantalla({ totales: false })
+    expect(d.querySelector('#coordinacion-temas')).not.toBeNull()
+    expect(d.textContent).toContain(c.temasDetalle)
+  })
+
   it('con grupos, igual que antes', async () => {
     const d = await pantalla({ grupos: [GRUPO] })
     expect(d.textContent).toContain(c.temasDetalle)

@@ -6,7 +6,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { InvitarDocente } from '@/components/institucion/invitar-docente'
-import { avisarInvitacionRevocada, useIdDelLinkALaVista } from '@/components/institucion/link-a-la-vista'
+import { avisarInvitacionRevocada, publicarPendientes, useIdDelLinkALaVista } from '@/components/institucion/link-a-la-vista'
 import { ADMIN_EL_PILOTO, INSTITUCION as T } from '@/lib/textos'
 
 export interface InvitacionDelInstitutoVista {
@@ -70,6 +70,11 @@ export function DocentesDelInstituto({
   const base = `/api/admin/instituciones/portal/${institucionId}/invitaciones`
   const g = T.gestion
   const recienGenerada = useIdDelLinkALaVista(base)
+  // L56 (C677) · Las que todavía valen, para que «Generar link» sepa si hay que avisar.
+  useEffect(() => {
+    publicarPendientes(base, invitaciones.filter((i) => !i.vencida).map((i) => i.id))
+    return () => publicarPendientes(base, null)
+  }, [base, invitaciones])
   const [ocupado, setOcupado] = useState<number | null>(null)
   const [fallo, setFallo] = useState(false)
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)

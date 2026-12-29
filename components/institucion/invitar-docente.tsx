@@ -3,7 +3,7 @@
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
-import { INVITACIONES_DE_LA_COORDINACION, alRevocarInvitacion, publicarLinkALaVista } from '@/components/institucion/link-a-la-vista'
+import { INVITACIONES_DE_LA_COORDINACION, alRevocarInvitacion, publicarLinkALaVista, quedanOtrasPendientes, sumarPendiente } from '@/components/institucion/link-a-la-vista'
 import { INSTITUCION as T } from '@/lib/textos'
 
 /**
@@ -82,12 +82,16 @@ export function InvitarDocente({
       }
       if (!res.ok) throw new Error(String(res.status))
       const datos = (await res.json()) as { id?: number; token: string; venceEl: string }
-      setLink((anterior) => ({
+      const id = datos.id ?? null
+      // L56 (C677) · El aviso sale de las pendientes de la lista (sin la recién generada), no del link que estaba a la vista.
+      const habiaOtro = quedanOtrasPendientes(endpoint, id)
+      if (id !== null) sumarPendiente(endpoint, id)
+      setLink({
         url: `${origenDelLink(origen, window.location.origin)}/teacher/institucion/unirse/${datos.token}`,
         vence: fechaLargaAR(datos.venceEl),
-        id: datos.id ?? null,
-        habiaOtro: anterior !== null,
-      }))
+        id,
+        habiaOtro,
+      })
       setEstado('quieto')
       alGenerar?.()
     } catch {

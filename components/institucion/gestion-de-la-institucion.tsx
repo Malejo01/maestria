@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { INVITACIONES_DE_LA_COORDINACION, avisarInvitacionRevocada, useIdDelLinkALaVista } from '@/components/institucion/link-a-la-vista'
+import { INVITACIONES_DE_LA_COORDINACION, avisarInvitacionRevocada, publicarPendientes, useIdDelLinkALaVista } from '@/components/institucion/link-a-la-vista'
 import { INSTITUCION as T } from '@/lib/textos'
 
 export interface InvitacionPendienteVista {
@@ -38,6 +38,11 @@ export function GestionDeLaInstitucion({
 }) {
   const router = useRouter()
   const recienGenerada = useIdDelLinkALaVista(INVITACIONES_DE_LA_COORDINACION)
+  // L56 (C677) · Las que todavía valen, para que «Generar link» sepa si hay que avisar.
+  useEffect(() => {
+    publicarPendientes(INVITACIONES_DE_LA_COORDINACION, invitaciones.filter((i) => !i.vencida).map((i) => i.id))
+    return () => publicarPendientes(INVITACIONES_DE_LA_COORDINACION, null)
+  }, [invitaciones])
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [fallo, setFallo] = useState<'revocar' | 'quitar' | 'coordinacion' | null>(null)
   const [porQuitar, setPorQuitar] = useState<DocenteVista | null>(null)

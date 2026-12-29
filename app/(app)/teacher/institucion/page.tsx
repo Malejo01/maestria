@@ -77,7 +77,7 @@ export default async function InstitucionPage() {
   const c = T.coordinacion
   // L28-c (C452): la primera vez de la coordinación. Sin nadie más, lo primero es invitar y todavía no hay temas que mirar.
   const sinOtrosDocentes = docentes.every((d) => d.userId === viewer.id)
-  // L56 (C675, C676): los temas y la tabla salen solo de los grupos. Sin grupos y con cursos con link abiertos, los totales van primero.
+  // L56 (C675, C676): los temas y la tabla salen solo de los grupos. Sin grupos, con la llave de totales no hay sección de temas; con cursos con link abiertos, además los totales van primero.
   const sinGrupos = vista.cursos.length === 0
   const primeroLosTotales = sinGrupos && (totales?.abiertos ?? 0) > 0
   const bloqueDeTotales = totales && <TotalesDeLink key="totales" totales={totales} />
@@ -140,7 +140,7 @@ export default async function InstitucionPage() {
 
       {!primeroLosTotales && bloqueDeTotales}
 
-      {!sinOtrosDocentes && !sinGrupos && (
+      {!sinOtrosDocentes && !(sinGrupos && totales) && (
         <section aria-labelledby="coordinacion-temas" className="space-y-3">
           <h2 id="coordinacion-temas" className="titulo-m text-texto">{c.temasTitulo}</h2>
           <p className="cuerpo-s text-texto-suave">{c.temasDetalle}</p>

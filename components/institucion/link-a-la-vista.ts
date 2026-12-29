@@ -9,6 +9,8 @@ import { useSyncExternalStore } from 'react'
 export const INVITACIONES_DE_LA_COORDINACION = '/api/teacher/institucion/invitaciones'
 
 const aLaVista = new Map<string, number>()
+/** Las que todavía valen según la lista de la pantalla, más lo generado y revocado acá desde que se leyó. */
+const pendientes = new Map<string, Set<number>>()
 const cambios = new Set<() => void>()
 const revocaciones = new Set<(clave: string, id: number) => void>()
 
@@ -27,7 +29,22 @@ export function useIdDelLinkALaVista(clave: string): number | null {
   return useSyncExternalStore(suscribir, () => aLaVista.get(clave) ?? null, () => null)
 }
 
+export function publicarPendientes(clave: string, ids: number[] | null): void {
+  if (ids === null) pendientes.delete(clave)
+  else pendientes.set(clave, new Set(ids))
+}
+
+/** La recién generada: cuenta para la próxima aunque la lista todavía no se haya recargado. */
+export function sumarPendiente(clave: string, id: number): void {
+  pendientes.get(clave)?.add(id)
+}
+
+export function quedanOtrasPendientes(clave: string, menos: number | null): boolean {
+  return [...(pendientes.get(clave) ?? [])].some((id) => id !== menos)
+}
+
 export function avisarInvitacionRevocada(clave: string, id: number): void {
+  pendientes.get(clave)?.delete(id)
   revocaciones.forEach((escuchar) => escuchar(clave, id))
 }
 
