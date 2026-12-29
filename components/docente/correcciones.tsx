@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown, Sparkles } from 'lucide-react'
+import { NotacionDeLaMateria } from '@/components/notacion-decimal'
 import { Boton } from '@/components/sistema/boton'
 import { TextoConFormulas } from '@/components/docente/texto-con-formulas'
 import { ContadorDeCaracteres } from '@/components/sistema/contador-de-caracteres'
@@ -568,55 +569,57 @@ export function Correcciones({
         const primero = g.ensayos[0]
         return (
           // Fuera de lo elegido sigue montada: lo escrito en sus tarjetas no se pierde.
-          <section key={g.clave} hidden={!seVe(primero)} className="space-y-3" data-pregunta="">
-            <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4 [overflow-wrap:anywhere]">
-              <p className="nota text-texto">
-                {primero.grupo} · {T.tarea(primero.tarea)}
-              </p>
-              <Consigna texto={primero.consigna} id={primero.respuestaId} nivel={nivelDeConsigna} />
-              {primero.guia && (
-                <div className="space-y-1">
-                  <TituloDeApartado className="nota font-semibold text-texto">{T.guia}</TituloDeApartado>
-                  <p className="cuerpo-s whitespace-pre-line text-texto">
-                    <TextoConFormulas texto={primero.guia} />
-                  </p>
-                </div>
-              )}
-              {primero.rubrica.length > 0 && (
-                <div className="space-y-1">
-                  <TituloDeApartado className="nota font-semibold text-texto">{T.criterios}</TituloDeApartado>
-                  <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
-                    {primero.rubrica.map((c, i) => (
-                      <li key={i}>{c.criterio}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <p className="nota font-semibold text-texto" data-faltan="">
-                {T.faltan(g.ensayos.length, g.total)}
-              </p>
-            </header>
-            <div className="space-y-3">
-              {g.ensayos.map((e) => (
-                <TarjetaDeEnsayo
-                  key={e.respuestaId}
-                  ensayo={e}
-                  abierta={abiertas.has(e.respuestaId)}
-                  onAlternar={() =>
-                    setAbiertas((prev) => {
-                      const n = new Set(prev)
-                      if (n.has(e.respuestaId)) n.delete(e.respuestaId)
-                      else n.add(e.respuestaId)
-                      return n
-                    })
-                  }
-                  haySiguiente={g.ensayos.length > 1}
-                  onConfirmada={(nota) => confirmada(e, nota)}
-                  nivelDeConsigna={nivelDeConsigna}
-                />
-              ))}
-            </div>
-          </section>
+          <NotacionDeLaMateria key={g.clave} materia={primero.materia}>
+            <section hidden={!seVe(primero)} className="space-y-3" data-pregunta="">
+              <header className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4 [overflow-wrap:anywhere]">
+                <p className="nota text-texto">
+                  {primero.grupo} · {T.tarea(primero.tarea)}
+                </p>
+                <Consigna texto={primero.consigna} id={primero.respuestaId} nivel={nivelDeConsigna} />
+                {primero.guia && (
+                  <div className="space-y-1">
+                    <TituloDeApartado className="nota font-semibold text-texto">{T.guia}</TituloDeApartado>
+                    <p className="cuerpo-s whitespace-pre-line text-texto">
+                      <TextoConFormulas texto={primero.guia} />
+                    </p>
+                  </div>
+                )}
+                {primero.rubrica.length > 0 && (
+                  <div className="space-y-1">
+                    <TituloDeApartado className="nota font-semibold text-texto">{T.criterios}</TituloDeApartado>
+                    <ul className="list-disc space-y-0.5 pl-5 cuerpo-s text-texto">
+                      {primero.rubrica.map((c, i) => (
+                        <li key={i}>{c.criterio}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="nota font-semibold text-texto" data-faltan="">
+                  {T.faltan(g.ensayos.length, g.total)}
+                </p>
+              </header>
+              <div className="space-y-3">
+                {g.ensayos.map((e) => (
+                  <TarjetaDeEnsayo
+                    key={e.respuestaId}
+                    ensayo={e}
+                    abierta={abiertas.has(e.respuestaId)}
+                    onAlternar={() =>
+                      setAbiertas((prev) => {
+                        const n = new Set(prev)
+                        if (n.has(e.respuestaId)) n.delete(e.respuestaId)
+                        else n.add(e.respuestaId)
+                        return n
+                      })
+                    }
+                    haySiguiente={g.ensayos.length > 1}
+                    onConfirmada={(nota) => confirmada(e, nota)}
+                    nivelDeConsigna={nivelDeConsigna}
+                  />
+                ))}
+              </div>
+            </section>
+          </NotacionDeLaMateria>
         )
       })}
     </div>

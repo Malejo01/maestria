@@ -27,4 +27,10 @@ describe('EQD5.2 · fórmulas en Correcciones', () => {
     expect(p.className).toContain('whitespace-pre-line')
     expect(p.querySelector('b, .katex')).toBeNull()
   })
+
+  it.each([['Programación', '2.5'], ['Matemática', '2,5']])('EQE5.5 · en %s la fórmula de la consigna usa su notación', async (materia, visto) => {
+    const { container } = render(<Correcciones inicial={[ensayo({ materia, consigna: 'Python 3.12 y $x = 2.5$' })]} />)
+    await waitFor(() => expect(container.querySelector('h2 .katex-html')?.textContent).toContain(visto))
+    expect(container.querySelector('h2')?.textContent).toContain('Python 3.12')
+  })
 })
