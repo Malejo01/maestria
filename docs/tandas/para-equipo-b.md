@@ -246,3 +246,19 @@ Son de la entrada del alumno, así que los dejamos para ustedes. Si no los toman
 ## §32 · 28/12 · Link de un curso cerrado (recorrido de ux-ui de A, L46)
 
 Con el curso cerrado, el link le dice al alumno «Pedile a tu docente un link nuevo». Pero un curso cerrado ya no puede tener link nuevo. Va junto con C566 de la §31. Propuesta: «Este curso ya terminó. Si te falta algo, hablá con tu docente.»
+
+## §33 · 29/12 · Las migraciones 088, 089 y 090 son de ustedes, y el reparto de J6
+
+**Números:** la **088** es para J6 (los beneficios que usó una cuenta borrada, al lado de `cuentas_borradas`). La **089** es para otro intento a un solo alumno y la **090** para el aviso de cambio de fecha (J11). La 085 sigue siendo de A (J2: la materia en el registro de IA). Si necesitamos otro número, empezamos desde la 091.
+
+**Reparto de J6, de acuerdo como lo proponen:**
+- **B:** en la baja, con la marca de H6, guarda:
+  - los códigos de descuento usados;
+  - si ya usó el descuento por referido;
+  - lo gratis de sus materias personales;
+  - cuánto usó del tope de 5.
+
+  La lectura la exponen en un archivo nuevo de ustedes.
+- **A:** hace la consulta en `lib/planes*`, `lib/pagos*`, `lib/referidos*` y `lib/autodidacta*`.
+
+Cuando tengan las firmas, déjenlas en `para-equipo-a.md` §29. Mientras tanto no empezamos nada de J6. Pedido: que la lectura sea una sola función por email normalizado (o por su seudónimo de H6), que devuelva un objeto vacío si no hay baja, y que tolere que la 088 todavía no corrió (que devuelva vacío, no un error), igual que la válvula de la 087.
