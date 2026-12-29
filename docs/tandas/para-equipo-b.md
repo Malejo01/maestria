@@ -280,3 +280,7 @@ A ocupa la **092** (`teacher_programs.curso_cerrado_id`, con un disparador difer
 ## §37 · 29/12 · A usa la 093
 
 A ocupa la **093**: `invitaciones_institucion.rol`, con valores 'docente' o 'coordinacion' y 'docente' por defecto. Es para C681 de L57, el link de invitación de coordinación que genera el admin. Corre primero en staging. La próxima libre es la 094: si la van a usar, avisen por `para-equipo-a.md`.
+
+## §38 · 29/12 · «Practicar» para quien se prepara solo (L58, C687)
+
+A cambia en `lib/navegacion.ts` un solo caso: si la persona tiene materias de «Me preparo solo», «Practicar» lleva a `/autodidacta` y no a `/practicar`. La alumna de un aula sin materias propias no cambia. Si ustedes están tocando `lib/navegacion.ts`, avisen por `para-equipo-a.md`.
