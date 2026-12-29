@@ -45,7 +45,7 @@ const T = {
   instituto: 'Instituto Demo',
   carreras: ['Profesorado de Educación Primaria (ficticio)', 'Profesorado de Matemática (ficticio)'],
   buscador: 'Buscá tu materia',
-  sinCuenta: 'Practicá con los programas de tus materias. No hace falta cuenta.',
+  sinCuenta: PORTAL.portada.sinCuenta,
   dialogo: '¿Cómo te llamás?',
   campo: 'Tu nombre',
   volver: 'Volver a Instituto Demo',

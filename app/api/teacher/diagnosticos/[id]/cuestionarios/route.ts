@@ -66,7 +66,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true, curso: { grupoId: diagnostico.classroomId } })
     if (bloqueo) return bloqueo
 
-    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente', uso: 'generar_cuestionario' })
+    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente', uso: 'generar_cuestionario', materiaId: grupo.materiaId })
     if (!guard.ok) return guard.response
     marcarFalla = guard.fail
 

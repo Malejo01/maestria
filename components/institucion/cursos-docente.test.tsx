@@ -129,9 +129,10 @@ describe('CursosDocente (BZ2)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar curso' }))
     expect(await screen.findByText('¿Cerrar el curso «Análisis I, comisión B»?')).toBeTruthy()
     expect(screen.getByText(/todos tus alumnos salen del curso/)).toBeTruthy()
-    expect(pedirJson).not.toHaveBeenCalled()
+    // L48-8: al abrir solo se lee lo del plan; antes de confirmar no se escribe nada.
+    expect(pedirJson.mock.calls.filter(([, i]) => i)).toHaveLength(0)
     await userEvent.click(screen.getByRole('button', { name: 'Sí, cerrar el curso' }))
-    const [url, init] = pedirJson.mock.calls[0] as [string, RequestInit]
+    const [url, init] = pedirJson.mock.calls.find(([, i]) => i) as [string, RequestInit]
     expect(url).toBe('/api/teacher/institucion/cursos/4')
     expect(JSON.parse(init.body as string)).toEqual({ accion: 'cerrar' })
     expect(await screen.findByText(/Listo: cerraste el curso/)).toBeTruthy()
@@ -527,7 +528,8 @@ describe('CursosDocente · L28-c (C453) «Nuevo link» pide confirmar', () => {
     await screen.findByRole('alertdialog')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(document.activeElement).toBe(boton))
-    expect(pedirJson).not.toHaveBeenCalled()
+    // L48-8: la única llamada es la lectura del plan al abrir.
+    expect(pedirJson.mock.calls.filter(([, i]) => i)).toHaveLength(0)
   })
 
   it('con el link vencido no pregunta: lo arma directo', async () => {
@@ -553,7 +555,8 @@ describe('CursosDocente · L29 (C454) el foco de «Cerrar curso»', () => {
     if (como === 'Escape') await userEvent.keyboard('{Escape}')
     else await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.cancelar }))
     await waitFor(() => expect(document.activeElement).toBe(boton))
-    expect(pedirJson).not.toHaveBeenCalled()
+    // L48-8: la única llamada es la lectura del plan al abrir.
+    expect(pedirJson.mock.calls.filter(([, i]) => i)).toHaveLength(0)
   })
 
   it('si falló y después cancela, vuelve al botón', async () => {

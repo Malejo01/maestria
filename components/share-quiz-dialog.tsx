@@ -33,6 +33,9 @@ import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { errorParaLaParticular } from '@/lib/destinatarios-pedido'
 import { pedirJson } from '@/lib/pedir-json'
+import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
+import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
+import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
@@ -68,6 +71,13 @@ interface ShareQuizDialogProps {
   grupoInicial?: number | null
   /** EQB16.2: `quiz` puede no traer `mandadas` aunque ya esté en el grupo: se averigua leyendo las tareas del grupo elegido. */
   leerSiYaEsta?: boolean
+}
+
+/** C597 · Un 402 con su cuerpo: el diálogo muestra la pantalla de límite en vez de un texto. */
+class Frenado extends Error {
+  constructor(readonly bloqueo: CuerpoDeBloqueo) {
+    super(bloqueo.error)
+  }
 }
 
 /**
@@ -136,6 +146,25 @@ function ShareQuizDialogConEstado({
   useEffect(() => {
     if (enfocarIntentos > 0) campoDeIntentos.current?.focus()
   }, [enfocarIntentos])
+  // C595 · «Desde» después de «Hasta»: se dice en el campo y el foco va a él.
+  const [errorDeDesde, setErrorDeDesde] = useState(false)
+  const [enfocarDesde, setEnfocarDesde] = useState(0)
+  const campoDeDesde = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (enfocarDesde > 0) campoDeDesde.current?.focus()
+  }, [enfocarDesde])
+  // C597 · El plan frena: la pantalla de límite en este mismo diálogo. `alAbrir`: no hay formulario al que volver.
+  const [limite, setLimite] = useState<{ bloqueo: CuerpoDeBloqueo; alAbrir: boolean } | null>(null)
+  const [verLimite, setVerLimite] = useState(false)
+  const pantallaDelLimite = useRef<HTMLDivElement>(null)
+  const errorDelPie = useRef<HTMLParagraphElement>(null)
+  const vioElLimite = useRef(false)
+  useEffect(() => {
+    if (verLimite) {
+      vioElLimite.current = true
+      pantallaDelLimite.current?.focus()
+    } else if (vioElLimite.current) errorDelPie.current?.focus()
+  }, [verLimite])
   const [mandando, setMandando] = useState(false)
   // EQB18.1: con el `codigo` del servidor, para decirlo en las palabras de la particular.
   const [error, setError] = useState<{ texto: string; codigo?: string | null } | null>(null)
@@ -176,7 +205,7 @@ function ShareQuizDialogConEstado({
         const [resGrupos, resAlumnos, delPost] = await Promise.all([
           fetch('/api/teacher/classrooms'),
           fetch('/api/teacher/alumnos'),
-          pedirJson<{ cursoDelInstituto?: boolean; bloqueo?: string; recibePorLink?: boolean }>(`/api/teacher/onboarding/grupo?teacherProgramId=${materiaId}`),
+          pedirJson<{ cursoDelInstituto?: boolean; bloqueo?: string; limite?: unknown; recibePorLink?: boolean }>(`/api/teacher/onboarding/grupo?teacherProgramId=${materiaId}`),
         ])
         if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
         const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
@@ -192,6 +221,12 @@ function ShareQuizDialogConEstado({
         // El plan vencido o el cupo lleno se dicen al abrir, sin ofrecer mandar.
         if (antes.bloqueo) {
           setGrupos([])
+          const frenado = leerBloqueo(antes.limite)
+          if (frenado) {
+            setLimite({ bloqueo: frenado, alAbrir: true })
+            setVerLimite(true)
+            return
+          }
           setError({ texto: textoDelError(new Error(antes.bloqueo), T.mandar.fallo) })
           return
         }
@@ -297,6 +332,8 @@ function ShareQuizDialogConEstado({
     })
     const cuerpo = (await res.json().catch(() => null)) as { error?: unknown; grupo?: { id: number; nombre: string; codigo: string } } | null
     if (!res.ok || !cuerpo?.grupo) {
+      const frenado = res.status === 402 ? leerBloqueo(cuerpo) : null
+      if (frenado) throw new Frenado(frenado)
       // El 402 del cupo trae su propio texto: se muestra ése. El resto, el genérico.
       throw new Error(typeof cuerpo?.error === 'string' && cuerpo.error.trim() ? cuerpo.error : T.mandar.fallo)
     }
@@ -310,11 +347,20 @@ function ShareQuizDialogConEstado({
     )
   }
 
+  function marcarDesde() {
+    setError(null)
+    setErrorDeDesde(true)
+    setConOpciones(true)
+    setEnfocarDesde((n) => n + 1)
+  }
+
   async function mandar() {
     if (!quiz || (!grupo && !porCrear)) return
     if (quien.cargando || faltaElLimite || yaCerro) return
     if (hastaElegido !== null && cierreYaPasado(cierraEl, null, new Date(), 0)) return setError({ texto: FECHA_DE_LA_TAREA.yaPaso })
     if (!quien.todoElGrupo && quien.elegidos === 0) return
+
+    if (abreEl && cierraEl && new Date(abreEl) >= new Date(cierraEl)) return marcarDesde()
 
     const validados = intentosDelFormulario(intentos)
     if (!validados.ok) {
@@ -350,6 +396,9 @@ function ShareQuizDialogConEstado({
           setSinAprobarEnElServidor(true)
           return
         }
+        const frenado = res.status === 402 ? leerBloqueo(data) : null
+        if (frenado) throw new Frenado(frenado)
+        if (data?.codigo === CODIGO_CIERRE_ANTES_DE_APERTURA) return marcarDesde()
         codigo = data?.codigo ?? null
         throw new Error(data?.error || T.mandar.fallo)
       }
@@ -386,6 +435,10 @@ function ShareQuizDialogConEstado({
       useAppStore.getState().setTareaParaAlumno(null)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
+      if (causa instanceof Frenado) {
+        setLimite({ bloqueo: causa.bloqueo, alAbrir: false })
+        setVerLimite(true)
+      }
       setError({ texto: textoDelError(causa, T.mandar.fallo), codigo })
     } finally {
       // El grupo recién creado queda elegido, haya salido bien o no el envío: el reintento no crea otro.
@@ -416,6 +469,9 @@ function ShareQuizDialogConEstado({
 
   const textoDeError = error && (modalidadDelDialogo === 'particular' ? errorParaLaParticular(error.texto, error.codigo) : error.texto)
 
+  // C597 · «Solo Particular» deja de frenar si la tarea va a todo el grupo.
+  const frenadoPorElPlan = limite !== null && !(limite.bloqueo.plan.motivo === 'solo_particular' && quien.todoElGrupo)
+
   // AC2: una tarea sin aprobar no se manda desde ningún camino: primero «Revisá y aprobá».
   if (open && (necesitaRevision(quiz) || sinAprobarEnElServidor)) {
     return (
@@ -430,8 +486,19 @@ function ShareQuizDialogConEstado({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} onOpenAutoFocus={focoAlDialogo} className="flex max-h-[92dvh] scroll-pb-32 scroll-pt-24 flex-col overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
+        {verLimite && limite && (
+          <div ref={pantallaDelLimite} tabIndex={-1} className="outline-none">
+            <PantallaDeLimite
+              bloqueo={limite.bloqueo}
+              destino={grupo?.id}
+              materiaDelAlta={materiaId ?? undefined}
+              alIr={() => onOpenChange(false)}
+              onVolver={() => (limite.alAbrir ? onOpenChange(false) : setVerLimite(false))}
+            />
+          </div>
+        )}
         {/* EQB19.3 · Uno solo para las dos vistas: la X es el mismo botón antes y después de mandar. */}
-        <Encabezado>
+        {!verLimite && <Encabezado>
           <DialogTitle className="min-w-0 break-words leading-snug text-texto">
             {!mandada
               ? T.mandar.titulo
@@ -445,7 +512,7 @@ function ShareQuizDialogConEstado({
                     : v(T.lista.titulo)
                 : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
           </DialogTitle>
-        </Encabezado>
+        </Encabezado>}
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div className="-mt-3">
@@ -545,11 +612,11 @@ function ShareQuizDialogConEstado({
             </Boton>
           </Aparecer>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4" hidden={verLimite}>
             <div className="-mt-3">
-              <DialogDescription className="text-texto-suave">
+              {!verLimite && <DialogDescription className="text-texto-suave">
                 {/* Mientras lee no se promete adónde va: puede ser de un curso del instituto. */}
-                {grupos === null
+                {grupos === null || frenadoPorElPlan
                   ? null
                   : cursoDelInstituto
                     ? // L29 (C456): sin link no se ofrece «un grupo aparte, con otro link»; abajo va el aviso de siempre.
@@ -559,7 +626,7 @@ function ShareQuizDialogConEstado({
                       : porCrear || quien.vacio
                         ? detalleSinAlumnosAlMandar(modalidadDelDialogo)
                         : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno, (alumnos?.length ?? 0) > 1))}
-              </DialogDescription>
+              </DialogDescription>}
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
                 <p className="nota mt-2 text-texto-suave">
@@ -661,6 +728,7 @@ function ShareQuizDialogConEstado({
                           atajo={atajoElegido}
                           error={avisoDeFecha ? FECHA_DE_LA_TAREA.yaPaso : null}
                           onCambiar={(valor, atajo) => {
+                            setErrorDeDesde(false)
                             setHasta(valor)
                             setAtajoElegido(atajo)
                           }}
@@ -673,10 +741,20 @@ function ShareQuizDialogConEstado({
                         <input
                           id={`${id}-desde`}
                           type="datetime-local"
+                          ref={campoDeDesde}
                           value={desde}
-                          onChange={(evento) => setDesde(evento.target.value)}
+                          onChange={(evento) => {
+                            setDesde(evento.target.value)
+                            setErrorDeDesde(false)
+                          }}
+                          {...propsDeError(`${id}-desde`, errorDeDesde ? T.mandar.desdeAntesDeHasta : null)}
                           className={CAMPO}
                         />
+                        {errorDeDesde && (
+                          <p id={idDelError(`${id}-desde`)} className="nota mt-1 text-flojo" role="alert">
+                            {T.mandar.desdeAntesDeHasta}
+                          </p>
+                        )}
                       </div>
                       <div className="sm:col-span-2">
                         <label htmlFor={`${id}-intentos`} className={ETIQUETA}>
@@ -744,7 +822,7 @@ function ShareQuizDialogConEstado({
                         ref={botonMandar}
                         ancho
                         onClick={mandar}
-                        disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro || yaPaso}
+                        disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro || yaPaso || frenadoPorElPlan}
                         aria-describedby={[seAbreATodos && `${id}-era-individual`, ayuda && `${id}-sin-elegir`, avisoDeFecha && conOpciones && idDelError(`${id}-hasta`)].filter(Boolean).join(' ') || undefined}
                       >
                         {mandando && <Cargando />}
@@ -774,7 +852,7 @@ function ShareQuizDialogConEstado({
                         </Boton>
                       )}
                       {error && (
-                        <p className="cuerpo-s text-flojo" role="alert">
+                        <p ref={errorDelPie} tabIndex={-1} className="cuerpo-s text-flojo" role="alert">
                           {textoDeError}
                         </p>
                       )}

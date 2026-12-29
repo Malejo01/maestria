@@ -290,20 +290,23 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
             colgados afuera (-top-3 / -left-3) y pisaban el título de la sección
             y la tarjeta de arriba. Siguen midiendo 44 px, que es el mínimo
             táctil; el ícono de la materia va centrado y no los toca. */}
-        <button
-          type="button"
-          className="absolute left-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
-          onClick={(event) => {
-            event.stopPropagation()
-            disparador.current = event.currentTarget
-            handleSubjectChange(subjectId)
-            setShowEditWizard(true)
-          }}
-          aria-label={MIS_MATERIAS.editar(etiquetaDe(program))}
-          {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
-        >
-          <Pencil className="w-4 h-4" />
-        </button>
+        {/* L48-6 (J3): la del curso del instituto no se edita. */}
+        {!program.delInstituto && (
+          <button
+            type="button"
+            className="absolute left-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+            onClick={(event) => {
+              event.stopPropagation()
+              disparador.current = event.currentTarget
+              handleSubjectChange(subjectId)
+              setShowEditWizard(true)
+            }}
+            aria-label={MIS_MATERIAS.editar(etiquetaDe(program))}
+            {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           className="absolute right-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
@@ -326,7 +329,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
           <p className="font-semibold leading-snug whitespace-normal break-words cuerpo w-full px-1">
             {alClic === 'elegir' ? etiquetaDe(program) : program.subjectName}
           </p>
-          {needsLevelData ? (
+          {needsLevelData && !program.delInstituto ? (
             <button
               type="button"
               className="inline-flex min-h-11 items-center gap-1 nota font-semibold text-flojo bg-flojo-fondo rounded-sm px-2"
@@ -743,7 +746,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
                               {topic.name}
                             </Badge>
                             {/* D2: un tema largo se puede separar, revisando la propuesta antes de guardar. */}
-                            {topic.name.replace(/\s+/g, ' ').trim().length > LARGO_MAXIMO_DE_TEMA && (
+                            {!activeTeacherProgram.delInstituto && topic.name.replace(/\s+/g, ' ').trim().length > LARGO_MAXIMO_DE_TEMA && (
                               <SepararTema
                                 programId={activeTeacherProgram.id}
                                 unidadId={unit.id}
@@ -766,17 +769,19 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
               </div>
 
               <div className="flex items-center justify-end gap-2 border-t pt-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11"
-                  onClick={() => {
-                    setShowDetailDialog(false)
-                    setShowEditWizard(true)
-                  }}
-                >
-                  {MIS_MATERIAS.editarMateria}
-                </Button>
+                {!activeTeacherProgram.delInstituto && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => {
+                      setShowDetailDialog(false)
+                      setShowEditWizard(true)
+                    }}
+                  >
+                    {MIS_MATERIAS.editarMateria}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"

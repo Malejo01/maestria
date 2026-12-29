@@ -181,6 +181,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       bucket: 'quiz_generation',
       uso: 'generar_cuestionario',
       nivel: program.nivel ?? undefined,
+      materiaId: Number(quiz.teacher_program_id),
       errorBody: () => ({ question: null }),
     })
     if (!guard.ok) return guard.response

@@ -177,6 +177,24 @@ export async function liberarPracticaExtra(userId: string, practicaId: number): 
   `
 }
 
+/**
+ * C612 (migración 091) · La reserva arma preguntas una sola vez: se marca antes de gastar, y la gana un solo pedido. false si ya
+ * estaba marcada. Sin la 091, true: como antes. Si la generación falla sin gastar, `liberarPracticaExtra` borra la reserva.
+ */
+export async function marcarPracticaExtraGenerada(userId: string, practicaId: number): Promise<boolean> {
+  try {
+    const filas = (await sql`
+      UPDATE practicas_extra SET generada_el = NOW()
+      WHERE id = ${practicaId} AND user_id = ${userId} AND generada_el IS NULL
+      RETURNING id
+    `) as { id: number }[]
+    return filas.length > 0
+  } catch (error) {
+    if (faltaLaMigracion(error)) return true
+    throw error
+  }
+}
+
 /** Cuántas preguntas viejas del alumno se mandan para no repetir. */
 const MAX_PREVIAS = 60
 

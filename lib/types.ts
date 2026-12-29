@@ -693,6 +693,8 @@ export interface TeacherProgram {
   grado: string | null
   jurisdiccion: string | null
   createdFrom: ProgramCreatedFrom
+  /** L48-6 (J3): materia de un curso del instituto: no se renombra, no cambia de programa ni suma grupos. */
+  delInstituto?: boolean
 }
 
 export type SubjectIconName =

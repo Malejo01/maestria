@@ -219,6 +219,8 @@ test('P3-18: «¿No sos vos? Empezar de nuevo» no deja ninguna cookie de la fot
   await esperarHidratacion(page)
   expect(await cookiesDeFoto(ctx), 'la portada no la toca').toHaveLength(1)
   await contenido(page).getByRole('button', { name: PORTAL.portada.noSoy, exact: true }).click()
+  // L50 (C604): con materias empezadas se confirma en el diálogo.
+  await page.getByRole('alertdialog').getByRole('button', { name: PORTAL.portada.empezarDeNuevo.confirmar }).click()
   await expect(contenido(page).getByRole('button', { name: PORTAL.portada.noSoy, exact: true })).toHaveCount(0, { timeout: 30_000 })
   expect(await cookiesDeFoto(ctx)).toEqual([])
 })

@@ -485,7 +485,8 @@ export function RevisionEnVivo({
       // La generación de una sola vuelve como «q1»: sin un id propio repetiría el de la primera.
       agregar({ ...data.questions[0], id: idDePregunta() })
     } catch {
-      toast({ variant: 'destructive', title: T.noSePudoAgregar })
+      // L49 (C600): sin conexión no hay mensaje del servidor: se dice qué hacer.
+      toast({ variant: 'destructive', title: T.noSePudoAgregar, description: T.agregarSinConexion })
     } finally {
       setAgregando(false)
     }

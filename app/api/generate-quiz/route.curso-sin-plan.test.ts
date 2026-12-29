@@ -71,7 +71,7 @@ describe('POST /api/generate-quiz · curso del instituto con el plan vencido', (
   it('con el plan al día el pedido va como siempre', async () => {
     bloqueo.mockResolvedValue(null)
     expect((await pedir()).status).toBe(200)
+    // L48-5 sí mira el curso (para saber qué materia anotar en la fila de uso), pero no toca el pedido.
     expect(generateQuiz.mock.calls[0][0].subject).toBe('Cocina casera')
-    expect(sinPlan).not.toHaveBeenCalled()
   })
 })

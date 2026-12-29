@@ -229,15 +229,36 @@ function fechaIso(valor: unknown): string | null {
  * falla, cero: la válvula, también acá.
  */
 async function contarCuestionariosEnVentana(userId: string): Promise<number> {
-  try {
-    const filas = (await sql`
+  const todas = () => sql`
       SELECT COUNT(*)::int AS total
       FROM ai_usage_log
       WHERE user_id = ${userId}
         AND endpoint = 'quiz_generation'
         AND status <> 'error'
         AND created_at > NOW() - make_interval(days => ${DIAS_VENTANA_GRATIS})
-    `) as Fila[]
+    `
+  try {
+    // L48-5 (J2): lo de la materia de un curso del instituto no consume el tope mientras dure el piloto.
+    const delInstituto = (await cursosSinPlan(userId)).materias
+    let filas: Fila[]
+    if (delInstituto.length === 0) filas = (await todas()) as Fila[]
+    else {
+      try {
+        filas = (await sql`
+          SELECT COUNT(*)::int AS total
+          FROM ai_usage_log
+          WHERE user_id = ${userId}
+            AND endpoint = 'quiz_generation'
+            AND status <> 'error'
+            AND created_at > NOW() - make_interval(days => ${DIAS_VENTANA_GRATIS})
+            AND (teacher_program_id IS NULL OR teacher_program_id <> ALL(${delInstituto}::int[]))
+        `) as Fila[]
+      } catch (error) {
+        // Válvula: sin la 085 se cuenta como antes.
+        if ((error as { code?: unknown } | null)?.code !== '42703') throw error
+        filas = (await todas()) as Fila[]
+      }
+    }
     return Number(filas[0]?.total ?? 0)
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'lib/planes-server', operation: 'contarCuestionarios' })

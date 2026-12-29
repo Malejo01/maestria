@@ -57,8 +57,8 @@ export function ConfirmarAccion({
   alCerrarFoco?: (evento: Event) => void
   /** BZ5 · Un diálogo con dos caminos (quitar solo, o quitar y armar un link nuevo): el que confirma deja de ser el rojo y se ofrece como secundario neutro. */
   confirmarComo?: 'destructivo' | 'secundario' | 'principal'
-  /** BZ5 · «Cancelar» sin peso (terciario) cuando hay una acción principal. */
-  cancelarComo?: 'secundario' | 'terciario'
+  /** BZ5 · «Cancelar» sin peso (terciario) cuando hay una acción principal. L50: `principal` cuando lo recomendado es no seguir. */
+  cancelarComo?: 'secundario' | 'terciario' | 'principal'
   /** BZ5 · La acción principal del diálogo, al final del pie (arriba en el celular). */
   accionPrincipal?: ReactNode
   children?: ReactNode

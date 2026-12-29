@@ -143,7 +143,13 @@ export async function enviarMailAlDocente(pedido: PedidoDeMail, deps: Dependenci
     }
 
     // 7 · idempotencia: se reserva ANTES de mandar
-    reserva = await reservarEnvio(userId, tipo, clave)
+    try {
+      reserva = await reservarEnvio(userId, tipo, clave)
+    } catch (error) {
+      // L48-7: 23514 = el CHECK de `tipo` todavía no acepta este tipo (falta la migración). Sin fila, mañana se vuelve a probar.
+      if ((error as { code?: string })?.code === '23514') return omitido('sin_migracion')
+      throw error
+    }
     if (reserva === null) return omitido('ya_enviado')
 
     const ahora = deps.ahora ?? new Date()

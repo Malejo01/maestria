@@ -433,7 +433,7 @@ export default function MateriaAutodidactaPage() {
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
   // COM4d: en la materia del instituto los pases del instituto reemplazan al de siempre; sin ofertas (sin precios, sin calendario) no hay caja.
   const ofertas = materia.ofertas ?? []
-  // Las ofertas son por turno del calendario, no por la fecha del examen: con ofertas la caja se ve aunque el examen haya pasado. Sin ofertas, el pase de siempre (falla hacia lo que ya funciona).
+  // Las ofertas son por turno del calendario; con el examen de la materia ya pasado el servidor no manda ninguna (L48-1). Sin ofertas, el pase de siempre (falla hacia lo que ya funciona).
   const sinPaseDeSiempre = ofertas.length > 0
   // L40-a (H1, H2): la oferta del pase de la materia, la misma regla en toda la pantalla.
   const ofreceElPase = seOfreceElPase({ acceso, fechaExamen: materia.fechaExamen, hoy: new Date() })

@@ -155,6 +155,8 @@ export function respuestaNumerica(
   correcta: number,
   tolerancia?: number | null,
   fraccion?: { numerador: number; denominador: number } | null,
+  /** L49 (C603): un decimal que termina se muestra como se escribió, sin la fracción deducida (la revisión de la docente). */
+  opciones: { sinFraccionDeducida?: boolean } = {},
 ): string {
   // K2: si la respuesta es una fracción, se muestra como fracción (KaTeX).
   if (fraccion && Number.isInteger(fraccion.numerador) && Number.isInteger(fraccion.denominador) && fraccion.denominador !== 0) {
@@ -169,7 +171,7 @@ export function respuestaNumerica(
   // mostrar: el dato guardado no se toca.
   const simple = fraccionSimple(Number(correcta))
   // EQC1.8: un decimal que termina y pasa de 10 va solo («280,5»): «561/2» no se reconoce como la misma cuenta.
-  const seReconoce = simple !== null && (esPeriodica(simple) || (!margen && Math.abs(Number(correcta)) <= 10))
+  const seReconoce = simple !== null && (esPeriodica(simple) || (!opciones.sinFraccionDeducida && !margen && Math.abs(Number(correcta)) <= 10))
   if (simple && seReconoce) return `${fraccionEnLatex(simple)} (${valor}${margen})`
   return margen ? `${valor} (±${margen.slice(2)})` : valor
 }
@@ -207,9 +209,9 @@ export function respuestaCorrectaNumerica(pregunta: {
   fraccion?: { numerador: number; denominador: number } | null
   forma?: unknown
   question?: unknown
-}): string {
+}, opciones: { sinFraccionDeducida?: boolean } = {}): string {
   if (esFactorizacion(pregunta)) return factorizacionEnLatex(Number(pregunta.correctAnswer))
-  return respuestaNumerica(Number(pregunta.correctAnswer), pregunta.tolerance, pregunta.fraccion)
+  return respuestaNumerica(Number(pregunta.correctAnswer), pregunta.tolerance, pregunta.fraccion, opciones)
 }
 
 /**

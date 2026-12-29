@@ -25,7 +25,7 @@ vi.mock('@/lib/auth-session', () => ({ getViewer }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn() }))
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper: vi.fn() }))
 vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar: vi.fn(async () => ({ personal: false })), registrarUso: vi.fn() }))
-vi.mock('@/lib/practica-extra-server', () => ({ paramsDePracticaExtra }))
+vi.mock('@/lib/practica-extra-server', () => ({ paramsDePracticaExtra, marcarPracticaExtraGenerada: async () => true }))
 
 import { POST } from './route'
 

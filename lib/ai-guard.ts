@@ -104,6 +104,8 @@ export interface GuardAiCallOptions {
    * identidad se sigue exigiendo a quien pide; el presupuesto global, igual.
    */
   cobrarA?: { id: string; email: string | null }
+  /** L48-5 (J2): la materia para la que genera la docente; queda en la fila de uso (lib/ai-usage.ts). */
+  materiaId?: number | null
 }
 
 /**
@@ -266,6 +268,7 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
       isGuest: cuenta.isGuest,
       bucket,
       model,
+      materiaId: options.materiaId,
     })
   } catch (error) {
     // EQE2.2: la cuenta se borró y esta sesión quedó abierta. No se llama al modelo.
@@ -340,7 +343,7 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
     alRespaldo: async (info) => {
       delRespaldo.usado = true
       // Si la cuenta se borró con la llamada en curso, el respaldo sigue sin fila.
-      const id = await startAiUsage({ userId: cuenta.id, isGuest: cuenta.isGuest, bucket, model: info.a }).catch(() => null)
+      const id = await startAiUsage({ userId: cuenta.id, isGuest: cuenta.isGuest, bucket, model: info.a, materiaId: options.materiaId }).catch(() => null)
       return async ({ ok, usage }) => {
         if (!ok) return failAiUsage(id)
         delRespaldo.inputTokens += usage?.inputTokens ?? 0

@@ -1,5 +1,6 @@
 'use client'
 
+import type { AlCerrarElCurso } from '@/lib/cierre-de-curso-en-el-plan-server'
 import { focoDejadoPorElRescate } from '@/lib/foco-al-navegar'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -45,6 +46,8 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
   const [aCerrar, setACerrar] = useState<CursoDeLaDocente | null>(null)
   const [cerrando, setCerrando] = useState(false)
   const [errorDeCerrar, setErrorDeCerrar] = useState<string | null>(null)
+  /** L48-8 (J5): qué pasa con el plan al cerrar; la respuesta de otro curso no se muestra. */
+  const [alPlan, setAlPlan] = useState<(AlCerrarElCurso & { cursoId: number }) | null>(null)
   /** L29 (C454): el «Cerrar curso» que abrió el diálogo, y si de verdad se cerró (entonces la tarjeta desaparece). */
   const botonDeCerrar = useRef<HTMLButtonElement | null>(null)
   const seCerro = useRef(false)
@@ -197,6 +200,12 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
     }
     // Queda ocupado hasta que cambia la pantalla: un segundo clic no vuelve a pedir.
     router.push(`/teacher?seccion=tareas&armar=1&materia=${res.data.materiaId}`)
+  }
+
+  async function leerAlPlan(cursoId: number) {
+    const res = await pedirJson<AlCerrarElCurso>(`/api/teacher/institucion/cursos/${cursoId}`)
+    // Si la lectura falla, el diálogo queda como siempre: no traba el cierre.
+    if (res && 'data' in res && res.data) setAlPlan({ ...res.data, cursoId })
   }
 
   async function cerrar() {
@@ -352,6 +361,7 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
                     botonDeCerrar.current = e.currentTarget
                     seCerro.current = false
                     setACerrar(curso)
+                    void leerAlPlan(curso.id)
                   }}>{T.docente.cerrar.boton}</Boton>
                 </div>
               </li>
@@ -415,7 +425,25 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
           if (seCerro.current) document.getElementById(destinoTrasCerrar.current)?.focus()
           else botonDeCerrar.current?.focus()
         }}
-      />
+      >
+        <div aria-live="polite" data-al-plan>
+          {alPlan && alPlan.pasan > 0 && alPlan.cursoId === (aCerrar?.id ?? alPlan.cursoId) && (
+            <div className="space-y-1">
+              <p className="cuerpo-s text-texto">{T.docente.cerrar.pasanAlPlan(alPlan.pasan)}</p>
+              {alPlan.corto && (
+                <>
+                  <p className="cuerpo-s font-semibold text-texto">
+                    {alPlan.corto.tipo === 'cupo' ? T.docente.cerrar.cortoPorCupo(alPlan.corto.cupo, alPlan.total) : T.docente.cerrar.cortoEnElGratis(alPlan.corto.particulares, alPlan.corto.porCurso)}
+                  </p>
+                  <Link href="/precios" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
+                    {T.docente.cerrar.verPlanes}
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </ConfirmarAccion>
     </div>
   )
 }

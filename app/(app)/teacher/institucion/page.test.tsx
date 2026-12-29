@@ -10,6 +10,8 @@ vi.mock('@/lib/instituciones-server', () => ({ vistaDeCoordinacion: m.vista, doc
 vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+// C605: la tarjeta del portal tiene sus tests en portal.l50c.test.tsx.
+vi.mock('@/lib/portal-de-la-coordinacion-server', () => ({ portalDeLaCoordinacion: async () => null }))
 
 import Pagina from './page'
 import { INSTITUCION } from '@/lib/textos'

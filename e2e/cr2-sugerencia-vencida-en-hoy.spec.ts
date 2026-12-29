@@ -35,8 +35,6 @@ let ctx: BrowserContext
 let docente: Page
 let institucionId = 0
 let programaId = 0
-let programaCreado = false
-let miembroCreado = false
 const ids: Record<'vencido' | 'vigente', number> = { vencido: 0, vigente: 0 }
 let llamadasDeIA = 0
 
@@ -73,8 +71,28 @@ async function crear(nombre: string): Promise<number> {
   return Number(c.id)
 }
 
+/**
+ * L50 · Borra lo de UNA corrida de este spec, por su docente: las materias de sus cursos (`curso_id` es RESTRICT), los cursos de sus
+ * programas, la membresía, los programas y la cuenta.
+ */
+async function limpiarCorrida(docenteId: string) {
+  const sql = await sqlPromesa
+  const log = (que: string) => (e: unknown) => console.log(`[cr2-sugerencia-vencida-en-hoy] limpieza de ${que}:`, String(e).slice(0, 160))
+  await sql`DELETE FROM teacher_programs WHERE curso_id IN (SELECT id FROM cursos_institucion WHERE docente_id = ${docenteId}
+    OR programa_compartido_id IN (SELECT id FROM programas_compartidos WHERE creado_por = ${docenteId}))`.catch(log('materias'))
+  await sql`DELETE FROM cursos_institucion WHERE docente_id = ${docenteId}
+    OR programa_compartido_id IN (SELECT id FROM programas_compartidos WHERE creado_por = ${docenteId})`.catch(log('cursos'))
+  await sql`DELETE FROM miembros_institucion WHERE user_id = ${docenteId}`.catch(log('membresía'))
+  await sql`DELETE FROM programas_compartidos WHERE creado_por = ${docenteId}`.catch(log('programa'))
+  await sql`DELETE FROM users WHERE id = ${docenteId}`.catch(log('usuarios'))
+}
+
 test.beforeAll(async ({ browser }) => {
   const sql = await sqlPromesa
+  // L50: una corrida cortada a la mitad no llega al `afterAll` y deja su programa a la vista en el portal del Instituto Demo.
+  // Se barre lo de corridas de hace más de una hora (la que esté en curso no se toca).
+  const viejas = (await sql`SELECT id FROM users WHERE id LIKE 'stg-cr2-docente-%' AND created_at < NOW() - INTERVAL '1 hour'`) as { id: string }[]
+  for (const v of viejas) await limpiarCorrida(v.id)
   const [inst] = (await sql`SELECT id FROM instituciones WHERE slug = ${INSTITUTO_SLUG}`) as { id: number }[]
   if (!inst) throw new Error('No está el «Instituto Demo» en staging (scripts/seed-staging-instituto-demo.ts)')
   institucionId = Number(inst.id)
@@ -89,9 +107,7 @@ test.beforeAll(async ({ browser }) => {
     RETURNING id
   `) as { id: number }[]
   programaId = Number(nuevo.id)
-  programaCreado = true
   await sql`INSERT INTO miembros_institucion (institucion_id, user_id, rol) VALUES (${institucionId}, ${DOCENTE_ID}, 'docente')`
-  miembroCreado = true
 
   ctx = await browser.newContext({ baseURL: BASE, viewport: ESCRITORIO, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
   await sinPrimeraVez(ctx)
@@ -105,13 +121,8 @@ test.beforeAll(async ({ browser }) => {
 })
 
 test.afterAll(async () => {
-  const sql = await sqlPromesa
   await ctx?.close().catch(() => {})
-  const log = (que: string) => (e: unknown) => console.log(`[cr2-sugerencia-vencida-en-hoy] limpieza de ${que}:`, String(e).slice(0, 160))
-  await sql`DELETE FROM cursos_institucion WHERE docente_id = ${DOCENTE_ID}`.catch(log('cursos'))
-  if (miembroCreado) await sql`DELETE FROM miembros_institucion WHERE user_id = ${DOCENTE_ID}`.catch(log('membresía'))
-  if (programaCreado) await sql`DELETE FROM programas_compartidos WHERE id = ${programaId}`.catch(log('programa'))
-  await sql`DELETE FROM users WHERE id = ${DOCENTE_ID}`.catch(log('usuarios'))
+  await limpiarCorrida(DOCENTE_ID)
 })
 
 test('1 · dos cursos: uno con la sugerencia vencida hace 2 días y otro con una vigente', async () => {

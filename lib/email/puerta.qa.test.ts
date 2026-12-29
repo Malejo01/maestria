@@ -69,6 +69,8 @@ function plantillaDe(tipo: TipoDeMail, urlDeBaja: string, nombre: string | null)
       return armarMail({ tipo, nombre, urlDelBoton: url, nombres: ['Lucía (3.º B)'] }, { urlDeBaja })
     case 'examen_cerca':
       return armarMail({ tipo, nombre, urlDelBoton: url, lineas: ['Juan rinde el viernes'] }, { urlDeBaja })
+    case 'aviso_plan':
+      return armarMail({ tipo: 'instituto_al_plan', nombre, urlDelBoton: url, ultimoDiaGratis: '15 de marzo', primerDiaEnElPlan: '16 de marzo' }, { urlDeBaja })
   }
 }
 

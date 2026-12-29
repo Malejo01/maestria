@@ -4,7 +4,7 @@ import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { clavesCambiadas, type ResumenDelRecalculo } from '@/lib/clave-cambiada'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, vocabularioDe } from '@/lib/textos'
+import { AVISOS_DE_EXITO, ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO, REVISION_DEL_CUESTIONARIO as RC, EDITOR_NUMERICO, vocabularioDe } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
@@ -814,15 +814,18 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   </div>
                 )}
 
-                {/* CL6a: mientras se edita el aviso sigue a la vista (sin «Editar») y se recalcula con lo que se escribe. */}
-                <AvisoDeClave
-                  pregunta={q}
-                  numero={index + 1}
-                  onEditar={enEdicion ? undefined : () => {
-                    focoAlEditor.current = true
-                    editar(index)
-                  }}
-                />
+                {/* CL6a: mientras se edita el aviso sigue a la vista (sin «Editar») y se recalcula con lo que se escribe.
+                    L49 (C598): no mientras algo bloquea: «podés guardar igual» sería mentira. */}
+                {!(enEdicion && faltanteDe(q)) && (
+                  <AvisoDeClave
+                    pregunta={q}
+                    numero={index + 1}
+                    onEditar={enEdicion ? undefined : () => {
+                      focoAlEditor.current = true
+                      editar(index)
+                    }}
+                  />
+                )}
 
                 {enEdicion ? (
                   <div data-editor-de={index} tabIndex={-1} className="outline-none">
@@ -1160,7 +1163,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.type === 'numeric' && (
         <p className="cuerpo-s">
-          {RC.correcta} <strong><LaTeXRenderer content={respuestaCorrectaNumerica(question)} /></strong>
+          {RC.correcta} <strong><LaTeXRenderer content={respuestaCorrectaNumerica(question, { sinFraccionDeducida: true })} /></strong>
           {question.exigeIrreducible ? RC.soloIrreducible : ''}
         </p>
       )}
@@ -1210,6 +1213,7 @@ export function EditorDePregunta({
   faltante?: FaltanteDePregunta | null
 }) {
   const idError = useId()
+  const idAyuda = useId()
   const marcas = (campo: string) =>
     faltante?.campo === campo ? { 'data-faltante': true, 'aria-invalid': true, 'aria-describedby': idError } : {}
   const error = (campo: string) =>
@@ -1435,18 +1439,26 @@ export function EditorDePregunta({
 
       {question.type === 'numeric' && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo label={RC.respuestaNumerica}>
-            <CampoNumerico
-              {...marcas('respuesta')}
-              valor={question.correctAnswer}
-              fraccion={question.fraccion}
-              onValor={(valor, _vacio, fraccion) => {
-                // K2: escribir una fracción la guarda como fracción; un decimal la saca.
-                // L47: vaciada o ilegible queda sin respuesta; si no, se aplicaría el número anterior.
-                onChange({ correctAnswer: valor, fraccion: fraccion ?? undefined } as Partial<Question>)
-              }}
-            />
-          </Campo>
+          {/* L49 (C598, C603): el error y la ayuda, pegados al campo (fuera del <label>, para que no entren en su nombre). */}
+          <div className="space-y-1">
+            <Campo label={RC.respuestaNumerica}>
+              <CampoNumerico
+                {...marcas('respuesta')}
+                aria-describedby={faltante?.campo === 'respuesta' ? `${idAyuda} ${idError}` : idAyuda}
+                valor={question.correctAnswer}
+                fraccion={question.fraccion}
+                onValor={(valor, _vacio, fraccion) => {
+                  // K2: escribir una fracción la guarda como fracción; un decimal la saca.
+                  // L47: vaciada o ilegible queda sin respuesta; si no, se aplicaría el número anterior.
+                  onChange({ correctAnswer: valor, fraccion: fraccion ?? undefined } as Partial<Question>)
+                }}
+              />
+            </Campo>
+            {error('respuesta')}
+            <p id={idAyuda} className="nota text-texto-suave">
+              {EDITOR_NUMERICO.ayudaDeMiles}
+            </p>
+          </div>
           <Campo label={RC.tolerancia}>
             <CampoNumerico
               valor={question.tolerance ?? null}
@@ -1481,8 +1493,6 @@ export function EditorDePregunta({
           )}
         </div>
       )}
-
-      {question.type === 'numeric' && error('respuesta')}
 
       {question.type === 'short_answer' && (
         <Campo label={RC.respuestasAceptadas}>

@@ -477,7 +477,7 @@ export function cuerpoDeBloqueo(
 }
 
 export function mensajeTopeCuestionarios(tope: number): string {
-  return `El plan gratis genera hasta ${contar(tope, 'cuestionario', 'cuestionarios')} cada 30 días, y ya llegaste.`
+  return `El plan gratis arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días, y ya llegaste.`
 }
 
 /** Para la UI: lee un 402 y devuelve el bloqueo, o null si el cuerpo no es eso. */
@@ -612,7 +612,7 @@ export const MENSAJE_SOLO_PARTICULAR = 'Las fichas, el diagnóstico y las tareas
 export const MENSAJE_CON_UN_PLAN = 'El informe para imprimir y la exportación a Moodle vienen con un plan pago.'
 
 export function mensajeTopeCuestionariosAula(tope: number): string {
-  return `El plan Aula genera hasta ${contar(tope, 'cuestionario', 'cuestionarios')} cada 30 días, y ya llegaste.`
+  return `El plan Aula arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días, y ya llegaste.`
 }
 
 /**

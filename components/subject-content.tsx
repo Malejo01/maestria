@@ -1084,6 +1084,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           <Button
             onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => setShowModeDialog(true)}
             data-recorrido="cuestionario"
+            data-foco-de-limite="generar"
             disabled={isLoading || !listaParaGenerar}
             className={cn(
               'w-full min-h-16 h-auto whitespace-normal text-lg font-bold gap-3 rounded-lg transition-all duration-300',

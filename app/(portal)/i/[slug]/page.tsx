@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import type { Metadata, ResolvingMetadata } from 'next'
 import { cookies } from 'next/headers'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { Portada } from '@/components/portal/portada'
 import { RecuperadoDelPortal } from '@/components/portal/recuperado-del-portal'
 import { TraspasoDelPortal } from '@/components/portal/traspaso-del-portal'
@@ -9,7 +9,8 @@ import { getViewer } from '@/lib/auth-session'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
+import { direccionEnMinusculas } from '@/lib/portal-institucion'
+import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, tieneMateriasDeAlgunInstituto, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
 import { PORTAL_VUELTA, TITULOS as TIT } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -43,7 +44,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  */
 export default async function PortalDelInstitutoPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ anio?: string | string[]; carrera?: string | string[] }> }) {
   const { slug } = await params
-  const { anio, carrera } = await searchParams
+  const consulta = await searchParams
+  const { anio, carrera } = consulta
+  // C610 · `/i/Instituto-Demo` va a la dirección en minúsculas, sin perder el paso.
+  const enMinusculas = direccionEnMinusculas(slug, consulta)
+  if (enMinusculas) permanentRedirect(enMinusculas)
   const portal = await portalDelPedido(slug)
   if (!portal) notFound()
   const viewer = await getViewer()
@@ -66,6 +71,7 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
   let empezadas: MateriaEmpezadaEnElPortal[] = []
   let pedidas: string[] = []
   let repasar: Record<string, number> = {}
+  let practicoEnOtro = false
   if (viewer) {
     const materiasYRepaso = async () => {
       let materias: MateriaEmpezadaEnElPortal[] = []
@@ -80,6 +86,15 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
           repaso = Object.fromEntries(await cuantasParaRepasar(viewer.id, materias.map((m) => m.nombre)))
         } catch (error) {
           captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
+        }
+      }
+      // C604 · Sin materias acá, una invitada puede tenerlas en otro instituto. Si no se puede saber, se pregunta igual.
+      if (viewer.isGuest && materias.length === 0) {
+        try {
+          practicoEnOtro = await tieneMateriasDeAlgunInstituto(viewer.id)
+        } catch (error) {
+          practicoEnOtro = true
+          captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'materias-de-otro-instituto' })
         }
       }
       return { materias, repaso }
@@ -97,6 +112,6 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
     repasar = propias.repaso
     pedidas = ya
   }
-  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
+  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} practicoEnOtro={practicoEnOtro} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
   return portada
 }

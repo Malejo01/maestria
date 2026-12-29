@@ -1,9 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { GestionDeLaInstitucion } from '@/components/institucion/gestion-de-la-institucion'
 import { CursosDeLaCoordinacion } from '@/components/institucion/cursos-de-la-coordinacion'
 import { InvitarYRefrescar } from '@/components/institucion/invitar-y-refrescar'
+import { TarjetaDelPortal } from '@/components/institucion/tarjeta-del-portal'
+import { portalDeLaCoordinacion } from '@/lib/portal-de-la-coordinacion-server'
+import { urlDelPedido } from '@/lib/sitio'
 import { TotalesDeLink } from '@/components/institucion/totales-de-link'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -43,6 +47,11 @@ async function leerTotales(userId: string): Promise<TotalesDeLosLinks | null> {
   }
 }
 
+/** C605 · La dirección que se muestra: el dominio propio si está cargado; si no, el de este pedido. */
+async function baseDeEstaPantalla(): Promise<string> {
+  return urlDelPedido(new Request('http://localhost/', { headers: await headers() }))
+}
+
 /**
  * BC2 · /teacher/institucion — la coordinación de una escuela o instituto. De solo lectura:
  * cursos, entregas y temas flojos de los docentes que se sumaron, con el umbral de 5 alumnos.
@@ -60,6 +69,7 @@ export default async function InstitucionPage() {
   // LS489: después de comprobar que es coordinadora, las listas se leen juntas.
   const [pendientesLeidas, docentesLeidos, conCursosPropios] = await Promise.all([invitacionesPendientes(viewer.id), docentesDeLaInstitucion(viewer.id), tieneCursosPropios(viewer.id)])
   const totales = await leerTotales(viewer.id)
+  const portal = await portalDeLaCoordinacion(vista.institucion.id)
   const pendientes = pendientesLeidas ?? []
   const docentes = docentesLeidos ?? []
 
@@ -92,6 +102,14 @@ export default async function InstitucionPage() {
           </div>
         )}
       </header>
+
+      {portal && (
+        <TarjetaDelPortal
+          key="portal"
+          instituto={vista.institucion.nombre}
+          portal={portal.publicado ? { slug: portal.slug, direccion: `${await baseDeEstaPantalla()}/i/${portal.slug}` } : null}
+        />
+      )}
 
       {sinOtrosDocentes && <p key="empeza" className="cuerpo-l text-texto">{c.empezaPorInvitar}</p>}
       {/* Con `key`: si cambia de lugar (alguien se sumó mientras tanto), el link recién generado no se pierde. */}

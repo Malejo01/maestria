@@ -463,8 +463,8 @@ export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
 /**
  * L40-a (H1, H2) · La única regla de «se ofrece el pase» de la materia: sin pase vigente, y sin fecha o hasta el día
  * del examen inclusive (hora de Argentina). Desde el día siguiente no se ofrece, quede cupo o no. Es solo la oferta:
- * pagar entrando por la dirección del pago sigue andando. Los pases por turno del instituto tienen su propio calendario
- * y no pasan por acá.
+ * pagar entrando por la dirección del pago sigue andando. Los pases por turno del instituto (L48-1, I1) aplican la misma
+ * regla en `ofertasDelInstituto`, además de su calendario.
  */
 export function seOfreceElPase({ acceso, fechaExamen, hoy }: { acceso: Acceso; fechaExamen: string | null; hoy: Date }): boolean {
   if (acceso.pase) return false

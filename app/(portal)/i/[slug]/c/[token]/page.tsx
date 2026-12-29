@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { SumarseAlCurso } from '@/components/portal/sumarse-al-curso'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
+import { leerPortal } from '@/lib/portal-institucion-server'
 import { cursoAnteriorDe, cursoDelLink, cursosDisponibles, materiaEnElCurso } from '@/lib/cursos-institucion-server'
 import { CURSOS_INSTITUTO as T } from '@/lib/textos'
 
@@ -44,5 +45,14 @@ export default async function CursoDelInstitutoPage({ params }: { params: Promis
       }
     }
   }
-  return <SumarseAlCurso slug={slug} token={token} curso={curso.nombre} materia={curso.programa} docente={estado === 'sin_cuenta' ? '' : curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
+  // C608: «Ver las materias sin sumarte», solo si la portada está prendida. Si no se puede saber, no se ofrece.
+  let conPortal = false
+  if (estado === 'sin_cuenta') {
+    try {
+      conPortal = Boolean(await leerPortal(slug))
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'portal-del-curso', operation: 'portal-activo' })
+    }
+  }
+  return <SumarseAlCurso conPortal={conPortal} slug={slug} token={token} curso={curso.nombre} materia={curso.programa} docente={estado === 'sin_cuenta' ? '' : curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
 }

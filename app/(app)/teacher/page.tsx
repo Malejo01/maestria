@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { avisoDelFinDelPiloto, type AvisoDelFinDelPiloto } from '@/lib/aviso-piloto-instituto'
 import { tituloDelPanel } from '@/lib/titulos'
 import { PanelDelDocente, type LinkPorVencer } from '@/components/docente/panel-del-docente'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
@@ -98,6 +99,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   let soloCursosDelInstituto = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let linksPorVencer: LinkPorVencer[] = []
+  let avisoDelPiloto: AvisoDelFinDelPiloto | null = null
   let viewer: Awaited<ReturnType<typeof getViewer>> = null
   try {
     viewer = await getViewer()
@@ -191,6 +193,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     soloCursosDelInstituto = leidoInstituto.soloCursos
     sugerenciasVencidas = leidoInstituto.vencidas
     linksPorVencer = leidoInstituto.links
+    // L48-7 (J4): con un curso del instituto abierto, desde 15 días antes de que empiece a contar en el plan.
+    avisoDelPiloto = conCursoDelInstituto ? avisoDelFinDelPiloto(process.env, new Date()) : null
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} avisoDelPiloto={avisoDelPiloto} />
 }

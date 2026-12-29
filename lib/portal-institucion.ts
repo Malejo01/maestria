@@ -194,3 +194,11 @@ export function filtrarCarreras(carreras: readonly CarreraDelPortal[], busqueda:
   }
   return salida
 }
+
+/** L50 (C610) · La ruta en minúsculas si la dirección vino con mayúsculas y así es válida; si no, null (no se redirige). */
+export function direccionEnMinusculas(slug: string, consulta: Record<string, string | string[] | undefined> = {}, pagina = ''): string | null {
+  const bajo = slug.toLowerCase()
+  if (bajo === slug || !slugDeInstitutoValido(bajo)) return null
+  const q = new URLSearchParams(Object.entries(consulta).flatMap(([k, v]) => (v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x) => [k, x]))))
+  return `/i/${[bajo, pagina].filter(Boolean).join('/')}${q.size ? `?${q}` : ''}`
+}

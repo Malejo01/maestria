@@ -220,6 +220,26 @@ export async function materiasDelViewerEnElPortal(userId: string, institucionId:
   }
 }
 
+/**
+ * L50 (C604) · ¿Tiene alguna materia activa de un programa de CUALQUIER instituto? «Empezar de nuevo» borra la sesión entera, así que
+ * se pregunta aunque lo practicado sea de otro. Sin la 074 (o la 073) es false.
+ */
+export async function tieneMateriasDeAlgunInstituto(userId: string): Promise<boolean> {
+  if (!userId) return false
+  try {
+    const filas = (await sql`
+      SELECT 1 AS si FROM teacher_programs t
+      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+      WHERE t.user_id = ${userId} AND p.institucion_id IS NOT NULL AND t.personal = TRUE AND t.status = 'active'
+      LIMIT 1
+    `) as unknown[]
+    return filas.length > 0
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return false
+    throw error
+  }
+}
+
 const TOPE_DE_PEDIDAS_YA_PUBLICADAS = 3
 
 /**

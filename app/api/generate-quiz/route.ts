@@ -16,15 +16,16 @@ import { esIdDeLaBase } from '@/lib/id-valido'
 import { materiaVisibleParaElViewer, preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
-import { IA_NO_DISPONIBLE, ERRORES_API } from '@/lib/textos'
+import { IA_NO_DISPONIBLE, ERRORES_API, PRACTICA_EXTRA } from '@/lib/textos'
 import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
+import { materiaDelPedidoParaElRegistro } from '@/lib/materia-del-registro-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { getViewer } from '@/lib/auth-session'
-import { liberarPracticaExtra, paramsDePracticaExtra } from '@/lib/practica-extra-server'
+import { liberarPracticaExtra, marcarPracticaExtraGenerada, paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
 import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
@@ -222,6 +223,7 @@ export async function POST(req: Request) {
     bucket: autodidacta ? 'autodidacta' : 'quiz_generation',
     uso: 'generar_cuestionario',
     nivel: params.nivel,
+    materiaId: !autodidacta && viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? await materiaDelPedidoParaElRegistro(viewer.id, params) : null,
     errorBody: () => ({ questions: [] }),
   })
   if (!guard.ok) return guard.response
@@ -552,11 +554,21 @@ async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSigna
     liberarPracticaExtra(viewer.id, practicaExtraId).catch((error) =>
       captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'liberarPracticaExtra' }),
     )
+  // C612: antes del guard y del modelo. El pedido que llega segundo no libera nada: la reserva es del primero.
+  try {
+    if (!(await marcarPracticaExtraGenerada(viewer.id, practicaExtraId))) {
+      return Response.json({ questions: [], error: PRACTICA_EXTRA.yaGenerada }, { status: 409 })
+    }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'marcarPracticaExtra' })
+    return Response.json({ questions: [], error: ERRORES_API.laIaNoPudoGenerarEl }, { status: 502 })
+  }
   const guard = await guardAiCall({
     bucket: 'quiz_generation',
     uso: 'generar_cuestionario',
     nivel: params.nivel,
     cobrarA: practica.docente,
+    materiaId: params.teacherProgramId,
     errorBody: () => ({ questions: [] }),
   }).catch(async (error) => {
     await liberar()

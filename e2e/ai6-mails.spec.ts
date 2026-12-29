@@ -94,7 +94,7 @@ async function atrasarAlta(dias: number) {
 }
 
 /** Renderiza la plantilla pura y la captura (1280 y 390 px). */
-async function capturarMail(page: Page, tipo: DatosDeMail['tipo']) {
+async function capturarMail(page: Page, tipo: Exclude<DatosDeMail['tipo'], 'instituto_al_plan'>) {
   const comunes = { nombre: 'Docente', urlDelBoton: 'https://ejemplo.test/teacher' }
   const datos: DatosDeMail =
     tipo === 'bienvenida_3'

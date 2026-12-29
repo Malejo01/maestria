@@ -303,7 +303,7 @@ export async function leerMateriaPersonal(
   const accesoBase = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, deInstituto, paseDelInstituto)
   // COM5: con el tope prendido y el piloto terminado, la materia del instituto sin pase tiene el básico mensual (también el invitado del portal).
   const acceso = deInstituto && !pilotoGratis ? await conElBasico(userId, id, accesoBase, ahora) : accesoBase
-  const ofertas = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase)) : []
+  const ofertas = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase), fechaDeColumna(f.fecha_examen)) : []
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -406,15 +406,15 @@ async function paseDelInstitutoVigente(userId: string, programId: number, ahora:
 }
 
 /**
- * COM4d · Qué pases del instituto se ofrecen en esta materia: nada durante el piloto, con un pase vigente, sin precios o sin calendario.
+ * COM4d · Qué pases del instituto se ofrecen en esta materia: nada durante el piloto, con un pase vigente, sin precios, sin calendario o con el examen de la materia ya pasado (I1).
  * Cualquier falla de la lectura es «ninguno»: la pantalla queda como antes (falla hacia lo que ya funciona: sin ofertas vuelve el pase de siempre).
  */
-async function ofertasDeLaMateria(programId: number, ahora: Date, paseVigente: boolean): Promise<OfertaDelPase[]> {
+async function ofertasDeLaMateria(programId: number, ahora: Date, paseVigente: boolean, fechaExamen: string | null): Promise<OfertaDelPase[]> {
   if (paseVigente || pilotoVigente(process.env, ahora)) return []
   try {
     const instituto = await leerCalendarioDeLaMateria(programId)
     if (!instituto) return []
-    return ofertasDelInstituto({ env: process.env, calendario: instituto.calendario, hoy: ahora, piloto: false, paseVigente: false, descuentoInstituto: descuentoDelInstituto(process.env) })
+    return ofertasDelInstituto({ env: process.env, calendario: instituto.calendario, hoy: ahora, piloto: false, paseVigente: false, descuentoInstituto: descuentoDelInstituto(process.env), fechaExamen })
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'autodidacta-ofertas', operation: 'ofertas-del-instituto' })
     return []

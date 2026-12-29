@@ -27,6 +27,7 @@ export function SumarseAlCurso({
   estado,
   materiaId,
   cursoAnterior,
+  conPortal = false,
 }: {
   slug: string
   token: string
@@ -40,6 +41,8 @@ export function SumarseAlCurso({
   materiaId?: number | null
   /** Si su materia ya está en OTRO curso, cuál: sumarse la mueve y sale del anterior. */
   cursoAnterior?: string | null
+  /** L50 (C608) · El instituto tiene la portada prendida: sin cuenta se pueden ver las materias sin sumarse. */
+  conPortal?: boolean
 }) {
   const router = useRouter()
   const { data: sesion } = useSession()
@@ -101,6 +104,11 @@ export function SumarseAlCurso({
             {google.abriendo ? INGRESO.abriendoGoogle : T.sumarse.entrar}
           </Boton>
           {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
+          {conPortal && (
+            <Link href={`/i/${slug}`} className="flex min-h-11 w-fit items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+              {PORTAL.portada.verSinSumarte}
+            </Link>
+          )}
         </>
       ) : estado === 'ya_esta' ? (
         <>

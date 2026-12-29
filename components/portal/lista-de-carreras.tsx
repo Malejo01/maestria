@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
+import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { MATERIAS_PARA_EL_BUSCADOR, textoParaBuscar, type CarreraDelPortal, type MateriaDelPortal } from '@/lib/portal-institucion'
@@ -48,6 +49,7 @@ export function ListaDeCarreras({
   alElegir,
   abriendo = null,
   fallo = null,
+  soloMirar = false,
 }: {
   slug: string
   carreras: CarreraDelPortal[]
@@ -58,6 +60,8 @@ export function ListaDeCarreras({
   abriendo?: string | null
   /** L19-a · El error de abrir una materia: sale en su fila. */
   fallo?: { slug: string; texto: string } | null
+  /** L50 (C606) · Las materias se ven pero no se abren (una docente mirando el portal). */
+  soloMirar?: boolean
 }) {
   const id = useId()
   const alCambiar = (p: PasoDelPortal) => {
@@ -91,7 +95,14 @@ export function ListaDeCarreras({
   }, [pasoALaVista])
 
   if (carreras.length === 0) {
-    return <p className="cuerpo text-texto-suave">{PORTAL.portada.vacio}</p>
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="cuerpo text-texto">{PORTAL.portada.vacio}</p>
+        <Boton variante="principal" asChild className="self-start">
+          <Link href={linkDePedido(slug, { carrera: null, anio: null }, false)}>{PORTAL.pasos.pedirAnioVacio}</Link>
+        </Boton>
+      </div>
+    )
   }
 
   const nombreDelAnio = (anio: string) => (anio === ANIO_SIN_DATO ? PORTAL.portada.otrasMaterias : PORTAL.portada.anio(Number(anio)))
@@ -187,6 +198,12 @@ export function ListaDeCarreras({
                 const error = fallo?.slug === m.slug ? fallo.texto : null
                 return (
                   <li key={m.slug} className="flex flex-col gap-1">
+                    {soloMirar ? (
+                      <p className="flex min-h-11 w-full flex-col items-start rounded-md border border-borde bg-superficie-base px-3 py-2">
+                        <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto">{m.nombre}</span>
+                        <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades, m.temas)}</span>
+                      </p>
+                    ) : (
                     <button
                       type="button"
                       onClick={() => alElegir(m)}
@@ -198,6 +215,7 @@ export function ListaDeCarreras({
                       <span className="cuerpo-s min-w-0 max-w-full break-words font-semibold text-texto group-disabled:text-texto-suave">{m.nombre}</span>
                       <span className="nota text-texto-suave">{abre ? PORTAL.portada.abriendo : PORTAL.portada.nota(m.unidades, m.temas)}</span>
                     </button>
+                    )}
                     {error && (
                       <p id={`${id}-fallo`} role="alert" className="cuerpo-s text-flojo">
                         {error}
