@@ -34,3 +34,21 @@ Además, la migración 084 **ya corrió en staging y en producción** el 27/12.
 | **I2** | **Quedan aprobados los textos de privacidad de H5:** `textoConTotales`, `noEsAnonimoConTotales` y `cursosVacioConTotales` («…la coordinación del instituto ve solo totales de los cursos con link, sin nombres ni mails de alumnos»). Salen de Borrador. `MAESTRIA_COORDINACION_TOTALES_LINK` la prende Claude en Production cuando la PR esté publicada. | A |
 | **I3** | **En los totales de la coordinación entra solo quien aceptó el texto nuevo.** Arrancan vacíos y se van llenando. | A |
 | **I4** | **La 086 la corre Claude** desde la PC de Mauro, primero en staging y después en producción, con el OK de Mauro del 28/12 16:00. | B |
+
+# Decisiones de Mauro · 28/12, 23:40
+
+| # | Decisión | Equipo |
+|---|---|---|
+| **J1** | **Quedan aprobados los tres textos nuevos del pase (L41).** El pase vale hasta 7 días después del examen, o 7 días desde que se paga si no hay fecha. | A |
+| **J2** | **Migración 085:** una columna de materia en el registro de IA, para que lo generado en el curso del instituto no cuente en el plan personal de la docente. Va con válvula y la corre Claude: primero staging, después producción. | A |
+| **J3** | **La materia del instituto se limita:** solo los grupos del curso del instituto y su programa, sin renombrarla ni cambiarle el programa. Así no aloja gratis a alumnos particulares durante el piloto. | A |
+| **J4** | **Después del 15/3/2027,** los cursos del instituto cuentan como los del plan personal de la docente. Se le avisa 15 días antes (el 28/2), en «Hoy» y por mail si están activos. | A |
+| **J5** | **Al cerrar un curso del instituto, sus alumnos vuelven a contar en el cupo de la docente,** con un aviso en el diálogo de cerrar: cuántos pasan a su cupo y si el plan le queda corto. | A |
+| **J6** | **Borrar la cuenta y volver no devuelve beneficios:** se conservan lo gratis de las materias personales y el tope de 5, y no se pueden volver a usar el código de descuento ni el descuento por referido. | B, coordinado con A en lo de planes |
+| **J7** | **El seudónimo del email de H6** (31 días, salvo el de quien ya usó la prueba) queda bien, y la política de privacidad lo dice. | B |
+| **J8** | **Política de privacidad:** B escribe un borrador de la sección de borrar la cuenta (las copias de seguridad hasta 14 días, lo que queda sin nombre, lo ya enviado por mail o a Meta y el seudónimo). Queda en Borrador, sin publicar, hasta que Mauro lo apruebe. | B |
+| **J9** | **El email de soporte sigue siendo el de las páginas legales.** | B |
+| **J10** | **Se aprueban:** «No contar esta pregunta» (con recálculo como en G4); devolver la práctica extra que falla; «Sumarme con el código de otro profe»; nada de coma decimal en las materias de programación; que «Hoy» nombre primero la tarea recién cerrada; que reabrir un curso en el plan Aula se frene con el tope; corregir en producción las filas de «A reforzar» con `classroom-N` (con script por db-target, en seco; lo corre Claude); y las Novedades de diciembre (a Borrador). | B |
+| **J11** | **Esta semana, si da el tiempo:** otro intento a un solo alumno (migración); avisarle al alumno cuando una tarea cambia de fecha o se reabre (migración); y «Ver como alumno» con un curso real. Los números de migración se los pide B a A. | B |
+
+Lo de I1 a I4 (16:00) sigue valiendo: los equipos no lo habían recibido.
