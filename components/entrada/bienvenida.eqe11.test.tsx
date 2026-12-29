@@ -24,7 +24,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
   vi.unstubAllGlobals()
 })
-const seguir = () => screen.queryByRole('button', { name: 'Seguir' })
+const seguir = () => screen.queryByRole('button', { name: 'Tengo un código' })
 
 describe('EQE1.1 · la bienvenida no vuelve a preguntar a quien ya tiene rol en la base', () => {
   it('si se recupera, no muestra ninguna pregunta', async () => {
@@ -36,7 +36,7 @@ describe('EQE1.1 · la bienvenida no vuelve a preguntar a quien ya tiene rol en 
   it('una cuenta nueva la ve como siempre', async () => {
     m.recuperar.mockResolvedValue(false)
     render(<Bienvenida />)
-    expect(await screen.findByRole('button', { name: 'Seguir' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Tengo un código' })).toBeTruthy()
   })
   it('si el refresco falla, la pregunta aparece igual', async () => {
     m.recuperar.mockImplementation(async (_b: unknown, _s: unknown, refrescar: () => Promise<void>) => {
@@ -44,12 +44,12 @@ describe('EQE1.1 · la bienvenida no vuelve a preguntar a quien ya tiene rol en 
       return false
     })
     render(<Bienvenida />)
-    expect(await screen.findByRole('button', { name: 'Seguir' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Tengo un código' })).toBeTruthy()
   })
   it('si no se puede leer el perfil, sigue como siempre', async () => {
     m.recuperar.mockResolvedValue(false)
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('sin red') }))
     render(<Bienvenida />)
-    expect(await screen.findByRole('button', { name: 'Seguir' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Tengo un código' })).toBeTruthy()
   })
 })

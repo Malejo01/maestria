@@ -30,6 +30,10 @@ export interface ResumenDeMateria {
   hayResultados: boolean
   /** CD3 · Temas con al menos una respuesta («Practicaste X de Y temas»). */
   practicados: number
+  /** L58 (C694) · Con diagnóstico hecho: de los practicados, cuántos están en Bien. */
+  bienPracticados?: number
+  /** L58 (C694) · Solo hizo el diagnóstico. Solo viaja en true. */
+  soloDiagnostico?: boolean
   /** CD3 · El día de hoy del plan (el mismo cálculo que «Para hoy» de la materia); null sin fecha o con el examen pasado. */
   hoy: Pick<DiaDelPlan, 'temas' | 'simulacro' | 'corto'> | null
   /** CD3 · Cuándo fue el último resultado (ISO); null sin resultados. */
@@ -71,14 +75,20 @@ export function resumirMateria(
     .sort((a, b) => a.correctas / Math.max(1, a.total) - b.correctas / Math.max(1, b.total))
     .slice(0, TEMAS_FLOJOS_POR_MATERIA)
     .map((e) => e.tema)
-  const ultimo = resultados.at(-1)?.creado_el
+  // L58 (C694): el diagnóstico dice cómo va, pero no es práctica.
+  const practicas = resultados.filter((r) => r.tipo !== 'diagnostico')
+  const conDiagnostico = practicas.length < resultados.length
+  const practicados = new Set((conDiagnostico ? estadoPorTema(temas, practicas) : estados).filter((e) => e.total > 0).map((e) => e.tema))
+  const ultimo = practicas.at(-1)?.creado_el
   const plan = base.fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen: base.fechaExamen }) : []
   const dia = plan[0]
   return {
     id: base.id,
     nombre: base.nombre,
     fechaExamen: base.fechaExamen,
-    practicados: estados.filter((e) => e.total > 0).length,
+    practicados: practicados.size,
+    ...(conDiagnostico ? { bienPracticados: estados.filter((e) => practicados.has(e.tema) && nivelDelTema(e) === 'bien').length } : {}),
+    ...(conDiagnostico && practicas.length === 0 ? { soloDiagnostico: true } : {}),
     hoy: dia ? { temas: dia.temas, simulacro: dia.simulacro, ...(dia.corto ? { corto: true } : {}) } : null,
     practicoHoy: practicoHoy(resultados, ahora),
     manana: mananaDelPlan(plan),

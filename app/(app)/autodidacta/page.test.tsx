@@ -643,7 +643,9 @@ describe('/autodidacta · CQ2 · el tope de 5 materias', () => {
     expect(screen.queryByText(AUTODIDACTA.entradaDetalle)).toBeNull()
     cleanup()
     render(<Pagina inicial={{ estado: estadoDeLaLista as never, puedeAgregar: true }} />)
-    expect(await screen.findByText(AUTODIDACTA.entradaDetalle)).toBeTruthy()
+    // L58 (C695): con materias, la frase de subir aparece recién al agregar otra.
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar otra materia' }))
+    expect(screen.getByText(AUTODIDACTA.entradaDetalle)).toBeTruthy()
   })
   it('CQ7c: el texto del tope dice que no se pueden borrar y que las archivadas cuentan', () => {
     expect(AUTODIDACTA.topeDeMaterias).toBe('Llegaste a 5 materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.')

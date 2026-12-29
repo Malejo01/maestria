@@ -1,3 +1,4 @@
+import { esVueltaDePreparar } from '@/lib/codigo-del-link'
 import { slugValido } from '@/lib/programas-compartidos'
 import { DIAS_MAXIMOS_ADELANTE, diasHasta, esFechaValida } from '@/lib/preparacion'
 
@@ -84,6 +85,15 @@ export function olvidarPrograma(almacen: Partial<Pick<Storage, 'removeItem'>> | 
   } catch {
     /* nada que borrar */
   }
+}
+
+/**
+ * L58 (C691) · Con la sesión ya iniciada no se pasa por «Entrá con Google»: el programa del link se recuerda desde la propia URL,
+ * cuando la bienvenida tapa `/preparar?programa=…`. `true` si había uno.
+ */
+export function recordarProgramaDeLaUrl(almacen: Almacen | null | undefined, pathname: string, search: string): boolean {
+  if (!esVueltaDePreparar(pathname)) return false
+  return recordarPrograma(almacen, new URLSearchParams(search).get('programa')) !== null
 }
 
 /** A dónde manda la bienvenida de quien viene a preparar: la página del programa si lo trajo, si no el paso de siempre. */

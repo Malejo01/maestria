@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { cookies } from 'next/headers'
 import { getViewer } from '@/lib/auth-session'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { nombresParaElTraspaso, reclamarInvitado } from '@/lib/reclamar-invitado-server'
 import { algunNombreCoincide, parDelTraspaso } from '@/lib/mismo-nombre'
@@ -71,6 +72,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       return res
     }
     const r = await sumarse(viewer.id, slug, leido.data.token, viewer.isGuest)
+    // C687: la materia nueva es propia; la cookie de la barra se pone al día (nunca rompe la respuesta).
+    if (r.ok) await escribirContextoDelAlumno(viewer.id)
     if (r.ok) return responder({ ok: true, materiaId: r.materiaId, curso: r.curso, docente: r.docente, yaEstaba: r.yaEstaba, traspaso })
     if (r.motivo === 'invitado') return responder({ error: T.sumarse.invitado, codigo: 'necesita_cuenta' }, 401)
     if (r.motivo === 'propio') return responder({ error: T.sumarse.esTuCurso }, 409)

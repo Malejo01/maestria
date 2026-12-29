@@ -3303,6 +3303,9 @@ export const ONBOARDING_ALUMNO = {
   paso: (actual: number, total: number) => `${actual} de ${total}`,
   seguir: 'Seguir',
   volver: 'Volver',
+  /** Aprobado por el consejo (L58), C692: las dos salidas del primer paso, al mismo nivel. */
+  conCodigo: 'Tengo un código',
+  mePreparo: 'Me preparo solo',
   /** EQD8.1 · Solo con el traspaso confirmado. */
   traspasado: 'Tus tareas y tus notas ya están en tu cuenta.',
   queEs: {
@@ -3897,6 +3900,12 @@ export const AUTODIDACTA = {
   /** BK7 · Al pie de la lista de materias: el alumno sin grupo que recibe un código de su profe. */
   tengoCodigo: 'Tengo un código de mi profe',
   entradaDetalle: 'Subí el programa o escribí los temas de tu materia, poné la fecha del examen y te armamos un plan hasta ese día.',
+  /** Aprobado por el consejo (L58), C695: el encabezado cuando ya hay materias. */
+  entradaConMaterias: 'Seguí con tu plan hasta el día del examen.',
+  /** Aprobado por el consejo (L58), C687: al pie de la lista y de la materia, el camino a la práctica por nivel. */
+  practicarSinPrograma: 'Practicar sin un programa',
+  /** Aprobado por el consejo (L58), C687: el mismo enlace, si quedó una práctica suelta a medias. */
+  seguirPracticaSuelta: 'Seguir la práctica que dejaste',
   /** CD2 · La tarjeta de /practicar, arriba de las de nivel. */
   entradaPracticar: { titulo: 'Preparar un examen', detalle: 'Subí tu programa y armamos tu plan' },
   titulo: 'Me preparo solo para un examen',
@@ -3928,6 +3937,8 @@ export const AUTODIDACTA = {
     muchaSuerte: 'Mucha suerte.',
     ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
     todaviaNoPracticaste: 'Todavía no practicaste',
+    /** Aprobado por el consejo (L58). C694. */
+    hizoElDiagnostico: 'Hiciste el diagnóstico',
     hace: (dias: number) =>
       dias <= 0
         ? 'hoy'
@@ -4540,6 +4551,8 @@ export const PREPARAR = {
   bienvenida: {
     titulo: 'Preparate para tu examen',
     detalle: 'Subí el programa de tu materia y practicá hasta el día del examen.',
+    /** Aprobado por el consejo (L58), C688: quien llega por el link de un programa ya tiene el temario. */
+    detalleConPrograma: 'Ya tenés el temario: poné la fecha y hacé el diagnóstico.',
     boton: 'Seguir',
   },
   /** BR2 · Qué es MaestrIA, en 3 líneas, para quien llega por el link de un programa (el temario ya está cargado). */

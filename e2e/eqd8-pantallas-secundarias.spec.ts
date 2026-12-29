@@ -177,7 +177,8 @@ const gruposDe = async (id: string) => (await sql`SELECT classroom_id, status FR
 /** De la portada a la segunda pantalla de la bienvenida del alumno. */
 async function hastaElSegundoPaso(page: Page, desde = '/') {
   await ir(page, desde)
-  const seguir = page.getByRole('button', { name: ONBOARDING_ALUMNO.seguir, exact: true })
+  // L58 (C692): sin código de un link recordado, el primer paso dice «Tengo un código».
+  const seguir = page.getByRole('button', { name: ONBOARDING_ALUMNO.seguir, exact: true }).or(page.getByRole('button', { name: ONBOARDING_ALUMNO.conCodigo, exact: true }))
   const soyAlumno = page.getByRole('button', { name: /Soy alumno/ })
   await expect(seguir.or(soyAlumno)).toBeVisible({ timeout: 90_000 })
   if (await soyAlumno.isVisible()) await soyAlumno.click()
@@ -185,6 +186,28 @@ async function hastaElSegundoPaso(page: Page, desde = '/') {
 }
 
 // ── 1 ───────────────────────────────────────────────────────────────────────────────────────────
+
+// L58 (C692): «Me preparo solo» desde el primer paso no se saltea el traspaso.
+test('1 · el invitado que elige «Me preparo solo» en el primer paso se lleva tareas y notas', async ({ browser }) => {
+  const e = await escenario(browser)
+  const inv = await invitado(browser, e.curso.join_code, 'Carla Prueba', ANCHOS[0])
+  await hacerLaTarea(inv.page, e.titulo)
+  const yo = await cuenta('carla', 'Carla Cuenta', false)
+  await ir(inv.page, '/')
+  // Sin el código del link en el navegador: es el único caso en que el primer paso ofrece prepararse solo.
+  await inv.page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+  await entrarConId(inv.page, yo.id)
+  await ir(inv.page, '/')
+  const soyAlumno = inv.page.getByRole('button', { name: /Soy alumno/ })
+  const solo = inv.page.getByRole('button', { name: ONBOARDING_ALUMNO.mePreparo, exact: true })
+  await expect(solo.or(soyAlumno)).toBeVisible({ timeout: 90_000 })
+  if (await soyAlumno.isVisible()) await soyAlumno.click()
+  await solo.click()
+  await inv.page.waitForURL(/\/autodidacta/, { timeout: 120_000 })
+  expect.soft(await intentosDe(yo.id), 'el intento está en la cuenta').toBe(1)
+  expect.soft(await intentosDe(inv.id), 'no quedó nada en el invitado').toBe(0)
+  expect.soft(await gruposDe(yo.id)).toEqual([{ classroom_id: e.curso.id, status: 'active' }])
+})
 
 for (const ancho of ANCHOS) {
   for (const [sufijo, desde] of [['', '/'], [' y vuelve a /aulas', '/aulas']]) test(`1 · a ${ancho}: el invitado que crea su cuenta${sufijo} no escribe el código y se lleva tareas y notas`, async ({ browser }) => {
@@ -295,7 +318,7 @@ for (const vez of [1, 2, 3]) {
       if (quien === 'docente') {
         await page.getByRole('radio', { name: new RegExp(MODALIDAD.opciones.curso.titulo) }).click()
       } else {
-        await page.getByRole('button', { name: ONBOARDING_ALUMNO.seguir, exact: true }).click()
+        await page.getByRole('button', { name: ONBOARDING_ALUMNO.conCodigo, exact: true }).click()
         await page.getByRole('button', { name: ONBOARDING_ALUMNO.grupo.codigoDespues }).click()
         await page.getByRole('button', { name: ONBOARDING_ALUMNO.tareas.boton }).click()
       }

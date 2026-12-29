@@ -44,16 +44,15 @@ test.afterAll(async () => {
   await sql`DELETE FROM users WHERE id = ${ALUMNO_ID}`.catch((e) => console.warn('[cd1] limpieza del usuario:', e))
 })
 
-test('CD1 · cuenta nueva sin profe: 3 clics hasta /autodidacta, sin «Pedile el código» ni «Primeros pasos»', async () => {
+test('CD1 · cuenta nueva sin profe: 2 clics hasta /autodidacta, sin «Pedile el código» ni «Primeros pasos»', async () => {
   test.setTimeout(120_000)
   await page.goto('/')
   await entrarConId(page, ALUMNO_ID)
   await page.goto('/')
 
   await page.getByRole('button', { name: new RegExp(ENTRADA.alumno.titulo) }).click() // 1
-  await page.getByRole('button', { name: ONBOARDING_ALUMNO.seguir }).click() // 2
   await expect(page.getByText(/Pedile el código a tu profe/)).toHaveCount(0)
-  await page.getByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }).click() // 3
+  await page.getByRole('button', { name: ONBOARDING_ALUMNO.mePreparo }).click() // 2 (L58, C692)
 
   await expect(page).toHaveURL(/\/autodidacta/, { timeout: 60_000 })
   await expect(page.getByRole('heading', { name: AUTODIDACTA.titulo, level: 1 })).toBeVisible()

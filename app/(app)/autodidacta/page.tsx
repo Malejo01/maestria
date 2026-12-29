@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import { AutodidactaCliente, type AutodidactaInicial } from './autodidacta-cliente'
 import { getViewer } from '@/lib/auth-session'
 import { leerAutodidacta } from '@/lib/autodidacta-server'
@@ -15,8 +16,13 @@ export const dynamic = 'force-dynamic'
  * `/api/student/materias-progreso`, y la pantalla llega dibujada. Antes mostraba «Armando tu
  * espacio» hasta que el navegador bajaba el JavaScript y hacía los dos pedidos. El invitado no
  * pasa por acá; si una lectura falla, la pantalla cae al camino de siempre (pedirla desde el navegador).
+ *
+ * L58 (C687): la pestaña «Practicar» llega con `?practicar=1`; con una sola materia va directo a ella. Se decide acá, con la lista
+ * recién leída (sin consultas de más, y sin quedar apuntando a una materia archivada).
  */
-export default async function AutodidactaPage() {
+export default async function AutodidactaPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
+  const practicar = (await props?.searchParams)?.practicar === '1'
+  let unica: number | null = null
   let inicial: AutodidactaInicial | undefined
   try {
     const viewer = await getViewer()
@@ -41,6 +47,7 @@ export default async function AutodidactaPage() {
           return null
         }),
       ])
+      if (practicar && estado.materias.length === 1) unica = estado.materias[0].id
       inicial = {
         estado,
         resumen: Array.isArray(resumen?.materias) ? resumen.materias : undefined,
@@ -51,5 +58,7 @@ export default async function AutodidactaPage() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/autodidacta', operation: 'lectura-inicial' })
   }
+  // Fuera del `try`: `redirect` corta lanzando.
+  if (unica !== null) redirect(`/autodidacta/${unica}`)
   return <AutodidactaCliente inicial={inicial} />
 }

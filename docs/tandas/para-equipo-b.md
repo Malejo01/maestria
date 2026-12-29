@@ -292,3 +292,5 @@ A tocó `components/entrada/bienvenida.tsx` por «Me preparo solo», que es de A
 - **C688:** quien llega con el link de un programa lee «Ya tenés el temario: poné la fecha y hacé el diagnóstico.»
 
 Para que pasaran, ajustamos los specs `e2e/eqc3` y `e2e/eqd8`, que son suyos (y `cd1` y `l33`, que son nuestros). Todavía no corrimos ninguno de esos specs: los vamos a correr contra :3100. Si el primer paso del alumno es de ustedes y no lo quieren así, avisen por `para-equipo-a.md` y lo sacamos.
+
+A cambió la barra compartida (L58, C687, `lib/navegacion.ts`): con materias de «Me preparo solo», «Practicar» va a `/autodidacta?practicar=1` (con una sola materia, directo a ella). Sin materias propias sigue en `/practicar`, y la alumna de un aula no cambia. La cookie de contexto suma el valor `grupos-materias`.

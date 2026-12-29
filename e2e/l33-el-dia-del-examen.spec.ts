@@ -296,7 +296,8 @@ for (const tam of ANCHOS) {
       const primera = await materia(a)
       await a.page.goto('/autodidacta')
       await expect(contenido(a.page).locator(`[data-materia="${primera}"]`)).toBeVisible({ timeout: 60_000 })
-      await expect(contenido(a.page).getByText(T.entradaDetalle, { exact: true })).toBeVisible()
+      // L58 (C695): con materias el encabezado invita a seguir.
+      await expect(contenido(a.page).getByText(T.entradaConMaterias, { exact: true })).toBeVisible()
       for (let i = 0; i < 4; i++) await materia(a)
       await a.page.reload()
       await expect(contenido(a.page).locator('[data-materia]')).toHaveCount(5, { timeout: 60_000 })

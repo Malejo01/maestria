@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
+import { entrarConId, sqlDeStaging, capturaCompleta, simularGeneracion } from './ayudas'
 import { BASE } from './base'
 import { carpetaDeCapturas } from './capturas'
 
@@ -10,7 +10,7 @@ import { carpetaDeCapturas } from './capturas'
  *   1. Sin sesión (390 y 320): la materia y su carrera, qué es MaestrIA y «Entrá con Google».
  *   2. Con sesión: «¿Cuándo rendís?» con fecha y la casilla sin marcar; «Empezar» crea la materia con el temario copiado
  *      (`programa_compartido_id`, `compartir_con_profe = false`); reabrir el link va a la misma materia, sin duplicar;
- *      un `&codigo=` inválido no frena nada.
+ *      un `&codigo=` inválido no frena nada. L58 (C690): «Empezar» abre el diagnóstico (la generación va simulada).
  *   3. Otra alumna marca la casilla: queda `compartir_con_profe` y `compartido_en`.
  *   4. Un slug inventado, un programa archivado y un borrador: «Este link ya no está activo…».
  *
@@ -98,6 +98,7 @@ test('BR2 · con sesión (390): «¿Cuándo rendís?», casilla sin marcar, crea
   test.setTimeout(180_000)
   const { contexto, page } = await alumnaEnOtroContexto(browser, 390, ALUMNAS.ana)
   try {
+    await simularGeneracion(page, { diagnostico: { userId: ALUMNAS.ana } })
     // Un código con forma de código pero inexistente: entra igual.
     await page.goto(`/preparar?programa=${SLUG.publicado}&codigo=NOVALE-27`)
     await expect(page.getByText('¿Cuándo rendís?')).toBeVisible({ timeout: 60_000 })
@@ -116,10 +117,9 @@ test('BR2 · con sesión (390): «¿Cuándo rendís?», casilla sin marcar, crea
     await page.getByRole('button', { name: 'Empezar con el diagnóstico' }).click()
     await page.waitForURL(/\/autodidacta\/\d+/, { timeout: 150_000 })
     const materiaId = Number(page.url().match(/\/autodidacta\/(\d+)/)![1])
-    // Llega a su materia, donde el primer paso es el diagnóstico (sin disparar la IA).
-    await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
-    await expect(page.getByRole('button', { name: 'Hacer el diagnóstico' })).toBeVisible()
-    await foto(page, '04-su-materia', 390)
+    // Llega a su materia y el diagnóstico se abre solo (simulado: sin IA real).
+    await expect(page.getByText('Pregunta de prueba 1', { exact: false })).toBeVisible({ timeout: 60_000 })
+    await foto(page, '04-el-diagnostico', 390)
 
     const [materia, ...otras] = await materiasDe(ALUMNAS.ana)
     expect(otras, 'una sola materia').toHaveLength(0)
@@ -147,6 +147,7 @@ test('BR2 · «Todavía no sé» + casilla marcada (320): crea sin fecha y guard
   test.setTimeout(180_000)
   const { contexto, page } = await alumnaEnOtroContexto(browser, 320, ALUMNAS.beto)
   try {
+    await simularGeneracion(page, { diagnostico: { userId: ALUMNAS.beto } })
     await page.goto(`/preparar?programa=${SLUG.publicado}`)
     await expect(page.getByText('¿Cuándo rendís?')).toBeVisible({ timeout: 60_000 })
     const noSe = page.getByRole('button', { name: 'Todavía no sé' })
@@ -157,7 +158,8 @@ test('BR2 · «Todavía no sé» + casilla marcada (320): crea sin fecha y guard
     await foto(page, '05-todavia-no-se-y-compartir', 320)
     await page.getByRole('button', { name: 'Empezar con el diagnóstico' }).click()
     await page.waitForURL(/\/autodidacta\/\d+/, { timeout: 150_000 })
-    await foto(page, '06-su-materia', 320)
+    await expect(page.getByText('Pregunta de prueba 1', { exact: false })).toBeVisible({ timeout: 60_000 })
+    await foto(page, '06-el-diagnostico', 320)
     const [materia, ...otras] = await materiasDe(ALUMNAS.beto)
     expect(otras).toHaveLength(0)
     expect(materia.fecha_examen).toBeNull()

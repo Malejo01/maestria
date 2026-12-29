@@ -55,6 +55,8 @@ import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practic
 import { fechaCortaAR, fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
 import { useAntesDePracticar } from '@/components/antes-de-practicar'
+import { PracticarSinPrograma } from '@/components/autodidacta/practicar-sin-programa'
+import { tomarPedidoDeDiagnostico } from '@/lib/abrir-diagnostico'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
 import { mostrarPonerLaFecha } from '@/lib/autodidacta-sin-fecha'
 import { cn } from '@/lib/utils'
@@ -231,6 +233,18 @@ export default function MateriaAutodidactaPage() {
     // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
     const tema = temaPedido.current
     temaPedido.current = null
+    // C690 · «Empezar con el diagnóstico» (la lista o el link del programa) lo abre acá, con las mismas condiciones que el botón.
+    const sinPendiente = !materia.portal && !materia.hizoDiagnostico && materia.resultados === 0
+    const sinVencer = !materia.fechaExamen || diasHastaElExamen(new Date(), materia.fechaExamen) >= 0
+    if (tomarPedidoDeDiagnostico(materia.id) && sinPendiente && sinVencer && puedeGenerar(materia.acceso, 'diagnostico')) {
+      const elegidos = temasDelDiagnostico(materia.unidades).map((t) => ({ id: t.id, name: t.name }))
+      const { preguntas } = diagnosticoDeLaMateria(materia.unidades.flatMap((u) => u.topics).length)
+      if (preguntas > 0) {
+        // Si hay algo a medias pregunta `antes`: el aviso de la entrada no se apila debajo.
+        setLlegoConTema(true)
+        return void empezar('diagnostico', 'diagnostico', elegidos, preguntas)
+      }
+    }
     // BY2: el tema pedido se resuelve con la misma condición que muestra la grilla (diagnóstico o prácticas, también en el portal).
     if (!tema || !(materia.hizoDiagnostico || materia.resultados > 0)) return
     const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
@@ -990,6 +1004,12 @@ export default function MateriaAutodidactaPage() {
               <h2 id="plan" className="titulo-m text-texto">
                 {T.plan}
               </h2>
+              {/* C693 · Sin cupo los días del plan no se pueden practicar: el mismo aviso corto de la lista. Se dice una sola vez (C461): no si ya lo dicen «Para hoy» o el bloque del tope. */}
+              {sinCupo && !conElTope && !motivoEnParaHoy && (
+                <p className="cuerpo-s text-texto" data-plan-sin-cupo="">
+                  {T.lista.sinCupo}
+                </p>
+              )}
               <ol role="list" id="plan-filas" className="space-y-1">
                 {filasDelResto.map((d, i) => (
                   <Fragment key={d.fecha}>
@@ -1030,6 +1050,9 @@ export default function MateriaAutodidactaPage() {
           {errorJuntoAlBoton?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
         </section>
       )}
+
+      {/* C687: con una sola materia se llega directo acá, y la barra ya no lleva a /practicar. Antes de la encuesta, que es lo último (C459). */}
+      {!portal && <PracticarSinPrograma />}
 
       {/* C459 · La encuesta (BR4) es lo último de la página y no aparece en la semana del final; con el examen vencido va la del examen
           (LS213). La clave la vuelve a preguntar cuando hay una práctica nueva. Sin nada que mostrar, no suma separación al pie. */}

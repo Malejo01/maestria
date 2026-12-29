@@ -23,11 +23,12 @@ import {
   leerCodigo,
   destinoDelPrograma,
   olvidarVieneDePreparar,
+  recordarVieneDePreparar,
   vieneDePreparar,
   esVueltaDePreparar,
   codigoDelLink,
 } from '@/lib/codigo-del-link'
-import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
+import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado, recordarProgramaDeLaUrl } from '@/lib/preparar-programa'
 import { almacenDelNavegador } from '@/lib/almacen-local'
 import { avisarTraspasoHecho } from '@/lib/aviso-de-traspaso'
 import { huboTraspasoReal, moverBorradoresDelInvitado } from '@/lib/traspaso-invitado'
@@ -170,7 +171,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   /** EQC1.1: con un guardado en curso o hecho, la respuesta tardía de la sesión ya no interrumpe. */
   const guardoAca = useRef(false)
   const montada = useRef(false)
-  /** null: todavía no se sabe. Se pregunta al llegar a la segunda pantalla. */
+  /** null: todavía no se sabe. Se pregunta desde la primera pantalla (C692). */
   const [yaEstaEnUnGrupo, setYaEstaEnUnGrupo] = useState<boolean | null>(null)
   /** EQD8.1 · El servidor confirmó que lo que hizo como invitado pasó a su cuenta. */
   const [traspasado, setTraspasado] = useState(false)
@@ -250,6 +251,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   useEffect(() => {
     if (arranco.current) return
     arranco.current = true
+    // L58 (C691): el programa del link, antes de que nada cambie la URL.
+    if (recordarProgramaDeLaUrl(almacenLocal(), window.location.pathname, window.location.search)) recordarVieneDePreparar(almacenLocal())
     let seguido = false
     const seguir = (sinRespuesta = false) => {
       if (seguido || !montada.current) return
@@ -315,17 +318,10 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   // Quien llegó por el link de su profe ya está adentro de un grupo: la
   // segunda pantalla no le pide un código que no necesita.
   useEffect(() => {
-    if (paso !== 'alumno-2' || yaEstaEnUnGrupo !== null) return
+    if ((paso !== 'alumno-1' && paso !== 'alumno-2') || yaEstaEnUnGrupo !== null) return
     let vigente = true
     // EQD8.1 · Quien fue invitado en este navegador: primero sus cosas pasan a la cuenta, y recién entonces se miran los grupos.
-    // Nunca con `confirmado`: si el servidor pregunta de quién es (409) o falla, se sigue, y «Mis tareas» lo reintenta.
-    traspaso.current ??= traspasarLoDeInvitado().then((paso) => {
-      if (!paso) return
-      // EQD8.4: «Mis tareas», debajo, tiene la lista de antes.
-      avisarTraspasoHecho()
-      if (montada.current) setTraspasado(true)
-    })
-    traspaso.current
+    pasarLoDeInvitado()
       .then(() => fetch('/api/student/classrooms'))
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -346,6 +342,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     const anterior = pasoAnterior.current
     pasoAnterior.current = paso
     if (paso === 'leyendo' || paso === 'guardando' || anterior === 'leyendo') return
+    // En el primer paso, saber si ya tiene grupo cambia los botones, no la pantalla.
+    if (anterior === paso && paso === 'alumno-1') return
     const titulo = cuerpo.current?.querySelector('h1')
     if (!titulo) return
     titulo.setAttribute('tabindex', '-1')
@@ -377,6 +375,26 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     }
     // Guarda el rol y sigue en la pantalla del grupo, que es la que sabe sumarlo.
     void guardar('alumno', `/aula/${limpio}`)
+  }
+
+  // L58: lo que hizo como invitado pasa a la cuenta, una sola vez.
+  function pasarLoDeInvitado() {
+    // EQD8.1 · Nunca con `confirmado`: si el servidor pregunta de quién es (409) o falla, se sigue, y «Mis tareas» lo reintenta.
+    traspaso.current ??= traspasarLoDeInvitado().then((paso) => {
+      if (!paso) return
+      // EQD8.4: «Mis tareas», debajo, tiene la lista de antes.
+      avisarTraspasoHecho()
+      if (montada.current) setTraspasado(true)
+    })
+    return traspaso.current
+  }
+
+  /** C692 · «Me preparo solo» desde el primer paso: antes de guardar pasa lo del invitado, como en la segunda pantalla. */
+  async function prepararmeSolo() {
+    guardoAca.current = true
+    setPaso('guardando')
+    await pasarLoDeInvitado()
+    await guardar('alumno', '/autodidacta')
   }
 
   const errorDelCodigo = codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : codigoRechazado
@@ -447,7 +465,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
       {paso === 'alumno-preparar' && (
         <Aparecer key="alumno-preparar">
           <TituloEntrada>{PREPARAR.bienvenida.titulo}</TituloEntrada>
-          <BajadaEntrada className="cuerpo-s">{PREPARAR.bienvenida.detalle}</BajadaEntrada>
+          <BajadaEntrada className="cuerpo-s">{programaRecordado(almacenLocal()) ? PREPARAR.bienvenida.detalleConPrograma : PREPARAR.bienvenida.detalle}</BajadaEntrada>
           <Boton ancho onClick={() => { const codigo = leerCodigo(almacenSesion(), almacenLocal()) ?? codigoDelLink(new URLSearchParams(window.location.search).get('codigo')); guardar('alumno', destinoDeLaBienvenida(programaRecordado(almacenLocal()), codigo, destinoDelPrograma(codigo))) }}>
             {PREPARAR.bienvenida.boton}
           </Boton>
@@ -464,9 +482,33 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           {contador}
           <TituloEntrada>{A.queEs.titulo}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{A.queEs.detalle}</BajadaEntrada>
-          <Boton ancho onClick={() => setPaso('alumno-2')}>
-            {A.seguir}
-          </Boton>
+          {/* C692: con el link de su profe no se le ofrece prepararse solo. Quien ya está en un grupo sigue, o se prepara solo. */}
+          {leerCodigo(almacenSesion(), almacenLocal()) ?? codigoDelLink(new URLSearchParams(window.location.search).get('codigo')) ? (
+            <Boton ancho onClick={() => setPaso('alumno-2')}>
+              {A.seguir}
+            </Boton>
+          ) : (
+            <>
+              <Boton ancho variante={yaEstaEnUnGrupo ? 'principal' : 'secundario'} onClick={() => setPaso('alumno-2')}>
+                {yaEstaEnUnGrupo ? A.seguir : A.conCodigo}
+              </Boton>
+              <Boton ancho variante="secundario" className="mt-2" onClick={() => void prepararmeSolo()}>
+                {A.mePreparo}
+              </Boton>
+              {!yaEstaEnUnGrupo && (
+                <button
+                  type="button"
+                  className={`${CLASE_ENLACE_SUAVE} mt-1`}
+                  onClick={() => {
+                    destinoPendiente.current = undefined
+                    setPaso('alumno-3')
+                  }}
+                >
+                  {A.grupo.codigoDespues}
+                </button>
+              )}
+            </>
+          )}
           {/* EQC1.1: la salida de quien tocó «Soy alumno» por error (al recargar se queda en este paso). */}
           <div className="mt-1">{volver('rol')}</div>
         </Aparecer>

@@ -8,14 +8,17 @@
  * cuenta, la barra queda como siempre («Mis tareas») hasta que el servidor la reescribe.
  */
 export const COOKIE_CONTEXTO_ALUMNO = 'maestria_ctx_alumno'
-export const CONTEXTOS_DE_ALUMNO = ['grupos', 'materias', 'nada'] as const
+export const CONTEXTOS_DE_ALUMNO = ['grupos', 'grupos-materias', 'materias', 'nada'] as const
 export type ContextoAlumno = (typeof CONTEXTOS_DE_ALUMNO)[number]
 
-/** Con grupos (tenga o no materias) → grupos; sin grupos y con materias → materias; sin nada → nada. */
+/** Con grupos → grupos, o grupos-materias si además tiene materias propias (C687); sin grupos y con materias → materias; sin nada → nada. */
 export function contextoDelAlumno(datos: { grupos: boolean; materias: boolean }): ContextoAlumno {
-  if (datos.grupos) return 'grupos'
+  if (datos.grupos) return datos.materias ? 'grupos-materias' : 'grupos'
   return datos.materias ? 'materias' : 'nada'
 }
+
+/** L58 (C687) · ¿Tiene materias de «Me preparo solo»? */
+export const tieneMateriasPropias = (contexto: ContextoAlumno | null | undefined): boolean => contexto === 'materias' || contexto === 'grupos-materias'
 
 export function codificarContexto(userId: string, contexto: ContextoAlumno): string {
   return `${contexto}.${userId}`

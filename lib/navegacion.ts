@@ -19,7 +19,7 @@
 import { NAVEGACION } from '@/lib/textos'
 import type { Modalidad } from '@/lib/modalidad'
 import { perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
-import type { ContextoAlumno } from '@/lib/contexto-alumno'
+import { tieneMateriasPropias, type ContextoAlumno } from '@/lib/contexto-alumno'
 import type { UserRole } from '@/lib/types'
 
 export type Contexto = 'visitante' | 'invitado' | 'alumno' | 'docente'
@@ -53,15 +53,18 @@ export const SECCION_DOCENTE_POR_DEFECTO: SeccionDocente = 'hoy'
  * BJ3 · La barra del alumno. La primera entrada es «Mis tareas» (/aulas), salvo para quien no tiene grupos y sí
  * materias para el examen: ahí es «Mis materias» (/autodidacta). Con grupos (tenga o no materias), sin nada o
  * sin dato, «Mis tareas» como siempre.
+ *
+ * L58 (C687) · «Practicar», con materias de «Me preparo solo», va a ellas (`?practicar=1`: con una sola, a la materia). Sin materias
+ * propias, a `/practicar` como siempre.
  */
-export function navDelAlumno(contexto?: ContextoAlumno | null): EntradaNav[] {
+export function navDelAlumno(contexto?: ContextoAlumno | null, conMaterias: boolean = tieneMateriasPropias(contexto)): EntradaNav[] {
   const primera: EntradaNav =
     contexto === 'materias'
       ? { id: 'materias', etiqueta: NAVEGACION.alumno.materias, href: '/autodidacta', icono: 'libro' }
       : { id: 'tareas', etiqueta: NAVEGACION.alumno.tareas, href: '/aulas', icono: 'tarea' }
   return [
     primera,
-    { id: 'practicar', etiqueta: NAVEGACION.alumno.practicar, href: '/practicar', icono: 'lapiz' },
+    { id: 'practicar', etiqueta: NAVEGACION.alumno.practicar, href: conMaterias ? '/autodidacta?practicar=1' : '/practicar', icono: 'lapiz' },
     { id: 'progreso', etiqueta: NAVEGACION.alumno.progreso, href: '/history', icono: 'avance' },
   ]
 }
@@ -160,7 +163,8 @@ export function resolverCaparazon(quien: QuienMira | null, pathname: string): Ca
 
   // ALUMNO, o una cuenta que todavía no eligió rol: mientras no elija, la
   // pantalla de bienvenida tapa todo, así que esta barra no llega a verse.
-  return { contexto: 'alumno', entradas: navDelAlumno(contextoEnLaRuta(quien.contextoAlumno, pathname)), vistaPrevia: false, campanita: 'alumno' }
+  // C687: «Practicar» mira lo que de verdad tiene, no el nombre que la primera pestaña toma en /autodidacta.
+  return { contexto: 'alumno', entradas: navDelAlumno(contextoEnLaRuta(quien.contextoAlumno, pathname), tieneMateriasPropias(quien.contextoAlumno)), vistaPrevia: false, campanita: 'alumno' }
 }
 
 /** BV6b · La coordinación del instituto y su vista de ejemplo: no son de ninguna pestaña ni piden la acción primaria de la barra. */

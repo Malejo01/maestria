@@ -82,7 +82,9 @@ test('la bienvenida: axe en las tres pantallas y, solo con teclado, hasta el gru
 
   await expect(page.getByRole('heading', { name: 'Acá hacés las tareas que te manda tu profe' })).toBeFocused()
   await auditar(page, 'Bienvenida · 1 de 3')
-  await tabHasta(page, page.getByRole('button', { name: 'Seguir', exact: true }), '«Seguir»')
+  // L58 (C692): las tres salidas del primer paso.
+  for (const salida of ['Tengo un código', 'Me preparo solo', 'Tengo profe, pero todavía no el código']) await expect(page.getByRole('button', { name: salida, exact: true })).toBeVisible()
+  await tabHasta(page, page.getByRole('button', { name: 'Tengo un código', exact: true }), '«Tengo un código»')
   await page.keyboard.press('Enter')
 
   await expect(page.getByRole('heading', { name: '¿Tu profe te pasó un código?' })).toBeFocused({ timeout: 30_000 })

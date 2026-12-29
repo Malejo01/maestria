@@ -5,6 +5,7 @@ import { tarjetaDeMateria, type DatosDeLaTarjeta } from '@/lib/autodidacta-lista
 import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import type { EmpezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
 import { AUTODIDACTA as T, AUTODIDACTA_SIN_FECHA, CUESTIONARIO_EMPEZADO, TRABAJO_PRACTICO } from '@/lib/textos'
+import { pedirDiagnosticoAlAbrir } from '@/lib/abrir-diagnostico'
 
 export interface MateriaDeLaLista {
   id: number
@@ -85,7 +86,14 @@ export function TarjetaDeMateria({
               {T.lista.seguir}
             </Link>
           ) : (
-            <Link href={`/autodidacta/${materia.id}`} aria-label={`${T.lista.empezarConElDiagnostico}: ${materia.nombre}`}>
+            <Link
+              href={`/autodidacta/${materia.id}`}
+              aria-label={`${T.lista.empezarConElDiagnostico}: ${materia.nombre}`}
+              onClick={(e) => {
+                // C690: en otra pestaña no queda nada pendiente en esta.
+                if (!e.ctrlKey && !e.metaKey && !e.shiftKey) pedirDiagnosticoAlAbrir(materia.id)
+              }}
+            >
               {T.lista.empezarConElDiagnostico}
             </Link>
           )}
