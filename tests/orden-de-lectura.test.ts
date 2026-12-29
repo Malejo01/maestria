@@ -38,6 +38,7 @@ const PIES_DE_DIALOGO: string[] = [
   "components/docente/grupo/cambiar-la-fecha.tsx",
   "components/docente/grupo/confirmar-cerrar-grupo.tsx",
   "components/docente/grupo/crear-grupo.tsx",
+  "components/docente/grupo/dar-otro-intento.tsx",
   "components/docente/grupo/diagnosticos-del-grupo.tsx",
   "components/docente/grupo/pagina-del-grupo.tsx",
   "components/docente/grupo/planilla-del-grupo.tsx",

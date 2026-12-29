@@ -234,13 +234,17 @@ export function PlanillaDeTarea({
   const [vencida, setVencida] = useState(false)
   const [dando, setDando] = useState<{ alumno: AlumnoEnTarea; volverA: HTMLElement | null } | null>(null)
   const [avisoDeOtro, setAvisoDeOtro] = useState('')
+  const [quitandoPlazo, setQuitandoPlazo] = useState(false)
   async function quitarPlazo(alumno: AlumnoEnTarea) {
+    if (quitandoPlazo) return
+    setQuitandoPlazo(true)
     setAvisoDeOtro('')
     const r = await pedirJson(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/otro-intento`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userId: alumno.userId }),
     })
+    setQuitandoPlazo(false)
     setAvisoDeOtro('error' in r ? r.error || OTRO_INTENTO.noSePudo : OTRO_INTENTO.quitado(alumno.nombre))
     if (!('error' in r)) leer()
   }

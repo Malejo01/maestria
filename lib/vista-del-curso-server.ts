@@ -40,6 +40,7 @@ export async function vistaDelCurso(teacherId: string, pedido: number | null, ah
     JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
     WHERE a.classroom_id = ${Number(elegido.id)}
     ORDER BY a.created_at DESC
+    LIMIT 300
   `) as Record<string, unknown>[]
   const iso = (v: unknown) => (v ? new Date(v as string | Date).toISOString() : null)
   const orden = { disponible: 0, programada: 1 } as Record<string, number>

@@ -11,6 +11,9 @@ const archivos = (dir: string): string[] =>
     e.isDirectory() ? (e.name === 'node_modules' || e.name.startsWith('.') ? [] : archivos(join(dir, e.name))) : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [join(dir, e.name)] : [],
   )
 
+/** EQE6.3: «Ver como alumno» muestra el curso como lo ve quien recién entra; no es de ningún alumno. */
+const SIN_ALUMNO = ['lib/vista-del-curso-server.ts']
+
 /** Definen o reciben la ventana ya resuelta (puros o del cliente): no leen la base. */
 const lee = (texto: string) => /max_attempts/.test(texto) && /from '@\/lib\/db'/.test(texto)
 
@@ -21,6 +24,6 @@ describe('EQE6.1 · los intentos de más se cuentan en todos lados', () => {
       return lee(texto) && /\b(assignmentState|cuestionariosRindibles)\(/.test(texto)
     })
     expect(deciden.length).toBeGreaterThanOrEqual(5)
-    expect(deciden.filter((ruta) => !/conIntentosDeMas\(/.test(readFileSync(ruta, 'utf8')))).toEqual([])
+    expect(deciden.filter((ruta) => !SIN_ALUMNO.includes(ruta.replace(/\\/g, '/')) && !/conIntentosDeMas\(/.test(readFileSync(ruta, 'utf8')))).toEqual([])
   })
 })

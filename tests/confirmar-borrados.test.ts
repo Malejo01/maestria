@@ -73,6 +73,7 @@ const DESTRUCTIVOS_SIN_DIALOGO: Record<string, string> = {
   'components/docente/revisar-cuestionario.tsx': 'Quitar una pregunta del borrador tiene «Deshacer» en el lugar (con el foco en él): no hace falta confirmar.',
 }
 const DELETE_SIN_CONFIRMAR_ACA: Record<string, string> = {
+  'components/docente/grupo/planilla-de-tarea.tsx': 'EQE6.1 · «Quitarle el plazo» no borra nada de nadie: lo entregado queda, y se le vuelve a dar desde el mismo menú.',
   'components/docente/use-panel-docente.ts': 'Borra la materia y la tarea, pero la confirmación vive en quien lo llama: mis-materias.tsx y mis-tareas.tsx (los tests de abajo lo exigen).',
   'components/institucion/seguimiento/sugerir-al-curso.tsx': 'CI3 · «Quitar» la sugerencia no borra nada de nadie: son tres temas que la docente vuelve a marcar en segundos, vence sola a los 7 días y no hay datos de alumnos en juego.',
 }
