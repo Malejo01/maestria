@@ -27,6 +27,8 @@ export interface EntregasDeUnaTarea {
   grupoId?: number
   /** EQB9.5b · La tarea ya cerró (su plazo pasó), según el reloj del servidor al leerla. Ausente: no se sabe (se trata como abierta). */
   cerrada?: boolean
+  /** EQE5.6 · Cuándo cerró (ISO): solo en las cerradas, para nombrar primero la más reciente. */
+  venceEl?: string
 }
 
 /**
@@ -68,6 +70,7 @@ export function entregasPorTarea(datos: {
         titulo: tarea.titulo,
         grupoId: tarea.classroomId,
         ...(tarea.cerrada === undefined ? {} : { cerrada: tarea.cerrada }),
+        ...(tarea.cerrada && tarea.venceEl ? { venceEl: new Date(tarea.venceEl as string | Date).toISOString() } : {}),
         entregaron: destinatarios.filter((m) => entregadas.has(`${tarea.id}|${m.userId}`)).length,
         de,
       }

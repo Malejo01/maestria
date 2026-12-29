@@ -2,7 +2,7 @@ import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { urlDeVerQuien } from '@/lib/revision-del-alumno'
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { describe, expect, it } from 'vitest'
-import { armarInicio, arranqueSabidoPorLaSemana, type EntradaDelInicio } from './inicio-docente'
+import { tareaConMasFaltantes, armarInicio, arranqueSabidoPorLaSemana, type EntradaDelInicio } from './inicio-docente'
 
 const base: EntradaDelInicio = {
   examenes: [],
@@ -454,5 +454,29 @@ describe('C502 · «Cerró la tarea» y qué erraron', () => {
     expect(dos(null)[0].etiqueta).toBe('Armar un repaso de «Fracciones» en el grupo 3.º A')
     expect(dos('curso')[0].texto).toBe('Cerró «Fracciones» en el curso 3.º A: 2 preguntas las erró la mitad o más.')
     expect(dos('particular')[0].texto).toBe('Cerró «Fracciones» en 3.º A: 2 preguntas las erró la mitad o más.')
+  })
+})
+
+describe('EQE5.6 · «Hoy» nombra primero la tarea recién cerrada', () => {
+  const vieja = { id: 9, grupoId: 4, titulo: 'Vieja', venceEl: '2026-12-02T23:00:00.000Z' }
+  const nueva = { id: 3, grupoId: 4, titulo: 'Nueva', venceEl: '2026-12-07T23:00:00.000Z' }
+
+  it('entre las vencidas, la que cerró último y no la que más debe', () => {
+    const [fila] = armarInicio({ ...base, ahora: new Date('2026-12-08T12:00:00.000Z'), vencidas: [{ ...vieja, faltan: 9 }, { ...nueva, faltan: 1 }] }).urgentes
+    expect(fila.texto).toContain('«Nueva»')
+  })
+
+  it('en las entregas, entre cerradas con faltantes, la que cerró último', () => {
+    const tareas = [
+      { ...vieja, entregaron: 1, de: 9, cerrada: true },
+      { ...nueva, entregaron: 4, de: 5, cerrada: true },
+      { id: 12, titulo: 'Completa', entregaron: 5, de: 5, cerrada: true, venceEl: '2026-12-08T10:00:00.000Z' },
+    ]
+    expect(tareaConMasFaltantes(tareas)?.titulo).toBe('Nueva')
+  })
+
+  it('una abierta le sigue ganando a una cerrada recién', () => {
+    const tareas = [{ ...nueva, entregaron: 0, de: 9, cerrada: true }, { id: 1, titulo: 'Abierta', entregaron: 4, de: 5, cerrada: false }]
+    expect(tareaConMasFaltantes(tareas)?.titulo).toBe('Abierta')
   })
 })
