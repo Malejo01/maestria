@@ -98,7 +98,7 @@ describe('RevisarCuestionario', () => {
     expect(onReintentar).toHaveBeenCalled()
     expect(screen.getByRole('alert').textContent).not.toMatch(/borrador/)
     // AS8: sin ninguna pregunta, nada de «Revisá y aprobá (10)», «0 preguntas» ni «Agregar otra».
-    expect(screen.getByRole('alert').textContent).toBe('No pudimos armar las preguntas' + 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.')
+    expect(screen.getByRole('alert').textContent).toBe('No pudimos armar las preguntas' + 'Revisá tu conexión y tocá Reintentar.')
     expect(screen.queryByRole('heading', { name: /Revisá y aprobá/ })).toBeNull()
     expect(screen.queryByText('0 preguntas')).toBeNull()
     expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
@@ -119,7 +119,8 @@ describe('RevisarCuestionario', () => {
 
   it('guardando: el botón se deshabilita', () => {
     render(<RevisarCuestionario {...props({ guardando: true })} />)
-    expect((screen.getByRole('button', { name: 'Guardando…' }) as HTMLButtonElement).disabled).toBe(true)
+    // L47 (C591): `aria-disabled`, para no perder el foco.
+    expect(screen.getByRole('button', { name: 'Guardando…' }).getAttribute('aria-disabled')).toBe('true')
   })
 
   it('después de guardar aparecen «Mandar la tarea» (con el foco) y Probarlo yo, y se va «Listo: guardar»', () => {
@@ -162,7 +163,7 @@ describe('RevisarCuestionario', () => {
   it('rehaciendo: la pregunta ocupada no se puede volver a rehacer', () => {
     render(<RevisarCuestionario {...props({ rehaciendo: ['q2'] })} />)
     // Mientras rehace, su nombre es el texto visible («Rehaciendo…», WCAG 2.5.3), no el aria-label de siempre.
-    expect((screen.getByRole('button', { name: 'Rehaciendo…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: 'Rehaciendo…' }).getAttribute('aria-disabled')).toBe('true')
     expect(screen.queryByRole('button', { name: 'Rehacer la pregunta 2' })).toBeNull()
     expect((screen.getByRole('button', { name: 'Rehacer la pregunta 1' }) as HTMLButtonElement).disabled).toBe(false)
   })

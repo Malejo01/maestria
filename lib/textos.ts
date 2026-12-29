@@ -7517,6 +7517,8 @@ export const BORRADOR = {
 } as const
 
 export const REVISAR_CUESTIONARIO = {
+  /** Borrador L47 (C593) · Nombre del pie fijo de la revisión, para lectores de pantalla. */
+  pieEtiqueta: 'Acciones de la revisión',
   /** AS0b: el verificador de claves no llegó a mirar esta pregunta. */
   /** AS8: la insignia y su explicación, por separado. */
   sinVerificarInsignia: 'Sin verificar',
@@ -7574,7 +7576,8 @@ export const REVISAR_CUESTIONARIO = {
   /** AS8: la tarjeta cuando no llegó ninguna (reemplaza al título de la revisión). */
   sinPreguntas: {
     titulo: 'No pudimos armar las preguntas',
-    cuerpo: 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.',
+    /** Borrador L47 (C588): solo para la falla de red; si el servidor explicó, va su mensaje. */
+    cuerpo: 'Revisá tu conexión y tocá Reintentar.',
     /** BA3: fallaron los dos proveedores de IA. */
     iaNoDisponible: { titulo: 'La IA no responde ahora', cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
   },
@@ -7584,6 +7587,9 @@ export const REVISAR_CUESTIONARIO = {
   /** AS1: llegaron algunas y falló a mitad. */
   errorConFaltantes: (faltan: number) =>
     `Se cortó la conexión con la IA y faltan ${faltan} ${faltan === 1 ? 'pregunta' : 'preguntas'}. Podés guardar lo que llegó o pedir las que faltan.`,
+  /** Borrador L47 (C588). */
+  errorDelServidorConFaltantes: (mensaje: string, faltan: number) =>
+    `${mensaje} ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés guardar lo que llegó.`,
   reintentar: 'Reintentar',
   guardar: 'Listo: guardar',
   guardando: 'Guardando…',
@@ -9029,6 +9035,14 @@ export const CAMBIOS_SIN_GUARDAR = {
   salir: 'Salir sin guardar',
 } as const
 
+/** Borrador (L47), C589: salir por un link de la app mientras se arman las preguntas. */
+export const GENERANDO_PREGUNTAS = {
+  titulo: '¿Salís ahora?',
+  detalle: 'Se están armando tus preguntas. Si salís, se cortan.',
+  seguir: 'Seguir acá',
+  salir: 'Salir igual',
+} as const
+
 /** EQB7.5 (LS479): el aviso de un borrador local en un formulario largo del docente (components/sistema/aviso-de-borrador.tsx). */
 export const BORRADOR_LOCAL = {
   etiqueta: 'Borrador guardado en este dispositivo',
@@ -10375,4 +10389,18 @@ export const VISTA_PREVIA_SIN_TAREAS = {
   titulo: 'Acá tus alumnos ven sus tareas',
   detalle: `Para ver una de las tuyas como la ve un alumno, entrá a Tareas, tocá «${MIS_TAREAS.mas}» en la tarea y elegí «${MIS_TAREAS.verComoAlumno}».`,
   accion: 'Ir a Tareas',
+} as const
+
+/** Borrador L47 · C587: lo que le falta a una pregunta para poder mandarse (lo usan el editor y las rutas). */
+export const COMPLETAR_PREGUNTA = {
+  enunciado: 'Completá el enunciado.',
+  opcion: (letra: string) => `Completá la opción ${letra}.`,
+  correcta: 'Marcá la respuesta correcta.',
+  respuesta: 'Completá la respuesta correcta.',
+  par: (n: number) => `Completá el par ${n}.`,
+  items: 'Completá los elementos en orden.',
+  texto: 'Completá el texto con huecos.',
+  palabras: 'Completá la palabra de cada hueco.',
+  formula: 'Completá la fórmula.',
+  enLaPregunta: (n: number, mensaje: string) => `Pregunta ${n}: ${mensaje.charAt(0).toLowerCase()}${mensaje.slice(1)}`,
 } as const

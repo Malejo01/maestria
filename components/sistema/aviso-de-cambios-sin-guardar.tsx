@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { destinoDeLaSalida, registroDeCambios } from '@/lib/cambios-sin-guardar'
-import { CAMBIOS_SIN_GUARDAR as T } from '@/lib/textos'
+import { CAMBIOS_SIN_GUARDAR, GENERANDO_PREGUNTAS } from '@/lib/textos'
 
 /**
  * LS446 · Si algún formulario tiene cambios sin guardar (`useCambiosSinGuardar`), un clic en un link que sale de esta pantalla no
@@ -16,7 +16,9 @@ export function AvisoDeCambiosSinGuardar() {
   const router = useRouter()
   const pathname = usePathname()
   const busqueda = useSearchParams().toString()
-  const hayCambios = useSyncExternalStore(registroDeCambios.suscribir, registroDeCambios.hayCambios, () => false)
+  const motivo = useSyncExternalStore(registroDeCambios.suscribir, registroDeCambios.motivo, () => null)
+  const hayCambios = motivo !== null
+  const T = motivo === 'generando' ? GENERANDO_PREGUNTAS : CAMBIOS_SIN_GUARDAR
   const [destino, setDestino] = useState<{ ruta: string; reemplazar: boolean; sinScroll: boolean } | null>(null)
 
   useEffect(() => {

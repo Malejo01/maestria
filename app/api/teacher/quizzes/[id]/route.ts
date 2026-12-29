@@ -13,6 +13,7 @@ import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { tieneLa062 } from '@/lib/diagnostico-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { conIdsUnicos } from '@/lib/ids-de-preguntas'
+import { preguntaIncompletaEntre } from '@/lib/pregunta-completa'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -171,6 +172,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       },
     )
     if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
+
+    // L47 · C587: una tarea lista (o que pasa a estarlo) no queda con preguntas sin terminar. En una ya lista, lo que
+    // estaba así y llega igual no traba el resto; «Listo: guardar» las revisa todas. Se pregunta si es borrador solo si
+    // hay algo incompleto.
+    const lleganPreguntas = Array.isArray(body?.questions)
+    const sinTerminar = lleganPreguntas || body?.borrador === false ? preguntaIncompletaEntre(Array.isArray(questions) ? questions : []) : null
+    if (sinTerminar) {
+      const borradorHoy = await cuestionarioEsBorrador(quizId, userId)
+      const frena = borradorHoy
+        ? (body?.borrador === false ? sinTerminar : null)
+        : lleganPreguntas ? preguntaIncompletaEntre(questions as unknown[], preguntasGuardadas ?? []) : null
+      if (frena) return NextResponse.json({ error: frena }, { status: 400 })
+    }
 
     // ─── Copy-on-write cuando ya hay alumnos que rindieron ───────────────────
     //

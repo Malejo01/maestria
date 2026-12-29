@@ -6,25 +6,32 @@
  * link (`<a>`) antes de que llegue a Next, y preguntar. Queda sin cubrir el botón «atrás» del navegador (se avisa en el informe).
  */
 
+/** Qué se perdería al salir. L47 (C589): «generando» es una tarea que se está armando con la IA. */
+export type Motivo = 'cambios' | 'generando'
+
 export type Registro = {
-  /** Marca o desmarca a un formulario (su id) como con cambios sin guardar. */
-  marcar: (id: string, sucio: boolean) => void
+  /** Marca o desmarca a un formulario (su id) como con algo que se pierde al salir. */
+  marcar: (id: string, sucio: boolean, motivo?: Motivo) => void
   hayCambios: () => boolean
-  /** Se llama cuando cambia si hay o no cambios. Devuelve cómo dejar de escuchar. */
+  /** Lo que se pregunta: si algo se está generando, eso; si no, los cambios; `null` si no hay nada. */
+  motivo: () => Motivo | null
+  /** Se llama cuando cambia `motivo()`. Devuelve cómo dejar de escuchar. */
   suscribir: (alCambiar: () => void) => () => void
 }
 
 export function crearRegistro(): Registro {
-  const sucios = new Set<string>()
+  const sucios = new Map<string, Motivo>()
   const oyentes = new Set<() => void>()
+  const motivo = (): Motivo | null => (sucios.size === 0 ? null : [...sucios.values()].includes('generando') ? 'generando' : 'cambios')
   return {
-    marcar(id, sucio) {
-      const antes = sucios.size > 0
-      if (sucio) sucios.add(id)
+    marcar(id, sucio, por = 'cambios') {
+      const antes = motivo()
+      if (sucio) sucios.set(id, por)
       else sucios.delete(id)
-      if (antes !== sucios.size > 0) for (const oyente of [...oyentes]) oyente()
+      if (antes !== motivo()) for (const oyente of [...oyentes]) oyente()
     },
     hayCambios: () => sucios.size > 0,
+    motivo,
     suscribir(alCambiar) {
       oyentes.add(alCambiar)
       return () => {

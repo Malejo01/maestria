@@ -1,8 +1,9 @@
 'use client'
 
 import { fechaCompletaAR } from '@/lib/fecha-ar'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
+import { registroDeCambios } from '@/lib/cambios-sin-guardar'
 import { ArrowLeft } from 'lucide-react'
 import { RevisarCuestionario } from '@/components/docente/revisar-cuestionario'
 import { Boton } from '@/components/sistema/boton'
@@ -335,6 +336,14 @@ export function RevisionEnVivo({
     }
   }, [volcar])
 
+  // L47 (C589): salir por un link de la app corta la generación, con borrador o sin él: se pregunta antes. No usa
+  // `useCambiosSinGuardar`, que además frenaría el cierre de la pestaña con el borrador ya guardado.
+  const idDeGeneracion = useId()
+  useEffect(() => {
+    registroDeCambios.marcar(idDeGeneracion, estado === 'generando', 'generando')
+    return () => registroDeCambios.marcar(idDeGeneracion, false)
+  }, [idDeGeneracion, estado])
+
   // Generando y todavía sin borrador en la base: cerrar la pestaña pierde lo que llegó. Se avisa.
   useEffect(() => {
     const alIrse = (e: BeforeUnloadEvent) => {
@@ -550,6 +559,8 @@ export function RevisionEnVivo({
         onAgregar={baseParaAgregar ? () => void agregarUna() : undefined}
         onCompletarFaltantes={() => void vivo.completarFaltantes()}
         onReintentar={esVivo ? () => void vivo.reintentar() : undefined}
+        mensajeDelServidor={esVivo ? vivo.mensajeDelServidor : null}
+        reintentarDesde={esVivo ? vivo.reintentarDesde : null}
         onGuardar={() => void guardar()}
         guardando={guardando}
         nombreDeLaTarea={fuente.tipo === 'generar' ? { valor: nombreDeLaTarea, sugerido: nombreSugerido, onCambiar: setNombreDeLaTarea } : undefined}
