@@ -40,6 +40,7 @@ export const TABLAS_CRITICAS = [
   'mails_preferencias',
   'mails_enviados',
   'practicas_extra',
+  'intentos_de_mas',
   'quiz_attempts',
   'quiz_answers',
   'correcciones_ensayo',

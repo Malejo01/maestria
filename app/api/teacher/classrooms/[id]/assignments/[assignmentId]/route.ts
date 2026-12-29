@@ -11,6 +11,7 @@ import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API, FECHA_DE_LA_TAREA } from '@/lib/textos'
 import { cierreYaPasado } from '@/lib/fecha-de-cierre'
+import { otroIntentoDeLaTarea } from '@/lib/intentos-de-mas-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
 import { pendientesDeFila, pendientesDelPromedio } from '@/lib/nota-parcial'
@@ -164,7 +165,14 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const suyos = new Set<number>([...(destinatario.soloInvitacionId !== null ? [Number(destinatario.soloInvitacionId)] : []), ...(destinatario.lista?.invitacionIds ?? [])])
     const invitados = esDelGrupo(destinatario) ? pendientes : pendientes.filter((i) => suyos.has(i.id))
 
+    // EQE6.1: a quién se le puede dar otro intento. Sin la 089, o si falla, no se ofrece.
+    const otroIntento = await otroIntentoDeLaTarea(context.classroomId, context.assignmentId).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'otro-intento' })
+      return null
+    })
+
     return NextResponse.json({
+      ...(otroIntento?.vencida ? { vencida: true } : {}),
       tarea: { id: Number(tarea.id), titulo: tarea.title, materia: tarea.subject_name?.trim() || null },
       // EQC8.2 · A quien llegó después del vencimiento no se lo esconde: se lo marca (misma regla que «Para hoy»).
       invitados: invitados.map((i) => ({ id: i.id, nombre: i.nombre, ...(entroDespuesDelVencimiento(i.creadaEl, tarea.due_at) ? { entroDespues: true } : {}) })),
@@ -174,6 +182,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         .map((f) => ({
           ...estadoDelAlumno(Number(f.intentos), enVivoPorAlumno.get(f.user_id)),
           ...(Number(f.intentos) === 0 && entroDespuesDelVencimiento(f.joined_at, tarea.due_at) ? { entroDespues: true } : {}),
+          ...(otroIntento && !otroIntento.puedeRendir(f.user_id, Number(f.intentos)) ? { sePuedeDarOtro: true } : {}),
           memberId: Number(f.member_id),
           userId: f.user_id,
           nombre: f.display_name,

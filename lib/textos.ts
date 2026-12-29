@@ -1489,6 +1489,23 @@ export const MENSAJES_WHATSAPP = {
 } as const
 
 /** EQC12.1 · El «Hasta» de una tarea ya mandada. */
+/** EQE6.1 (J11) · Otro intento de una tarea para un solo alumno. */
+export const OTRO_INTENTO = {
+  accion: (yaLaHizo: boolean) => (yaLaHizo ? 'Darle otro intento' : 'Darle más tiempo'),
+  titulo: (nombre: string) => `Que ${nombre} pueda hacerla de nuevo`,
+  detalle: (tarea: string, yaLaHizo: boolean, vencida: boolean) =>
+    `${yaLaHizo ? `Va a tener un intento más en «${tarea}». Lo que ya entregó queda, y vale su mejor nota.` : `Va a poder hacer «${tarea}» aunque ya cerró.`}${vencida ? ' Elegí hasta cuándo.' : ''} Para el resto no cambia nada.`,
+  dar: 'Dárselo',
+  dando: 'Guardando…',
+  cancelar: 'Cancelar',
+  listo: (nombre: string, hasta: string | null) => `Listo: ${nombre} ya puede hacerla${hasta ? ` hasta el ${hasta}` : ' de nuevo'}. Contale: la tarea le aparece en «Tareas».`,
+  noDisponible: 'Todavía no se puede dar otro intento. Probá más tarde.',
+  noEsDelCurso: 'Esa persona no tiene esta tarea en el curso.',
+  noCorresponde: 'En esta tarea no se puede dar otro intento.',
+  faltaHasta: 'La tarea ya cerró: elegí hasta cuándo la puede hacer.',
+  noSePudo: 'No pudimos guardarlo. Probá de nuevo.',
+} as const
+
 export const FECHA_DE_LA_TAREA = {
   yaPaso: 'Esa fecha ya pasó. Elegí una de ahora en adelante.',
   cambiar: 'Cambiar la fecha',

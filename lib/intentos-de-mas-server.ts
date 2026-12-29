@@ -1,4 +1,7 @@
 import { sql } from '@/lib/db'
+import { assignmentState, canStartAssignment } from '@/lib/classrooms'
+import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 import { avisarFalloDeValvula, recordarElSi } from '@/lib/valvula-de-migracion'
 
 /**
@@ -48,4 +51,95 @@ export async function conIntentosDeMas<T extends Ventana>(filas: T[], userId: st
   if (dados.length === 0) return filas
   const porTarea = new Map(dados.map((d) => [Number(d.assignment_id), d]))
   return filas.map((f) => conLoDeMas(f, porTarea.get(Number(f.id))))
+}
+
+/** Lo que la docente ve de una tarea para ofrecer «Darle otro intento». null: sin la 089, o no corresponde (diagnóstico, curso cerrado). */
+export interface OtroIntento {
+  /** La tarea venció: hay que elegir hasta cuándo la puede hacer. */
+  vencida: boolean
+  /** Le queda algo por hacer en la tarea (no se le ofrece). */
+  puedeRendir: (userId: string, intentos: number) => boolean
+}
+
+interface TareaParaOtroIntento extends Ventana {
+  opens_at: Date | string | null
+  classroom_status: 'open' | 'closed'
+  tipo: string | null
+}
+
+async function leerTarea(classroomId: number, assignmentId: number): Promise<TareaParaOtroIntento | null> {
+  const [tarea] = (await sql`
+    SELECT a.id, a.opens_at, a.due_at, a.max_attempts, c.status AS classroom_status, to_jsonb(q) ->> 'tipo' AS tipo,
+           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+    FROM classroom_assignments a
+    JOIN classrooms c ON c.id = a.classroom_id
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+    WHERE a.id = ${assignmentId} AND a.classroom_id = ${classroomId}
+    LIMIT 1
+  `) as TareaParaOtroIntento[]
+  return tarea ?? null
+}
+
+const estadoCon = (t: TareaParaOtroIntento, intentos: number, ahora: Date) =>
+  assignmentState(
+    {
+      opensAt: t.opens_at ? new Date(t.opens_at).toISOString() : null,
+      dueAt: t.due_at ? new Date(t.due_at as string | Date).toISOString() : null,
+      maxAttempts: t.max_attempts === null || t.max_attempts === undefined ? null : Number(t.max_attempts),
+    },
+    intentos,
+    ahora,
+    t.classroom_status,
+  )
+
+/** Un diagnóstico se rinde una vez; en un curso cerrado o antes de abrir no hay a quién darle otro intento. */
+const admiteOtro = (t: TareaParaOtroIntento, ahora: Date) =>
+  t.tipo !== 'diagnostico' && t.classroom_status === 'open' && !(t.opens_at && ahora < new Date(t.opens_at))
+
+const vencio = (t: TareaParaOtroIntento, ahora: Date) => Boolean(t.due_at && ahora > new Date(t.due_at as string | Date))
+
+export async function otroIntentoDeLaTarea(classroomId: number, assignmentId: number, ahora = new Date()): Promise<OtroIntento | null> {
+  if (!(await tieneLa089())) return null
+  const tarea = await leerTarea(classroomId, assignmentId)
+  if (!tarea || !admiteOtro(tarea, ahora)) return null
+  const dados = (await sql`SELECT user_id, cuantos, hasta FROM intentos_de_mas WHERE assignment_id = ${assignmentId}`) as { user_id: string; cuantos: number; hasta: Date | string | null }[]
+  const porAlumno = new Map(dados.map((d) => [d.user_id, d]))
+  return {
+    vencida: vencio(tarea, ahora),
+    puedeRendir: (userId, intentos) => canStartAssignment(estadoCon(conLoDeMas(tarea, porAlumno.get(userId)), intentos, ahora)),
+  }
+}
+
+export type ResultadoDeOtroIntento = 'ok' | 'sin-migracion' | 'no-encontrada' | 'no-corresponde' | 'falta-hasta' | 'no-hace-falta'
+
+/**
+ * Le da a UN alumno del curso un intento más del que ya usó (y, si la tarea venció, hasta `hasta`). El permiso sobre el curso lo miró
+ * la ruta. Dos clics seguidos dejan un solo intento de más: el número sale de los intentos usados, no de sumar uno.
+ */
+export async function darOtroIntento(classroomId: number, assignmentId: number, userId: string, hasta: Date | null, ahora = new Date()): Promise<ResultadoDeOtroIntento> {
+  if (!(await tieneLa089())) return 'sin-migracion'
+  const tarea = await leerTarea(classroomId, assignmentId)
+  if (!tarea) return 'no-encontrada'
+  if (!admiteOtro(tarea, ahora)) return 'no-corresponde'
+  const [conLista] = await conDestinatarios([tarea])
+  if (!visibleParaAlumno(destinatarioDeFila(conLista as unknown as Record<string, unknown>), userId)) return 'no-encontrada'
+  const [alumno] = (await sql`
+    SELECT (SELECT COUNT(*)::int FROM quiz_attempts q WHERE q.assignment_id = ${assignmentId} AND q.user_id = m.user_id) AS usados
+    FROM classroom_members m WHERE m.classroom_id = ${classroomId} AND m.user_id = ${userId} AND m.status = 'active' LIMIT 1
+  `) as { usados: number }[]
+  if (!alumno) return 'no-encontrada'
+  const [suya] = await conIntentosDeMas([tarea], userId)
+  if (canStartAssignment(estadoCon(suya, Number(alumno.usados), ahora))) return 'no-hace-falta'
+  if (vencio(suya, ahora) && !hasta) return 'falta-hasta'
+  await sql`
+    INSERT INTO intentos_de_mas (assignment_id, user_id, cuantos, hasta)
+    SELECT a.id, ${userId},
+           CASE WHEN a.max_attempts IS NULL THEN 0
+                ELSE LEAST(50, GREATEST(0, (SELECT COUNT(*) FROM quiz_attempts q WHERE q.assignment_id = a.id AND q.user_id = ${userId}) + 1 - a.max_attempts)) END,
+           ${hasta ? hasta.toISOString() : null}::timestamptz
+    FROM classroom_assignments a WHERE a.id = ${assignmentId}
+    ON CONFLICT (assignment_id, user_id) DO UPDATE
+      SET cuantos = GREATEST(intentos_de_mas.cuantos, EXCLUDED.cuantos), hasta = GREATEST(intentos_de_mas.hasta, EXCLUDED.hasta)
+  `
+  return 'ok'
 }

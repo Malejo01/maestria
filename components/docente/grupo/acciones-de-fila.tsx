@@ -1,8 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { Check, ClipboardPlus, Copy, MessageCircle, ListChecks, MoreHorizontal, UserRound } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Check, ClipboardPlus, Copy, MessageCircle, ListChecks, MoreHorizontal, RotateCcw, UserRound } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -30,6 +30,7 @@ export function AccionesDeFila({
   materiaId,
   entrego,
   recordatorio,
+  otroIntento,
 }: {
   nombre: string
   userId: string
@@ -38,8 +39,11 @@ export function AccionesDeFila({
   entrego: boolean
   /** EQB2.2 · El mensaje de «Recordarle»: por debajo de `xl` los botones salen de la fila y van acá, en el menú. */
   recordatorio?: string
+  /** EQE6.1 · «Darle otro intento» (o más tiempo, si no la hizo); recibe el foco que hay que devolver al cerrar. */
+  otroIntento?: { etiqueta: string; abrir: (volverA: HTMLElement | null) => void }
 }) {
   const ancha = usePantallaAncha()
+  const disparador = useRef<HTMLButtonElement>(null)
   const [copiado, setCopiado] = useState<'nada' | 'si' | 'fallo'>('nada')
   async function copiar() {
     try {
@@ -53,7 +57,7 @@ export function AccionesDeFila({
     <span className="absolute right-1 top-1 xl:static xl:ml-auto print:hidden" data-acciones-de-fila>
       <DropdownMenu modal={false} onOpenChange={(abre) => abre && setCopiado('nada')}>
         <DropdownMenuTrigger asChild>
-          <Boton variante="icono" aria-label={T.masAcciones(nombre)}>
+          <Boton ref={disparador} variante="icono" aria-label={T.masAcciones(nombre)}>
             <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           </Boton>
         </DropdownMenuTrigger>
@@ -78,6 +82,12 @@ export function AccionesDeFila({
               {T.accionesDeFila.armar}
             </Link>
           </DropdownMenuItem>
+          {otroIntento && (
+            <DropdownMenuItem className={ITEM} onSelect={() => otroIntento.abrir(disparador.current)}>
+              <RotateCcw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {otroIntento.etiqueta}
+            </DropdownMenuItem>
+          )}
           {recordatorio && !ancha && (
             <>
               <DropdownMenuItem asChild className={`${ITEM} xl:hidden`}>

@@ -15,10 +15,11 @@ import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type EstadoDePlanilla, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, NOTA_PARCIAL_EN_DETALLE, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
+import { faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, NOTA_PARCIAL_EN_DETALLE, OTRO_INTENTO, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import { AccionesDeFila } from './acciones-de-fila'
+import { DarOtroIntento } from './dar-otro-intento'
 import { CELDA_DE_TARJETA, OrdenEnTarjetas, Rotulo, TABLA_EN_PAPEL } from './tarjetas-de-planilla'
 import { EnVivo } from './en-vivo'
 import { PreguntasDeLaTarea } from './preguntas-de-la-tarea'
@@ -54,6 +55,8 @@ export interface AlumnoEnTarea {
   porCorregirDelPromedio?: number
   /** EQB3.2 · Hecha, empezó (adentro sin entregar) o sin empezar; sin el dato (ruta vieja), se deduce de los intentos. */
   estado?: 'hecha' | 'empezo' | 'sin_empezar'
+  /** EQE6.1 · No le queda nada por hacer en la tarea: se le puede dar otro intento (o más tiempo). */
+  sePuedeDarOtro?: boolean
   respondidas?: number | null
   total?: number | null
 }
@@ -220,13 +223,17 @@ export function PlanillaDeTarea({
   }, [estado, abreEl, esDiagnostico, cerrada])
 
   const [vuelta, setVuelta] = useState(0)
+  // EQE6.1 · A quién se le está dando otro intento, y el aviso de que ya está.
+  const [vencida, setVencida] = useState(false)
+  const [dando, setDando] = useState<{ alumno: AlumnoEnTarea; volverA: HTMLElement | null } | null>(null)
+  const [avisoDeOtro, setAvisoDeOtro] = useState('')
   const [erradas, setErradas] = useState<{ erradas: number; repaso: string | null } | null>(null)
   const idFinDeLista = useId()
   const leer = useCallback(() => setVuelta((n) => n + 1), [])
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[]; estadoDisponible?: boolean; invitados?: { nombre: string; entroDespues?: boolean }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; vencida?: boolean; estadoDisponible?: boolean; invitados?: { nombre: string; entroDespues?: boolean }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
@@ -234,6 +241,7 @@ export function PlanillaDeTarea({
         setAlumnos(respuesta.data.alumnos ?? [])
         setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [])
         setEstadoDisponible(respuesta.data.estadoDisponible !== false)
+        setVencida(respuesta.data.vencida === true)
       }
     })
     return () => {
@@ -468,6 +476,7 @@ export function PlanillaDeTarea({
                           )}
                           <AccionesDeFila nombre={alumno.nombre} userId={alumno.userId} tareaId={tareaId} materiaId={materiaId} entrego={alumno.intentos > 0}
                             recordatorio={mensaje && alumno.intentos === 0 && !sinRecordar ? mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje }) : undefined}
+                            otroIntento={alumno.sePuedeDarOtro ? { etiqueta: OTRO_INTENTO.accion(alumno.intentos > 0), abrir: (volverA) => { setAvisoDeOtro(''); setDando({ alumno, volverA }) } } : undefined}
                           />
                         </span>
                       </td>
@@ -477,6 +486,23 @@ export function PlanillaDeTarea({
               </tbody>
             </table>
           </TablaConScroll>
+          <p role="status" className={avisoDeOtro ? 'cuerpo-s font-semibold text-texto' : 'sr-only'}>{avisoDeOtro}</p>
+          {dando && (
+            <DarOtroIntento
+              grupoId={grupoId}
+              tareaId={tareaId}
+              tarea={titulo}
+              alumno={dando.alumno}
+              vencida={vencida}
+              alCerrar={() => setDando(null)}
+              alDar={(aviso) => {
+                setDando(null)
+                setAvisoDeOtro(aviso)
+                leer()
+              }}
+              devolverElFoco={() => dando.volverA?.focus()}
+            />
+          )}
           {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
           <div id={idFinDeLista} tabIndex={-1} role="group" aria-labelledby={`mas-erradas-${tareaId}`} className="outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
             <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} particular={particular} vocabulario={v} tituloH3={tituloH2} alCargar={setErradas} />
