@@ -160,7 +160,7 @@ test('la explicación y la revancha en una tarea: axe, y con Esc el foco vuelve 
   }
 })
 
-test('Practicar con un tema a la vista: axe, y la cuenta no es de la alumna', async ({ browser }) => {
+test('Practicar con un tema a la vista: axe, y también en su «Mi cuenta»', async ({ browser }) => {
   const alumna = await alumnaConCuenta(browser, sql, SUFIJO, 'Vera', grupo.codigo)
   ids.push(alumna.id)
   contextos.push(alumna.contexto)
@@ -172,7 +172,8 @@ test('Practicar con un tema a la vista: axe, y la cuenta no es de la alumna', as
   await auditar(page, 'Practicar')
   await contenido(page).getByText(TEMAS.bien).first().click()
   await auditar(page, 'Practicar con un tema elegido')
-  // `/cuenta` es solo del docente (app/(app)/cuenta/page.tsx): a la alumna la devuelve a sus tareas, así que no hay nada que auditar ahí.
+  // EQE2.2 (G3) · La alumna también tiene «Mi cuenta»: cambiar el nombre y borrar la cuenta.
   await page.goto('/cuenta')
-  await expect(page).toHaveURL(/\/aulas$/, { timeout: 60_000 })
+  await expect(contenido(page).locator('[data-cuenta-borrar]')).toBeVisible({ timeout: 60_000 })
+  await auditar(page, 'Mi cuenta')
 })
