@@ -9,6 +9,8 @@ import { getViewer } from '@/lib/auth-session'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { institucionesActivas, puedeVerLaCoordinacion } from '@/lib/instituciones'
+import { miInstitucion } from '@/lib/instituciones-server'
 import { direccionEnMinusculas } from '@/lib/portal-institucion'
 import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, tieneAlgoGuardado, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
 import { PORTAL_VUELTA, TITULOS as TIT } from '@/lib/textos'
@@ -35,6 +37,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description,
     openGraph: { type: 'website', locale: 'es_AR', siteName: 'MaestrIA', url: `/i/${portal.slug}`, title, description, images: openGraph?.images },
     twitter: { card: 'summary_large_image', title, description, images: twitter?.images },
+  }
+}
+
+/** L56 (C680) · La coordinación vuelve a la coordinación; el resto (o si no se puede saber), a su panel. */
+async function panelDe(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<string> {
+  if (!viewer || viewer.isGuest || viewer.role !== 'DOCENTE' || !institucionesActivas()) return '/teacher'
+  try {
+    return puedeVerLaCoordinacion((await miInstitucion(viewer.id))?.rol) ? '/teacher/institucion' : '/teacher'
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'mi-panel' })
+    return '/teacher'
   }
 }
 
@@ -114,6 +127,7 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
     practicoEnOtro = propias.enOtroLado
     pedidas = ya
   }
-  const portada = <Portada portal={portal} quien={quien} viewerId={viewer?.id ?? null} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} practicoEnOtro={practicoEnOtro} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
+  const miPanel = await panelDe(viewer)
+  const portada = <Portada miPanel={miPanel} portal={portal} quien={quien} viewerId={viewer?.id ?? null} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} practicoEnOtro={practicoEnOtro} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
   return portada
 }

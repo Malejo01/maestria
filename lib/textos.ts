@@ -8286,6 +8286,8 @@ export const INSTITUCION = {
     },
     /** Borrador (L28), C450 */
     cursosVacio: { titulo: 'Todavía no hay grupos', detalle: 'Acá se cuentan los grupos donde tus docentes mandan tareas. Los cursos con link del programa todavía no aparecen.' },
+    /** Aprobado por el consejo (L56), C675: sin grupos y con cursos con link abiertos, en lugar del vacío grande. */
+    cursosVacioEnUnaLinea: 'Todavía no hay grupos.',
     /** Aprobado I2 (29/12): en lugar de `cursosVacio.detalle`, solo con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
     cursosVacioConTotales: 'Acá se cuentan los grupos donde tus docentes mandan tareas. Los cursos con link se cuentan aparte, solo en totales.',
     /** Aprobado I2 (29/12) por el consejo: son rótulos de la sección que I2 prende, no texto de privacidad. Los totales de los cursos con link. Solo con la variable prendida. */
@@ -8340,6 +8342,8 @@ export const INSTITUCION = {
     copiar: 'Copiar link',
     copiado: 'Link copiado',
     vence: (fecha: string) => `Vence el ${fecha}.`,
+    /** Aprobado por el consejo (L56): al generar otro con uno a la vista. */
+    anteriorSigue: 'El link anterior sigue valiendo hasta que lo revoques o venza.',
     error: 'No pudimos generar el link. Probá de nuevo en un rato.',
     tope: 'Ya hay 20 invitaciones sin usar. Esperá a que se usen o venzan para generar otra.',
   },
@@ -8356,6 +8360,8 @@ export const INSTITUCION = {
       vence: (fecha: string) => `vence el ${fecha}`,
       vigente: 'Vigente',
       vencida: 'Vencida',
+      /** Aprobado por el consejo (L56): marca la fila del link que está a la vista. */
+      recienGenerada: 'La que acabás de generar',
       revocar: 'Revocar',
       revocando: 'Revocando…',
       /** LS444 · Revocar pide confirmación y avisa al terminar. */
@@ -8382,6 +8388,8 @@ export const INSTITUCION = {
       titulo: (nombre: string) => `¿Quitar a ${nombre} del instituto?`,
       /** Borrador (L37), C508 */
       detalle: 'Conserva sus grupos y sus alumnos. Sus cursos del instituto (los que tienen link) se cierran para siempre: los alumnos salen del curso, dejan de compartir su avance y el link deja de servir.',
+      /** Aprobado por el consejo (L56), C679: solo con MAESTRIA_COORDINACION_TOTALES_LINK=1, después de `detalle`. */
+      detalleTotales: 'Sus cursos dejan de contar en los totales de la coordinación.',
       cancelar: 'Cancelar',
       confirmar: 'Sí, quitar',
       quitando: 'Quitando…',
@@ -10655,4 +10663,7 @@ export const PORTAL_DE_LA_COORDINACION = {
   copiar: 'Copiar el link',
   verComoAlumno: 'Ver como lo ve un alumno',
   sinPublicar: 'Tu portal todavía no está publicado. Escribinos para activarlo.',
+  /** Aprobado por el consejo (L56). C678. */
+  materias: (publicadas: number, pedidas: number) =>
+    `${publicadas} ${publicadas === 1 ? 'materia publicada' : 'materias publicadas'}${pedidas ? ` · ${pedidas} ${pedidas === 1 ? 'pedida' : 'pedidas'}, en revisión` : ''}`,
 } as const

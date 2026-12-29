@@ -6,6 +6,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { InvitarDocente } from '@/components/institucion/invitar-docente'
+import { avisarInvitacionRevocada, useIdDelLinkALaVista } from '@/components/institucion/link-a-la-vista'
 import { ADMIN_EL_PILOTO, INSTITUCION as T } from '@/lib/textos'
 
 export interface InvitacionDelInstitutoVista {
@@ -68,6 +69,7 @@ export function DocentesDelInstituto({
   const idDelTitulo = useId()
   const base = `/api/admin/instituciones/portal/${institucionId}/invitaciones`
   const g = T.gestion
+  const recienGenerada = useIdDelLinkALaVista(base)
   const [ocupado, setOcupado] = useState<number | null>(null)
   const [fallo, setFallo] = useState(false)
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
@@ -111,6 +113,7 @@ export function DocentesDelInstituto({
     setFallo(false)
     try {
       const res = await fetch(`${base}/${id}`, { method: 'DELETE' })
+      if (res.ok || res.status === 404) avisarInvitacionRevocada(base, id)
       if (res.status === 404) {
         // Ya no existe (se usó o la revocó otra persona): se recarga la lista.
         router.refresh()
@@ -172,6 +175,7 @@ export function DocentesDelInstituto({
                 <div className="space-y-0.5">
                   <p className="cuerpo-s font-semibold text-texto">{inv.vencida ? g.pendientes.vencida : g.pendientes.vigente}</p>
                   <p className="nota text-texto-suave">{g.pendientes.creada(inv.creada)}, {g.pendientes.vence(inv.vence)}.</p>
+                  {inv.id === recienGenerada && <p className="nota font-semibold text-texto">{g.pendientes.recienGenerada}</p>}
                 </div>
                 <Boton variante="secundario" disabled={ocupado !== null} onClick={() => setPorRevocar({ id: inv.id, creada: inv.creada })}>
                   {ocupado === inv.id ? g.pendientes.revocando : g.pendientes.revocar}

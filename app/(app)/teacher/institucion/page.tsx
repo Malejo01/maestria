@@ -6,7 +6,7 @@ import { GestionDeLaInstitucion } from '@/components/institucion/gestion-de-la-i
 import { CursosDeLaCoordinacion } from '@/components/institucion/cursos-de-la-coordinacion'
 import { InvitarYRefrescar } from '@/components/institucion/invitar-y-refrescar'
 import { TarjetaDelPortal } from '@/components/institucion/tarjeta-del-portal'
-import { portalDeLaCoordinacion } from '@/lib/portal-de-la-coordinacion-server'
+import { materiasDelPortal, portalDeLaCoordinacion } from '@/lib/portal-de-la-coordinacion-server'
 import { urlDelPedido } from '@/lib/sitio'
 import { TotalesDeLink } from '@/components/institucion/totales-de-link'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -70,12 +70,17 @@ export default async function InstitucionPage() {
   const [pendientesLeidas, docentesLeidos, conCursosPropios] = await Promise.all([invitacionesPendientes(viewer.id), docentesDeLaInstitucion(viewer.id), tieneCursosPropios(viewer.id)])
   const totales = await leerTotales(viewer.id)
   const portal = await portalDeLaCoordinacion(vista.institucion.id)
+  const materias = portal?.publicado ? await materiasDelPortal(vista.institucion.id) : null
   const pendientes = pendientesLeidas ?? []
   const docentes = docentesLeidos ?? []
 
   const c = T.coordinacion
   // L28-c (C452): la primera vez de la coordinación. Sin nadie más, lo primero es invitar y todavía no hay temas que mirar.
   const sinOtrosDocentes = docentes.every((d) => d.userId === viewer.id)
+  // L56 (C675, C676): los temas y la tabla salen solo de los grupos. Sin grupos y con cursos con link abiertos, los totales van primero.
+  const sinGrupos = vista.cursos.length === 0
+  const primeroLosTotales = sinGrupos && (totales?.abiertos ?? 0) > 0
+  const bloqueDeTotales = totales && <TotalesDeLink key="totales" totales={totales} />
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-6" data-coordinacion>
       <Link href="/teacher" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
@@ -107,6 +112,7 @@ export default async function InstitucionPage() {
         <TarjetaDelPortal
           key="portal"
           instituto={vista.institucion.nombre}
+          materias={materias}
           portal={portal.publicado ? { slug: portal.slug, direccion: `${await baseDeEstaPantalla()}/i/${portal.slug}` } : null}
         />
       )}
@@ -119,18 +125,22 @@ export default async function InstitucionPage() {
         </div>
       )}
 
-      <section aria-labelledby="coordinacion-cursos" className="space-y-3">
+      {primeroLosTotales && bloqueDeTotales}
+
+      <section key="grupos" aria-labelledby="coordinacion-cursos" className="space-y-3">
         <h2 id="coordinacion-cursos" className="titulo-m text-texto">{c.cursosTitulo}</h2>
-        {vista.cursos.length === 0 ? (
+        {primeroLosTotales ? (
+          <p className="cuerpo-s text-texto-suave">{c.cursosVacioEnUnaLinea}</p>
+        ) : sinGrupos ? (
           <EstadoVacio titulo={c.cursosVacio.titulo} detalle={totales ? c.cursosVacioConTotales : c.cursosVacio.detalle} nivel="h3" />
         ) : (
           <CursosDeLaCoordinacion vista={vista} sinTemas={sinOtrosDocentes} />
         )}
       </section>
 
-      {totales && <TotalesDeLink totales={totales} />}
+      {!primeroLosTotales && bloqueDeTotales}
 
-      {!sinOtrosDocentes && (
+      {!sinOtrosDocentes && !sinGrupos && (
         <section aria-labelledby="coordinacion-temas" className="space-y-3">
           <h2 id="coordinacion-temas" className="titulo-m text-texto">{c.temasTitulo}</h2>
           <p className="cuerpo-s text-texto-suave">{c.temasDetalle}</p>
@@ -156,6 +166,7 @@ export default async function InstitucionPage() {
       )}
 
       <GestionDeLaInstitucion
+        conTotales={totalesDeLinkActivos()}
         invitaciones={pendientes.map((i) => ({ id: i.id, creada: T.gestion.pendientes.momento(fecha(i.creadaEl), horaAR(i.creadaEl)), vence: T.gestion.pendientes.momento(fecha(i.venceEl), horaAR(i.venceEl)), vencida: i.estado === 'vencida' }))}
         docentes={docentes.map((d) => ({ userId: d.userId, nombre: d.nombre, esCoordinacion: d.rol === 'coordinacion' }))}
       />

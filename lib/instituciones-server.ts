@@ -102,7 +102,7 @@ export async function crearInstitucion(nombre: string, coordinacionUserId: strin
 export async function crearInvitacion(
   userId: string,
   ahora: Date = new Date(),
-): Promise<{ token: string; venceEl: Date } | 'tope' | null> {
+): Promise<{ id?: number; token: string; venceEl: Date } | 'tope' | null> {
   const mia = await miInstitucion(userId)
   if (!mia || mia.rol !== 'coordinacion') return null
   const vigentes = (await sql`
@@ -112,11 +112,12 @@ export async function crearInvitacion(
   if (Number(vigentes[0]?.n ?? 0) >= MAXIMO_DE_INVITACIONES_VIGENTES) return 'tope'
   const token = nuevoTokenDeInvitacion()
   const venceEl = venceElDe(ahora)
-  await sql`
+  const creada = (await sql`
     INSERT INTO invitaciones_institucion (institucion_id, token_hash, creada_por, vence_el)
     VALUES (${mia.id}, ${hashDelToken(token)}, ${userId}, ${venceEl.toISOString()})
-  `
-  return { token, venceEl }
+    RETURNING id
+  `) as { id: number }[] | undefined
+  return { id: creada?.[0]?.id, token, venceEl }
 }
 
 export type ResultadoDeUnirse =

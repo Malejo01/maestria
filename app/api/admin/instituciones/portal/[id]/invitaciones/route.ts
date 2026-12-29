@@ -13,7 +13,7 @@ const noEncontrado = () => new NextResponse(null, { status: 404 })
 
 /**
  * CW1 · POST /api/admin/instituciones/portal/[id]/invitaciones — el admin genera un link de invitación para un instituto del
- * portal. Devuelve `{ token, venceEl }` UNA vez; el token no va a ningún log ni a Sentry. Sin MAESTRIA_INSTITUCIONES=1 o sin
+ * portal. Devuelve `{ id, token, venceEl }` UNA vez; el token no va a ningún log ni a Sentry. Sin MAESTRIA_INSTITUCIONES=1 o sin
  * ser admin, 404 antes de leer nada. 409 con el tope de 20 vigentes; 404 si el instituto no existe o no tiene slug.
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -28,7 +28,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       if (r.motivo === 'tope') return NextResponse.json({ error: INSTITUCION.invitar.tope }, { status: 409 })
       return noEncontrado()
     }
-    return NextResponse.json({ token: r.token, venceEl: r.venceEl.toISOString() })
+    return NextResponse.json({ id: r.id, token: r.token, venceEl: r.venceEl.toISOString() })
   } catch (error) {
     // Sin el token: el error es de la base y no lo lleva.
     captureRouteFailure(error, { endpoint: '/api/admin/instituciones/portal/[id]/invitaciones', operation: 'crear' })

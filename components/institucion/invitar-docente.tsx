@@ -3,6 +3,7 @@
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { INVITACIONES_DE_LA_COORDINACION, alRevocarInvitacion, publicarLinkALaVista } from '@/components/institucion/link-a-la-vista'
 import { INSTITUCION as T } from '@/lib/textos'
 
 /**
@@ -16,7 +17,7 @@ export function origenDelLink(origen: string | undefined, ventana: string): stri
 
 /** BC2 · La coordinación genera un link de invitación. El token se muestra una vez. */
 export function InvitarDocente({
-  endpoint = '/api/teacher/institucion/invitaciones',
+  endpoint = INVITACIONES_DE_LA_COORDINACION,
   idDelTitulo,
   alGenerar,
   origen,
@@ -31,7 +32,7 @@ export function InvitarDocente({
   origen?: string
 } = {}) {
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
-  const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
+  const [link, setLink] = useState<{ url: string; vence: string; id: number | null; habiaOtro: boolean } | null>(null)
   const [copiado, setCopiado] = useState(false)
   const [noSeCopio, setNoSeCopio] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
@@ -43,11 +44,30 @@ export function InvitarDocente({
     if (!activo || activo === document.body) botonDeGenerar.current?.focus()
   }, [estado])
   // DE3 · «Generando…» deja el botón deshabilitado y el foco caía al body: cuando el link llega, el foco va al campo.
+  // Por la dirección y no por el objeto: quitar el aviso de la anterior no le saca el foco a quien está revocando.
+  const urlALaVista = link?.url
   useEffect(() => {
-    if (!link) return
+    if (!urlALaVista) return
     campo.current?.focus()
     campo.current?.select()
-  }, [link])
+  }, [urlALaVista])
+  // L56 (C677) · La lista marca la fila de la invitación que está a la vista.
+  useEffect(() => {
+    publicarLinkALaVista(endpoint, link?.id ?? null)
+    return () => publicarLinkALaVista(endpoint, null)
+  }, [endpoint, link])
+  // L56 (C674) · Un link revocado no se sigue ofreciendo para copiar. Si no se sabe cuál es, se oculta ante cualquier revocación.
+  // Si la revocada es otra, ya no se puede asegurar que la anterior siga valiendo: el aviso se va.
+  useEffect(
+    () =>
+      alRevocarInvitacion(endpoint, (id) =>
+        setLink((actual) => {
+          if (!actual || actual.id === null || actual.id === id) return null
+          return actual.habiaOtro ? { ...actual, habiaOtro: false } : actual
+        }),
+      ),
+    [endpoint],
+  )
 
   async function generar() {
     setEstado('generando')
@@ -61,11 +81,13 @@ export function InvitarDocente({
         return
       }
       if (!res.ok) throw new Error(String(res.status))
-      const datos = (await res.json()) as { token: string; venceEl: string }
-      setLink({
+      const datos = (await res.json()) as { id?: number; token: string; venceEl: string }
+      setLink((anterior) => ({
         url: `${origenDelLink(origen, window.location.origin)}/teacher/institucion/unirse/${datos.token}`,
         vence: fechaLargaAR(datos.venceEl),
-      })
+        id: datos.id ?? null,
+        habiaOtro: anterior !== null,
+      }))
       setEstado('quieto')
       alGenerar?.()
     } catch {
@@ -111,6 +133,7 @@ export function InvitarDocente({
             className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto"
           />
           <p className="nota text-texto-suave">{T.invitar.vence(link.vence)}</p>
+          {link.habiaOtro && <p className="cuerpo-s text-texto">{T.invitar.anteriorSigue}</p>}
           <Boton variante="principal" onClick={copiar}>{copiado ? T.invitar.copiado : T.invitar.copiar}</Boton>
           {noSeCopio && <p className="cuerpo-s text-texto">{T.noPudimosCopiar}</p>}
         </div>

@@ -9,7 +9,7 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'coo
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: async () => true, cursosDeLaDocente: async () => [] }))
 vi.mock('@/lib/instituciones-server', () => ({
   miInstitucion: async () => ({ id: 7, nombre: 'Instituto', rol: 'coordinacion' }),
-  vistaDeCoordinacion: async () => ({ institucion: { id: 7, nombre: 'Instituto' }, cursos: [], temasFlojos: [], totales: { alumnos: null, entregas: null } }),
+  vistaDeCoordinacion: async () => ({ institucion: { id: 7, nombre: 'Instituto' }, cursos: [{ id: 1, curso: 'C1', materia: 'M', docente: 'Docente', alumnos: null, tareas: 0, entregas: null, temasFlojos: null, enRango: {} }], temasFlojos: [], totales: { alumnos: null, entregas: null } }),
   invitacionesPendientes: async () => [],
   docentesDeLaInstitucion: async () => [{ userId: 'otra', nombre: 'Docente', rol: 'docente' }],
 }))

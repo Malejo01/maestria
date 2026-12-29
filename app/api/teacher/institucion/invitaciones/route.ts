@@ -20,7 +20,7 @@ export async function POST() {
     const invitacion = await crearInvitacion(teacher.id)
     if (!invitacion) return new NextResponse(null, { status: 404 })
     if (invitacion === 'tope') return NextResponse.json({ error: INSTITUCION.invitar.tope }, { status: 409 })
-    return NextResponse.json({ token: invitacion.token, venceEl: invitacion.venceEl.toISOString() })
+    return NextResponse.json({ id: invitacion.id, token: invitacion.token, venceEl: invitacion.venceEl.toISOString() })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/institucion/invitaciones', operation: 'crear' })
     return NextResponse.json({ error: INSTITUCION.errores.noPudimosInvitar }, { status: 500 })

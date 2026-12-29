@@ -11,13 +11,16 @@ vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 // C605: la tarjeta del portal tiene sus tests en portal.l50c.test.tsx.
-vi.mock('@/lib/portal-de-la-coordinacion-server', () => ({ portalDeLaCoordinacion: async () => null }))
+vi.mock('@/lib/portal-de-la-coordinacion-server', () => ({ portalDeLaCoordinacion: async () => null, materiasDelPortal: async () => null }))
 
 import Pagina from './page'
 import { INSTITUCION } from '@/lib/textos'
 
 const c = INSTITUCION.coordinacion
 const yo = { userId: 'coord', nombre: 'Dire', rol: 'coordinacion', seSumoEl: new Date() }
+/** L56 (C676): los temas solo salen de los grupos, así que para verlos hace falta uno. */
+const conUnGrupo = () =>
+  m.vista.mockResolvedValue({ institucion: { id: 1, nombre: 'Instituto Demo' }, cursos: [{ id: 1, curso: 'C1', materia: 'M', docente: 'Ana', alumnos: null, tareas: 0, entregas: null, temasFlojos: null, enRango: {} }], totales: { alumnos: 0, entregas: 0 }, temasFlojos: [] })
 const otra = { userId: 'd2', nombre: 'Ana', rol: 'docente', seSumoEl: new Date() }
 const sigue = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 const invitar = () => screen.getByRole('heading', { name: INSTITUCION.invitar.titulo })
@@ -49,6 +52,7 @@ describe('/teacher/institucion · L28-c (C450 y C452)', () => {
   })
 
   it('con otros docentes: el orden de siempre, con temas y sin la línea', async () => {
+    conUnGrupo()
     m.docentes.mockResolvedValue([yo, otra])
     render(await Pagina())
     const temas = screen.getByRole('heading', { name: c.temasTitulo })
@@ -85,6 +89,7 @@ describe('/teacher/institucion · L37-b', () => {
   })
 
   it('C513 · la pantalla dice «grupos» e «instituto», nunca «institución»', async () => {
+    conUnGrupo()
     m.docentes.mockResolvedValue([yo, otra])
     render(await Pagina())
     expect(screen.getByRole('heading', { name: 'Docentes del instituto' })).toBeTruthy()

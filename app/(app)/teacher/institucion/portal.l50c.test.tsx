@@ -9,7 +9,7 @@ vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'local
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'coord' }) }))
 vi.mock('@/lib/instituciones', async (original) => ({ ...(await original<typeof import('@/lib/instituciones')>()), institucionesActivas: () => true }))
 vi.mock('@/lib/instituciones-server', () => ({ vistaDeCoordinacion: m.vista, docentesDeLaInstitucion: async () => [], invitacionesPendientes: async () => [] }))
-vi.mock('@/lib/portal-de-la-coordinacion-server', () => ({ portalDeLaCoordinacion: m.portal }))
+vi.mock('@/lib/portal-de-la-coordinacion-server', () => ({ portalDeLaCoordinacion: m.portal, materiasDelPortal: async () => null }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: async () => false, cursosDeLaDocente: async () => [] }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 

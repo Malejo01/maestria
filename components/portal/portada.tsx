@@ -36,6 +36,7 @@ export function Portada({
   recuperado = null,
   traspaso = null,
   paso: pasoInicial = { carrera: null, anio: null },
+  miPanel = '/teacher',
 }: {
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean; rol?: string | null } | null
@@ -55,6 +56,8 @@ export function Portada({
   traspaso?: ReactNode
   /** BW1 · El paso que vino en la URL (`?carrera=…&anio=…`). */
   paso?: PasoDelPortal
+  /** L56 (C680) · A dónde lleva «Volver a mi panel»: la coordinación vuelve a la coordinación. */
+  miPanel?: string
 }) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
@@ -231,7 +234,7 @@ export function Portada({
       {esDocente && (
         <p className="flex flex-wrap items-center gap-x-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue px-3 cuerpo-s text-texto">
           <span>{PORTAL.portada.asiLoVen}</span>
-          <Link href="/teacher" className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
+          <Link href={miPanel} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
             {PORTAL.portada.volverAMiPanel}
           </Link>
         </p>
