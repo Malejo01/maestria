@@ -49,6 +49,7 @@ describe('EQE5.3 · la reserva que nunca pidió sus preguntas no cuenta', () => 
     expect(borrado).toBeLessThan(todas.findIndex((q) => q.includes('COUNT(*)')))
     expect(todas[borrado]).toContain('pe.user_id = ?')
     expect(todas[borrado]).toContain("pe.creada_el < NOW() - INTERVAL '2 minutes'")
+    expect(todas[borrado]).toContain("to_jsonb(pe) ->> 'generada_el' IS NULL")
     expect(todas[borrado]).toContain('NOT EXISTS (SELECT 1 FROM quiz_attempts t WHERE t.practica_extra_id = pe.id)')
     // La fila de uso se abre a nombre del docente antes de llamar a la IA: con una sola desde la reserva, sigue contando.
     expect(todas[borrado]).toContain('NOT EXISTS (SELECT 1 FROM ai_usage_log l WHERE l.user_id = c.teacher_id AND l.created_at >= pe.creada_el)')

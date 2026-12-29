@@ -121,6 +121,8 @@ async function soltarReservasQueNoGeneraron(userId: string): Promise<void> {
       WHERE pe.user_id = ${userId} AND a.id = pe.assignment_id AND c.id = a.classroom_id
         AND pe.creada_el > NOW() - INTERVAL '30 days'
         AND pe.creada_el < NOW() - INTERVAL '2 minutes'
+        -- 091 (equipo A): la que ya generó no se suelta. Sin la columna da NULL y decide lo de abajo.
+        AND to_jsonb(pe) ->> 'generada_el' IS NULL
         AND NOT EXISTS (SELECT 1 FROM quiz_attempts t WHERE t.practica_extra_id = pe.id)
         AND NOT EXISTS (SELECT 1 FROM ai_usage_log l WHERE l.user_id = c.teacher_id AND l.created_at >= pe.creada_el)
     `
