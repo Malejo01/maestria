@@ -12,6 +12,8 @@ import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { estadoDeReporte } from '@/lib/reportes'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { assignmentState, canStartAssignment } from '@/lib/classrooms'
+import { conIntentosDeMas, tareasConOtroIntento } from '@/lib/intentos-de-mas-server'
 import { fechaDeColumna } from '@/lib/fecha-de-columna'
 import { cursosActivos } from '@/lib/cursos-institucion'
 import { tieneLa077 } from '@/lib/valvulas-institucion'
@@ -51,14 +53,24 @@ interface FilaDeAsignacion {
   creada: string | Date
   opens_at: string | Date | null
   due_at: string | Date | null
+  max_attempts?: number | null
+  /** EQE6.2 (090): sin la migración vienen en NULL. */
+  cambio?: string | null
+  cambio_el?: string | Date | null
+  /** EQE6.1 (089): cuándo su docente le dio otro intento (lo pone `conIntentosDeMas`). */
+  otro_intento_el?: string | Date | null
   intentos: number
   solo_user_id: string | null
   solo_invitacion_id: string | null
 }
 
 async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]> {
+  // EQE6.1: una tarea vieja con un intento recién dado también entra.
+  const conOtroIntento = await tareasConOtroIntento(userId, VENTANA_DIAS)
   const filas = (await sql`
-    SELECT a.id, c.name AS grupo, q.title AS tarea, a.teacher_quiz_id, a.created_at AS creada, m.joined_at AS ingreso, a.opens_at, a.due_at,
+    SELECT a.id, c.name AS grupo, q.title AS tarea, a.teacher_quiz_id, a.created_at AS creada, m.joined_at AS ingreso, a.opens_at, a.due_at, a.max_attempts,
+      to_jsonb(a) ->> 'cambio' AS cambio,
+      to_jsonb(a) ->> 'cambio_el' AS cambio_el,
       to_jsonb(q) ->> 'tipo' AS tipo,
       to_jsonb(q) ->> 'diagnostico_id' AS diagnostico_id,
       to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
@@ -74,15 +86,36 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
       AND (
         GREATEST(a.created_at, COALESCE(a.opens_at, a.created_at)) > NOW() - make_interval(days => ${VENTANA_DIAS})
         OR a.due_at BETWEEN NOW() AND NOW() + make_interval(hours => ${HORAS_VENCE_PRONTO})
+        OR (to_jsonb(a) ->> 'cambio_el')::timestamptz > NOW() - make_interval(days => ${VENTANA_DIAS})
+        OR a.id = ANY(${conOtroIntento}::int[])
       )
   `) as FilaDeAsignacion[]
 
   // AD3a: las tareas para varios traen su lista; el que no está en ella no recibe el aviso.
-  const visibles = (await conDestinatarios(filas as unknown as Record<string, unknown>[]) as unknown as FilaDeAsignacion[]).filter((f) => visibleParaAlumno(destinatarioDeFila(f as unknown as Record<string, unknown>), userId))
+  const visibles = (await conIntentosDeMas(await conDestinatarios(filas as unknown as Record<string, unknown>[]), userId) as unknown as FilaDeAsignacion[]).filter((f) => visibleParaAlumno(destinatarioDeFila(f as unknown as Record<string, unknown>), userId))
   const salida: FilaDeAvisoAlumno[] = []
   const diagnosticos = new Map<number, FilaDeAsignacion[]>()
 
+  // EQE6.1/6.2 · Solo se avisa lo que todavía puede hacer, y nada de antes de entrar al grupo.
+  const puedeHacerla = (f: FilaDeAsignacion) =>
+    canStartAssignment(assignmentState({ opensAt: iso(f.opens_at), dueAt: iso(f.due_at), maxAttempts: f.max_attempts == null ? null : Number(f.max_attempts) }, Number(f.intentos), ahora))
+  const reciente = (el: string | null, f: FilaDeAsignacion) => el !== null && new Date(el).getTime() > ahora.getTime() - VENTANA_DIAS * 86_400_000 && !(iso(f.ingreso) && iso(f.ingreso)! > el)
+  const cambios = new Map<string, Extract<FilaDeAvisoAlumno, { tipo: 'tareaCambio' }>>()
+
   for (const f of visibles) {
+    const cambioEl = iso(f.cambio_el)
+    if ((f.cambio === 'fecha' || f.cambio === 'reabierta') && reciente(cambioEl, f) && puedeHacerla(f)) {
+      const diagnosticoId = f.tipo === 'diagnostico' && f.diagnostico_id ? Number(f.diagnostico_id) : undefined
+      const clave = diagnosticoId ? `d${diagnosticoId}` : `a${f.id}`
+      const ya = cambios.get(clave)
+      if (!ya || cambioEl! > ya.cambioEl) {
+        cambios.set(clave, { tipo: 'tareaCambio', asignacionId: Number(f.id), ...(diagnosticoId ? { diagnosticoId } : {}), grupo: f.grupo, tarea: f.tarea, cambio: f.cambio, cambioEl: cambioEl!, venceEl: iso(f.due_at), ingresoEl: iso(f.ingreso) })
+      }
+    }
+    const dadoEl = iso(f.otro_intento_el)
+    if (reciente(dadoEl, f) && puedeHacerla(f)) {
+      salida.push({ tipo: 'otroIntento', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, dadoEl: dadoEl!, hasta: iso(f.due_at), ingresoEl: iso(f.ingreso) })
+    }
     const creada = iso(f.creada)!
     const disponibleDesde = iso(f.opens_at) && iso(f.opens_at)! > creada ? iso(f.opens_at)! : creada
     if (f.tipo === 'diagnostico' && f.diagnostico_id) {
@@ -95,6 +128,8 @@ async function tareas(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
       salida.push({ tipo: 'vencePronto', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, venceEl: iso(f.due_at)!, creadaEl: creada, ingresoEl: iso(f.ingreso) })
     }
   }
+
+  salida.push(...cambios.values())
 
   for (const [diagnosticoId, partes] of diagnosticos) {
     const ordenadas = [...partes].sort((a, b) => Number(a.teacher_quiz_id) - Number(b.teacher_quiz_id))

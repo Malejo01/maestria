@@ -61,7 +61,8 @@ describe('GET assignments/[assignmentId] · temas flojos (EQB8.1)', () => {
     const deTemas = m.consultas.filter((c) => c.includes('FROM quiz_attempts att'))
     expect(deTemas).toHaveLength(1)
     expect(deTemas[0]).toContain('att.assignment_id =')
-    expect(m.consultas).toHaveLength(3)
+    // EQE6.1: la válvula de la 089 pregunta aparte si está.
+    expect(m.consultas.filter((c) => !c.includes('to_regclass'))).toHaveLength(3)
   })
 
   it('sin datos de tema (la lectura falla), la planilla responde igual con listas vacías', async () => {

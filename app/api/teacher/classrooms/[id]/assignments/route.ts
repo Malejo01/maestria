@@ -1,3 +1,4 @@
+import { anotarCambioDeFecha } from '@/lib/cambio-de-fecha-server'
 import { NextResponse } from 'next/server'
 import { frenoPorBorrador } from '@/lib/borrador-docente-server'
 import { sql } from '@/lib/db'
@@ -192,12 +193,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // AD3a: si ese cuestionario ya se mandó a algunos alumnos, mandarlo «al grupo» no
     // lo abre a todos (el upsert no toca la marca): se pide retirarla primero.
     const previa = (await sql`
-      SELECT a.id, to_jsonb(a) ->> 'para_varios' AS para_varios,
+      SELECT a.id, a.opens_at, a.due_at, to_jsonb(a) ->> 'para_varios' AS para_varios,
              to_jsonb(a) ->> 'solo_user_id' AS solo_user_id, to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
       FROM classroom_assignments a
       WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${teacherQuizId}
       LIMIT 1
-    `) as { id: number; para_varios: string | null; solo_user_id?: string | null; solo_invitacion_id?: string | null }[]
+    `) as { id: number; opens_at: Date | string | null; due_at: Date | string | null; para_varios: string | null; solo_user_id?: string | null; solo_invitacion_id?: string | null }[]
     if (previa[0]?.para_varios === 'true') {
       return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' }, { status: 409 })
     }
@@ -250,6 +251,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             updated_at = NOW()
       RETURNING id, classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at
     `
+
+    // EQE6.2: mandarla de nuevo con otra fecha también se avisa (una individual que se abre a todos, no: para el resto es nueva).
+    if (previa[0] && !individual && rows[0]) await anotarCambioDeFecha(Number(rows[0].id), previa[0], { opens_at: opensAt ?? null, due_at: dueAt ?? null })
 
     marcarHitoDespues(teacher.id, 'primera_tarea', { deGrupo: classroomId }) // AW1
 

@@ -5,6 +5,8 @@
  *
  *   tareaNueva        una tarea de un grupo suyo, o una individual (L0)
  *   vencePronto       una tarea sin hacer que vence en menos de 24 h
+ *   tareaCambio       EQE6.2: cambió el cierre de una tarea que todavía puede hacer, o se volvió a abrir (uno por cambio)
+ *   otroIntento       EQE6.1: su docente le dio otro intento, y todavía no lo usó
  *   tareaCorregida    EQD2.1: su docente le corrigió algo de un intento (uno por intento y por última corrección)
  *   diagnosticoNuevo  le armaron un diagnóstico (J/L0) → el primer cuestionario
  *   reporteResuelto   lo de N1: su reporte se resolvió
@@ -15,6 +17,7 @@
  *   sugerenciaDelCurso DB2: la docente de su curso le sugirió temas (vigente 7 días, solo cuentas)
  *   examenCerca       BY4: la cuenta regresiva de una materia personal (7, 3 y 1 días antes, el día y el día después)
  */
+import { fechaYHoraNumAR } from '@/lib/fecha-ar'
 import { notaConEscala } from '@/lib/nota'
 import { sinMarcaDeVersion } from '@/lib/duplicar-tarea'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
@@ -32,6 +35,9 @@ const MS_HORA = 3_600_000
 export type FilaDeAvisoAlumno =
   | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; venceEl?: string | null; ingresoEl?: string | null }
   | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string; ingresoEl?: string | null }
+  /** `diagnosticoId`: las partes de un diagnóstico dan un solo aviso. */
+  | { tipo: 'tareaCambio'; asignacionId: number; diagnosticoId?: number; grupo: string; tarea: string; cambio: 'fecha' | 'reabierta'; cambioEl: string; venceEl: string | null; ingresoEl?: string | null }
+  | { tipo: 'otroIntento'; asignacionId: number; grupo: string; tarea: string; dadoEl: string; hasta: string | null; ingresoEl?: string | null }
   | { tipo: 'tareaCorregida'; intentoId: number; grupo: string; tarea: string; corregidaEl: string; ingresoEl?: string | null; nota?: number | null }
   | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; venceEl?: string | null; ingresoEl?: string | null }
   | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string; soloRevisado?: boolean }
@@ -122,6 +128,8 @@ function lecturaDeLaFila(f: FilaDeAvisoAlumno, lectura: Lectura, cuentaDesde: st
   switch (f.tipo) {
     case 'tareaNueva':
     case 'vencePronto':
+    case 'tareaCambio':
+    case 'otroIntento':
     case 'diagnosticoNuevo':
     case 'tareaCorregida':
       return lecturaDesde(lectura, f.ingresoEl)
@@ -158,6 +166,20 @@ function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esI
         lectura,
       )
     }
+    case 'tareaCambio': {
+      const cierra = f.venceEl ? fechaYHoraNumAR(f.venceEl) : null
+      return crearAviso(
+        'tareaCambio',
+        { clave: `tareaCambio|${f.diagnosticoId ? `d${f.diagnosticoId}` : f.asignacionId}|${f.cambioEl}`, titulo: (f.cambio === 'reabierta' ? T.seReabrio : T.cambioLaFecha)(cierra), detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeTarea(f.asignacionId), fecha: f.cambioEl },
+        lectura,
+      )
+    }
+    case 'otroIntento':
+      return crearAviso(
+        'otroIntento',
+        { clave: `otroIntento|${f.asignacionId}|${f.dadoEl}`, titulo: T.otroIntento(f.hasta ? fechaYHoraNumAR(f.hasta) : null), detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeTarea(f.asignacionId), fecha: f.dadoEl },
+        lectura,
+      )
     case 'tareaCorregida':
       return crearAviso(
         'tareaCorregida',

@@ -2276,6 +2276,11 @@ export const AVISOS_ALUMNO = {
   tareaNuevaCerrada: 'Tarea nueva, ya cerrada',
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
+  /** EQE6.2 · La docente cambió el cierre de una tarea ya mandada, o la reabrió. */
+  cambioLaFecha: (cierra: string | null) => (cierra ? `Cambió la fecha: ahora cierra el ${cierra}` : 'Cambió la fecha: ahora no tiene cierre'),
+  seReabrio: (cierra: string | null) => (cierra ? `Se volvió a abrir, hasta el ${cierra}` : 'Se volvió a abrir'),
+  /** EQE6.1 */
+  otroIntento: (hasta: string | null) => (hasta ? `Tu docente te dio otra oportunidad, hasta el ${hasta}` : 'Tu docente te dio otro intento'),
   /** EQD2.1 · Sin la nota. */
   tareaCorregida: 'Tenés una corrección de tu docente',
   notaDelIntento: (nota: string) => `Ese intento quedó en ${nota}`,

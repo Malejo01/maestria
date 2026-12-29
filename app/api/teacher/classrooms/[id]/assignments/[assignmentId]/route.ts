@@ -11,6 +11,7 @@ import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { ERRORES_API, FECHA_DE_LA_TAREA } from '@/lib/textos'
 import { cierreYaPasado } from '@/lib/fecha-de-cierre'
+import { anotarCambioDeFecha } from '@/lib/cambio-de-fecha-server'
 import { otroIntentoDeLaTarea } from '@/lib/intentos-de-mas-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { leerEnVivo } from '@/lib/en-vivo-server'
@@ -269,6 +270,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       WHERE id = ${context.assignmentId} AND classroom_id = ${context.classroomId}
       RETURNING id, classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at
     `
+
+    // EQE6.2: el alumno se entera por la campanita. «Deshacer» un cierre no es una novedad: la tarea queda como estaba.
+    if (rows[0] && !cerrar && body?.restaurar !== true) {
+      await anotarCambioDeFecha(context.assignmentId, existing[0] as Parameters<typeof anotarCambioDeFecha>[1], { opens_at: opensAt, due_at: dueAt })
+    }
 
     return NextResponse.json({ assignment: rows[0] })
   } catch (error) {

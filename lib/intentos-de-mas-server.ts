@@ -28,29 +28,40 @@ export async function tieneLa089(): Promise<boolean> {
 }
 
 interface Ventana {
+  /** Cuándo su docente le dio el último intento de más (para la campanita). */
+  otro_intento_el?: unknown
   id?: unknown
   max_attempts?: unknown
   due_at?: unknown
 }
 
 /** La ventana de la tarea con lo que se le dio a esa persona: más intentos, y el cierre más tardío de los dos. Pura. */
-export function conLoDeMas<T extends Ventana>(fila: T, deMas: { cuantos: number; hasta: Date | string | null } | undefined): T {
+export function conLoDeMas<T extends Ventana>(fila: T, deMas: { cuantos: number; hasta: Date | string | null; creado_el?: Date | string | null } | undefined): T {
   if (!deMas) return fila
   const tope = fila.max_attempts === null || fila.max_attempts === undefined ? fila.max_attempts : Number(fila.max_attempts) + Number(deMas.cuantos)
   const cierre = fila.due_at ? new Date(fila.due_at as string | Date) : null
   const suyo = deMas.hasta ? new Date(deMas.hasta) : null
-  return { ...fila, max_attempts: tope, due_at: cierre && suyo && suyo > cierre ? suyo : fila.due_at }
+  return { ...fila, max_attempts: tope, due_at: cierre && suyo && suyo > cierre ? suyo : fila.due_at, ...(deMas.creado_el ? { otro_intento_el: deMas.creado_el } : {}) }
 }
 
 /** Las filas de tareas (con `id`, `max_attempts` y `due_at`) como le tocan a este alumno. Una consulta por llamada. */
 export async function conIntentosDeMas<T extends Ventana>(filas: T[], userId: string): Promise<T[]> {
   if (filas.length === 0 || !(await tieneLa089())) return filas
   const dados = (await sql`
-    SELECT assignment_id, cuantos, hasta FROM intentos_de_mas WHERE user_id = ${userId} AND assignment_id = ANY(${filas.map((f) => Number(f.id))}::int[])
-  `) as { assignment_id: number; cuantos: number; hasta: Date | string | null }[]
+    SELECT assignment_id, cuantos, hasta, creado_el FROM intentos_de_mas WHERE user_id = ${userId} AND assignment_id = ANY(${filas.map((f) => Number(f.id))}::int[])
+  `) as { assignment_id: number; cuantos: number; hasta: Date | string | null; creado_el: Date | string | null }[]
   if (dados.length === 0) return filas
   const porTarea = new Map(dados.map((d) => [Number(d.assignment_id), d]))
   return filas.map((f) => conLoDeMas(f, porTarea.get(Number(f.id))))
+}
+
+/** Las tareas donde a esta persona le dieron otro intento en los últimos días (ninguna sin la 089). */
+export async function tareasConOtroIntento(userId: string, dias: number): Promise<number[]> {
+  if (!(await tieneLa089())) return []
+  const filas = (await sql`
+    SELECT assignment_id FROM intentos_de_mas WHERE user_id = ${userId} AND creado_el > NOW() - make_interval(days => ${dias})
+  `) as { assignment_id: number }[]
+  return filas.map((f) => Number(f.assignment_id))
 }
 
 /** Lo que la docente ve de una tarea para ofrecer «Darle otro intento». null: sin la 089, o no corresponde (diagnóstico, curso cerrado). */
@@ -139,7 +150,7 @@ export async function darOtroIntento(classroomId: number, assignmentId: number, 
            ${hasta ? hasta.toISOString() : null}::timestamptz
     FROM classroom_assignments a WHERE a.id = ${assignmentId}
     ON CONFLICT (assignment_id, user_id) DO UPDATE
-      SET cuantos = GREATEST(intentos_de_mas.cuantos, EXCLUDED.cuantos), hasta = GREATEST(intentos_de_mas.hasta, EXCLUDED.hasta)
+      SET cuantos = GREATEST(intentos_de_mas.cuantos, EXCLUDED.cuantos), hasta = GREATEST(intentos_de_mas.hasta, EXCLUDED.hasta), creado_el = NOW()
   `
   return 'ok'
 }

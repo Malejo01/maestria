@@ -42,6 +42,9 @@ export type TipoDeAviso =
   // Alumno (P3)
   | 'tareaNueva'
   | 'vencePronto'
+  // Alumno (EQE6.2): cambió la fecha de una tarea o se volvió a abrir; o su docente le dio otro intento (EQE6.1)
+  | 'tareaCambio'
+  | 'otroIntento'
   | 'diagnosticoNuevo'
   // Alumno (EQD2.1): su docente le corrigió algo de un intento
   | 'tareaCorregida'
@@ -66,6 +69,8 @@ export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: Ico
   examenCerca: { rol: 'atencion', icono: 'reloj' },
   tareaNueva: { rol: 'informacion', icono: 'tareaNueva' },
   vencePronto: { rol: 'atencion', icono: 'reloj' },
+  tareaCambio: { rol: 'atencion', icono: 'reloj' },
+  otroIntento: { rol: 'informacion', icono: 'tareaNueva' },
   diagnosticoNuevo: { rol: 'informacion', icono: 'diagnostico' },
   tareaCorregida: { rol: 'exito', icono: 'checkLista' },
   reporteResuelto: { rol: 'exito', icono: 'resuelto' },

@@ -1,3 +1,4 @@
+import { tieneLa089 } from '@/lib/intentos-de-mas-server'
 import { sql } from '@/lib/db'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
@@ -59,6 +60,8 @@ export interface ValvulasDelTraspaso {
   la080?: boolean
   /** COM6a (082): las respuestas de «¿Cómo te fue?». Ausente es lo mismo que falso. */
   la082?: boolean
+  /** EQE6.1 (089): los intentos que su docente le sumó. Ausente es lo mismo que falso. */
+  la089?: boolean
 }
 
 type Paso = () => ReturnType<typeof sql>
@@ -124,6 +127,16 @@ function pasosDeListas(guestId: string, userId: string): Paso[] {
   ]
 }
 
+/** EQE6.1 (089) · Lo que la docente le sumó a la invitada; si la cuenta ya tenía lo suyo en esa tarea, queda lo de la cuenta. */
+function pasosDeIntentosDeMas(guestId: string, userId: string): Paso[] {
+  return [
+    () => sql`
+        UPDATE intentos_de_mas g SET user_id = ${userId}
+        WHERE g.user_id = ${guestId} AND NOT EXISTS (SELECT 1 FROM intentos_de_mas e WHERE e.assignment_id = g.assignment_id AND e.user_id = ${userId})
+      `,
+  ]
+}
+
 /**
  * COM2e (080) · Lo que le salió a la invitada del banco del programa pasa a la cuenta, para que no vuelva a ver las mismas preguntas.
  * Si la cuenta ya tenía alguna, queda una sola fila (`ON CONFLICT DO NOTHING`); después se borra lo del invitado.
@@ -172,6 +185,7 @@ export function consultasDelTraspasoDeInvitado(guestId: string, userId: string, 
     ...(valvulas.la052 ? pasosDeListas(guestId, userId) : []),
     ...(valvulas.la080 ? pasosDelBanco(guestId, userId) : []),
     ...(valvulas.la082 ? pasosDeRespuestasDeExamen(guestId, userId) : []),
+    ...(valvulas.la089 ? pasosDeIntentosDeMas(guestId, userId) : []),
     ...(valvulas.la028 ? pasosIndividuales(guestId, userId) : []),
   ].map((paso) => paso())
 }
@@ -190,6 +204,9 @@ export async function traspasarDeInvitadoACuenta(guestId: string, userId: string
   }
   if (await tieneLa082()) {
     await sql.transaction(pasosDeRespuestasDeExamen(guestId, userId).map((paso) => paso()) as never)
+  }
+  if (await tieneLa089()) {
+    await sql.transaction(pasosDeIntentosDeMas(guestId, userId).map((paso) => paso()) as never)
   }
   if (!(await destinatarioDisponible())) return
   await sql.transaction(pasosIndividuales(guestId, userId).map((paso) => paso()) as never)
