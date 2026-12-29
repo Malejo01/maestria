@@ -78,6 +78,14 @@ export function leerPedido(cuerpo: unknown): PedidoDePago | null {
   return { plan, forma, cantidad }
 }
 
+/** L52 (C628b) · El link para armar de nuevo el mismo pedido, o null si con esos datos ya no se puede. */
+export function linkDeReintento(cuerpo: unknown): string | null {
+  const pedido = leerPedido(cuerpo)
+  if (!pedido) return null
+  const consulta = Object.entries(pedido).map(([clave, valor]) => [clave, String(valor)])
+  return `/precios/pagar?${new URLSearchParams(consulta)}`
+}
+
 /** El precio de lista de un pedido, o null si falta la variable de entorno. */
 export function precioDeLista(p: PedidoDePago, env: Entorno = process.env): number | null {
   if (p.plan === 'particular') {

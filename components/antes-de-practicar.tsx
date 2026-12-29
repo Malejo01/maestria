@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { BorradorDePractica, hayPracticaAMedias } from '@/components/quiz-borrador'
 import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
 
-const hayAlgoGuardado = () => {
+const hayAlgoGuardado = (id: string) => {
   try {
-    return Object.keys(window.localStorage).some((clave) => clave.startsWith('maestria:borrador:') && clave.endsWith(':practica'))
+    return Object.keys(window.localStorage).some((clave) => clave.startsWith('maestria:borrador:') && clave.endsWith(`:${id}`))
   } catch {
     return false
   }
@@ -19,8 +19,9 @@ const TOPE_DE_ESPERA_MS = 4000
  * EQC15.4 · La práctica libre tiene un solo lugar para el avance: antes de empezar otra (y de pedirle nada al servidor) se
  * ofrece la que quedó a medias, como en /practicar. «Empezar de nuevo» la descarta y sigue con la que se había elegido;
  * «Salir» no hace nada. `aviso` va en cualquier parte de quien lo usa: se dibuja en `document.body`.
+ * L53 (C651): «Me preparo solo» pasa `materia-<id>`, que tiene su propio lugar.
  */
-export function useAntesDePracticar() {
+export function useAntesDePracticar(id = 'practica') {
   const [pendiente, setPendiente] = useState<{ empezar: () => void } | null>(null)
 
   // Un segundo toque mientras se averigua no empieza otra (ni reserva dos veces la práctica del día).
@@ -36,8 +37,8 @@ export function useAntesDePracticar() {
 
   function antes(empezar: () => void) {
     if (esperando.current) return
-    if (!hayAlgoGuardado()) return empezar()
-    const decidir = (viewerId: string | null) => (viewerId && hayPracticaAMedias(viewerId) ? setPendiente({ empezar }) : empezar())
+    if (!hayAlgoGuardado(id)) return empezar()
+    const decidir = (viewerId: string | null) => (viewerId && hayPracticaAMedias(viewerId, id) ? setPendiente({ empezar }) : empezar())
     const conocido = viewerIdConocido()
     if (conocido) return decidir(conocido)
     esperando.current = true
@@ -50,6 +51,6 @@ export function useAntesDePracticar() {
     })
   }
 
-  const aviso = pendiente && <BorradorDePractica onDescartado={pendiente.empezar} alCerrar={() => setPendiente(null)} conSalir />
+  const aviso = pendiente && <BorradorDePractica id={id} onDescartado={pendiente.empezar} alCerrar={() => setPendiente(null)} conSalir />
   return { antes, aviso }
 }

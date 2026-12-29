@@ -392,7 +392,7 @@ function revisarPractica(viewerId: string, id: string) {
   return evaluarBorrador(guardado, { ahora: new Date() }).valido ? { borrador: guardado, descartar: false } : { borrador: null, descartar: true }
 }
 
-export const hayPracticaAMedias = (viewerId: string) => Boolean(revisarPractica(viewerId, 'practica')?.borrador)
+export const hayPracticaAMedias = (viewerId: string, id = 'practica') => Boolean(revisarPractica(viewerId, id)?.borrador)
 
 /**
  * /practicar: la práctica libre a medio hacer se ofrece ANTES de generar otra
@@ -405,6 +405,7 @@ export function BorradorDePractica({
   onDescartado,
   alCerrar,
   conSalir = false,
+  callado = false,
 }: {
   /** CL1: el borrador que se lee: `practica` (/practicar) o `materia-<id>` («Me preparo solo»). */
   id?: string
@@ -415,6 +416,8 @@ export function BorradorDePractica({
   alCerrar?: () => void
   /** EQC15.4 · Se abrió por haber tocado otra práctica: se puede salir sin elegir. */
   conSalir?: boolean
+  /** L53 (C651): no ofrece nada (ya lo está ofreciendo otro). */
+  callado?: boolean
 }) {
   const viewerId = useViewerId()
   const [cerrado, setCerrado] = useState(false)
@@ -433,7 +436,7 @@ export function BorradorDePractica({
     if (!borrador || !viewerId || !materiaId) return false
     return cargarBorradorDelTP(almacenDelNavegador(), viewerId, Number(materiaId)) !== null
   }, [borrador, viewerId, id])
-  const visible = Boolean(borrador && viewerId && !cerrado)
+  const visible = Boolean(borrador && viewerId && !cerrado && !callado)
 
   // LS400 · Es una capa a pantalla completa: modal de verdad. El foco entra en ella, el fondo queda inerte (Tab no llega
   // a lo que está tapado) y se anuncia como diálogo.
@@ -455,7 +458,7 @@ export function BorradorDePractica({
     }
   }, [visible])
 
-  if (!borrador || !viewerId || cerrado) return null
+  if (!borrador || !viewerId || cerrado || callado) return null
 
   const salir = () => {
     setCerrado(true)

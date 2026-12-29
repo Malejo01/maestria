@@ -10,7 +10,7 @@ export function TotalesDeLink({ totales }: { totales: TotalesDeLosLinks }) {
   const filas = [
     [t.alumnos, totales.alumnos],
     [t.practicas, totales.practicas],
-    [t.promedio, totales.promedio === null ? null : totales.promedio.toLocaleString('es-AR', { maximumFractionDigits: 1 })],
+    [t.promedio, totales.promedio === null ? null : t.nota(totales.promedio.toLocaleString('es-AR', { maximumFractionDigits: 1 }))],
   ] as const
   return (
     <section aria-labelledby={idTitulo} className="space-y-3" data-totales-de-link>

@@ -30,7 +30,7 @@ vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: m.co
 
 import { nombresParaElTraspaso, reclamarInvitado } from './reclamar-invitado-server'
 
-const CLAVES = ['LEFT JOIN users s', 'UPDATE quiz_attempts', 'UPDATE student_misconceptions', 'INSERT INTO rachas_alumno', 'DELETE FROM classroom_members', 'UPDATE classroom_members', 'UPDATE ai_usage_log', 'UPDATE users SET claimed_by_user_id']
+const CLAVES = ['LEFT JOIN users s', 'UPDATE quiz_attempts', 'UPDATE student_misconceptions', 'INSERT INTO rachas_alumno', 'DELETE FROM classroom_members', 'UPDATE classroom_members', 'UPDATE ai_usage_log', 'FROM autodidacta_resultados', 'UPDATE users SET claimed_by_user_id']
 /** Una sentencia armada: no hace nada hasta que alguien la espera; si la esperan, queda anotada como suelta. */
 const sentencia = (clave: string) => ({ clave, then: (ok: (v: unknown) => void) => { m.sueltas.push(clave); m.orden.push(clave); ok(clave === 'UPDATE quiz_attempts' ? [{ id: 1 }] : []) } })
 
@@ -59,7 +59,7 @@ beforeEach(() => {
 describe('reclamarInvitado (CX1, DC1)', () => {
   it('1 · con todas las migraciones, todo lo que escribe sale dentro de UNA transacción y no se espera ninguna sentencia suelta', async () => {
     const r = await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', 'Ana')
-    expect(r).toEqual({ claimed: true, movedAttempts: 2, movedMemberships: 1 })
+    expect(r).toEqual({ claimed: true, movedAttempts: 2, movedMemberships: 1, movedResults: 0 })
     expect(m.tx).toHaveBeenCalledTimes(1)
     expect(m.sueltas).toEqual([])
     expect(m.traspasar).not.toHaveBeenCalled()
@@ -72,7 +72,7 @@ describe('reclamarInvitado (CX1, DC1)', () => {
     await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', 'Ana')
     expect(m.orden).toEqual([
       'LEFT JOIN users s',
-      'tx[UPDATE quiz_attempts | UPDATE student_misconceptions | INSERT INTO rachas_alumno | DELETE FROM classroom_members | UPDATE classroom_members | UPDATE ai_usage_log | traspaso | UPDATE users SET claimed_by_user_id]',
+      'tx[UPDATE quiz_attempts | UPDATE student_misconceptions | INSERT INTO rachas_alumno | DELETE FROM classroom_members | UPDATE classroom_members | UPDATE ai_usage_log | FROM autodidacta_resultados | traspaso | UPDATE users SET claimed_by_user_id]',
       'contexto',
     ])
   })
@@ -80,7 +80,7 @@ describe('reclamarInvitado (CX1, DC1)', () => {
   it.each(['42P01', '42703'])('3 · con %s (falta una migración) hace el camino paso a paso de siempre y termina con claimed: true', async (code) => {
     m.tx.mockRejectedValueOnce(Object.assign(new Error('no existe'), { code }))
     const r = await reclamarInvitado('stg-cx1-cta', 'stg-cx1-inv', 'Ana')
-    expect(r).toEqual({ claimed: true, movedAttempts: 1, movedMemberships: 0 })
+    expect(r).toEqual({ claimed: true, movedAttempts: 1, movedMemberships: 0, movedResults: 0 })
     expect(m.orden).toEqual([
       'LEFT JOIN users s',
       'UPDATE quiz_attempts',
@@ -89,6 +89,7 @@ describe('reclamarInvitado (CX1, DC1)', () => {
       'DELETE FROM classroom_members',
       'UPDATE classroom_members',
       'UPDATE ai_usage_log',
+      'FROM autodidacta_resultados',
       'traspasar',
       'UPDATE users SET claimed_by_user_id',
       'contexto',

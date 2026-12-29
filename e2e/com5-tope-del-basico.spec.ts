@@ -171,7 +171,7 @@ async function practicarLaUnidadUno(): Promise<string[]> {
   await practicar.getByRole('checkbox').nth(1).check() // la primera unidad (el 0 es «Todo el programa»)
   await practicar.getByLabel(/^Otra cantidad/).fill(String(PREGUNTAS_POR_PRACTICA))
   const antes = cuerposDelBanco.length
-  await practicar.getByRole('button', { name: `Generar ${PREGUNTAS_POR_PRACTICA} preguntas` }).click()
+  await practicar.getByRole('button', { name: `Empezar con ${PREGUNTAS_POR_PRACTICA} preguntas` }).click()
   await expect.poll(() => cuerposDelBanco.length, { timeout: 60_000, message: 'no llegó la respuesta de /api/generate-quiz' }).toBeGreaterThan(antes)
   expect([...(temasPedidos.at(-1) ?? [])].sort(), 'el pedido tiene que ser solo de la unidad 1').toEqual([...TEMAS_DE_LA_UNIDAD].sort())
   const lector = crearLectorDeEventos()

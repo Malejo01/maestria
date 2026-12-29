@@ -104,7 +104,7 @@ test('C604 · «Empezar de nuevo» con una materia empezada pide confirmar, y «
   await noSoy.click()
   const dialogo = page.getByRole('alertdialog')
   await expect(dialogo.getByRole('heading', { name: PORTAL.portada.empezarDeNuevo.titulo(INVITADA) })).toBeVisible()
-  await expect(dialogo.getByText(PORTAL.portada.empezarDeNuevo.detalle(INVITADA))).toBeVisible()
+  await expect(dialogo.getByText(PORTAL.portada.empezarDeNuevo.detalle)).toBeVisible()
   const seguir = dialogo.getByRole('button', { name: PORTAL.portada.empezarDeNuevo.seguir(INVITADA), exact: true })
   await seguir.click()
   await expect(dialogo).toHaveCount(0)

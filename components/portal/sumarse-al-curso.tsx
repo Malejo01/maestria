@@ -1,5 +1,6 @@
 'use client'
-
+
+import { moverBorradoresDelInvitado } from '@/lib/traspaso-invitado'
 import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
@@ -69,7 +70,7 @@ export function SumarseAlCurso({
     setSumando(true)
     setError(null)
     const elegido = traspasoElegido
-    const res = await pedirJson<{ materiaId: number; traspaso?: boolean }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
+    const res = await pedirJson<{ materiaId: number; traspaso?: boolean; borradores?: unknown }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(elegido ? { token, traspaso: elegido } : { token }),
@@ -89,6 +90,7 @@ export function SumarseAlCurso({
       return setError(res.noEncontrado ? T.sumarse.error : res.error)
     }
     // CX1: si lo que practicó como invitada pasó a su cuenta, se lo dice (la ruta lo hizo antes de sumarla).
+    moverBorradoresDelInvitado(res.data)
     if (res.data.traspaso === true) setTraspaso(true)
     router.push(`/autodidacta/${res.data.materiaId}`)
   }

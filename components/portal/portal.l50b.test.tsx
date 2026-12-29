@@ -41,7 +41,7 @@ describe('C604 · «Empezar de nuevo» pide confirmación si hay materias empeza
     render(<Portada portal={portal} quien={invitada} empezadas={empezadas} />)
     await noSoy()
     const d = screen.getByRole('alertdialog', { name: '¿Empezar de nuevo y dejar lo que practicó Ana?' })
-    expect(d.textContent).toContain('Lo que practicó Ana está guardado solo en este navegador y no vas a poder volver a verlo.')
+    expect(d.textContent).toContain('Está guardado solo en este navegador y no vas a poder volver a verlo.')
     expect(document.activeElement).toBe(within(d).getByRole('button', { name: 'Seguir como Ana' }))
     expect(pedidos).toEqual([])
     await userEvent.click(within(d).getByRole('button', { name: 'Seguir como Ana' }))

@@ -28,6 +28,8 @@ import {
   type Acceso,
   type ResultadoDeTema,
   type TipoDeResultado,
+  ultimaPractica,
+  type UltimaPractica,
 } from '@/lib/autodidacta'
 import { descuentoDelInstituto, precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
@@ -240,6 +242,8 @@ export interface MateriaConPlan {
   practicas: number
   /** BI2: cuántos resultados tiene la materia (para saber si hubo uno nuevo). */
   resultados: number
+  /** C655: solo si hizo alguna práctica o simulacro. */
+  ultimaPractica?: UltimaPractica
   estados: ReturnType<typeof estadoPorTema>
   plan: ReturnType<typeof planHastaElExamen>
   /** CI2 · Hizo una práctica o un simulacro hoy (día argentino); el diagnóstico no cuenta. Sin esto, «Para hoy» como siempre. */
@@ -312,6 +316,7 @@ export async function leerMateriaPersonal(
   const estados = estadoPorTema(temas, resultados)
   const fechaExamen = fechaDeColumna(f.fecha_examen)
   const temasEditables = !portal && !f.programa_compartido_id && !f.curso_id
+  const ultima = ultimaPractica(resultados)
   const plan = fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : []
   // L13.1-a: la pista de «¿Cuándo rendís?». Una materia propia, con fecha o del portal no consulta el calendario.
   const proximaMesa = deInstituto && !portal && !opciones.invitado && !fechaExamen ? await proximaMesaDeLaMateria(id, ahora) : null
@@ -324,6 +329,7 @@ export async function leerMateriaPersonal(
     nivel: nivelDeLaMateria(f.nivel),
     hizoDiagnostico: resultados.some((r) => r.tipo === 'diagnostico'),
     resultados: resultados.length,
+    ...(ultima ? { ultimaPractica: ultima } : {}),
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,
     plan,

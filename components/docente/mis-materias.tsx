@@ -26,7 +26,7 @@ import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA, MATERIA_CREADA_EN_ARMAR, TAREA_SIN_TERMINAR } from '@/lib/textos'
+import { MATERIA_DEL_INSTITUTO, contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA, ETIQUETAS_ACCESIBLES, MIS_MATERIAS_ARMAR as MMA, MATERIA_CREADA_EN_ARMAR, TAREA_SIN_TERMINAR } from '@/lib/textos'
 import Link from 'next/link'
 import { rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
@@ -307,20 +307,23 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
             <Pencil className="w-4 h-4" />
           </button>
         )}
-        <button
-          type="button"
-          className="absolute right-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
-          onClick={(event) => {
-            event.stopPropagation()
-            disparador.current = event.currentTarget
-            handleSubjectChange(subjectId)
-            setShowDeleteDialog(true)
-          }}
-          aria-label={MIS_MATERIAS.eliminar(etiquetaDe(program))}
-          {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
-        >
-          <X className="w-4 h-4" />
-        </button>
+        {/* L51 (J3): ni se borra (se llevaría el grupo de tareas con sus alumnos). */}
+        {!program.delInstituto && (
+          <button
+            type="button"
+            className="absolute right-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+            onClick={(event) => {
+              event.stopPropagation()
+              disparador.current = event.currentTarget
+              handleSubjectChange(subjectId)
+              setShowDeleteDialog(true)
+            }}
+            aria-label={MIS_MATERIAS.eliminar(etiquetaDe(program))}
+            {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
 
         <div className="pointer-events-none relative flex flex-col items-center text-center gap-2 pt-1 [&_button]:pointer-events-auto [&_button]:relative [&_button]:z-10">
           <div className="size-11 rounded-md bg-superficie-suave text-accion flex items-center justify-center">
@@ -329,6 +332,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
           <p className="font-semibold leading-snug whitespace-normal break-words cuerpo w-full px-1">
             {alClic === 'elegir' ? etiquetaDe(program) : program.subjectName}
           </p>
+          {program.delInstituto && <Badge variant="outline">{MATERIA_DEL_INSTITUTO.chip}</Badge>}
           {needsLevelData && !program.delInstituto ? (
             <button
               type="button"
@@ -344,7 +348,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
             </button>
           ) : (
             <p className="nota text-texto-suave">
-              {program.nivel} · {program.grado}
+              {[program.nivel, program.grado].filter(Boolean).join(' · ')}
             </p>
           )}
           {sinPrograma ? (
@@ -686,7 +690,13 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
               </DialogHeader>
 
               <div className="space-y-4">
-                {activeTeacherProgram.pedagogyProfile.area && (
+                {activeTeacherProgram.delInstituto && (
+                  <div className="space-y-1">
+                    <Badge variant="outline">{MATERIA_DEL_INSTITUTO.chip}</Badge>
+                    <p className="cuerpo-s text-texto-suave">{MATERIA_DEL_INSTITUTO.noSeEdita}</p>
+                  </div>
+                )}
+                {!activeTeacherProgram.delInstituto && activeTeacherProgram.pedagogyProfile.area && (
                   <AreaDeLaMateria
                     area={activeTeacherProgram.pedagogyProfile.area}
                     confianza={activeTeacherProgram.pedagogyProfile.areaConfianza}
@@ -730,7 +740,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
                         <p className="min-w-0 flex-1 break-words font-semibold cuerpo-s">
                           {index + 1}. {unit.name}
                         </p>
-                        {activeTeacherProgram.pedagogyProfile.area && (
+                        {!activeTeacherProgram.delInstituto && activeTeacherProgram.pedagogyProfile.area && (
                           <ChipDeCaracter
                             unidad={unit.name}
                             caracter={caracterDeLaUnidad(unit, activeTeacherProgram.pedagogyProfile.area)}
@@ -768,8 +778,8 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t pt-3">
-                {!activeTeacherProgram.delInstituto && (
+              {!activeTeacherProgram.delInstituto && (
+                <div className="flex items-center justify-end gap-2 border-t pt-3">
                   <Button
                     type="button"
                     variant="outline"
@@ -781,19 +791,19 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
                   >
                     {MIS_MATERIAS.editarMateria}
                   </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-11"
-                  onClick={() => {
-                    setShowDetailDialog(false)
-                    setShowDeleteDialog(true)
-                  }}
-                >
-                  {MIS_MATERIAS.eliminarMateria}
-                </Button>
-              </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => {
+                      setShowDetailDialog(false)
+                      setShowDeleteDialog(true)
+                    }}
+                  >
+                    {MIS_MATERIAS.eliminarMateria}
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </DialogContent>

@@ -288,10 +288,13 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
           visible
           etiqueta={T.recienSumada.titulo(curso.nombre)}
           accion={
-            <div className="flex flex-wrap gap-2">
-              <Boton variante="secundario" asChild>
-                <AnclaASeccion destino={ID_DE_LA_CASILLA}>{T.recienSumada.ancla}</AnclaASeccion>
-              </Boton>
+            curso.compartir && !hayDiagnostico ? undefined : <div className="flex flex-wrap gap-2">
+              {/* L51 (C615): con la casilla marcada no hay nada que ir a ver. */}
+              {!curso.compartir && (
+                <Boton variante="secundario" asChild>
+                  <AnclaASeccion destino={ID_DE_LA_CASILLA}>{T.recienSumada.ancla}</AnclaASeccion>
+                </Boton>
+              )}
               {hayDiagnostico && (
                 <Boton variante="secundario" asChild>
                   <AnclaASeccion destino={ID_PARA_EMPEZAR}>{T.recienSumada.irAlDiagnostico}</AnclaASeccion>
@@ -301,7 +304,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
           }
         >
           <p className="cuerpo-s font-semibold text-texto">{T.recienSumada.titulo(curso.nombre)}</p>
-          <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>
+          {!curso.compartir && <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>}
         </Aviso>
       )}
       {dibujaSugerencia && curso && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} hizoDiagnostico={hizoDiagnostico} tienePase={tienePase} secundario={secundario} />}

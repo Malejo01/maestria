@@ -12,7 +12,8 @@ import type { NombresDelTraspaso } from '@/lib/mismo-nombre'
 
 export type ResultadoDelReclamo =
   | { claimed: false; reason: 'ya_reclamado' }
-  | { claimed: true; movedAttempts: number; movedMemberships: number }
+  /** L53: `vigente` solo si la cookie era de un invitado unido a otro (el traspaso siguió ese salto). */
+  | { claimed: true; movedAttempts: number; movedMemberships: number; movedResults: number; vigente?: string }
 
 /**
  * CX1 · El traspaso de lo que un invitado practicó a la cuenta con la que entró. Es el cuerpo de `POST /api/student/guest/claim`,
@@ -54,6 +55,9 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
   // Las consultas se arman sin await (patrón L0): salen en un solo pedido.
   let movedAttempts: number
   let movedMemberships: number
+  let movedResults: number
+  // L53 (C653): los resultados de «Me preparo solo» también son progreso. Se cuentan antes de moverlos.
+  const contarResultados = () => sql`SELECT COUNT(*)::int AS n FROM autodidacta_resultados WHERE user_id = ${guestId}`
   try {
     const resultados = (await sql.transaction([
       sql`UPDATE quiz_attempts SET user_id = ${userId} WHERE user_id = ${guestId} RETURNING id`,
@@ -87,6 +91,7 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
       `,
       // El consumo de IA del invitado se muda a la cuenta real: si no, crear cuenta sería la forma de resetear el contador.
       sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`,
+      contarResultados(),
       // L0: las asignaciones y los diagnósticos que eran sólo para el invitado (y las materias del portal).
       ...consultasDelTraspasoDeInvitado(guestId, userId, { la052, la076, la079, la028, la080, la082 }),
       // Con `claimed_by_user_id IS NULL`: dos pedidos a la vez con cuentas distintas no se pisan (el que llega segundo no la reescribe).
@@ -96,6 +101,7 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
     // (los otros no devuelven filas). El test 2 de reclamar-invitado-server.test.ts fija el orden de la transacción: si se mueve, se rompe.
     movedAttempts = resultados[0].length
     movedMemberships = resultados[4].length
+    movedResults = Number((resultados[6] as unknown as { n?: number }[])[0]?.n ?? 0)
   } catch (error) {
     // Falta una migración (tabla o columna): la transacción no hizo nada; se hace el camino paso a paso de siempre, cada paso con su válvula.
     if (!esFaltaDeMigracion(error)) throw error
@@ -124,6 +130,12 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
       RETURNING id
     `
     await sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`
+    try {
+      movedResults = Number(((await contarResultados()) as { n?: number }[])[0]?.n ?? 0)
+    } catch (falta) {
+      if (!esFaltaDeMigracion(falta)) throw falta
+      movedResults = 0
+    }
     await traspasarDeInvitadoACuenta(guestId, userId)
     await sql`
       UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId} AND claimed_by_user_id IS NULL
@@ -135,7 +147,7 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
   // BJ3: sus grupos pasaron a la cuenta: la barra del alumno se recalcula para ella.
   await escribirContextoDelAlumno(userId)
 
-  return { claimed: true, movedAttempts, movedMemberships }
+  return { claimed: true, movedAttempts, movedMemberships, movedResults, ...(guestId !== guestIdInicial ? { vigente: guestId } : {}) }
 }
 
 /**

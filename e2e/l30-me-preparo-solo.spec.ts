@@ -139,13 +139,13 @@ for (const tam of ANCHOS) {
       await abrir(a.page, sinFecha)
       await contenido(a.page).getByRole('button', { name: AUTODIDACTA_SIN_FECHA.todaviaNo }).click()
       await expect(plegado(a.page)).toHaveAttribute('open', '')
-      await expect(formulario(a.page).getByRole('button', { name: /^Generar/ })).toHaveClass(PRIMARIO)
+      await expect(formulario(a.page).getByRole('button', { name: /^Empezar/ })).toHaveClass(PRIMARIO)
 
       const vencida = await materia(a, { examenEn: -1 })
       await abrir(a.page, vencida)
       await expect(contenido(a.page).locator('[data-post-examen]')).toBeVisible()
       await plegado(a.page).locator('summary').click()
-      const generar = formulario(a.page).getByRole('button', { name: /^Generar/ })
+      const generar = formulario(a.page).getByRole('button', { name: /^Empezar/ })
       await expect(generar).toBeEnabled()
       await expect(generar).not.toHaveClass(PRIMARIO)
 
@@ -197,11 +197,11 @@ for (const tam of ANCHOS) {
       await expect(contenido(a.page).getByRole('heading', { name: T.practicar.titulo, includeHidden: true })).toHaveCount(1)
       await expect(formulario(a.page)).toBeHidden()
       await plegado(a.page).locator('summary').click()
-      await expect(formulario(a.page).getByRole('button', { name: /^Generar/ })).toBeVisible()
+      await expect(formulario(a.page).getByRole('button', { name: /^Empezar/ })).toBeVisible()
 
       // Si falla la generación (simulada), queda abierto con el error.
       await a.page.route('**/api/generate-quiz', (ruta) => ruta.fulfill({ status: 500, json: { error: 'Falla simulada L30' } }))
-      await formulario(a.page).getByRole('button', { name: /^Generar/ }).click()
+      await formulario(a.page).getByRole('button', { name: /^Empezar/ }).click()
       await expect(formulario(a.page).getByText('Falla simulada L30')).toBeVisible()
       await expect(plegado(a.page)).toHaveAttribute('open', '')
 

@@ -53,7 +53,7 @@ async function montar(extra: Record<string, unknown> = {}) {
 }
 const esPrimario = (b: Element) => /(^|\s)bg-accion(\s|$)/.test(b.className)
 const primarios = (c: Element) => Array.from(c.querySelectorAll('button')).filter(esPrimario).map((b) => b.textContent)
-const empezarYa = () => screen.queryByRole('button', { name: 'Empezar con 5 preguntas' })
+const empezarYa = () => document.querySelector('[data-empezar-ya]')
 const rechazarPorTope = (error: string) =>
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 402, headers: new Headers({ 'content-type': 'application/json' }), json: async () => ({ questions: [], error, pase: true, motivo: 'tope_basico', renuevaEl: '2027-02-01' }) }))
 
@@ -84,16 +84,16 @@ describe('C483 · «Cuenta como una de tus prácticas gratis» solo con un lími
 })
 
 describe('C484 · el primer día en el portal', () => {
-  it('un solo principal, «Empezar con 5 preguntas», y «Generar» va secundario', async () => {
+  it('C656 · un solo botón «Empezar con 5 preguntas», y es el principal', async () => {
     const c = await montar()
     expect(primarios(c)).toEqual(['Empezar con 5 preguntas'])
-    expect(esPrimario(screen.getByRole('button', { name: 'Generar 5 preguntas' }))).toBe(false)
+    expect(screen.getAllByRole('button', { name: /^Empezar con/ })).toHaveLength(1)
   })
 
-  it('con resultados no está, y «Generar» sigue principal', async () => {
+  it('con resultados no está, y el de abajo sigue principal', async () => {
     const c = await montar(conResultados)
     expect(empezarYa()).toBeNull()
-    expect(primarios(c)).toEqual(['Generar 5 preguntas'])
+    expect(primarios(c)).toEqual(['Empezar con 5 preguntas'])
   })
 
   it('fuera del portal no está', async () => {
@@ -105,13 +105,10 @@ describe('C484 · el primer día en el portal', () => {
 describe('C486 · el tope del básico en el portal dice qué pasó', () => {
   const error = 'Usaste las 4 prácticas gratis de este mes (mensaje del servidor).'
 
-  it.each([
-    ['desde «Empezar con 5 preguntas»', 'Empezar con 5 preguntas'],
-    ['desde «Generar»', 'Generar 5 preguntas'],
-  ])('%s, el motivo va una vez, en la caja, y el foco va a la caja', async (_caso, boton) => {
+  it('desde «Empezar con 5 preguntas», el motivo va una vez, en la caja, y el foco va a la caja', async () => {
     rechazarPorTope(error)
     const c = await montar({ acceso: conTope(2) })
-    const b = screen.getByRole('button', { name: boton })
+    const b = screen.getByRole('button', { name: 'Empezar con 5 preguntas' })
     b.focus()
     fireEvent.click(b)
     const caja = await waitFor(() => {
@@ -141,7 +138,7 @@ describe('C486 · el tope del básico en el portal dice qué pasó', () => {
   it('fuera del portal el motivo sigue junto al botón y el foco queda en él', async () => {
     rechazarPorTope(error)
     const c = await montar({ portal: undefined, acceso: conTope(2), ...conResultados })
-    const b = screen.getByRole('button', { name: 'Generar 10 preguntas', hidden: true })
+    const b = screen.getByRole('button', { name: 'Empezar con 10 preguntas', hidden: true })
     b.focus()
     fireEvent.click(b)
     await waitFor(() => expect(c.querySelector('[data-practicar-a-medida]')?.textContent).toContain(error))
@@ -157,8 +154,8 @@ describe('C487 · en el portal no hay «ya rindió»', () => {
     expect(primarios(c)).toEqual(['Empezar con 5 preguntas'])
   })
 
-  it('con resultados, «Generar» sigue principal', async () => {
+  it('con resultados, el de abajo sigue principal', async () => {
     const c = await montar({ fechaExamen: enDias(-3), ...conResultados })
-    expect(primarios(c)).toEqual(['Generar 5 preguntas'])
+    expect(primarios(c)).toEqual(['Empezar con 5 preguntas'])
   })
 })

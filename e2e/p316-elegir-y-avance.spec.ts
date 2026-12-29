@@ -106,7 +106,7 @@ test('1 · un toque a la Unidad 1 deja solo esa unidad, «Todo» destildado y «
   const todo = form.getByRole('checkbox', { name: T.todoElPrograma, exact: true })
   const unidad1 = form.getByRole('checkbox', { name: alPrincipio(rotulos[0]) })
   const unidad2 = form.getByRole('checkbox', { name: alPrincipio(rotulos[1]) })
-  const generar = form.getByRole('button', { name: /^Generar/ })
+  const generar = form.getByRole('button', { name: /^Empezar/ })
   const viva = form.locator('[data-temas-elegidos]')
 
   // De entrada: todo el programa, las unidades se ven destildadas (las cubre «Todo») y se puede generar.

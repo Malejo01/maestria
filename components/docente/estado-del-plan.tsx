@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Clock, Check, Lock } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
@@ -27,14 +28,48 @@ export function queMostrar(datos: PlanDelPanel | null): 'nada' | 'por-vencer' | 
 }
 
 /**
+ * L52 (C625) · true en la visita en la que la cuenta vuelve de «vencido» a «gratis». La marca queda en este navegador hasta
+ * que se avisa (o hasta que paga).
+ */
+function useVolvioAlGratis(estado: string | undefined, quien: string): boolean {
+  const [volvio, setVolvio] = useState(false)
+  useEffect(() => {
+    if (!estado) return
+    const clave = `maestria:plan-vencido:${quien}`
+    try {
+      if (estado === 'vencido') return window.localStorage.setItem(clave, '1')
+      if (window.localStorage.getItem(clave) === null) return
+      window.localStorage.removeItem(clave)
+      if (estado === 'gratis') void Promise.resolve().then(() => setVolvio(true))
+    } catch {
+      /* sin storage no hay aviso */
+    }
+  }, [estado, quien])
+  return volvio
+}
+
+/**
  * G3, "al vencer": un banner persistente con los días que faltan cuando
  * quedan 7 o menos, y la pantalla de solo lectura cuando ya venció. Ninguna
  * de las dos tapa el panel: el docente sigue viendo todo lo suyo.
  */
-export function EstadoDelPlan({ datos }: { datos: PlanDelPanel | null }) {
+export function EstadoDelPlan({ datos, resumido = false, quien = '' }: { datos: PlanDelPanel | null; /** L52 (C625): fuera de «Hoy», el vencido va en una línea. */ resumido?: boolean; /** L52 (C625): el id de la cuenta, para no avisarle a otra en la misma compu. */ quien?: string }) {
   const [planesAbiertos, setPlanesAbiertos] = useState(false)
+  const volvio = useVolvioAlGratis(datos?.plan.estado, quien)
   const modo = queMostrar(datos)
-  if (modo === 'nada' || !datos) return null
+  if (modo === 'nada' || !datos) {
+    // La región va montada antes que su texto (llega un instante después): así se anuncia.
+    return (
+      <>
+        <Anuncio texto={volvio && T.volviste} />
+        {volvio && (
+          <p aria-hidden="true" data-volviste className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">
+            {T.volviste}
+          </p>
+        )}
+      </>
+    )
+  }
   const { plan, renovar } = datos
   const esPrueba = plan.nivel === 0
   // H7: con el cupo gratis o menos, al terminar sigue gratis y no hace falta
@@ -83,6 +118,17 @@ export function EstadoDelPlan({ datos }: { datos: PlanDelPanel | null }) {
           </>
         )}
       </section>
+    )
+  }
+
+  if (resumido) {
+    return (
+      <p className="flex flex-wrap items-center gap-x-3 rounded-lg border border-flojo bg-flojo-fondo px-4 cuerpo-s text-texto" data-plan-vencido="resumido">
+        <span className="font-semibold">{T.lineaResumida}</span>
+        <Link href="/precios" className="inline-flex min-h-11 items-center rounded-sm font-semibold text-texto underline underline-offset-2">
+          {T.verPlanes}
+        </Link>
+      </p>
     )
   }
 

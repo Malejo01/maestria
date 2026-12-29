@@ -13,7 +13,7 @@ import { alcanceDelPase, esAlcanceDeTodas, tipoDeTurnoDelAlcance, VARIABLE_DEL_P
 import { diaIsoAR } from '@/lib/fecha-ar'
 import { linkDePago, type NivelPlan } from '@/lib/planes'
 import { linkDeWhatsApp } from '@/lib/precios'
-import { armarCobro, descuentoDelInstituto, estadoDelPago, nuevoVencimiento, queSePaga, type Cobro, type PedidoDePago, pagoVencido } from '@/lib/pagos'
+import { armarCobro, descuentoDelInstituto, estadoDelPago, nuevoVencimiento, queSePaga, type Cobro, type PedidoDePago, pagoVencido, linkDeReintento } from '@/lib/pagos'
 import { consultarPago, crearPreferencia, esDePrueba, type Pedir } from '@/lib/mercadopago'
 import { captureRouteFailure } from '@/lib/observability'
 import { premiarReferidos, validarCodigoDeReferido } from '@/lib/referidos-server'
@@ -584,18 +584,22 @@ export interface PagoLeido {
   materia?: number | null
   /** L40-b: pendiente hace más de 7 días. Solo presentación. */
   vencido?: boolean
+  /** L52 (C628b): adónde volver a armar el mismo pedido (no viene si está aprobado o ya no se puede). */
+  reintento?: string
 }
 
 /** Para /precios/gracias: el pago, sólo si es de esta persona. */
 export async function leerPago(userId: string, pagoId: number, ahora: Date = new Date()): Promise<PagoLeido | null> {
   try {
     const filas = (await sql`
-      SELECT id, estado, monto, detalle, acreditado_el, plan, creado_el FROM pagos WHERE id = ${pagoId} AND user_id = ${userId}
+      SELECT id, estado, monto, detalle, acreditado_el, plan, forma, cantidad, creado_el FROM pagos WHERE id = ${pagoId} AND user_id = ${userId}
     `) as Record<string, unknown>[]
     const f = filas[0]
     if (!f) return null
-    const detalle = (f.detalle ?? {}) as { descripcion?: string; materia?: number; revisar?: string }
+    const detalle = (f.detalle ?? {}) as { descripcion?: string; materia?: number; alcance?: string; revisar?: string }
+    const reintento = f.estado === 'aprobado' ? null : linkDeReintento({ plan: f.plan, forma: f.forma, cantidad: f.cantidad, materia: detalle.materia, alcance: detalle.alcance })
     return {
+      ...(reintento ? { reintento } : {}),
       id: Number(f.id),
       estado: f.estado as PagoLeido['estado'],
       descripcion: String(detalle.descripcion ?? ''),

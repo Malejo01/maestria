@@ -1,5 +1,7 @@
 'use client'
 
+import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
+import { usePlanVencido } from '@/components/docente/use-plan-vencido'
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -1216,5 +1218,10 @@ export function TeacherSubjectWizard(props: TeacherSubjectWizardProps) {
     setVigente(actual)
   }
   const datos = props.open ? actual : vigente
+  // L52 (C624): vencida, «Crear materia» no empieza los 4 pasos (el POST va a dar 402). Editar una que ya tiene, sí.
+  const vencido = usePlanVencido(props.open && !props.programToEdit)
+  if (vencido && !datos.programToEdit) {
+    return <DialogoDeLimite bloqueo={props.open ? vencido.bloqueo : null} onCerrar={() => props.onOpenChange(false)} onCloseAutoFocus={props.onCloseAutoFocus} />
+  }
   return <TeacherSubjectWizardConEstado key={aperturas} {...props} programToEdit={datos.programToEdit} initialPath={datos.initialPath} />
 }

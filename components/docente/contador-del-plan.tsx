@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
-import { CONTADOR_DE_CURSO, EMPEZAR_CON_UN_CURSO, PLAN } from '@/lib/textos'
+import { CONTADOR_DE_CURSO, DISTINTIVO_DEL_PLAN, EMPEZAR_CON_UN_CURSO, PLAN } from '@/lib/textos'
 import { fechaConCeroYAnioAR, fechaCortaConCeroAR } from '@/lib/fecha-ar'
 
 const T = PLAN.contador
@@ -78,17 +78,22 @@ function textoFueraDelGratis(plan: NonNullable<PlanDelPanel['plan']>): string | 
  * Los alumnos se cuentan como el cupo (invitados e invitaciones pendientes
  * incluidos). Con la cuenta exenta, o sin la 026, no se muestra nada.
  */
-export function ContadorDelPlan({ datos }: { datos: PlanDelPanel | null }) {
+export function ContadorDelPlan({ datos, conTareas = false }: { datos: PlanDelPanel | null; /** L52 (C630): en «Hoy», con las tareas del gratis agotadas, se dice acá. */ conTareas?: boolean }) {
   const contador = contadorDelPlan(datos)
   if (!contador) return null
+  const plan = datos?.plan
+  const sinTareas = conTareas && plan?.estado === 'gratis' && plan.cuestionarios !== null && plan.cuestionarios >= plan.topeCuestionarios
+  const lleno = contador.lleno || sinTareas
+  const agotadas = sinTareas ? DISTINTIVO_DEL_PLAN.teQuedan(0, plan.topeCuestionarios) : null
   // AC3: naranja sólo en el tope.
   // EQB29.2b · También en el tope: es cuando más sirve.
   const verPlanes = datos?.plan.estado === 'gratis' && datos.plan.modalidad === 'curso'
   // L43 · C557: pasada del tope, la línea lleva a los planes (en curso ya está el enlace de arriba).
   const pasada = !verPlanes && datos?.plan.estado === 'gratis' && datos.plan.alumnos > datos.plan.cupoGratis && contador.lleno
   return (
-    <p className={`nota ${contador.lleno ? 'font-semibold text-flojo' : 'text-texto-suave'}`} aria-live="polite" data-lleno={contador.lleno ? 'si' : 'no'}>
+    <p className={`nota ${lleno ? 'font-semibold text-flojo' : 'text-texto-suave'}`} aria-live="polite" data-lleno={lleno ? 'si' : 'no'}>
       {contador.texto}
+      {agotadas && ` · ${agotadas}`}
       {verPlanes && (
         <>
           {' · '}
@@ -98,7 +103,7 @@ export function ContadorDelPlan({ datos }: { datos: PlanDelPanel | null }) {
           </Link>
         </>
       )}
-      {pasada && (
+      {(pasada || (sinTareas && !verPlanes)) && (
         <>
           {' · '}
           <Link href="/precios" className="inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">

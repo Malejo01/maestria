@@ -1562,7 +1562,8 @@ export const COMPARTIR_TAREA = {
     fallo: 'No pudimos mandarla. Probá de nuevo.',
     intentosInvalidos: 'Escribí un número entero, de 1 a 1000.',
     /** C595: se dice debajo de «Desde», antes de mandar. */
-    desdeAntesDeHasta: '“Desde” tiene que ser antes que “Hasta”.',
+    /** Borrador L51 (C641). */
+    desdeAntesDeHasta: '«Desde» tiene que ser antes que «Hasta».',
     /** EQB15.2 · Al volver a mandar, antes de pisar el límite de intentos hay que leer el vigente. */
     leyendoIntentos: 'Un momento, viendo cómo la mandaste.',
     noSeLeyeronIntentos: 'No pudimos ver cuántas veces la pueden hacer. Volvé a leerlo o escribí el número.',
@@ -2159,7 +2160,8 @@ export const COSTO_DE_IA_TABLAS = {
 
 /** Borrador L42 · /admin/ai-usage (C544, C545 y C552). */
 export const USO_DE_IA = {
-  detalle: 'Gasto estimado de los últimos 30 días, calculado con la tarifa de cada modelo. Es una estimación: la factura de cada proveedor puede diferir.',
+  /** Borrador L51 (C644). */
+  detalle: 'Gasto de los últimos 30 días, estimado con la tarifa de cada modelo. La factura de cada proveedor puede diferir.',
   topeAlcanzado: (variable: string) => `Se alcanzó el tope de hoy: la IA no responde hasta que pasen 24 h desde el gasto. Para subirlo, cambiá ${variable}.`,
   sinCosto: (n: number) => (n === 1 ? '1 llamada sin costo medido' : `${n.toLocaleString('es-AR')} llamadas sin costo medido`),
   porFuncion: 'Por función',
@@ -3373,6 +3375,9 @@ export const OFERTA_PARTICULAR = {
   autodidactaPase: (monto: string) => `Pase por materia: ${monto}, hasta 7 días después del examen.`,
 } as const
 
+/** Borrador L52 (C623) · Lo que hace el código con el plan vencido (lib/planes.ts): responden lo ya mandado; no hay práctica extra ni alumnos nuevos. */
+const TUS_ALUMNOS_CON_EL_PLAN_VENCIDO = 'Tus alumnos responden las tareas que ya les mandaste.'
+
 /**
  * Planes y cobro (tanda G). Sin signos de admiración, sin "¡Bienvenido!": la
  * voz de design-reference/sistema/voz-y-textos.md.
@@ -3416,6 +3421,8 @@ export const PLAN = {
     cupo: (cupo: number) => `Hasta ${contar(cupo, 'alumno', 'alumnos')}`,
     acreditacion: 'El pago se acredita a mano, en el día. Tus alumnos y tus datos no se tocan mientras tanto.',
     sinPago: 'Todavía no se puede pagar este plan en línea.',
+    /** Borrador L52 (C621) · No hay link fijo, pero sí se puede pagar desde /precios. */
+    verPlanesYPrecios: 'Ver planes y precios',
   },
   limite: {
     titulo: (alumnos: number, cupo: number) => `Tenés ${alumnos} de ${contar(cupo, 'alumno', 'alumnos')}`,
@@ -3429,7 +3436,8 @@ export const PLAN = {
     detalleCuestionarios: (tope: number, nivel: number | null) =>
       `El plan gratis arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} armás sin ese tope.`}`,
     vencido: (cupoGratis: number) =>
-      `Tu plan venció, así que por ahora no se puede generar ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
+      /* Borrador L52 (C623). */
+      `Tu plan venció, así que por ahora no se puede generar, crear materias o grupos, ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
     sinNivel: 'Llegaste al tope de 150 alumnos.',
     /** EQD1.2 · En el plan Aula, lo individual no está incluido: no es un tope de alumnos. */
     tituloSoloParticular: 'No viene con el plan Aula',
@@ -3452,6 +3460,10 @@ export const PLAN = {
     /** Borrador L40 (H4). */
     cursosDelInstituto: 'Esto no alcanza a tus cursos del instituto: ahí podés seguir generando, mandando y corrigiendo.',
     tituloPlan: 'Tu plan venció',
+    /** Borrador L52 (C625) · Fuera de «Hoy», en una línea. */
+    lineaResumida: 'Tu plan venció.',
+    /** Borrador L52 (C625) · Se muestra una sola vez. */
+    volviste: 'Volviste al plan gratis.',
     detalle: (fecha: string) => `Venció el ${fecha}. Nada se borró.`,
     /** H7: por qué está en solo lectura y cómo volver al gratis sin pagar. */
     detalleGratis: (alumnos: number, cupo: number) =>
@@ -3460,11 +3472,12 @@ export const PLAN = {
     puede: (cupo: number) => [
       'Viendo tus materias, tus grupos y tus tareas.',
       'Viendo cómo le va a cada alumno.',
-      'Tus alumnos responden las tareas que ya les mandaste.',
+      TUS_ALUMNOS_CON_EL_PLAN_VENCIDO,
       `Quitando alumnos: con ${cupo} o menos, volvés al plan gratis.`,
     ],
     noPodes: 'Para esto hace falta un plan',
-    noPuede: ['Generar cuestionarios.', 'Crear materias o grupos.', 'Sumar alumnos.'],
+    /** Borrador L52: «tareas», el vocabulario de la interfaz. */
+    noPuede: ['Generar tareas.', 'Crear materias o grupos.', 'Sumar alumnos.'],
   },
   /** G6: el contador discreto de arriba del panel. */
   contador: {
@@ -3646,20 +3659,23 @@ export const MIS_MATERIAS = {
     // Borrador L43 · C553: la cuenta de lo que se va en cascada; lo que está en cero no se nombra.
     detalleSinCuenta: (modalidad: 'particular' | 'curso' | null) =>
       `Se borra con su temario, sus tareas y sus ${modalidad === 'curso' ? 'cursos' : 'grupos'}, y tus alumnos dejan de verla. No se puede deshacer.`,
-    detalleConContenido: ({ tareas, grupos, alumnos, modalidad }: { tareas: number; grupos: number; alumnos: number; modalidad: 'particular' | 'curso' | null }) => {
+    detalleConContenido: ({ tareas, grupos, alumnos, modalidad, deCurso }: { tareas: number; grupos: number; alumnos: number; modalidad: 'particular' | 'curso' | null; deCurso?: boolean }) => {
+      // Borrador L51 · C617: si la materia es la de un curso del instituto, el curso no depende de ella.
+      const cierre = `${deCurso ? ' El curso del instituto y su link quedan.' : ''} No se puede deshacer.`
       const susTareas = tareas === 0 ? null : tareas === 1 ? 'su tarea' : `sus ${tareas} tareas`
       if (modalidad === 'particular') {
         const base = `Se borra con su temario${susTareas ? ` y ${susTareas}` : ''}.`
         const quienes = alumnos === 0 ? '' : alumnos === 1 ? ' Tu alumno deja de verla y perdés su seguimiento.' : ` Tus ${alumnos} alumnos dejan de verla y perdés su seguimiento.`
-        return `${base}${quienes} No se puede deshacer.`
+        return `${base}${quienes}${cierre}`
       }
-      const [uno, varios] = modalidad === 'curso' ? ['su curso', 'cursos'] : ['su grupo', 'grupos']
+      // Con un curso del instituto de por medio, «su curso» se confundiría con él.
+      const [uno, varios] = deCurso ? ['su grupo de tareas', 'grupos de tareas'] : modalidad === 'curso' ? ['su curso', 'cursos'] : ['su grupo', 'grupos']
       const susGrupos = grupos === 0 ? null : grupos === 1 ? uno : `sus ${grupos} ${varios}`
       const partes = ['su temario', susTareas, susGrupos].filter((parte): parte is string => parte !== null)
       const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
       // Los intentos no se borran (ON DELETE SET NULL): la docente deja de verlos.
       const entregas = alumnos === 0 ? '' : `, y dejás de ver las entregas de ${alumnos === 1 ? 'su alumno' : `sus ${alumnos} alumnos`}`
-      return `Se borra con ${lista}${entregas}. No se puede deshacer.`
+      return `Se borra con ${lista}${entregas}.${cierre}`
     },
     confirmar: 'Sí, borrarla',
     cancelar: 'No borrar',
@@ -3869,6 +3885,8 @@ function T_SIN_DIAGNOSTICO_PARTES(practicados: number, total: number) {
 const SIN_CONEXION_L18 = 'No hay conexión. Revisá tu internet y probá de nuevo.'
 
 export const AUTODIDACTA = {
+  /** Borrador L53 · C655. */
+  ultimaPractica: (correctas: number, total: number, fecha: string | null) => `Última práctica: ${correctas} de ${total}${fecha ? ` · ${fecha}` : ''}`,
   /** CQ2 · El error del servidor al crear la materia 6 (409). */
   topeDeMaterias: `Llegaste a ${TOPE_DE_MATERIAS} materias, el máximo por cuenta, y las archivadas también cuentan. Por ahora no se pueden borrar: seguí con las que tenés.`,
   /** CQ7c · «Mis materias»: cuántas lleva contra el tope, desde la 4.ª. COM9c: si ya pasó el tope (datos viejos), «7 materias» a secas, sin «de 5». */
@@ -4309,11 +4327,11 @@ export const AUTODIDACTA = {
     tipoLegend: 'De qué tipo',
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
-    elegiAlgo: 'Tildá al menos un tema para generar.',
-    generar: 'Generar',
-    generarN: (n: number) => (n === 1 ? 'Generar 1 pregunta' : `Generar ${n} preguntas`),
+    /** Borrador L53 (C656): las preguntas pueden salir del banco del programa, así que no se promete «generar». */
+    elegiAlgo: 'Tildá al menos un tema para empezar.',
+    empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
-    /** C484 · El primer día en el portal, el botón de arriba: genera con lo que ya está marcado. Borrador (L34) */
+    /** C484 · Empieza con lo marcado. Borrador (L34) y L53 (C656): es el nombre del botón siempre que no sea un trabajo práctico. */
     empezarYa: (n: number) => (n === 1 ? 'Empezar con 1 pregunta' : `Empezar con ${n} preguntas`),
     /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
     tipoDeTrabajoLegend: 'Qué tipo de trabajo',
@@ -4325,7 +4343,7 @@ export const AUTODIDACTA = {
     cantidadFuera: 'Elegí entre 1 y 30 preguntas.',
     tiposLegend: 'Tipos de pregunta',
     tiposAyuda: 'Vienen marcados los que más sirven para esta materia. Podés cambiarlos.',
-    sinTipos: 'Tildá al menos un tipo de pregunta para generar.',
+    sinTipos: 'Tildá al menos un tipo de pregunta para empezar.',
     verLosTemas: (n: number) => (n === 1 ? 'Ver el tema' : `Ver los ${n} temas`),
     ocultarLosTemas: 'Ocultar los temas',
     cuestionarioDetalle: 'Preguntas para responder rápido (opción múltiple, verdadero o falso, respuesta corta…). Después de cada una te dice si acertaste y te explica por qué.',
@@ -4362,7 +4380,8 @@ export const PORTAL = {
     /** Borrador L50 (C604) · Confirmación antes de borrar lo que practicó un invitado en este navegador. */
     empezarDeNuevo: {
       titulo: (nombre: string) => `¿Empezar de nuevo y dejar lo que practicó ${nombre}?`,
-      detalle: (nombre: string) => `Lo que practicó ${nombre} está guardado solo en este navegador y no vas a poder volver a verlo.`,
+      /** Borrador L51 (C642). */
+      detalle: 'Está guardado solo en este navegador y no vas a poder volver a verlo.',
       seguir: (nombre: string) => `Seguir como ${nombre}`,
       confirmar: 'Empezar de nuevo',
     },
@@ -4861,6 +4880,11 @@ export const PAGAR = {
     pendienteDetalle: 'Apenas Mercado Pago lo confirme, se acredita solo. No hace falta que hagas nada.',
     rechazado: 'El pago no se pudo hacer',
     rechazadoDetalle: 'Mercado Pago lo rechazó. Podés probar otra vez con otro medio de pago.',
+    /** Borrador L52 (C628a) · Cancelado no es rechazado. */
+    cancelado: 'El pago se canceló',
+    canceladoDetalle: 'Podés armarlo de nuevo.',
+    /** Borrador L52 (C628b) */
+    intentarDeNuevo: 'Intentar de nuevo',
     /** Borrador L40 · Pendiente hace más de 7 días. */
     vencido: 'Este pago venció',
     vencidoDetalle: 'Pasaron más de 7 días desde que lo iniciaste. Si no lo pagaste, armá el pago de nuevo. Si ya lo pagaste, se acredita solo cuando Mercado Pago lo confirme.',
@@ -5329,10 +5353,12 @@ export const DISTINTIVO_DEL_PLAN = {
   estadoPrueba: (dias: number) => (dias === 1 ? 'en prueba, queda 1 día' : `en prueba, quedan ${dias} días`),
   gratis: 'plan gratis',
   gratisTitulo: 'Plan gratis',
-  teQuedan: (quedan: number, total: number) => `Te quedan ${quedan} de ${contar(total, 'tarea', 'tareas')} (cada 30 días)`,
+  /** Borrador L51 (C640). */
+  teQuedan: (quedan: number, total: number) => `${quedan === 1 ? 'Te queda' : 'Te quedan'} ${quedan} de ${contar(total, 'tarea', 'tareas')} (cada 30 días)`,
   estadoVencido: 'el plan venció',
   vencioTitulo: 'Tu plan venció',
-  vencioDetalle: 'Tus alumnos solo pueden ver',
+  /** Borrador L52 (C623). */
+  vencioDetalle: TUS_ALUMNOS_CON_EL_PLAN_VENCIDO,
   fundadora: 'Docente fundadora',
   elegirUnPlan: 'Elegir un plan',
   renovar: 'Renovar',
@@ -8264,10 +8290,14 @@ export const INSTITUCION = {
       titulo: 'Totales de los cursos con link',
       detalle: 'Sin nombres ni mails de alumnos. Cuenta a quienes eligieron compartir su avance, en cursos donde comparten 5 o más.',
       vacio: 'Todavía no hay un curso con link donde compartan 5 alumnos o más.',
-      alumnos: 'Alumnos que comparten',
+      /** Borrador L51 (C619): el total suma solo los cursos donde comparten 5 o más. */
+      alumnos: 'Alumnos en cursos con 5 o más',
       practicas: 'Prácticas hechas',
       promedio: 'Nota promedio',
-      sinDato: 'Todavía no hay datos suficientes',
+      /** Borrador L51 (C619): la nota va de 0 a 10. */
+      nota: (promedio: string) => `${promedio} de 10`,
+      /** Borrador L51 (C619). */
+      sinDato: 'Se muestra cuando 5 o más practicaron',
     },
     oculto: 'Oculto',
     ocultoAccesible: 'Oculto por privacidad',
@@ -8412,7 +8442,8 @@ export const MAILS_SEGUIMIENTO = {
     preheader: (ultimo: string) => `Son gratis hasta el ${ultimo}.`,
     parrafos: (ultimo: string, desde: string) => [
       `Tus cursos del instituto son gratis hasta el ${ultimo}.`,
-      `Desde el ${desde}, lo de esos cursos (sus materias, grupos y alumnos) cuenta en tu plan personal. Mirá si el tuyo te alcanza.`,
+      // Borrador L51 · C620.
+      `Desde el ${desde}, los alumnos de esos cursos cuentan en tu plan, y también las tareas que generes para ellos. Mirá si el tuyo te alcanza.`,
     ],
     boton: 'Ver planes',
   },
@@ -8695,9 +8726,10 @@ export const NO_ENCONTRADA = {
 } as const
 
 /** Borrador L44 · C569: en una pantalla de la docente, lo que ya no está se dice por su nombre y lleva a su lista. */
+/** Borrador L51 (C645): títulos sin punto final, como los demás. */
 export const NO_ENCONTRADA_DOCENTE = {
-  alumno: { titulo: 'Ese alumno ya no está entre los tuyos.', boton: 'Ver mis alumnos' },
-  tarea: { titulo: 'Esa tarea ya no está.', boton: 'Ver mis tareas' },
+  alumno: { titulo: 'Ese alumno ya no está entre los tuyos', boton: 'Ver mis alumnos' },
+  tarea: { titulo: 'Esa tarea ya no está', boton: 'Ver mis tareas' },
 } as const
 
 /**
@@ -9597,7 +9629,8 @@ export const CURSOS_INSTITUTO = {
     /** Borrador (L48), J4: el aviso en «Hoy» de que los cursos van a contar en el plan. */
     finDelPiloto: {
       titulo: 'Tus cursos del instituto van a contar en tu plan',
-      detalle: (ultimo: string, desde: string) => `Son gratis hasta el ${ultimo}. Desde el ${desde}, lo de esos cursos cuenta en tu plan personal.`,
+      // Borrador L51 · C620.
+      detalle: (ultimo: string, desde: string) => `Son gratis hasta el ${ultimo}. Desde el ${desde}, los alumnos de esos cursos cuentan en tu plan, y también las tareas que generes para ellos.`,
       verPlanes: 'Ver planes',
     },
     enCuenta: { titulo: 'Cursos del instituto', detalle: 'Armá un curso con link para tus alumnos y mirá a quienes comparten su avance.' },
@@ -9675,7 +9708,9 @@ export const CURSOS_INSTITUTO = {
       listo: (nombre: string) => `Listo: cerraste el curso «${nombre}».`,
       error: 'No pudimos cerrar el curso. Probá de nuevo.',
       /** Borrador (L48), J5: lo que cambia en el plan al cerrar. */
-      pasanAlPlan: (n: number) => (n === 1 ? '1 alumno pasa a contar en tu plan.' : `${n} alumnos pasan a contar en tu plan.`),
+      /** Borrador L51 · C614. */
+      pasanAlPlan: (n: number, materia: string) =>
+        n === 1 ? `1 alumno sigue en el grupo de tareas de ${materia} y pasa a contar en tu plan.` : `${n} alumnos siguen en el grupo de tareas de ${materia} y pasan a contar en tu plan.`,
       cortoPorCupo: (cupo: number, total: number) => `Tu plan alcanza para ${contar(cupo, 'alumno', 'alumnos')}: con estos serían ${total}.`,
       cortoEnElGratis: (particulares: number, porCurso: number) => `Tu plan alcanza para ${contar(particulares, 'alumno particular', 'alumnos particulares')} y un curso de hasta ${porCurso}: con estos no alcanza.`,
       verPlanes: 'Ver planes',
@@ -10583,6 +10618,8 @@ export const EDITOR_NUMERICO = {
 export const MATERIA_DEL_INSTITUTO = {
   noSeEdita: 'Esta materia es de tu curso del instituto: el nombre y el programa vienen de ahí y no se cambian.',
   sinGrupos: 'Esta materia es de tu curso del instituto: no se le crean grupos aparte.',
+  /** Borrador L51 · C617. */
+  chip: 'Programa del instituto',
 } as const
 
 /** Borrador L50 · C605: la tarjeta del portal en la pantalla de la coordinación. */

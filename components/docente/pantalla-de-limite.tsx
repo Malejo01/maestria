@@ -117,7 +117,16 @@ function devolverElFoco(evento: Event) {
  * La pantalla de límite en su propio diálogo, para los caminos que no tienen
  * uno abierto: generar desde una materia, regenerar una pregunta.
  */
-export function DialogoDeLimite({ bloqueo, onCerrar }: { bloqueo: CuerpoDeBloqueo | null; onCerrar: () => void }) {
+export function DialogoDeLimite({
+  bloqueo,
+  onCerrar,
+  onCloseAutoFocus = devolverElFoco,
+}: {
+  bloqueo: CuerpoDeBloqueo | null
+  onCerrar: () => void
+  /** Para quien ya sabe a dónde devolver el foco (el que abrió el diálogo que este reemplaza). */
+  onCloseAutoFocus?: (event: Event) => void
+}) {
   useEffect(() => {
     if (escuchando) return
     escuchando = true
@@ -125,7 +134,7 @@ export function DialogoDeLimite({ bloqueo, onCerrar }: { bloqueo: CuerpoDeBloque
   }, [])
   return (
     <Dialog open={bloqueo !== null} onOpenChange={(abierto) => !abierto && onCerrar()}>
-      <DialogContent className="rounded-lg border-borde sm:max-w-[560px]" onCloseAutoFocus={devolverElFoco}>
+      <DialogContent className="rounded-lg border-borde sm:max-w-[560px]" onCloseAutoFocus={onCloseAutoFocus}>
         {bloqueo && <PantallaDeLimite bloqueo={bloqueo} onVolver={onCerrar} />}
       </DialogContent>
     </Dialog>

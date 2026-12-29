@@ -132,7 +132,7 @@ for (const ancho of ANCHOS) {
     await ir(page, '/teacher/institucion/cursos')
     await contenido(page).locator(`[data-curso="${cursoId}"]`).getByRole('button', { name: CURSOS_INSTITUTO.docente.cerrar.boton }).click()
     const dialogo = page.getByRole('alertdialog')
-    await expect(dialogo).toContainText(CURSOS_INSTITUTO.docente.cerrar.pasanAlPlan(3))
+    await expect(dialogo).toContainText(CURSOS_INSTITUTO.docente.cerrar.pasanAlPlan(3, `Materia Instituto c${ancho}`))
     await dialogo.getByRole('button', { name: CURSOS_INSTITUTO.docente.cerrar.cancelar }).click()
     await expect(dialogo).toBeHidden()
     const [curso] = (await sql`SELECT cerrado_el FROM cursos_institucion WHERE id = ${cursoId}`) as { cerrado_el: string | null }[]
@@ -147,8 +147,9 @@ for (const ancho of ANCHOS) {
       await ir(page, '/teacher?seccion=materias')
       await contenido(page).locator(`[data-materia-id="${materiaId}"]`).getByRole('button', { name: /^Ver el detalle de/ }).press('Enter')
       const detalle = page.getByRole('dialog')
-      // «Eliminar materia» está en las dos: el detalle ya cargó.
-      await expect(detalle.getByRole('button', { name: MIS_MATERIAS.eliminarMateria, exact: true })).toBeVisible()
+      // El temario está en las dos: el detalle ya cargó. «Eliminar materia», solo en la propia (L51, J3).
+      await expect(detalle.getByText(TEMA_LARGO, { exact: true })).toBeVisible()
+      await expect(detalle.getByRole('button', { name: MIS_MATERIAS.eliminarMateria, exact: true })).toHaveCount(veces)
       await expect(detalle.getByRole('button', { name: MIS_MATERIAS.editarMateria, exact: true })).toHaveCount(veces)
       await expect(detalle.getByRole('button', { name: /Separar en temas/ })).toHaveCount(veces)
       await page.keyboard.press('Escape')

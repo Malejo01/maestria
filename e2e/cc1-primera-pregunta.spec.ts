@@ -67,7 +67,7 @@ for (let n = 1; n <= REPS; n++) {
       // BW2: en el portal «Todo el programa» ya viene tildado.
       await p.getByRole('button', { name: '5 preguntas', exact: true }).tap()
       const t0 = Date.now()
-      await p.getByRole('button', { name: /^Generar \d+ preguntas?$/ }).tap()
+      await p.getByRole('button', { name: /^Empezar con \d+ preguntas?$/ }).tap()
       await p.getByRole('button', { name: /^Verificar/ }).or(p.getByRole('button', { name: /^Siguiente$/ })).first().waitFor({ state: 'visible', timeout: 120_000 })
       const ms = Date.now() - t0
       const tipo = (await p.getByRole('radio').first().isVisible().catch(() => false)) ? 'opcion' : 'otro'

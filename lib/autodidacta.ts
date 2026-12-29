@@ -32,6 +32,29 @@ export interface ResultadoDeTema {
   total: number
 }
 
+/** L53 (C655) · Cómo salió la última práctica. `fecha` en ISO, o null si no se sabe. */
+export interface UltimaPractica {
+  correctas: number
+  total: number
+  fecha: string | null
+}
+
+/**
+ * El último resultado de práctica o simulacro con respuestas (`resultados` del más viejo al más nuevo). El diagnóstico no es una
+ * práctica.
+ */
+export function ultimaPractica(resultados: readonly { tipo: string; por_tema: readonly ResultadoDeTema[]; creado_el?: Date | string | null }[]): UltimaPractica | null {
+  for (let i = resultados.length - 1; i >= 0; i--) {
+    const r = resultados[i]
+    if (r.tipo === 'diagnostico') continue
+    const total = r.por_tema.reduce((suma, t) => suma + t.total, 0)
+    if (total === 0) continue
+    const correctas = r.por_tema.reduce((suma, t) => suma + t.correctas, 0)
+    return { correctas, total, fecha: r.creado_el ? new Date(r.creado_el).toISOString() : null }
+  }
+  return null
+}
+
 export type EstadoDelTema = 'sabido' | 'reforzar' | 'sin_datos'
 
 /** Desde esta proporción de aciertos, el tema está sabido (con al menos 2 respuestas). */

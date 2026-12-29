@@ -15,6 +15,7 @@ import { miInstitucion } from '@/lib/instituciones-server'
 import { puedeDarCursos, puedeVerLaCoordinacion } from '@/lib/instituciones'
 import { leerTareasDelDocente } from '@/lib/tareas-del-docente-server'
 import { inicioDelDocente } from '@/lib/navegacion-del-docente-server'
+import { soloDaCursosDelInstituto } from '@/lib/plan-del-curso-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -97,6 +98,7 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   let coordinaSinMaterias = false
   let conCursoDelInstituto = false
   let soloCursosDelInstituto = false
+  let sinLineaDelPlan = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let linksPorVencer: LinkPorVencer[] = []
   let avisoDelPiloto: AvisoDelFinDelPiloto | null = null
@@ -193,8 +195,12 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     soloCursosDelInstituto = leidoInstituto.soloCursos
     sugerenciasVencidas = leidoInstituto.vencidas
     linksPorVencer = leidoInstituto.links
+    // L51 (C618): la línea del plan está en todas las secciones; solo se pregunta cuando no cuenta a nadie.
+    if (planInicial?.plan?.alumnos === 0) {
+      sinLineaDelPlan = (await conTope(async () => ((await getTeacherViewer()) ? soloDaCursosDelInstituto(docente.id) : false), 'linea-del-plan')) === true
+    }
     // L48-7 (J4): con un curso del instituto abierto, desde 15 días antes de que empiece a contar en el plan.
     avisoDelPiloto = conCursoDelInstituto ? avisoDelFinDelPiloto(process.env, new Date()) : null
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} avisoDelPiloto={avisoDelPiloto} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} sinLineaDelPlan={sinLineaDelPlan} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} avisoDelPiloto={avisoDelPiloto} />
 }

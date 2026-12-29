@@ -280,6 +280,11 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
     }
 
+    // L51 (J3): se llevaría en cascada el grupo con sus alumnos. Solo contesta que sí para una materia propia.
+    if (await esMateriaDelInstituto(userId, programId)) {
+      return NextResponse.json({ error: MATERIA_DEL_INSTITUTO.noSeEdita }, { status: 403 })
+    }
+
     const deletedRows = await sql`
       DELETE FROM teacher_programs
       WHERE id = ${programId} AND user_id = ${userId}

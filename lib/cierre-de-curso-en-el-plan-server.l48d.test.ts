@@ -29,11 +29,11 @@ beforeEach(() => {
 
 describe('alCerrarElCurso', () => {
   it('pasan a contar los alumnos de los grupos de ese curso y el plan alcanza', async () => {
-    expect(await alCerrarElCurso('doc', 'd@x.invalid', 1)).toEqual({ pasan: 4, total: 7, corto: null })
+    expect(await alCerrarElCurso('doc', 'd@x.invalid', 1)).toMatchObject({ pasan: 4, total: 7, corto: null })
   })
   it('si se pasa del cupo, dice para cuántos alcanza', async () => {
     m.resumen.mockResolvedValue({ estado: 'activo', cupo: 5, cupoGratis: 2, alumnosPorCurso: 35 })
-    expect(await alCerrarElCurso('doc', null, 1)).toEqual({ pasan: 4, total: 7, corto: { tipo: 'cupo', cupo: 5 } })
+    expect(await alCerrarElCurso('doc', null, 1)).toMatchObject({ pasan: 4, total: 7, corto: { tipo: 'cupo', cupo: 5 } })
   })
   it('justo en el cupo no está corto', async () => {
     m.resumen.mockResolvedValue({ estado: 'activo', cupo: 7, cupoGratis: 2, alumnosPorCurso: 35 })
@@ -51,7 +51,7 @@ describe('alCerrarElCurso', () => {
   })
   it('con otro curso abierto sobre el mismo programa no se mueve nadie', async () => {
     m.cursos.mockResolvedValue([{ id: 1, programaId: 5 }, { id: 2, programaId: 5 }])
-    expect(await alCerrarElCurso('doc', null, 1)).toEqual({ pasan: 0, total: 0, corto: null })
+    expect(await alCerrarElCurso('doc', null, 1)).toEqual({ pasan: 0, total: 0, materia: '', corto: null })
     expect(m.lugares).not.toHaveBeenCalled()
   })
   it('pasado el piloto (nada queda afuera del plan) no se mueve nadie', async () => {

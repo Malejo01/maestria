@@ -41,6 +41,23 @@ export async function cursosSinPlan(docenteId: string, ahora: Date = new Date())
   }
 }
 
+/**
+ * L51 (C618): tiene un curso abierto del instituto y ninguna materia propia fuera de esos cursos. Con eso, «0 alumnos en tu curso»
+ * habla de un plan que no usa.
+ */
+export async function soloDaCursosDelInstituto(docenteId: string): Promise<boolean> {
+  if (!(await cursosDisponibles()) || (await cursosDeLaDocente(docenteId)).length === 0) return false
+  const { materias } = await cursosSinPlan(docenteId)
+  const propias = (await sql`
+    SELECT 1 FROM teacher_programs
+    WHERE user_id = ${docenteId} AND status = 'active'
+      AND COALESCE((to_jsonb(teacher_programs) ->> 'personal')::boolean, false) = false
+      AND NOT (id = ANY(${materias}::int[]))
+    LIMIT 1
+  `) as unknown[]
+  return propias.length === 0
+}
+
 /** ¿Este pedido es de un curso del instituto que hoy no cuenta para el plan? Todo se lee filtrando por la docente. */
 export async function esDeUnCursoSinPlan(docenteId: string, pedido: CursoDelPedido, ahora: Date = new Date()): Promise<boolean> {
   const sin = await cursosSinPlan(docenteId, ahora)

@@ -136,9 +136,9 @@ describe('C413 · un solo botón primario', () => {
   })
 
   // L34-a (C484): el primer día el principal es «Empezar con 5 preguntas», arriba.
-  it('en el portal sin resultados, «Generar» es secundario', async () => {
+  it('C656 · en el portal sin resultados no hay botón abajo: queda solo el de arriba', async () => {
     const c = await montar({ ...portal, ...sinResultados })
-    expect(esPrimario(generar(c))).toBe(false)
+    expect(generar(c)).toBeNull()
   })
 })
 

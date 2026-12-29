@@ -1,3 +1,4 @@
+import { borradoresDe } from '@/lib/borradores-del-traspaso'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { cookies } from 'next/headers'
@@ -41,6 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     // de sumarse, así «Sumarme» encuentra su materia (y no crea una vacía que después archivaría la del invitado). Si falla, no se suma.
     let traspaso = false
     let reclamado = false
+    let borradores: ReturnType<typeof borradoresDe> | undefined
     const invitadoId = await verifyGuestToken((await cookies()).get(GUEST_COOKIE_NAME)?.value)
     if (invitadoId && invitadoId !== viewer.id && leido.data.traspaso !== 'no') {
       if (leido.data.traspaso !== 'si') {
@@ -54,6 +56,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       const hecho = await reclamarInvitado(viewer.id, invitadoId, viewer.displayName || null)
       traspaso = huboTraspasoReal(hecho)
       reclamado = true
+      if (hecho.claimed) borradores = borradoresDe(invitadoId, viewer.id, hecho.vigente)
     }
     const responder = (cuerpo: unknown, status = 200) => {
       const res = NextResponse.json(cuerpo, { status })
@@ -67,7 +70,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       return res
     }
     const r = await sumarse(viewer.id, slug, leido.data.token, viewer.isGuest)
-    if (r.ok) return responder({ ok: true, materiaId: r.materiaId, curso: r.curso, docente: r.docente, yaEstaba: r.yaEstaba, traspaso })
+    if (r.ok) return responder({ ok: true, materiaId: r.materiaId, curso: r.curso, docente: r.docente, yaEstaba: r.yaEstaba, traspaso, ...(borradores ? { borradores } : {}) })
     if (r.motivo === 'invitado') return responder({ error: T.sumarse.invitado, codigo: 'necesita_cuenta' }, 401)
     if (r.motivo === 'propio') return responder({ error: T.sumarse.esTuCurso }, 409)
     if (r.motivo === 'tope') return responder({ error: T.sumarse.lleno }, 409)

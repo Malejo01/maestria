@@ -121,6 +121,8 @@ export interface OpcionDePago {
   cupo: number
   mensual: { monto: number; link: string | null } | null
   pase: { monto: number; link: string | null } | null
+  /** L52 (C621): hay checkout de Mercado Pago en el servidor. Solo el booleano: el token no viaja nunca. */
+  checkout?: boolean
 }
 
 /** Las dos formas de pagar un nivel, con lo que haya configurado. */
@@ -132,6 +134,7 @@ export function opcionDePago(nivel: NivelPlan, env: Entorno = process.env): Opci
     cupo: cupoDeNivel(nivel),
     mensual: mensual === null ? null : { monto: mensual, link: linkDePago('mensual', nivel, env) },
     pase: pase === null ? null : { monto: pase, link: linkDePago('pase', nivel, env) },
+    ...(env.MERCADOPAGO_ACCESS_TOKEN?.trim() ? { checkout: true } : {}),
   }
 }
 
@@ -435,7 +438,7 @@ export interface CuerpoDeBloqueo {
 }
 
 export function mensajeVencido(cupoGratisVigente: number): string {
-  return `Tu plan venció. Podés seguir viendo tus materias, tus grupos y cómo le va a cada alumno, pero para generar, crear o sumar alumnos hace falta un plan. Si quedás con ${contar(cupoGratisVigente, 'alumno', 'alumnos')} o menos, seguís gratis.`
+  return `Tu plan venció. Podés seguir viendo tus materias, tus grupos y cómo le va a cada alumno, pero para generar, crear materias o grupos, o sumar alumnos hace falta un plan. Si quedás con ${contar(cupoGratisVigente, 'alumno', 'alumnos')} o menos, seguís gratis.`
 }
 export const MENSAJE_SIN_CUPO = 'Llegaste al cupo de alumnos de tu plan.'
 /** Lo que ve un alumno que intenta entrar a un grupo de un docente sin lugar. */

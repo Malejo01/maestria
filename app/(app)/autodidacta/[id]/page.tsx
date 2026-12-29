@@ -52,8 +52,9 @@ import { LoQueYaSabes } from '@/components/autodidacta/lo-que-ya-sabes'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useCursoInicial, useEncuestaDelExamenInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
-import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
+import { fechaCortaAR, fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
 import { mostrarPonerLaFecha } from '@/lib/autodidacta-sin-fecha'
 import { cn } from '@/lib/utils'
@@ -160,6 +161,11 @@ export default function MateriaAutodidactaPage() {
     else if (b?.isConnected) b.focus()
   }, [errorDeGen])
 
+  // L53 (C651): antes de generar otra se ofrece la que quedó a medias en esta materia (se pisa: hay un solo lugar).
+  const { antes, aviso: avisoDeLoEmpezado } = useAntesDePracticar(`materia-${id}`)
+  // Con `?practicar=` el que pregunta es ese aviso: el de la entrada no se dibuja debajo (serían dos diálogos).
+  const [llegoConTema, setLlegoConTema] = useState(false)
+
   // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
   const temaPedido = useRef<string | null>(null)
   // CD4: sin resultados «Practicá lo que quieras» viene plegado; cualquier ?practicar lo abre (BY2: se practica sin diagnóstico).
@@ -236,6 +242,7 @@ export default function MateriaAutodidactaPage() {
       return
     }
     // `empezar` es una función declarada más abajo (se eleva); acá sólo se llama una vez, con la materia ya cargada.
+    setLlegoConTema(true)
     void empezar(`tema:${tema}`, 'practica', temas, 5)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: solo cuando llega la materia; `empezar` se redeclara en cada dibujo y el pedido de `temaPedido` se consume una vez
   }, [materia])
@@ -304,7 +311,13 @@ export default function MateriaAutodidactaPage() {
   const delDiagnostico = temasDelDiagnostico(materia.unidades)
   const pedirDiagnostico = () => empezar('diagnostico', 'diagnostico', delDiagnostico.map((t) => ({ id: t.id, name: t.name })), diag.preguntas)
 
-  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number, tipos?: QuestionType[]) {
+  // El simulacro no se guarda (ver `idDeBorrador`): no pisa nada.
+  function empezar(...pedido: Parameters<typeof generar>) {
+    if (pedido[1] === 'simulacro') return void generar(...pedido)
+    antes(() => void generar(...pedido))
+  }
+
+  async function generar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number, tipos?: QuestionType[]) {
     if (!materia) return
     setEspera(donde)
     setErrorDeGen(null)
@@ -569,7 +582,8 @@ export default function MateriaAutodidactaPage() {
       }}
     >
       {/* CL1: lo empezado en esta materia (práctica o diagnóstico) se ofrece al entrar: no genera nada ni descuenta un uso. */}
-      <BorradorDePractica id={`materia-${materia.id}`} />
+      <BorradorDePractica id={`materia-${materia.id}`} callado={llegoConTema} />
+      {avisoDeLoEmpezado}
       {/* CM1: lo mismo con el trabajo práctico empezado (después del cuestionario, si hay los dos): seguir no genera nada. */}
       <BorradorDelTrabajoPractico
         materiaId={materia.id}
@@ -600,6 +614,11 @@ export default function MateriaAutodidactaPage() {
       )}
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
+        {materia.ultimaPractica && (
+          <p className="cuerpo-s text-texto-suave" data-ultima-practica="">
+            {T.ultimaPractica(materia.ultimaPractica.correctas, materia.ultimaPractica.total, materia.ultimaPractica.fecha ? fechaCortaAR(materia.ultimaPractica.fecha) : null)}
+          </p>
+        )}
         {/* C428: el bloque de la fecha (fecha, cambiarla, aviso y «Agendar») va junto y antes de la sugerencia de la docente. */}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">

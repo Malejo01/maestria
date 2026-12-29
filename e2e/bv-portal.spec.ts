@@ -56,7 +56,7 @@ const T = {
   todo: 'Todo el programa',
   unidad: 'Una unidad',
   cinco: '5 preguntas',
-  generar5: 'Generar 5 preguntas',
+  generar5: 'Empezar con 5 preguntas',
   cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
 }
 const PUBLICADAS = [

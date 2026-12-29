@@ -153,7 +153,7 @@ async function practicarLaUnidadUno(): Promise<string[]> {
   const campo = practicar.getByLabel(/^Otra cantidad/)
   await campo.fill('10')
   const antes = cuerposDelBanco.length
-  await practicar.getByRole('button', { name: 'Generar 10 preguntas' }).click()
+  await practicar.getByRole('button', { name: 'Empezar con 10 preguntas' }).click()
   await expect.poll(() => cuerposDelBanco.length, { timeout: 60_000, message: 'no llegó la respuesta de /api/generate-quiz' }).toBeGreaterThan(antes)
   const cuerpo = cuerposDelBanco[cuerposDelBanco.length - 1]
   expect([...(temasPedidos.at(-1) ?? [])].sort(), 'el pedido tiene que ser solo de la unidad 1').toEqual([...TEMAS_DE_LA_UNIDAD].sort())

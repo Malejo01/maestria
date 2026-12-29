@@ -429,7 +429,7 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
         <div aria-live="polite" data-al-plan>
           {alPlan && alPlan.pasan > 0 && alPlan.cursoId === (aCerrar?.id ?? alPlan.cursoId) && (
             <div className="space-y-1">
-              <p className="cuerpo-s text-texto">{T.docente.cerrar.pasanAlPlan(alPlan.pasan)}</p>
+              <p className="cuerpo-s text-texto">{T.docente.cerrar.pasanAlPlan(alPlan.pasan, alPlan.materia)}</p>
               {alPlan.corto && (
                 <>
                   <p className="cuerpo-s font-semibold text-texto">

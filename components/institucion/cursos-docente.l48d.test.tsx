@@ -23,16 +23,16 @@ afterEach(cleanup)
 
 describe('cerrar un curso: el plan', () => {
   it('dice cuántos alumnos pasan a contar, sin link si el plan alcanza', async () => {
-    pedirJson.mockResolvedValue({ data: { pasan: 4, total: 7, corto: null } })
+    pedirJson.mockResolvedValue({ data: { pasan: 4, total: 7, corto: null, materia: 'M eqa' } })
     const dialogo = await abrir()
     expect(pedirJson.mock.calls[0][0]).toBe('/api/teacher/institucion/cursos/4')
-    expect(await screen.findByText('4 alumnos pasan a contar en tu plan.')).toBeTruthy()
+    expect(await screen.findByText(T.docente.cerrar.pasanAlPlan(4, 'M eqa'))).toBeTruthy()
     expect(dialogo.querySelector('a')).toBeNull()
   })
   it('si se pasa del cupo, dice para cuántos alcanza y lleva a los planes', async () => {
-    pedirJson.mockResolvedValue({ data: { pasan: 1, total: 6, corto: { tipo: 'cupo', cupo: 5 } } })
+    pedirJson.mockResolvedValue({ data: { pasan: 1, total: 6, corto: { tipo: 'cupo', cupo: 5 }, materia: 'M eqa' } })
     await abrir()
-    expect(await screen.findByText('1 alumno pasa a contar en tu plan.')).toBeTruthy()
+    expect(await screen.findByText(T.docente.cerrar.pasanAlPlan(1, 'M eqa'))).toBeTruthy()
     expect(screen.getByText(/Tu plan alcanza para 5 alumnos: con estos serían 6\./)).toBeTruthy()
     expect(screen.getByRole('link', { name: T.docente.cerrar.verPlanes }).getAttribute('href')).toBe('/precios')
   })

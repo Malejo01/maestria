@@ -36,7 +36,7 @@ export function useDetalleDelBorrado(programId: number | null, modalidad: Modali
   if (cuenta && cuenta.programId === programId) {
     const { tareas, grupos, alumnos } = cuenta.datos
     const nada = tareas === 0 && alumnos === 0 && (cuenta.datos.modalidad === 'particular' || grupos === 0)
-    texto = nada ? T.detalle : T.detalleConContenido(cuenta.datos)
+    texto = nada && !cuenta.datos.deCurso ? T.detalle : T.detalleConContenido(cuenta.datos)
   }
   if (programId !== null && texto !== ultimo) setUltimo(texto)
   return programId === null ? ultimo : texto

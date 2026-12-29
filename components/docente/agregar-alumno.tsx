@@ -10,6 +10,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE } from '@/lib/textos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { SubirPrograma, precargarSubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
+import type { PlanVencido } from '@/components/docente/use-plan-vencido'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
@@ -66,6 +67,7 @@ export function AgregarAlumno({
   alCerrarFoco,
   hayLa051 = false,
   cursos = SIN_CURSOS,
+  vencido = null,
 }: {
   abierto: boolean
   onCambiar: (abierto: boolean) => void
@@ -79,6 +81,8 @@ export function AgregarAlumno({
   hayLa051?: boolean
   /** EQB28.1: los cursos abiertos (vacío para la particular). Con dos o más en la materia elegida, hay que elegir uno. */
   cursos?: CursoAbierto[]
+  /** L52 (C624): el plan vencido, si lo está. Lo lee quien abre el diálogo. */
+  vencido?: PlanVencido | null
 }) {
   const id = useId()
   const lista: MateriaDelDocente[] = useMemo(
@@ -125,6 +129,10 @@ export function AgregarAlumno({
   const [copiado, setCopiado] = useState<'no' | 'si' | 'fallo'>('no')
   // G3: el alta se frenó por el plan (402). Se muestra la pantalla de límite.
   const [bloqueo, setBloqueo] = useState<CuerpoDeBloqueo | null>(null)
+
+  // C624: vencida, se muestra antes de llenar nada (salvo que haya una materia de un curso del instituto, que no cuenta).
+  const vencidoDeEntrada = vencido && !materias.some((m) => vencido.sinPlan.materias.includes(m.id)) && !listo ? vencido.bloqueo : null
+  const limite = bloqueo ?? vencidoDeEntrada
 
   const materiaElegida: 'nueva' | number | null =
     eleccion !== undefined ? eleccion : lista.length === 0 && hayLa051 ? 'nueva' : materiaInicial(lista)
@@ -364,16 +372,16 @@ export function AgregarAlumno({
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent
         onCloseAutoFocus={alCerrarFoco}
-        className={`max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
+        className={`max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-lg border-borde ${limite ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
       >
-        {bloqueo ? (
+        {limite ? (
           <PantallaDeLimite
-            bloqueo={bloqueo}
+            bloqueo={limite}
             // EQB29.1 · El curso elegido o, sin campo, el único abierto de la materia.
             destino={curso ?? (cursosDeLaMateria.length === 1 ? cursosDeLaMateria[0].id : null)}
             materiaDelAlta={existente?.id}
             alIr={() => cerrar(false)}
-            onVolver={() => setBloqueo(null)}
+            onVolver={() => (bloqueo ? setBloqueo(null) : cerrar(false))}
           />
         ) : listo ? (
           <>

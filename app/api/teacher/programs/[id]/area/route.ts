@@ -3,9 +3,10 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { esAreaId, esCaracter } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
+import { esMateriaDelInstituto } from '@/lib/materia-del-instituto-server'
 import { captureRouteFailure } from '@/lib/observability'
 import type { PedagogyProfile, ProgramUnit } from '@/lib/types'
-import { ERRORES_API } from '@/lib/textos'
+import { ERRORES_API, MATERIA_DEL_INSTITUTO } from '@/lib/textos'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
@@ -43,6 +44,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     `) as { subject_name: string; pedagogy_profile: PedagogyProfile | null; units: ProgramUnit[] | null }[]
     const programa = filas[0]
     if (!programa) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
+    // L51 (C616): como el resto de J3, mientras dure el piloto.
+    if (await esMateriaDelInstituto(docente.id, programId)) return NextResponse.json({ error: MATERIA_DEL_INSTITUTO.noSeEdita }, { status: 403 })
 
     let perfil = { ...(programa.pedagogy_profile ?? {}) } as PedagogyProfile
     let unidades = Array.isArray(programa.units) ? programa.units : []

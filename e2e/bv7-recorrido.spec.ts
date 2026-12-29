@@ -281,7 +281,7 @@ test('1 · Rectora (Android 390 × 844): Análisis Matemático I, 5 preguntas co
     await mirarMain(p, 'rectora', 'practicar')
     await captura(p, 'rectora-05-practicar')
     const tEmpezar = Date.now()
-    await tocar(p.getByRole('button', { name: 'Generar 5 preguntas', exact: true }))
+    await tocar(p.getByRole('button', { name: 'Empezar con 5 preguntas', exact: true }))
     await p.getByRole('button', { name: /^Verificar/ }).waitFor({ state: 'visible', timeout: PASO })
     medidas.rectora.empezarAPrimeraPregunta_ms = Date.now() - tEmpezar
     medidas.rectora.toquesHastaLaPrimeraPregunta = cuenta.toques

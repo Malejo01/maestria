@@ -31,7 +31,7 @@ import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial
 import { AUTODIDACTA as T, CARGA_FALLIDA, NO_ENCONTRADA } from '@/lib/textos'
 
 // BW2: el botón de «Elegí qué practicar» dice cuántas preguntas genera («Generar 10 preguntas»), ya no «Empezar».
-const GENERAR = /^Generar \d+ preguntas?$/
+const GENERAR = /^Empezar con \d+ preguntas?$/
 
 const materia = (nivel: string) => ({
   id: 57,

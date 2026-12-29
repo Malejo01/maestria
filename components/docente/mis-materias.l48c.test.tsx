@@ -54,6 +54,7 @@ describe('Mis materias · materia del instituto', () => {
     fireEvent.click(screen.getByRole('button', { name: MIS_MATERIAS.verDetalle('Didáctica del instituto') }))
     await screen.findByRole('dialog')
     expect(screen.queryByRole('button', { name: MIS_MATERIAS.editarMateria })).toBeNull()
-    expect(screen.getByRole('button', { name: MIS_MATERIAS.eliminarMateria })).toBeTruthy()
+    // L51 (J3): tampoco «eliminar».
+    expect(screen.queryByRole('button', { name: MIS_MATERIAS.eliminarMateria })).toBeNull()
   })
 })

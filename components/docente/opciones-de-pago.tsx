@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { formatearPesos } from '@/lib/numeros'
 import { Boton } from '@/components/sistema/boton'
 import { type OpcionDePago } from '@/lib/planes'
@@ -20,6 +21,15 @@ const T = PLAN.opciones
 export function OpcionesDePago({ opcion, className }: { opcion: OpcionDePago | null; className?: string }) {
   const mensual = opcion?.mensual?.link ? opcion.mensual : null
   const pase = opcion?.pase?.link ? opcion.pase : null
+
+  // L52 (C621): sin link fijo pero con checkout, se paga desde /precios (que muestra solo lo que tiene precio).
+  if (opcion?.checkout && !mensual && !pase && (opcion.mensual || opcion.pase)) {
+    return (
+      <Boton asChild className={className}>
+        <Link href="/precios">{T.verPlanesYPrecios}</Link>
+      </Boton>
+    )
+  }
 
   if (!opcion || (!mensual && !pase)) {
     return <p className={cn('nota text-texto-suave', className)}>{T.sinPago}</p>

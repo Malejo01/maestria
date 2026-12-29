@@ -45,6 +45,7 @@ import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-c
 import { minimoDeArmar } from '@/lib/minimo-del-repaso'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
+import { usePlanVencido } from '@/components/docente/use-plan-vencido'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { RevisionEnVivo } from '@/components/docente/revision-perezosa'
 
@@ -172,6 +173,10 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     0
   )
   const esDocente = userProfile?.role === 'DOCENTE'
+  // L52 (C624): vencida, «Generar» no pide cantidad ni enfoque. La materia y el grupo de un curso del instituto no cuentan.
+  const vencido = usePlanVencido(esDocente)
+  const frenoPorVencido =
+    vencido && !vencido.sinPlan.materias.includes(Number(subject.programId)) && !vencido.sinPlan.grupos.includes(Number(classroomId)) ? vencido.bloqueo : null
   // BM2k: `?banco=1` (del enlace del banco) muestra «Sumar del banco» arriba, sin pedir un tema antes.
   const parametrosDeLaUrl = useSearchParams()
   const sumarDesdeElBanco = parametrosDeLaUrl?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
@@ -1082,7 +1087,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-superficie-base border-t-2 border-borde z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
           <Button
-            onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => setShowModeDialog(true)}
+            onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => (frenoPorVencido ? setBloqueoPlan(frenoPorVencido) : setShowModeDialog(true))}
             data-recorrido="cuestionario"
             data-foco-de-limite="generar"
             disabled={isLoading || !listaParaGenerar}

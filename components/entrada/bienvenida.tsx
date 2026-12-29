@@ -30,7 +30,7 @@ import {
 import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
 import { almacenDelNavegador } from '@/lib/almacen-local'
 import { avisarTraspasoHecho } from '@/lib/aviso-de-traspaso'
-import { huboTraspasoReal } from '@/lib/traspaso-invitado'
+import { huboTraspasoReal, moverBorradoresDelInvitado } from '@/lib/traspaso-invitado'
 import { inicioDe } from '@/lib/navegacion'
 import { marcarPrimeraVezVista } from '@/lib/primera-vez'
 import { recuperarRol } from '@/lib/recuperar-rol'
@@ -83,7 +83,12 @@ async function motivoDeRechazo(codigo: string, salida: AbortSignal): Promise<str
 /** EQD8.1 · true solo si el servidor confirmó que movió algo del invitado. Con tope: la bienvenida no espera de más. */
 function traspasarLoDeInvitado(): Promise<boolean> {
   return fetch('/api/student/guest/claim', { method: 'POST', signal: AbortSignal.timeout(8000) })
-    .then(async (res) => res.ok && huboTraspasoReal(await res.json()))
+    .then(async (res) => {
+      if (!res.ok) return false
+      const data = await res.json()
+      moverBorradoresDelInvitado(data)
+      return huboTraspasoReal(data)
+    })
     .catch(() => false)
 }
 

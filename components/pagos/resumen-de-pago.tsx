@@ -32,6 +32,14 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   const pideDeclaracion = pedido.plan === 'pase_alumno'
   // LS377 · Volver atrás desde Mercado Pago devuelve la página con «Yendo…» puesto: se destraba.
   useAlVolverDelCache(() => setPagando(false))
+  // L52 (C629): deshabilitado mientras va, el botón suelta el foco; si falla, se le devuelve.
+  const botonDePagar = useRef<HTMLButtonElement>(null)
+  const devolverElFoco = useRef(false)
+  useEffect(() => {
+    if (pagando || !devolverElFoco.current) return
+    devolverElFoco.current = false
+    botonDePagar.current?.focus()
+  }, [pagando])
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
   const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}|${pedido.alcance ?? ''}`
@@ -77,6 +85,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '', ...(resumen?.cobro ? { montoEsperado: resumen.cobro.monto } : {}), ...(pideDeclaracion ? { declaracionAdulto: declaro } : {}) }),
     })
     if ('error' in res) {
+      devolverElFoco.current = true
       setPagando(false)
       if (res.codigo === 'monto_cambio') {
         // COM3: el monto cambió: se vuelve a pedir el resumen (con el total nuevo) y se avisa; no se cobra nada.
@@ -181,7 +190,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       {resumen?.canje && cobro && (
         <div className="space-y-2" data-canje="">
           <p className="cuerpo-s font-semibold text-logrado">{T.canje.regalado}</p>
-          <Boton className="w-full" disabled={pagando} onClick={pagar}>
+          <Boton ref={botonDePagar} className="w-full" disabled={pagando} onClick={pagar}>
             {pagando && <Cargando />}
             {pagando ? T.canje.activando : T.canje.activar}
           </Boton>
@@ -191,7 +200,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       {resumen?.conCheckout && !resumen.canje && cobro && (
         <div className="space-y-2">
           {pideDeclaracion && casillaDeDeclaracion}
-          <Boton className="w-full" disabled={pagando || cobro.monto <= 0 || (pideDeclaracion && !declaro)} onClick={pagar}>
+          <Boton ref={botonDePagar} className="w-full" disabled={pagando || cobro.monto <= 0 || (pideDeclaracion && !declaro)} onClick={pagar}>
             {pagando && <Cargando />}
             {pagando ? T.yendo : T.pagarConMercadoPago}
           </Boton>

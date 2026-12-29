@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Anuncio } from '@/components/sistema/anuncio'
@@ -10,9 +10,13 @@ import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { GuardarAlVolver, olvidarElCierre } from '@/components/portal/guardar-al-volver'
 import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
-import { PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
+import { CUESTIONARIO_EMPEZADO, PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
+import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
+import { empezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
 import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
 import { mensajeDeFalla } from '@/lib/falla-de-red'
+
+const sinSuscripcion = () => () => {}
 
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
@@ -24,6 +28,7 @@ import { mensajeDeFalla } from '@/lib/falla-de-red'
 export function Portada({
   portal,
   quien: quienInicial,
+  viewerId = null,
   empezadas = [],
   practicoEnOtro = false,
   repasar = {},
@@ -34,6 +39,8 @@ export function Portada({
 }: {
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean; rol?: string | null } | null
+  /** L53 (C654) · Para leer lo que dejó a medias en este navegador. */
+  viewerId?: string | null
   /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
   empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
   /** L50 (C604) · Un invitado sin materias acá pero con algo en otro lado (otro instituto o un grupo): «Empezar de nuevo» también lo borra. */
@@ -175,6 +182,19 @@ export function Portada({
 
   const primerNombre = quien?.nombre.trim().split(/\s+/)[0] ?? ''
 
+  // L53 (C654): lo guardado en el navegador se lee recién después de hidratar.
+  const montado = useSyncExternalStore(sinSuscripcion, () => true, () => false)
+  const aMedias = useMemo(() => {
+    const mapa = new Map<number, string>()
+    if (!montado) return mapa
+    const almacen = almacenDelNavegador()
+    for (const m of empezadas) {
+      const e = empezadoDeLaMateria(almacen, viewerId, m.id, new Date())
+      if (e?.tipo === 'cuestionario') mapa.set(m.id, CUESTIONARIO_EMPEZADO.progreso(e.respondidas, e.total))
+    }
+    return mapa
+  }, [montado, viewerId, empezadas])
+
   // L50 (C606) · Una docente (o la coordinación) mira cómo lo ven sus alumnos: sin crear materias propias.
   const esDocente = Boolean(quien && !quien.esInvitado && quien.rol === 'DOCENTE')
   const sinMaterias = portal.carreras.length === 0
@@ -284,9 +304,10 @@ export function Portada({
                   <span className="flex min-w-0 flex-col">
                     <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
                     {(m.unidades ?? 0) > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades ?? 0, m.temas ?? 0)}</span>}
+                    {aMedias.has(m.id) && <span className="nota font-semibold text-texto">{aMedias.get(m.id)}</span>}
                     {(repasar[m.nombre] ?? 0) > 0 && <span className="nota text-texto">{REPASO.aviso(repasar[m.nombre])}</span>}
                   </span>
-                  <span className="cuerpo-s font-semibold text-accion">{PORTAL.portada.seguir}</span>
+                  <span className="cuerpo-s font-semibold text-accion">{aMedias.has(m.id) ? CUESTIONARIO_EMPEZADO.seguir : PORTAL.portada.seguir}</span>
                 </Link>
               </li>
             ))}
@@ -304,7 +325,7 @@ export function Portada({
       <ConfirmarAccion
         abierto={confirmarSalida}
         titulo={PORTAL.portada.empezarDeNuevo.titulo(primerNombre)}
-        detalle={PORTAL.portada.empezarDeNuevo.detalle(primerNombre)}
+        detalle={PORTAL.portada.empezarDeNuevo.detalle}
         textoConfirmar={PORTAL.portada.empezarDeNuevo.confirmar}
         textoCancelar={PORTAL.portada.empezarDeNuevo.seguir(primerNombre)}
         confirmarComo="secundario"

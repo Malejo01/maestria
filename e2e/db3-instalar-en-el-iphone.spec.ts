@@ -67,7 +67,7 @@ test('DB3 · la invitada del portal practica 5 preguntas en el iPhone y los resu
   await expect(practicar).toBeVisible()
   await practicar.getByLabel('Todo el programa', { exact: true }).check()
   await practicar.getByLabel(/^Otra cantidad/).fill('5')
-  await practicar.getByRole('button', { name: 'Generar 5 preguntas' }).click()
+  await practicar.getByRole('button', { name: 'Empezar con 5 preguntas' }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 30_000 })
   for (let i = 0; i < 5; i++) await responderUna(page)
 
