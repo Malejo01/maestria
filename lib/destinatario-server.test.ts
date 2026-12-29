@@ -164,8 +164,10 @@ describe('CZ2 · con la 079, los resultados de la duplicada pasan a la materia d
     const t = m.sentencias[juntar()]
     expect(t).toContain('r.user_id = ?')
     expect(t).toContain('g.user_id = ?')
-    expect(t).toContain("g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL")
-    expect(t).toContain("e.user_id = ? AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id")
+    // C667: sin filtro de estado sobre la invitada (la unión archiva materias); la destino, la de la cuenta o, si no tiene, la suya.
+    expect(t).toContain('g.personal = TRUE AND g.programa_compartido_id IS NOT NULL')
+    expect(t).toContain("e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id AND e.id <> g.id")
+    expect(t).toContain('(e.user_id = ? OR (e.user_id = ? AND NOT EXISTS (')
   })
   it('el paso de los resultados no toca usos, trabajos prácticos ni opiniones; los de diagnóstico se mudan de materia en su propio paso (L54)', async () => {
     m.hay079 = true

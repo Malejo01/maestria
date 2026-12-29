@@ -201,6 +201,26 @@ async function dejarElDiagnosticoAMedias(page: Page, invitadaId: string, materia
   return cuantas
 }
 
+/** La docente las tiene en su grupo y las une por la ruta real («unir»): A pasa a B. */
+async function unirPorLaDocente(sql: Sql, browser: import('@playwright/test').Browser, docenteId: string, a: string, b: string, nombre: string) {
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
+            VALUES (${docenteId}, ${`${docenteId}@staging.invalid`}, 'Docente Ficticia L54 cadena', 'DOCENTE', true, 'curso', NOW(), NOW())`
+  const [programa] = (await sql`INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units)
+                                VALUES (${docenteId}, ${`${PREFIJO}${nombre} ${SUFIJO}`}, '{}'::jsonb, '[]'::jsonb) RETURNING id`) as { id: number }[]
+  const [grupo] = (await sql`INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
+                             VALUES (${docenteId}, ${programa.id}, ${`${PREFIJO}${nombre} ${SUFIJO}`}, ${`L4${Math.random().toString(36).slice(2, 6).toUpperCase()}`}, 'open') RETURNING id`) as { id: number }[]
+  const miembro = async (userId: string, quien: string) =>
+    Number(((await sql`INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status)
+                       VALUES (${grupo.id}, ${userId}, ${quien}, false, 'active') RETURNING id`) as { id: number }[])[0].id)
+  const miembroA = await miembro(a, `${PREFIJO}A`)
+  const miembroB = await miembro(b, `${PREFIJO}B`)
+  const docente = await contextoDeAlumna(browser)
+  await entrarConId(docente.page, docenteId)
+  const union = await docente.page.request.post('/api/teacher/duplicados', { data: { accion: 'unir', classroomId: Number(grupo.id), viejoMemberId: miembroB, nuevoMemberId: miembroA } })
+  expect(union.status()).toBe(200)
+  await docente.ctx.close()
+}
+
 /** Entra con la cuenta en el mismo navegador (la cookie de invitada sigue), vuelve a la portada y devuelve lo que contestó el reclamo. */
 async function entrarConLaCuentaYReclamar(page: Page, cuentaId: string) {
   await entrarConId(page, cuentaId)
@@ -292,9 +312,8 @@ test('cadena · A se une a B, B entra con su cuenta y el diagnóstico de A se te
   const sql = await sqlPromesa
   const cuentaId = `${PREFIJO}${SUFIJO}-cu2`
   const docenteId = `${PREFIJO}${SUFIJO}-do2`
-  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at) VALUES
-    (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`${PREFIJO}Cuenta dos ${SUFIJO}`}, 'ALUMNO', true, NULL, NOW(), NOW()),
-    (${docenteId}, ${`${docenteId}@staging.invalid`}, 'Docente Ficticia L54 cadena', 'DOCENTE', true, 'curso', NOW(), NOW())`
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
+            VALUES (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`${PREFIJO}Cuenta dos ${SUFIJO}`}, 'ALUMNO', true, NULL, NOW(), NOW())`
 
   // La cuenta ya tenía la materia.
   const antes = await contextoDeAlumna(browser)
@@ -312,21 +331,8 @@ test('cadena · A se une a B, B entra con su cuenta y el diagnóstico de A se te
   await sembrarPractica(sql, invitadaB.id, invitadaB.materia)
   await b.ctx.close()
 
-  // La docente las tiene en su grupo y las une por la ruta real («unir»): A pasa a B y su materia, repetida, queda archivada.
-  const [programa] = (await sql`INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units)
-                                VALUES (${docenteId}, ${`${PREFIJO}Materia ${SUFIJO}`}, '{}'::jsonb, '[]'::jsonb) RETURNING id`) as { id: number }[]
-  const [grupo] = (await sql`INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
-                             VALUES (${docenteId}, ${programa.id}, ${`${PREFIJO}Grupo ${SUFIJO}`}, ${`L4${Math.random().toString(36).slice(2, 6).toUpperCase()}`}, 'open') RETURNING id`) as { id: number }[]
-  const miembro = async (userId: string, nombre: string) =>
-    Number(((await sql`INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status)
-                       VALUES (${grupo.id}, ${userId}, ${nombre}, false, 'active') RETURNING id`) as { id: number }[])[0].id)
-  const miembroA = await miembro(invitadaA.id, `${PREFIJO}A`)
-  const miembroB = await miembro(invitadaB.id, `${PREFIJO}B`)
-  const docente = await contextoDeAlumna(browser)
-  await entrarConId(docente.page, docenteId)
-  const union = await docente.page.request.post('/api/teacher/duplicados', { data: { accion: 'unir', classroomId: Number(grupo.id), viejoMemberId: miembroB, nuevoMemberId: miembroA } })
-  expect(union.status()).toBe(200)
-  await docente.ctx.close()
+  // La docente las une por la ruta real: A pasa a B y su materia, repetida, queda archivada.
+  await unirPorLaDocente(sql, browser, docenteId, invitadaA.id, invitadaB.id, 'Cadena')
   const [archivada] = (await sql`SELECT user_id, status FROM teacher_programs WHERE id = ${invitadaA.materia}`) as { user_id: string; status: string }[]
   expect(archivada).toEqual({ user_id: invitadaB.id, status: 'archived' })
 
@@ -344,5 +350,35 @@ test('cadena · A se une a B, B entra con su cuenta y el diagnóstico de A se te
   expect(r.d).toBe(1)
   const usos = (await sql`SELECT program_id FROM autodidacta_usos WHERE user_id = ${cuentaId} AND tipo = 'diagnostico'`) as { program_id: number }[]
   expect(usos.map((u) => Number(u.program_id))).toEqual([materiaDeLaCuenta])
+  await a.ctx.close()
+})
+
+test('C667 · las prácticas de A no se quedan en la materia archivada: ni al unir ni al entrar con la cuenta', async ({ browser }) => {
+  test.setTimeout(600_000)
+  const sql = await sqlPromesa
+  const cuentaId = `${PREFIJO}${SUFIJO}-cu3`
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
+            VALUES (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`${PREFIJO}Cuenta tres ${SUFIJO}`}, 'ALUMNO', true, NULL, NOW(), NOW())`
+
+  const a = await contextoDeAlumna(browser)
+  const invitadaA = await entrarComoInvitada(sql, a.page, `${PREFIJO}inv-${SUFIJO}-c`)
+  await sembrarPractica(sql, invitadaA.id, invitadaA.materia)
+  const b = await contextoDeAlumna(browser)
+  const invitadaB = await entrarComoInvitada(sql, b.page, `${PREFIJO}inv-${SUFIJO}-d`)
+  await b.ctx.close()
+  await unirPorLaDocente(sql, browser, `${PREFIJO}${SUFIJO}-do3`, invitadaA.id, invitadaB.id, 'C667')
+
+  const resultados = async (usuario: string) =>
+    ((await sql`SELECT program_id, movido_de FROM autodidacta_resultados WHERE user_id = ${usuario} ORDER BY id`) as { program_id: number; movido_de: number | null }[])
+      .map((r) => [Number(r.program_id), r.movido_de === null ? null : Number(r.movido_de)])
+  // Al unir: la práctica de A está en la materia de B, con de dónde vino.
+  expect(await resultados(invitadaB.id)).toEqual([[invitadaB.materia, invitadaA.materia]])
+
+  // Como lo dejaba una unión anterior a C667: una práctica en la materia archivada. Al entrar con la cuenta, también llega.
+  await sembrarPractica(sql, invitadaB.id, invitadaA.materia)
+  const cuerpo = await entrarConLaCuentaYReclamar(a.page, cuentaId)
+  expect(cuerpo.movedResults).toBe(2)
+  // La cuenta no tenía la materia: la de B pasa a ser la suya, con las dos prácticas.
+  expect(await resultados(cuentaId)).toEqual([[invitadaB.materia, invitadaA.materia], [invitadaB.materia, invitadaA.materia]])
   await a.ctx.close()
 })

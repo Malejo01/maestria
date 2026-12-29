@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { tieneLa079 } from '@/lib/valvulas-institucion'
 import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma } from '@/lib/instituciones'
 import { destinatarioDisponible } from '@/lib/destinatario-server'
 import { tieneLa080 } from '@/lib/programas-compartidos-banco-server'
@@ -285,7 +286,7 @@ export async function descartarDuplicado(docenteId: string, classroomId: number,
 export function consultasDeUnion(
   viejo: string,
   nuevo: string,
-  opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean; conMateriasPersonales?: boolean; conCursos?: boolean; conBanco?: boolean; conResultadosDeExamen?: boolean },
+  opciones: { opcionales: ReadonlySet<string>; conLa052: boolean; conLa028: boolean; conMateriasPersonales?: boolean; conCursos?: boolean; conBanco?: boolean; conResultadosDeExamen?: boolean; conMovidoDe?: boolean },
 ) {
   const q = [
     // 1. La guarda.
@@ -344,6 +345,18 @@ export function consultasDeUnion(
       q.push(sql`
         UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE, retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END, updated_at = NOW()
         WHERE user_id = ${nuevo} AND personal = TRUE AND curso_id IS NOT NULL
+          AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
+      `)
+    }
+    // C667: antes de archivar, los resultados de la materia repetida pasan a la activa de la que queda (con `movido_de`, 079), para que
+    // los vea en su materia. Sin la 079 se quedan en la archivada, como antes.
+    if (opciones.conMovidoDe && o.has('autodidacta_resultados')) {
+      q.push(sql`
+        UPDATE autodidacta_resultados r SET program_id = e.id, movido_de = g.id
+        FROM teacher_programs g, teacher_programs e
+        WHERE r.user_id = ${nuevo} AND r.program_id = g.id
+          AND g.user_id = ${nuevo} AND g.personal = TRUE AND g.programa_compartido_id IS NOT NULL
+          AND e.user_id = ${viejo} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
           AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${nuevo} AND u.claimed_by_user_id = ${viejo})
       `)
     }
@@ -441,6 +454,7 @@ export async function unirMiembros(docenteId: string, classroomId: number, viejo
     conCursos: columnas.materiasPersonales && columnas.cursos,
     conBanco: await tieneLa080(),
     conResultadosDeExamen: await tieneLa082(),
+    conMovidoDe: await tieneLa079(),
   })
   await sql.transaction(consultas)
   return 'ok'

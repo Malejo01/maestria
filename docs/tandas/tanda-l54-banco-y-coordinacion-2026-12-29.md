@@ -15,7 +15,7 @@ Sale del recorrido de ux-ui por staging, sin `route.fulfill`. Lo probaron un inv
 - **C661 (antes de una demo):** en staging, de las 9 materias publicadas, solo 2 cubren 5, 10 y 20 preguntas desde el banco. En las demás, «Empezar» llama a la IA sin avisar. Producción se mira aparte, con agregados de solo lectura.
 - **C663:** ¿los totales de un curso cerrado se conservan?
 
-## C667 · pendiente, ítem aparte después de este commit (anterior a L54)
+## C667 · hecho (el problema era anterior a L54)
 
 **Escenario.** La invitada A practica en el portal. La docente la une a la invitada B, que tiene la misma materia: la de A queda archivada. Los resultados de A cambian de dueña, pero siguen en la materia archivada. B no los ve en su materia, y si después entra con su cuenta tampoco pasan a la materia de la cuenta. Visto por lectura; no está probado contra la base.
 

@@ -80,8 +80,12 @@ function pasosDeMaterias(guestId: string, userId: string, conCursos: boolean, co
         UPDATE autodidacta_resultados r SET program_id = e.id, movido_de = g.id
         FROM teacher_programs g, teacher_programs e
         WHERE r.user_id = ${guestId} AND r.program_id = g.id
-          AND g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
-          AND e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
+          AND g.user_id = ${guestId} AND g.personal = TRUE AND g.programa_compartido_id IS NOT NULL
+          AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id AND e.id <> g.id
+          AND (e.user_id = ${userId} OR (e.user_id = ${guestId} AND NOT EXISTS (
+            SELECT 1 FROM teacher_programs y
+            WHERE y.user_id = ${userId} AND y.personal = TRUE AND y.status = 'active' AND y.programa_compartido_id = g.programa_compartido_id
+          )))
       `,
     )
   }
