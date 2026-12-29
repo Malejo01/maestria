@@ -7,6 +7,7 @@ import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/l
 import { captureRouteFailure } from '@/lib/observability'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { conIntentosDeMas } from '@/lib/intentos-de-mas-server'
 import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { tieneLa063 } from '@/lib/pistas-en-tareas-server'
 import { preguntasParaElAlumno } from '@/lib/pregunta-alumno'
@@ -72,7 +73,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 
     // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
-    const [row] = await conDestinatarios([rows[0]])
+    const [row] = await conIntentosDeMas(await conDestinatarios([rows[0]]), viewer.id)
 
     // L0: una asignación individual de otra persona no se abre, aunque el
     // alumno sea del mismo grupo y tenga el id.

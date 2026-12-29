@@ -13,6 +13,7 @@ import { puedeEntregarDiagnostico } from '@/lib/diagnostico-alumnos'
 import { MIS_GRUPOS, ERRORES_API } from '@/lib/textos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { conIntentosDeMas } from '@/lib/intentos-de-mas-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
@@ -142,7 +143,7 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
   if (rows.length === 0) return { error: ERRORES_API.noEncontramosEsaTareaEnTus, status: 404 as const }
 
   // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
-  const [row] = (await conDestinatarios([rows[0]])) as AssignmentContextRow[]
+  const [row] = (await conIntentosDeMas(await conDestinatarios([rows[0]]), userId)) as AssignmentContextRow[]
   // L0: un intento sobre la asignación individual de otra persona se rechaza.
   if (!visibleParaAlumno(destinatarioDeFila(row as unknown as Record<string, unknown>), userId)) {
     return { error: ERRORES_API.estaTareaEsParaOtroAlumno, status: 403 as const }
@@ -181,7 +182,9 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
     return { error: ASSIGNMENT_STATE_LABEL[state], status: 403 as const }
   }
 
-  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1, esTarea: row.tipo === 'tarea', esDiagnostico: row.tipo === 'diagnostico' }
+  // EQE6.1: los intentos que le sumó su docente, para el candado del final (que vuelve a leer el tope de la tarea).
+  const deMas = Number(row.max_attempts ?? 0) - Number(rows[0].max_attempts ?? 0)
+  return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1, esTarea: row.tipo === 'tarea', esDiagnostico: row.tipo === 'diagnostico', deMas }
 }
 
 export async function POST(req: Request) {
@@ -262,6 +265,7 @@ export async function POST(req: Request) {
     const rawPracticaExtraId = Number(body?.practicaExtraId)
     let practicaExtraId: number | null = esIdDeLaBase(rawPracticaExtraId) ? rawPracticaExtraId : null
     let attemptNumber: number | null = null
+    let intentosDeMas = 0
     /** EQC1.10: una tarea que no es diagnóstico (AK) le devuelve al navegador lo que se guardó. */
     let devolverCorreccion = false
     /** EQD1.4: se anota en el intento, que sigue diciendo que fue un diagnóstico aunque el cuestionario se borre. */
@@ -281,6 +285,7 @@ export async function POST(req: Request) {
       classroomId = context.classroomId
       assignmentId = context.assignmentId
       attemptNumber = context.attemptNumber
+      intentosDeMas = context.deMas ?? 0
       // Ante la duda, nada (AK): sólo si la base dice que es una tarea. La entrega de un diagnóstico recién cerrado vuelve sin `esTarea`.
       devolverCorreccion = context.esTarea === true
       fueUnDiagnostico = context.esDiagnostico === true
@@ -572,7 +577,7 @@ export async function POST(req: Request) {
       consultas.push(sql`
         SELECT CASE
                  WHEN a.max_attempts IS NOT NULL
-                  AND (SELECT COUNT(*) FROM quiz_attempts q WHERE q.assignment_id = a.id AND q.user_id = ${userId}) > a.max_attempts
+                  AND (SELECT COUNT(*) FROM quiz_attempts q WHERE q.assignment_id = a.id AND q.user_id = ${userId}) > a.max_attempts + ${intentosDeMas}::int
                  THEN 1 / (a.max_attempts - a.max_attempts)
                END AS excedido
         FROM classroom_assignments a

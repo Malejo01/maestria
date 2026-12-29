@@ -3,6 +3,7 @@ import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { conIntentosDeMas } from '@/lib/intentos-de-mas-server'
 import {
   candidatasParaRepasar,
   cuestionariosRindibles,
@@ -43,7 +44,7 @@ async function quizzesRindibles(userId: string, quizIds: number[], ahora: Date):
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId} AND m.status = 'active'
       WHERE a.teacher_quiz_id = ANY(${quizIds})
     `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
-    const conLista = await conDestinatarios(filas)
+    const conLista = await conIntentosDeMas(await conDestinatarios(filas), userId)
     const tareas: TareaDelAlumno[] = conLista.map((f) => ({
       fila: f,
       teacherQuizId: Number(f.teacher_quiz_id),

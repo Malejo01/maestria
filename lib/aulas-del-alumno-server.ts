@@ -4,6 +4,7 @@ import type { Viewer } from '@/lib/auth-session'
 import { assignmentState } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { conIntentosDeMas } from '@/lib/intentos-de-mas-server'
 import { pendientesDeFila } from '@/lib/nota-parcial'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
@@ -112,7 +113,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
     ORDER BY a.created_at DESC
   `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
   // AD3a: las tareas para varios traen su lista (sin la 052 no cambia nada).
-  const assignmentRows = await conDestinatarios(assignmentRowsSinLista)
+  const assignmentRows = await conIntentosDeMas(await conDestinatarios(assignmentRowsSinLista), viewer.id)
 
   const now = new Date()
 

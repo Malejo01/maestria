@@ -2,6 +2,7 @@ import { esDiagnostico } from '@/lib/fue-diagnostico-sql'
 import { sql } from '@/lib/db'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
 import { assignmentState, canStartAssignment } from '@/lib/classrooms'
+import { conIntentosDeMas } from '@/lib/intentos-de-mas-server'
 import { respuestaSinClave } from '@/lib/intento-sin-clave'
 
 /**
@@ -74,14 +75,14 @@ export async function intentoDelAlumno(userId: string, attemptId: string | numbe
 async function tareaConIntentosPorDelante(userId: string, assignmentId: unknown): Promise<boolean> {
   if (assignmentId === null || assignmentId === undefined) return false
   const filas = (await sql`
-    SELECT a.opens_at, a.due_at, a.max_attempts, c.status AS classroom_status,
+    SELECT a.id, a.opens_at, a.due_at, a.max_attempts, c.status AS classroom_status,
            (SELECT COUNT(*)::int FROM quiz_attempts WHERE assignment_id = a.id AND user_id = ${userId}) AS usados
     FROM classroom_assignments a
     JOIN classrooms c ON c.id = a.classroom_id
     WHERE a.id = ${Number(assignmentId)}
     LIMIT 1
-  `) as { opens_at: Date | null; due_at: Date | null; max_attempts: number | null; classroom_status: 'open' | 'closed'; usados: number }[]
-  const f = filas[0]
+  `) as { id: number; opens_at: Date | null; due_at: Date | null; max_attempts: number | null; classroom_status: 'open' | 'closed'; usados: number }[]
+  const [f] = await conIntentosDeMas(filas, userId)
   if (!f) return false
   const estado = assignmentState(
     {
