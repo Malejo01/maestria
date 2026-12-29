@@ -5,7 +5,7 @@
  *   E2E_BASE=http://localhost:3410 npx playwright test e2e/eqe7-tu-plan.spec.ts --workers=1
  */
 import { expect, test, type BrowserContext } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion, sinViolacionesGraves } from './az-ayudas'
 import { BASE } from './base'
@@ -29,7 +29,7 @@ for (const ancho of [390, 1280]) {
         await page.goto('/cuenta', { timeout: 120_000 })
         await esperarHidratacion(page)
       }
-      const caja = page.locator('[data-tu-plan]')
+      const caja = contenido(page).locator('[data-tu-plan]')
 
       await abrir()
       await expect(caja.getByRole('heading', { name: 'Tu plan' })).toBeVisible({ timeout: 60_000 })
