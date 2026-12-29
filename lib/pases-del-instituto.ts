@@ -1,3 +1,4 @@
+import { diasHastaElExamen, examenYaPaso } from '@/lib/autodidacta'
 import { precioConDescuento } from '@/lib/codigos-descuento'
 import { diaIsoAR } from '@/lib/fecha-ar'
 import { turnoVigenteOProximo, type TipoDeTurno, type TurnoDelCalendario } from '@/lib/instituciones-calendario'
@@ -58,7 +59,8 @@ export interface OfertaDelPase {
 
 /**
  * Qué pases se ofrecen en una materia del instituto: nada durante el piloto (COM4a) ni con un pase vigente; después, cada alcance
- * con precio Y con turno en el calendario. `descuentoInstituto` es el de COM3 (`descuentoDelInstituto`), que llama quien conoce el entorno.
+ * con precio Y con turno en el calendario. L48-1 (I1): y, como el pase de la materia (H1, H2), ninguno desde el día siguiente al
+ * examen de la materia (hora de Argentina). Es solo la oferta: pagar por la dirección del pago sigue andando. `descuentoInstituto` es el de COM3 (`descuentoDelInstituto`), que llama quien conoce el entorno.
  */
 export function ofertasDelInstituto(params: {
   env: Entorno
@@ -67,8 +69,11 @@ export function ofertasDelInstituto(params: {
   piloto: boolean
   paseVigente: boolean
   descuentoInstituto?: number | null
+  /** La fecha de examen de la materia, AAAA-MM-DD, o null sin fecha. */
+  fechaExamen?: string | null
 }): OfertaDelPase[] {
   if (params.piloto || params.paseVigente) return []
+  if (params.fechaExamen && examenYaPaso(diasHastaElExamen(params.hoy, params.fechaExamen))) return []
   const dia = diaIsoAR(params.hoy)
   const descuento = params.descuentoInstituto && params.descuentoInstituto > 0 ? params.descuentoInstituto : null
   const ofertas: OfertaDelPase[] = []

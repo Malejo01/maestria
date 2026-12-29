@@ -77,7 +77,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!(await reservarGeneracion(practica.id))) return NextResponse.json({ error: REPARTO.errores.yaSeEstaArmando }, { status: 409 })
     reservada = practica.id
 
-    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente', uso: 'generar_cuestionario' })
+    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente', uso: 'generar_cuestionario', materiaId: grupo.materiaId })
     if (!guard.ok) {
       await liberarGeneracion(practica.id)
       return guard.response

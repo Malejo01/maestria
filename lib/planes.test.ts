@@ -270,7 +270,7 @@ describe('cuerpoDeBloqueo', () => {
       ENV,
     )
     expect(cuerpo.plan.siguiente?.nivel).toBe(1)
-    expect(cuerpo.error).toMatch(/20 cuestionarios/)
+    expect(cuerpo.error).toMatch(/20 tareas/)
     expect(leerBloqueo(cuerpo)?.plan.motivo).toBe('tope_cuestionarios')
   })
 

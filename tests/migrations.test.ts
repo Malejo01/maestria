@@ -16,9 +16,9 @@ const FILES = readdirSync(SCRIPTS_DIR)
  * keeps the gap check meaningful: a NEW skip (someone jumping 018 → 020) fails,
  * while the one piece of accepted history stays quiet.
  *
- * 085: reservada por el equipo A (28/12) y todavía sin archivo; al llegar su .sql, se saca de esta lista.
+ * 087 a 090: reservadas para B (H6, J6, J11); se sacan cuando llegan.
  */
-const KNOWN_GAPS = [12, 85]
+const KNOWN_GAPS = [12, 87, 88, 89, 90]
 
 interface Numbered {
   file: string

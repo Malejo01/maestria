@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -57,8 +58,8 @@ export function ConfirmarAccion({
   alCerrarFoco?: (evento: Event) => void
   /** BZ5 · Un diálogo con dos caminos (quitar solo, o quitar y armar un link nuevo): el que confirma deja de ser el rojo y se ofrece como secundario neutro. */
   confirmarComo?: 'destructivo' | 'secundario' | 'principal'
-  /** BZ5 · «Cancelar» sin peso (terciario) cuando hay una acción principal. */
-  cancelarComo?: 'secundario' | 'terciario'
+  /** BZ5 · «Cancelar» sin peso (terciario) cuando hay una acción principal. L50: `principal` cuando lo recomendado es no seguir. */
+  cancelarComo?: 'secundario' | 'terciario' | 'principal'
   /** BZ5 · La acción principal del diálogo, al final del pie (arriba en el celular). */
   accionPrincipal?: ReactNode
   children?: ReactNode
@@ -68,6 +69,8 @@ export function ConfirmarAccion({
   const [visto, setVisto] = useState({ titulo, detalle })
   if (abierto && (visto.titulo !== titulo || visto.detalle !== detalle)) setVisto({ titulo, detalle })
   const mostrado = abierto ? { titulo, detalle } : visto
+  // L53 (C650): `AlertDialogCancel` suma la variante outline, cuyo fondo claro tapa al principal (texto blanco sobre claro).
+  const Cancelar = cancelarComo === 'principal' ? AlertDialogPrimitive.Cancel : AlertDialogCancel
   return (
     <AlertDialog open={abierto} onOpenChange={(valor) => !valor && !ocupado && alCancelar()}>
       <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg border-borde sm:max-w-[460px]" onCloseAutoFocus={alCerrarFoco}>
@@ -83,11 +86,11 @@ export function ConfirmarAccion({
           </p>
         ) : null}
         <AlertDialogFooter className="min-w-0">
-          <AlertDialogCancel asChild>
+          <Cancelar asChild>
             <Boton variante={cancelarComo} className={PARTE_EN_RENGLONES} disabled={ocupado}>
               {textoCancelar}
             </Boton>
-          </AlertDialogCancel>
+          </Cancelar>
           <Boton variante={confirmarComo} className={PARTE_EN_RENGLONES} disabled={ocupado} aria-busy={ocupado || undefined} onClick={alConfirmar}>
             {ocupado && <Cargando />}
             {ocupado && textoOcupado ? textoOcupado : textoConfirmar}

@@ -110,7 +110,7 @@ test('2 · con 6 usos en la hora, el corte dice «6 veces por hora» y no llega 
   await page.getByRole('button', { name: '5 preguntas', exact: true }).click()
 
   const respuesta = page.waitForResponse((r) => r.url().endsWith('/api/generate-quiz') && r.request().method() === 'POST', { timeout: 30_000 })
-  await page.getByRole('button', { name: /^Generar \d+ preguntas?$/ }).and(page.locator(':enabled')).click()
+  await page.getByRole('button', { name: /^Empezar con \d+ preguntas?$/ }).and(page.locator(':enabled')).click()
   const r = await respuesta
   cuerpo429 = await r.text()
   expect(r.status(), cuerpo429).toBe(429)
@@ -121,7 +121,7 @@ test('2 · con 6 usos en la hora, el corte dice «6 veces por hora» y no llega 
   expect(await aparece(contenido(page).getByText(/Probá de nuevo en/), 8_000), 'la pantalla tendría que decir «Probá de nuevo en»').toBe(true)
   await expect(contenido(page).getByText(/repasá lo que ya tenés abajo/)).toHaveCount(0)
   await expect(contenido(page).getByText(/por día/)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Generar \d+ preguntas?$/ })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Empezar con \d+ preguntas?$/ })).toBeDisabled()
 
   // El corte llegó antes de la IA: la invitada sigue con 6 filas.
   expect(await filasDeUso(), 'el corte tendría que llegar antes de la IA: sin filas nuevas').toBe(6)

@@ -12,9 +12,9 @@ afterEach(cleanup)
 
 describe('las 404 propias de la docente', () => {
   it.each([
-    ['alumno', NoEstaElAlumno, 'Ese alumno ya no está entre los tuyos.', 'Ver mis alumnos', '/teacher?seccion=alumnos'],
-    ['tarea', NoEstaLaTarea, 'Esa tarea ya no está.', 'Ver mis tareas', '/teacher?seccion=tareas'],
-    ['tarea para imprimir', NoEstaLaTareaParaImprimir, 'Esa tarea ya no está.', 'Ver mis tareas', '/teacher?seccion=tareas'],
+    ['alumno', NoEstaElAlumno, 'Ese alumno ya no está entre los tuyos', 'Ver mis alumnos', '/teacher?seccion=alumnos'],
+    ['tarea', NoEstaLaTarea, 'Esa tarea ya no está', 'Ver mis tareas', '/teacher?seccion=tareas'],
+    ['tarea para imprimir', NoEstaLaTareaParaImprimir, 'Esa tarea ya no está', 'Ver mis tareas', '/teacher?seccion=tareas'],
   ])('%s', (_, Pagina, titulo, boton, destino) => {
     render(<Pagina />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(titulo)

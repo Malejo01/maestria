@@ -26,7 +26,7 @@ describe('ai_usage_log: solo ids, modelo, estado y conteos', () => {
   it('las columnas escritas son una lista cerrada, sin prompt, respuesta ni email', () => {
     const permitidas = new Set([
       'user_id', 'is_guest', 'endpoint', 'model', 'status', 'created_at', 'input_tokens', 'output_tokens',
-      'estimated_cost_usd', 'preguntas_crudas', 'preguntas_descartadas',
+      'estimated_cost_usd', 'preguntas_crudas', 'preguntas_descartadas', 'teacher_program_id',
     ])
     const usadas = new Set<string>()
     for (const s of sentencias) {

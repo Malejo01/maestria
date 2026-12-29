@@ -19,6 +19,7 @@ import {
 } from '@/lib/instituciones-calendario'
 import { ADMIN_INSTITUCIONES as T } from '@/lib/textos'
 import { pedirAlAdmin } from './pedido'
+import { useDevolverElFoco } from './use-devolver-el-foco'
 
 const C = T.calendario
 
@@ -80,6 +81,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
   const [errorGeneral, setErrorGeneral] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const volverA = useDevolverElFoco(ocupado)
   const botonAgregar = useRef<HTMLButtonElement>(null)
   const enfocarAgregar = useRef(false)
 
@@ -147,6 +149,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
       else setErrorGeneral(C.errores[valido.motivo])
       return
     }
+    volverA(`${id}-boton-guardar`)
     setOcupado(true)
     const r = await pedirAlAdmin(`/api/admin/instituciones/portal/${institucionId}`, 'PATCH', { calendario: enviado }, T.errores.noSePudoGuardar)
     setOcupado(false)
@@ -213,7 +216,7 @@ export function CalendarioDelInstituto({ institucionId, calendario, conCalendari
           </Boton>
           {filas.length >= TOPE_DE_TURNOS && <span className="nota text-texto-suave">{C.tope(TOPE_DE_TURNOS)}</span>}
         </div>
-        <Boton type="submit" disabled={ocupado}>
+        <Boton id={`${id}-boton-guardar`} type="submit" disabled={ocupado}>
           {ocupado ? C.guardando : C.guardar}
         </Boton>
       </form>

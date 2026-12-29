@@ -5,6 +5,7 @@ import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { nombresParaElTraspaso, reclamarInvitado } from '@/lib/reclamar-invitado-server'
 import { algunNombreCoincide, parDelTraspaso } from '@/lib/mismo-nombre'
 import { leerCuerpoJson } from '@/lib/cuerpo-json'
+import { borradoresDe } from '@/lib/borradores-del-traspaso'
 import { captureRouteFailure } from '@/lib/observability'
 import { ERRORES_API, TRASPASO_COMPARTIDO } from '@/lib/textos'
 
@@ -59,7 +60,7 @@ export async function POST(req?: Request) {
       }
     }
     const r = await reclamarInvitado(userId, guestId, session?.user?.name ?? null)
-    const response = NextResponse.json(r.claimed ? { claimed: true, movedAttempts: r.movedAttempts, movedMemberships: r.movedMemberships } : { claimed: false, reason: r.reason })
+    const response = NextResponse.json(r.claimed ? { claimed: true, movedAttempts: r.movedAttempts, movedMemberships: r.movedMemberships, movedResults: r.movedResults, borradores: borradoresDe(guestId, userId, r.vigente, r.materias) } : { claimed: false, reason: r.reason })
     response.cookies.delete(GUEST_COOKIE_NAME)
     return response
   } catch (error) {

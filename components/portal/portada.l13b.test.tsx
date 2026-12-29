@@ -54,6 +54,8 @@ describe('Portada · L13.1-b', () => {
     await userEvent.click(screen.getByRole('button', { name: T.cerrar }))
     expect(sessionStorage.length).toBe(1)
     await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.noSoy }))
+    // L50 (C604): con materias empezadas se confirma primero.
+    await userEvent.click(screen.getByRole('button', { name: PORTAL.portada.empezarDeNuevo.confirmar }))
     await waitFor(() => expect(sessionStorage.length).toBe(0))
     expect(screen.queryByText(T.titulo)).toBeNull()
   })

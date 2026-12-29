@@ -1,12 +1,14 @@
 'use client'
-
-import { useEffect, useId, useRef, useState } from 'react'
+
+import { moverBorradoresDelInvitado } from '@/lib/traspaso-invitado'
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
+import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { pedirJson } from '@/lib/pedir-json'
 import { guardarRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
 import { CURSOS_INSTITUTO as T, INGRESO, PORTAL, TRASPASO_DE_INVITADO } from '@/lib/textos'
@@ -27,6 +29,7 @@ export function SumarseAlCurso({
   estado,
   materiaId,
   cursoAnterior,
+  conPortal = false,
 }: {
   slug: string
   token: string
@@ -40,9 +43,12 @@ export function SumarseAlCurso({
   materiaId?: number | null
   /** Si su materia ya está en OTRO curso, cuál: sumarse la mueve y sale del anterior. */
   cursoAnterior?: string | null
+  /** L50 (C608) · El instituto tiene la portada prendida: sin cuenta se pueden ver las materias sin sumarse. */
+  conPortal?: boolean
 }) {
   const router = useRouter()
   const { data: sesion } = useSession()
+  const refrescarSesion = useRefrescarSesion()
   const idTitulo = useId()
   const [sumando, setSumando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,16 +68,36 @@ export function SumarseAlCurso({
     else guardarRolElegido('alumno')
   })
 
+  // L55 (C668): quien quedó sumado y sin rol. Antes de ir a la materia, el mismo POST lo deja como alumna y se refresca la sesión.
+  // Con `traspaso: 'no'`: acá no se reclama lo de ninguna invitada. Si falla, se entra igual.
+  const entrando = useRef(false)
+  const [abriendo, setAbriendo] = useState(false)
+  async function irSinRol(e: MouseEvent) {
+    if (sesionDeAhora.current?.user?.isOnboarded || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    if (entrando.current) return
+    entrando.current = true
+    setAbriendo(true)
+    await pedirJson(`/api/i/${encodeURIComponent(slug)}/cursos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, traspaso: 'no' }),
+    })
+    await refrescarSesion().catch(() => {})
+    router.push(`/autodidacta/${materiaId}`)
+  }
+
   async function sumarse(traspasoElegido: 'si' | 'no' | null = respuesta) {
     setSumando(true)
     setError(null)
     const elegido = traspasoElegido
-    const res = await pedirJson<{ materiaId: number; traspaso?: boolean }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
+    const res = await pedirJson<{ materiaId: number; traspaso?: boolean; borradores?: unknown }>(`/api/i/${encodeURIComponent(slug)}/cursos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(elegido ? { token, traspaso: elegido } : { token }),
     })
     if ('error' in res) {
+      moverBorradoresDelInvitado(res)
       setSumando(false)
       // `pedirJson` solo deja pasar `error` y `codigo`: en este 409 el `error` es el nombre de la invitada y el `codigo`, `preguntar_traspaso.<par>`.
       if (res.codigo?.startsWith(CODIGO_PREGUNTAR)) {
@@ -86,7 +112,11 @@ export function SumarseAlCurso({
       return setError(res.noEncontrado ? T.sumarse.error : res.error)
     }
     // CX1: si lo que practicó como invitada pasó a su cuenta, se lo dice (la ruta lo hizo antes de sumarla).
+    moverBorradoresDelInvitado(res.data)
     if (res.data.traspaso === true) setTraspaso(true)
+    // L55 (C668): la ruta acaba de dejar como alumna a la cuenta sin rol, pero el rol viaja cacheado en la sesión. Sin refrescarla,
+    // la materia abre con «¿Cómo entrás?». Si falla, se entra igual: la app vuelve a mirar el rol guardado.
+    if (!sesionDeAhora.current?.user?.isOnboarded) await refrescarSesion().catch(() => {})
     router.push(`/autodidacta/${res.data.materiaId}`)
   }
 
@@ -101,14 +131,22 @@ export function SumarseAlCurso({
             {google.abriendo ? INGRESO.abriendoGoogle : T.sumarse.entrar}
           </Boton>
           {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
+          {conPortal && (
+            <Link href={`/i/${slug}`} className="flex min-h-11 w-fit items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+              {PORTAL.portada.verSinSumarte}
+            </Link>
+          )}
         </>
       ) : estado === 'ya_esta' ? (
         <>
           <h1 id={idTitulo} className="titulo-m text-texto">{curso}</h1>
           <p className="cuerpo-s text-texto">{T.sumarse.yaEstas}</p>
           <Boton variante="principal" asChild>
-            <Link href={`/autodidacta/${materiaId}`}>{T.sumarse.irAMiMateria}</Link>
+            <Link href={`/autodidacta/${materiaId}`} aria-busy={abriendo || undefined} onClick={(e) => void irSinRol(e)}>{T.sumarse.irAMiMateria}</Link>
           </Boton>
+          <div role="status" className="empty:sr-only">
+            {abriendo && <p className="cuerpo-s text-texto-suave">{T.sumarse.abriendoTuMateria}</p>}
+          </div>
         </>
       ) : estado === 'propio' ? (
         <>

@@ -25,7 +25,8 @@ vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: vi.fn() }))
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper: vi.fn() }))
-vi.mock('@/lib/practica-extra-server', () => ({ paramsDePracticaExtra, liberarPracticaExtra }))
+// C612: la marca tiene sus tests en practica-extra.c612.test.ts.
+vi.mock('@/lib/practica-extra-server', () => ({ paramsDePracticaExtra, liberarPracticaExtra, marcarPracticaExtraGenerada: async () => true }))
 
 import { POST } from './route'
 

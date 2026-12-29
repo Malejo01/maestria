@@ -1,17 +1,22 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Anuncio } from '@/components/sistema/anuncio'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { CompartirElPortal } from '@/components/portal/compartir-el-portal'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { GuardarAlVolver, olvidarElCierre } from '@/components/portal/guardar-al-volver'
 import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
-import { PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
+import { CUESTIONARIO_EMPEZADO, PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
+import { almacenDelNavegador } from '@/lib/borrador-cuestionario'
+import { empezadoDeLaMateria } from '@/lib/empezado-de-la-materia'
 import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
 import { mensajeDeFalla } from '@/lib/falla-de-red'
+
+const sinSuscripcion = () => () => {}
 
 /**
  * BV3 y BV4 · La portada de un instituto, en una columna (una pantalla de celular y una de 1280).
@@ -23,17 +28,24 @@ import { mensajeDeFalla } from '@/lib/falla-de-red'
 export function Portada({
   portal,
   quien: quienInicial,
+  viewerId = null,
   empezadas = [],
+  practicoEnOtro = false,
   repasar = {},
   pedidas = [],
   recuperado = null,
   traspaso = null,
   paso: pasoInicial = { carrera: null, anio: null },
+  miPanel = '/teacher',
 }: {
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean; rol?: string | null } | null
+  /** L53 (C654) · Para leer lo que dejó a medias en este navegador. */
+  viewerId?: string | null
   /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
   empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
+  /** L50 (C604) · Un invitado sin materias acá pero con algo en otro lado (otro instituto o un grupo): «Empezar de nuevo» también lo borra. */
+  practicoEnOtro?: boolean
   /** CW4 · Cuántas preguntas toca repasar hoy en cada materia empezada, por nombre. */
   repasar?: Record<string, number>
   /** DB1 · Los slugs de las materias que esta persona pidió y ya están publicadas (hasta 3). Sin ellos, la portada no cambia. */
@@ -44,9 +56,12 @@ export function Portada({
   traspaso?: ReactNode
   /** BW1 · El paso que vino en la URL (`?carrera=…&anio=…`). */
   paso?: PasoDelPortal
+  /** L56 (C680) · A dónde lleva «Volver a mi panel»: la coordinación vuelve a la coordinación. */
+  miPanel?: string
 }) {
   const router = useRouter()
   const [quien, setQuien] = useState(quienInicial)
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
   const [elegida, setElegida] = useState<MateriaDelPortal | null>(null)
   const [errorDirecto, setErrorDirecto] = useState<string | null>(null)
   // L19-a · El error de abrir una materia sale en la fila que se tocó (la misma materia puede estar en «pedidas» y en la lista).
@@ -170,6 +185,23 @@ export function Portada({
 
   const primerNombre = quien?.nombre.trim().split(/\s+/)[0] ?? ''
 
+  // L53 (C654): lo guardado en el navegador se lee recién después de hidratar.
+  const montado = useSyncExternalStore(sinSuscripcion, () => true, () => false)
+  const aMedias = useMemo(() => {
+    const mapa = new Map<number, string>()
+    if (!montado) return mapa
+    const almacen = almacenDelNavegador()
+    for (const m of empezadas) {
+      const e = empezadoDeLaMateria(almacen, viewerId, m.id, new Date())
+      if (e?.tipo === 'cuestionario') mapa.set(m.id, CUESTIONARIO_EMPEZADO.progreso(e.respondidas, e.total))
+    }
+    return mapa
+  }, [montado, viewerId, empezadas])
+
+  // L50 (C606) · Una docente (o la coordinación) mira cómo lo ven sus alumnos: sin crear materias propias.
+  const esDocente = Boolean(quien && !quien.esInvitado && quien.rol === 'DOCENTE')
+  const sinMaterias = portal.carreras.length === 0
+
   return (
     <div className="flex w-full max-w-xl flex-col gap-6 self-start md:max-w-3xl md:self-center">
       <header className="flex flex-col gap-2">
@@ -184,19 +216,29 @@ export function Portada({
             </Link>
           )
         ) : (
-          <p className={portal.descripcion ? 'cuerpo-s text-texto-suave' : 'cuerpo-s text-texto'}>{PORTAL.portada.sinCuenta}</p>
+          // C607: sin materias, el texto de abajo es el único.
+          !sinMaterias && <p className={portal.descripcion ? 'cuerpo-s text-texto-suave' : 'cuerpo-s text-texto'}>{PORTAL.portada.sinCuenta}</p>
         )}
         {quien && primerNombre && (
           <p className="flex flex-wrap items-center gap-x-3 cuerpo-s text-texto">
             <span className="min-w-0 [overflow-wrap:anywhere]">{PORTAL.portada.hola(primerNombre)}</span>
             {quien.esInvitado && (
-              <button type="button" onClick={() => void noSoy()} className="inline-flex min-h-11 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
+              <button type="button" onClick={() => (empezadas.length > 0 || practicoEnOtro ? setConfirmarSalida(true) : void noSoy())} className="inline-flex min-h-11 items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
                 {PORTAL.portada.noSoy}
               </button>
             )}
           </p>
         )}
       </header>
+
+      {esDocente && (
+        <p className="flex flex-wrap items-center gap-x-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue px-3 cuerpo-s text-texto">
+          <span>{PORTAL.portada.asiLoVen}</span>
+          <Link href={miPanel} className="inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">
+            {PORTAL.portada.volverAMiPanel}
+          </Link>
+        </p>
+      )}
 
       {traspaso}
 
@@ -210,7 +252,7 @@ export function Portada({
         </p>
       )}
 
-      {listas.length > 0 && (
+      {!esDocente && listas.length > 0 && (
         <section aria-labelledby={idPedidas} className="flex flex-col gap-2">
           <h2 id={idPedidas} className="titulo-m text-texto">
             {PEDIDO_LISTO.titulo}
@@ -265,9 +307,10 @@ export function Portada({
                   <span className="flex min-w-0 flex-col">
                     <span className="cuerpo-s break-words font-semibold text-texto">{m.nombre}</span>
                     {(m.unidades ?? 0) > 0 && <span className="nota text-texto-suave">{PORTAL.portada.nota(m.unidades ?? 0, m.temas ?? 0)}</span>}
+                    {aMedias.has(m.id) && <span className="nota font-semibold text-texto">{aMedias.get(m.id)}</span>}
                     {(repasar[m.nombre] ?? 0) > 0 && <span className="nota text-texto">{REPASO.aviso(repasar[m.nombre])}</span>}
                   </span>
-                  <span className="cuerpo-s font-semibold text-accion">{PORTAL.portada.seguir}</span>
+                  <span className="cuerpo-s font-semibold text-accion">{aMedias.has(m.id) ? CUESTIONARIO_EMPEZADO.seguir : PORTAL.portada.seguir}</span>
                 </Link>
               </li>
             ))}
@@ -277,9 +320,25 @@ export function Portada({
 
       {quien?.esInvitado && empezadas.length > 0 && <GuardarAlVolver slug={portal.slug} />}
 
-      <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} abriendo={abriendo} fallo={fallo?.enPedidas ? null : fallo} />
+      <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} abriendo={abriendo} fallo={fallo?.enPedidas ? null : fallo} soloMirar={esDocente} />
 
       <CompartirElPortal slug={portal.slug} instituto={portal.nombre} />
+
+      {/* L50 (C604): lo que no borra es lo principal, y es donde queda el foco. */}
+      <ConfirmarAccion
+        abierto={confirmarSalida}
+        titulo={PORTAL.portada.empezarDeNuevo.titulo(primerNombre)}
+        detalle={PORTAL.portada.empezarDeNuevo.detalle}
+        textoConfirmar={PORTAL.portada.empezarDeNuevo.confirmar}
+        textoCancelar={PORTAL.portada.empezarDeNuevo.seguir(primerNombre)}
+        confirmarComo="secundario"
+        cancelarComo="principal"
+        alCancelar={() => setConfirmarSalida(false)}
+        alConfirmar={() => {
+          setConfirmarSalida(false)
+          void noSoy()
+        }}
+      />
 
       <EntrarAlPortal
         key={vuelta}

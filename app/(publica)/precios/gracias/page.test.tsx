@@ -11,6 +11,7 @@ import { PAGAR as T } from '@/lib/textos'
 const { getViewer, leerPago } = vi.hoisted(() => ({ getViewer: vi.fn(), leerPago: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getViewer }))
 vi.mock('@/lib/pagos-server', () => ({ leerPago }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 import GraciasPage from './page'
 
@@ -66,10 +67,10 @@ describe('BQ2 · /precios/gracias según el estado del pago', () => {
     expect(estadoVisible()).toBe('vencido')
   })
 
-  it('cancelado (reembolsado o contracargo) se lee como «no se pudo», no como acreditado', async () => {
+  it('cancelado (reembolsado o contracargo) dice que se canceló, no que se acreditó', async () => {
     leerPago.mockResolvedValue(pago({ estado: 'cancelado' }))
     await ver({ pago: '41' })
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T.gracias.rechazado)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T.gracias.cancelado)
   })
 
   it('aprobado: dice que se acreditó, con la descripción y el monto, y sin ofrecer volver a Precios', async () => {

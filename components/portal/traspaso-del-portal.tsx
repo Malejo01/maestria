@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { huboTraspasoReal } from '@/lib/traspaso-invitado'
+import { huboTraspasoReal, moverBorradoresDelInvitado } from '@/lib/traspaso-invitado'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { EVENTO_RECUPERADO, MARCA_DE_RECUPERADO, valorDeLaMarca } from '@/components/portal/recuperado-del-portal'
 
@@ -46,6 +46,7 @@ export function TraspasoDelPortal({ slug }: { slug: string }) {
           // CX (integración): un invitado con materia pero sin intentos (solo el diagnóstico, por ejemplo) igual se reclamó: su materia ya
           // es de la cuenta, así que la portada se vuelve a leer para que «Seguí con…» salga. La línea solo cuenta un traspaso con intentos o grupos.
           if ((data as { claimed?: unknown } | null)?.claimed !== true) return
+          moverBorradoresDelInvitado(data)
           setPregunta(null)
           if (huboTraspasoReal(data)) marcarRecuperado(slug)
           router.refresh()

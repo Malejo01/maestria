@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import type { Metadata, ResolvingMetadata } from 'next'
 import { cookies } from 'next/headers'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { Portada } from '@/components/portal/portada'
 import { RecuperadoDelPortal } from '@/components/portal/recuperado-del-portal'
 import { TraspasoDelPortal } from '@/components/portal/traspaso-del-portal'
@@ -9,7 +9,10 @@ import { getViewer } from '@/lib/auth-session'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
+import { institucionesActivas, puedeVerLaCoordinacion } from '@/lib/instituciones'
+import { miInstitucion } from '@/lib/instituciones-server'
+import { direccionEnMinusculas } from '@/lib/portal-institucion'
+import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, tieneAlgoGuardado, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
 import { PORTAL_VUELTA, TITULOS as TIT } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -37,13 +40,28 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
+/** L56 (C680) · La coordinación vuelve a la coordinación; el resto (o si no se puede saber), a su panel. */
+async function panelDe(viewer: Awaited<ReturnType<typeof getViewer>>): Promise<string> {
+  if (!viewer || viewer.isGuest || viewer.role !== 'DOCENTE' || !institucionesActivas()) return '/teacher'
+  try {
+    return puedeVerLaCoordinacion((await miInstitucion(viewer.id))?.rol) ? '/teacher/institucion' : '/teacher'
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'mi-panel' })
+    return '/teacher'
+  }
+}
+
 /**
  * BV3 · La portada de un instituto: carreras → años → materias, sin cuenta. Se lee en el servidor (`leerPortal`): con el portal
  * apagado (la variable, `portal_activo` o sin la 074) o un slug que no existe es la 404 de siempre. La sesión baja en el layout.
  */
 export default async function PortalDelInstitutoPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ anio?: string | string[]; carrera?: string | string[] }> }) {
   const { slug } = await params
-  const { anio, carrera } = await searchParams
+  const consulta = await searchParams
+  const { anio, carrera } = consulta
+  // C610 · `/i/Instituto-Demo` va a la dirección en minúsculas, sin perder el paso.
+  const enMinusculas = direccionEnMinusculas(slug, consulta)
+  if (enMinusculas) permanentRedirect(enMinusculas)
   const portal = await portalDelPedido(slug)
   if (!portal) notFound()
   const viewer = await getViewer()
@@ -66,6 +84,7 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
   let empezadas: MateriaEmpezadaEnElPortal[] = []
   let pedidas: string[] = []
   let repasar: Record<string, number> = {}
+  let practicoEnOtro = false
   if (viewer) {
     const materiasYRepaso = async () => {
       let materias: MateriaEmpezadaEnElPortal[] = []
@@ -82,7 +101,17 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
           captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
         }
       }
-      return { materias, repaso }
+      // C604 · Sin materias acá, una invitada puede tenerlas en otro instituto o estar en un grupo. Si no se puede saber, se pregunta igual.
+      let enOtroLado = false
+      if (viewer.isGuest && materias.length === 0) {
+        try {
+          enOtroLado = await tieneAlgoGuardado(viewer.id)
+        } catch (error) {
+          enOtroLado = true
+          captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'algo-guardado' })
+        }
+      }
+      return { materias, repaso, enOtroLado }
     }
     const pedidasDelViewer = async () => {
       try {
@@ -95,8 +124,10 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
     const [propias, ya] = await Promise.all([materiasYRepaso(), pedidasDelViewer()])
     empezadas = propias.materias
     repasar = propias.repaso
+    practicoEnOtro = propias.enOtroLado
     pedidas = ya
   }
-  const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
+  const miPanel = await panelDe(viewer)
+  const portada = <Portada miPanel={miPanel} portal={portal} quien={quien} viewerId={viewer?.id ?? null} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} practicoEnOtro={practicoEnOtro} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
   return portada
 }

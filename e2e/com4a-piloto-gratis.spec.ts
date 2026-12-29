@@ -138,7 +138,7 @@ test('3 · generate-quiz con autodidactaTipo practica no da 402 y sale del banco
     postData = ruta.request().postData() ?? ''
     await ruta.fulfill({ response: r, body: cuerpo })
   })
-  await practicar.getByRole('button', { name: `Generar ${PIDE} preguntas` }).click()
+  await practicar.getByRole('button', { name: `Empezar con ${PIDE} preguntas` }).click()
   await expect.poll(() => estado, { timeout: 60_000, message: 'no llegó la respuesta de /api/generate-quiz' }).not.toBe(0)
   await page.unroute(/\/api\/generate-quiz(\?|$)/)
   expect(estado, 'la cuenta no debería recibir el 402 del pase durante el piloto').not.toBe(402)

@@ -63,7 +63,9 @@ export function CrearGrupo({
   const router = useRouter()
   const idNombre = useId()
   const [abierto, setAbierto] = useState(abrirAlMontar)
-  const [materiaId, setMateriaId] = useState<number | null>(materias.length === 1 ? materias[0].id : null)
+  // L48-6 (J3): a la materia de un curso del instituto no se le suman grupos.
+  const propias = materias.filter((m) => !m.delInstituto)
+  const [materiaId, setMateriaId] = useState<number | null>(propias.length === 1 ? propias[0].id : null)
   const [nombre, setNombre] = useState('')
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -83,9 +85,9 @@ export function CrearGrupo({
   const campoNombre = useRef<HTMLInputElement>(null)
   const idMateriaError = `${idNombre}-materia-error`
   // La tocada; si no, la que pide la URL; si no, la única. Aunque la lista haya llegado después de abrir la pantalla.
-  const pedida = materias.find((m) => m.id === materiaPedida)?.id
-  const elegida = materiaId ?? pedida ?? (materias.length === 1 ? materias[0].id : null)
-  const todas = materias.map(materiaDePrograma)
+  const pedida = propias.find((m) => m.id === materiaPedida)?.id
+  const elegida = materiaId ?? pedida ?? (propias.length === 1 ? propias[0].id : null)
+  const todas = propias.map(materiaDePrograma)
   // EQB27.2 · Quien eligió «curso» lee «curso», no «grupo».
   const v = vocabularioDe(modalidad)
   // EQB30.2 · Sin materia no hay nada que completar: queda el camino para crearla.
@@ -136,6 +138,8 @@ export function CrearGrupo({
 
   // AC1 + EQB23.1: el docente particular no abre cursos, y no se le habla de ellos.
   if (modalidad === 'particular') return null
+  // L48-6: con todas las materias del instituto no hay a cuál sumarle un grupo.
+  if (materias.length > 0 && propias.length === 0) return null
 
   return (
     <>
@@ -191,7 +195,7 @@ export function CrearGrupo({
                   <Cargando />
                 ) : (
                   <div ref={listaDeMaterias} className="flex flex-wrap gap-2">
-                    {materias.map((m) => (
+                    {propias.map((m) => (
                       <button
                         key={m.id}
                         type="button"

@@ -16,7 +16,7 @@ import { useAnuncioDeCambio } from '@/hooks/use-anuncio-de-cambio'
 import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUETAS_ACCESIBLES, GRUPO, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, MIS_TAREAS_SEGUN_DOCENTE as SEGUN, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA, vocabularioDe, VISTA_PREVIA_SIN_TAREAS } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { alHaberTraspaso } from '@/lib/aviso-de-traspaso'
-import { huboTraspasoReal } from '@/lib/traspaso-invitado'
+import { huboTraspasoReal, moverBorradoresDelInvitado } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { useAdelantarVariosTemas, VariosTemas } from '@/components/alumno/varios-temas-perezoso'
@@ -338,6 +338,8 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
           return res.json()
         })
         .then((data) => {
+          // L53 (C652): antes del corte por desmontaje: el traspaso ya se hizo en el servidor.
+          moverBorradoresDelInvitado(data)
           if (!montado.current) return
           if ((data as { reason?: unknown } | null)?.reason === 'preguntar') {
             // No se movió nada: se muestra lo que haya y, salvo que ya haya dicho «No soy …» PARA ESTE PAR en la sesión, la pregunta arriba.

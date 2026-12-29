@@ -9,6 +9,7 @@
  * llamada que explota a mitad de camino igual quede contabilizada. Gemini
  * factura el intento aunque el parseo falle del lado nuestro.
  */
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import type { AiBucket } from '@/lib/ai-rate-limit'
@@ -299,13 +300,32 @@ export async function startAiUsage(params: {
   isGuest: boolean
   bucket: AiBucket
   model: string
+  /** L48-5 (J2, migración 085): la materia para la que se generó. Solo queda si es de `userId`. */
+  materiaId?: number | null
 }): Promise<number | null> {
-  try {
-    const rows = (await sql`
+  const sinMateria = () => sql`
       INSERT INTO ai_usage_log (user_id, is_guest, endpoint, model, status, created_at)
       VALUES (${params.userId}, ${params.isGuest}, ${params.bucket}, ${params.model}, 'pending', NOW())
       RETURNING id
-    `) as { id: number }[]
+    `
+  // La subconsulta deja NULL si la materia no existe o es de otra persona: así el único 23503 posible es el de la cuenta.
+  const conMateria = (materiaId: number) => sql`
+      INSERT INTO ai_usage_log (user_id, is_guest, endpoint, model, teacher_program_id, status, created_at)
+      VALUES (${params.userId}, ${params.isGuest}, ${params.bucket}, ${params.model},
+        (SELECT id FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${params.userId}), 'pending', NOW())
+      RETURNING id
+    `
+  try {
+    let rows: { id: number }[]
+    if (esIdDeLaBase(params.materiaId)) {
+      try {
+        rows = (await conMateria(params.materiaId as number)) as { id: number }[]
+      } catch (error) {
+        // Válvula: sin la 085, la fila como siempre.
+        if ((error as { code?: unknown } | null)?.code !== '42703') throw error
+        rows = (await sinMateria()) as { id: number }[]
+      }
+    } else rows = (await sinMateria()) as { id: number }[]
 
     return rows[0]?.id ?? null
   } catch (error) {

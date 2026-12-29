@@ -27,7 +27,7 @@ describe('calcularContextoAlumno', () => {
     m.materias = true
     expect(await calcularContextoAlumno('u1')).toBe('materias')
     m.grupos = true
-    expect(await calcularContextoAlumno('u1')).toBe('grupos')
+    expect(await calcularContextoAlumno('u1')).toBe('grupos-materias')
     m.materias = false
     expect(await calcularContextoAlumno('u1')).toBe('grupos')
     m.grupos = false

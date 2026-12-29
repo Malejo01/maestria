@@ -45,7 +45,7 @@ const T = {
   instituto: 'Instituto Demo',
   carreras: ['Profesorado de Educación Primaria (ficticio)', 'Profesorado de Matemática (ficticio)'],
   buscador: 'Buscá tu materia',
-  sinCuenta: 'Practicá con los programas de tus materias. No hace falta cuenta.',
+  sinCuenta: PORTAL.portada.sinCuenta,
   dialogo: '¿Cómo te llamás?',
   campo: 'Tu nombre',
   volver: 'Volver a Instituto Demo',
@@ -56,7 +56,7 @@ const T = {
   todo: 'Todo el programa',
   unidad: 'Una unidad',
   cinco: '5 preguntas',
-  generar5: 'Generar 5 preguntas',
+  generar5: 'Empezar con 5 preguntas',
   cartel: 'Así vas a ver a tus alumnos. Los nombres y los números son inventados.',
 }
 const PUBLICADAS = [

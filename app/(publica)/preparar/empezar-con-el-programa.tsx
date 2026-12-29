@@ -9,6 +9,7 @@ import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-li
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { PREPARAR } from '@/lib/textos'
+import { pedirDiagnosticoAlAbrir } from '@/lib/abrir-diagnostico'
 import { cn } from '@/lib/utils'
 
 const T = PREPARAR.programa
@@ -109,6 +110,7 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
       return
     }
     // LS377 · `replace`: con «atrás» no se vuelve al formulario que ya creó la materia (otra más).
+    pedirDiagnosticoAlAbrir(r.data.id)
     router.replace(`/autodidacta/${r.data.id}`)
   }
 

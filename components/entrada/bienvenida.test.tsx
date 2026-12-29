@@ -78,7 +78,7 @@ describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
   it('al seguir de una pantalla a la otra el foco va al título nuevo, no se pierde en el body', async () => {
     localStorage.setItem('maestria-rol-elegido', 'alumno')
     render(<Bienvenida />)
-    const seguir = await screen.findByRole('button', { name: 'Seguir' })
+    const seguir = await screen.findByRole('button', { name: 'Tengo un código' })
     // La primera pantalla no roba el foco: recién se abrió.
     await vaciarPromesas()
     expect(document.activeElement).toBe(document.body)
@@ -95,7 +95,7 @@ describe('Bienvenida · CD1, el alumno sin profe', () => {
   it('«No tengo profe: me preparo solo» guarda el rol y va a /autodidacta, sin pasar por «Mis tareas»', async () => {
     localStorage.setItem('maestria-rol-elegido', 'alumno')
     render(<Bienvenida />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Tengo un código' }))
     expect(screen.queryByRole('button', { name: 'Todavía no tengo código' })).toBeNull()
     await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
     await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
@@ -113,7 +113,7 @@ describe('Bienvenida · CD1, el alumno sin profe', () => {
       return new Response('{}', { status: 200 })
     }))
     render(<Bienvenida />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Tengo un código' }))
     await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
     await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.tareas.boton }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta'))
@@ -124,7 +124,7 @@ describe('Bienvenida · CD1, el alumno sin profe', () => {
     localStorage.setItem('maestria-rol-elegido', 'alumno')
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(url === '/api/student/viewer' ? '{"id":"u-1"}' : '{}', { status: 200 })))
     render(<Bienvenida />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Tengo un código' }))
     await userEvent.click(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.sinCodigo }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta'))
     expect(localStorage.getItem('maestria-primera-vez:u-1')).toBe('1')
@@ -211,7 +211,7 @@ describe('Bienvenida · LS122 · «el código está incompleto» se anuncia en u
   it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
     localStorage.setItem('maestria-rol-elegido', 'alumno')
     render(<Bienvenida />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Tengo un código' }))
     const campo = await screen.findByRole('textbox')
     const region = document.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
@@ -296,7 +296,7 @@ function conConsulta(consulta: () => Promise<Response>) {
 async function llegarAlCodigo() {
   localStorage.setItem('maestria-rol-elegido', 'alumno')
   render(<Bienvenida />)
-  await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Tengo un código' }))
   return (await screen.findByRole('textbox')) as HTMLInputElement
 }
 
@@ -310,7 +310,7 @@ describe('Bienvenida · EQC1.1, los pasos del alumno en la URL', () => {
     const { unmount } = render(<Bienvenida />)
     await userEvent.click(await screen.findByRole('button', { name: /Soy alumno/ }))
     expect(window.location.search).toBe('?ref=prueba&paso=alumno-1')
-    await userEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tengo un código' }))
     await userEvent.type(await screen.findByRole('textbox'), 'ABC234')
     expect(window.location.search).toBe('?ref=prueba&paso=alumno-2')
     unmount()
@@ -407,7 +407,7 @@ describe('Bienvenida · EQC1.1, el código se consulta antes de guardar el rol',
     await vaciarPromesas()
     expect(cuerpos).toEqual([])
     expect(replace).not.toHaveBeenCalled()
-    await userEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tengo un código' }))
     expect(await screen.findByRole('button', { name: ONBOARDING_ALUMNO.grupo.entrar })).toBeTruthy()
   })
 })

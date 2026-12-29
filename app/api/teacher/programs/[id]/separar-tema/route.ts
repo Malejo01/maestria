@@ -7,7 +7,8 @@ import { separarTemaLargo } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { aplicarSeparacion, validarPedazos, type UnidadGuardada } from '@/lib/separar-guardado'
 import { captureRouteFailure } from '@/lib/observability'
-import { SEPARAR_EN_TEMAS as T, ERRORES_API } from '@/lib/textos'
+import { SEPARAR_EN_TEMAS as T, ERRORES_API, MATERIA_DEL_INSTITUTO } from '@/lib/textos'
+import { esMateriaDelInstituto } from '@/lib/materia-del-instituto-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 export const dynamic = 'force-dynamic'
 
@@ -31,6 +32,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   try {
+    // L48-6 (J3): el programa de un curso del instituto no se cambia (tampoco se propone: la IA costaría igual).
+    if (await esMateriaDelInstituto(docente.id, programId)) return NextResponse.json({ error: MATERIA_DEL_INSTITUTO.noSeEdita }, { status: 403 })
+
     const [programa] = (await sql`
       SELECT units FROM teacher_programs WHERE id = ${programId} AND user_id = ${docente.id} AND status = 'active'
     `) as { units: UnidadGuardada[] | null }[]

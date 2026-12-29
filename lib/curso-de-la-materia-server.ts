@@ -1,3 +1,4 @@
+import { seCerroSuCurso } from '@/lib/curso-cerrado-server'
 import { leerComoTeVeTuDocente, sugerenciaParaLaMateria } from '@/lib/cursos-institucion-server'
 import type { SugerenciaDelCurso } from '@/lib/cursos-institucion'
 import { captureRouteFailure } from '@/lib/observability'
@@ -13,7 +14,8 @@ import type { AlumnoDelCurso } from '@/lib/vista-del-curso'
  * No lee a otros alumnos ni respuestas: solo llama a las tres funciones de siempre, cada una acotada a la materia y a la persona.
  */
 export type CursoDeLaMateria =
-  | { curso: null }
+  /** L54 (C662): `cerrado` si la materia era de un curso que se cerró. */
+  | { curso: null; cerrado?: true }
   | {
       curso: { nombre: string; docente: string; activo: boolean; coordina?: true; /** L40-d · La tarjeta muestra el texto que avisa de los totales. */ totales?: true }
       compartir: boolean
@@ -39,7 +41,7 @@ async function sugerenciaSinRomper(userId: string, materiaId: number): Promise<S
 export async function leerCursoDeLaMateria(userId: string, materiaId: number): Promise<CursoDeLaMateria | null> {
   const c = await leerConsentimiento(userId, materiaId)
   if (!c) return null
-  if (!c.curso) return { curso: null }
+  if (!c.curso) return (await seCerroSuCurso(userId, materiaId)) ? { curso: null, cerrado: true } : { curso: null }
   // CG5 · «Así te ve tu docente»: la fila que ve la docente (misma función), también antes de compartir. Sin curso abierto con docente, no hay bloque.
   const comoTeVe = c.curso.activo ? await leerComoTeVeTuDocente(userId, materiaId) : null
   // CI3 · La sugerencia de la docente: del curso a la alumna, sin mirar si comparte.

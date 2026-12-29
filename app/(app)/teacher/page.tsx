@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { avisoDelFinDelPiloto, type AvisoDelFinDelPiloto } from '@/lib/aviso-piloto-instituto'
 import { tituloDelPanel } from '@/lib/titulos'
 import { PanelDelDocente, type LinkPorVencer } from '@/components/docente/panel-del-docente'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
@@ -6,7 +7,7 @@ import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { planDelPanel } from '@/lib/plan-del-panel-server'
-import { cursosDeLaDocente, cursosDisponibles, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
+import { cursosCerradosDeLaDocente, cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
 import { leerEstaSemana, type EstaSemana } from '@/lib/esta-semana-server'
 import { seccionDocenteDeLaUrl } from '@/lib/navegacion'
 import { estadoDelLinkDelCurso } from '@/lib/cursos-institucion'
@@ -14,6 +15,7 @@ import { miInstitucion } from '@/lib/instituciones-server'
 import { puedeDarCursos, puedeVerLaCoordinacion } from '@/lib/instituciones'
 import { leerTareasDelDocente } from '@/lib/tareas-del-docente-server'
 import { inicioDelDocente } from '@/lib/navegacion-del-docente-server'
+import { soloDaCursosDelInstituto } from '@/lib/plan-del-curso-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -96,8 +98,12 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
   let coordinaSinMaterias = false
   let conCursoDelInstituto = false
   let soloCursosDelInstituto = false
+  let armarPrimerCurso = false
+  let conCursosCerrados = false
+  let sinLineaDelPlan = false
   let sugerenciasVencidas: { cursoId: number; curso: string }[] = []
   let linksPorVencer: LinkPorVencer[] = []
+  let avisoDelPiloto: AvisoDelFinDelPiloto | null = null
   let viewer: Awaited<ReturnType<typeof getViewer>> = null
   try {
     viewer = await getViewer()
@@ -120,15 +126,16 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     // BZ5: el acceso a «Cursos del instituto» es opcional: sin las llaves, sin la 076, sin ser docente de un instituto o si la lectura falla, no aparece.
     // C422: el acceso solo se dibuja en «Hoy» y cambiar de sección vuelve a pasar por acá: en las otras no se consulta nada.
     // C448: la coordinación depende solo del rol (como en Mi cuenta), no de que los cursos estén disponibles.
-    const leerInstituto = async (): Promise<{ coordina: boolean; sinMaterias: boolean; cursos: boolean; conCurso: boolean; soloCursos: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
+    const leerInstituto = async (): Promise<{ coordina: boolean; sinMaterias: boolean; cursos: boolean; conCurso: boolean; soloCursos: boolean; armar: boolean; vencidas: { cursoId: number; curso: string }[]; links: LinkPorVencer[] }> => {
       let coordina = false
       let sinMaterias: Promise<boolean | undefined> = Promise.resolve(false)
       let cursos = false
       let conCurso = false
       let soloCursos = false
+      let armar = false
       let vencidas: { cursoId: number; curso: string }[] = []
       let links: LinkPorVencer[] = []
-      const nada = async () => ({ coordina, sinMaterias: (await sinMaterias) === true, cursos, conCurso, soloCursos, vencidas, links })
+      const nada = async () => ({ coordina, sinMaterias: (await sinMaterias) === true, cursos, conCurso, soloCursos, armar, vencidas, links })
       if (!hoy) return nada()
       let rol: Parameters<typeof puedeDarCursos>[0] = null
       try {
@@ -158,9 +165,11 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
             }
           }
           // L21-b: los links de sus cursos abiertos que están por vencer o vencieron hace poco. Solo el curso y su fecha: nada de alumnas.
+          let cursosLeidos = false
           const leerLinks = async () => {
             try {
               const abiertos = await cursosDeLaDocente(docente.id)
+              cursosLeidos = true
               conCurso = abiertos.length > 0 // C449: con un curso ya creado, la guía de primeros pasos va plegada.
               links = abiertos.flatMap((c) => {
                 const estado = estadoDelLinkDelCurso(c, ahora)
@@ -173,7 +182,13 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
           }
           await Promise.all([leerVencidas(), leerLinks()])
           // L46 · C579: con un curso abierto y sin materias propias (la misma lectura de C518). La coordinación ya va por C512.
-          if (conCurso && !coordina) soloCursos = (await conTope(async () => ((await getTeacherViewer()) ? sinMateriasPropias(docente.id) : false), 'cursos-sin-materias')) === true
+          // L55 · C670: sin curso abierto (nueva, o ya cerrados) y sin materias, lo suyo es armar el curso, no la materia de la particular.
+          if (cursosLeidos && !coordina) {
+            const sinNinguna = (await conTope(async () => ((await getTeacherViewer()) ? sinMateriasPropias(docente.id) : false), 'cursos-sin-materias')) === true
+            soloCursos = conCurso && sinNinguna
+            // Sin un programa publicado, el botón llevaría a una pantalla vacía y «Hoy» se quedaría sin «Crear materia».
+            armar = !conCurso && sinNinguna && (await conTope(async () => (await programasParaCurso(docente.id)).length > 0, 'programas-para-curso')) === true
+          }
         }
       } catch (error) {
         captureRouteFailure(error, { endpoint: '/teacher', operation: 'cursos-del-instituto' })
@@ -189,8 +204,17 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
     coordinaSinMaterias = leidoInstituto.sinMaterias
     conCursoDelInstituto = leidoInstituto.conCurso
     soloCursosDelInstituto = leidoInstituto.soloCursos
+    armarPrimerCurso = leidoInstituto.armar
+    // ux57: si ya cerró alguno, el que arme no es el primero. Sin poder leerlos, tampoco se lo llama así.
+    if (armarPrimerCurso) conCursosCerrados = (await conTope(async () => (await cursosCerradosDeLaDocente(docente.id)).length > 0, 'cursos-cerrados')) !== false
     sugerenciasVencidas = leidoInstituto.vencidas
     linksPorVencer = leidoInstituto.links
+    // L51 (C618): la línea del plan está en todas las secciones; solo se pregunta cuando no cuenta a nadie.
+    if (planInicial?.plan?.alumnos === 0) {
+      sinLineaDelPlan = (await conTope(async () => ((await getTeacherViewer()) ? soloDaCursosDelInstituto(docente.id) : false), 'linea-del-plan')) === true
+    }
+    // L48-7 (J4): con un curso del instituto abierto, desde 15 días antes de que empiece a contar en el plan.
+    avisoDelPiloto = conCursoDelInstituto ? avisoDelFinDelPiloto(process.env, new Date()) : null
   }
-  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} />
+  return <PanelDelDocente planInicial={planInicial} estaSemanaInicial={estaSemanaInicial} tareasIniciales={tareasIniciales} ahoraDelServidor={ahoraDelServidor} cursosDelInstituto={cursosDelInstituto} coordinacion={coordinacion} coordinaSinMaterias={coordinaSinMaterias} conCursoDelInstituto={conCursoDelInstituto} soloCursosDelInstituto={soloCursosDelInstituto} armarPrimerCurso={armarPrimerCurso} conCursosCerrados={conCursosCerrados} sinLineaDelPlan={sinLineaDelPlan} sugerenciasVencidas={sugerenciasVencidas} linksPorVencer={linksPorVencer} avisoDelPiloto={avisoDelPiloto} />
 }

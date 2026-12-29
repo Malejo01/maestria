@@ -52,13 +52,13 @@ describe('B2 · el estado del plan en el avatar: los 6 estados', () => {
 
   it('gratis: sin distintivo, lo que le queda del mes y Pasate a un plan', () => {
     const e = estadoEnElAvatar({ ...base, estado: 'gratis', cuestionarios: 6, topeCuestionarios: 10, venceEl: null, diasRestantes: null })
-    expect(e).toMatchObject({ distintivo: null, punto: false, titulo: 'Plan gratis', detalle: 'Te quedan 4 de 10 cuestionarios (cada 30 días)' })
+    expect(e).toMatchObject({ distintivo: null, punto: false, titulo: 'Plan gratis', detalle: 'Te quedan 4 de 10 tareas (cada 30 días)' })
     expect(e.accion?.texto).toBe('Pasate a un plan')
   })
 
-  it('vencido: punto ámbar, "Tu plan venció · tus alumnos solo pueden ver" y Renovar', () => {
+  it('vencido: punto ámbar, "Tu plan venció" con lo que pueden hacer los alumnos y Renovar', () => {
     const e = estadoEnElAvatar({ ...base, estado: 'vencido' })
-    expect(e).toMatchObject({ distintivo: null, punto: true, titulo: 'Tu plan venció', detalle: 'Tus alumnos solo pueden ver' })
+    expect(e).toMatchObject({ distintivo: null, punto: true, titulo: 'Tu plan venció', detalle: 'Tus alumnos responden las tareas que ya les mandaste.' })
     expect(e.accion?.texto).toBe('Renovar')
   })
 

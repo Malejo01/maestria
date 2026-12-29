@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { alCerrarElCurso } from '@/lib/cierre-de-curso-en-el-plan-server'
 import { cerrarCurso, cursosDisponibles, renovarLink } from '@/lib/cursos-institucion-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { idPositivoDeRuta } from '@/lib/id-valido'
@@ -12,6 +13,22 @@ export const dynamic = 'force-dynamic'
 const noEncontrado = () => new NextResponse(null, { status: 404 })
 
 const Cuerpo = z.discriminatedUnion('accion', [z.object({ accion: z.literal('renovar_link') }).strict(), z.object({ accion: z.literal('cerrar') }).strict()])
+
+/** L48-8 (J5) · GET: cuántos alumnos pasan a contar en el plan si se cierra el curso. Ajeno, cerrado o inexistente: 404. */
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await cursosDisponibles())) return noEncontrado()
+  const teacher = await getTeacherViewer()
+  if (!teacher) return NextResponse.json({ error: INSTITUCION.errores.noAutorizado }, { status: 401 })
+  const id = idPositivoDeRuta((await params).id)
+  if (id === null) return noEncontrado()
+  try {
+    const cuenta = await alCerrarElCurso(teacher.id, teacher.email, id)
+    return cuenta ? NextResponse.json(cuenta) : noEncontrado()
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/institucion/cursos/[id]', operation: 'GET' })
+    return NextResponse.json({ error: T.docente.cerrar.error }, { status: 500 })
+  }
+}
 
 /**
  * BZ2 · PATCH /api/teacher/institucion/cursos/[id] { accion: 'renovar_link' | 'cerrar' }.

@@ -17,28 +17,62 @@ export interface SinPlan {
 const NADA: SinPlan = { materias: [], grupos: [] }
 
 export async function cursosSinPlan(docenteId: string, ahora: Date = new Date()): Promise<SinPlan> {
-  // Lo barato primero: sin la variable de cursos o fuera del piloto no se consulta nada.
-  if (!cursosActivos(process.env) || cuentaParaElPlanDeLaDocente({ delInstituto: true }, process.env, ahora)) return NADA
   try {
-    if (!(await cursosDisponibles())) return NADA
-    const programas = (await cursosDeLaDocente(docenteId)).map((c) => c.programaId)
-    if (programas.length === 0) return NADA
-    const filas = (await sql`
-      SELECT p.id AS materia_id, c.id AS grupo_id
-      FROM teacher_programs p
-      LEFT JOIN classrooms c ON c.teacher_program_id = p.id AND c.teacher_id = p.user_id
-      WHERE p.user_id = ${docenteId} AND p.personal = FALSE AND p.programa_compartido_id = ANY(${programas}::int[])
-      ORDER BY p.id, c.id
-      LIMIT 500
-    `) as { materia_id: number; grupo_id: number | null }[]
-    return {
-      materias: [...new Set(filas.map((f) => Number(f.materia_id)))],
-      grupos: filas.filter((f) => f.grupo_id != null).map((f) => Number(f.grupo_id)),
-    }
+    return await leerSinPlan(docenteId, ahora)
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'lib/plan-del-curso-server', operation: 'cursosSinPlan' })
     return NADA
   }
+}
+
+/**
+ * L53 · Para lo que no tiene vuelta (borrar): si no se puede saber qué es del instituto, lanza en vez de contestar «nada». Las
+ * válvulas de `cursosDisponibles` se tragan sus errores, así que un «no» se confirma contra la base.
+ */
+export async function cursosSinPlanOFalla(docenteId: string, ahora: Date = new Date()): Promise<SinPlan> {
+  return leerSinPlan(docenteId, ahora, true)
+}
+
+async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false): Promise<SinPlan> {
+  // Lo barato primero: sin la variable de cursos o fuera del piloto no se consulta nada.
+  if (!cursosActivos(process.env) || cuentaParaElPlanDeLaDocente({ delInstituto: true }, process.env, ahora)) return NADA
+  if (!(await cursosDisponibles())) {
+    if (!confirmarElNo) return NADA
+    const [fila] = (await sql`SELECT to_regclass('cursos_institucion') AS tabla`) as { tabla: string | null }[]
+    if (fila?.tabla) throw new Error('No se pudo comprobar la función de cursos')
+    return NADA
+  }
+  const programas = (await cursosDeLaDocente(docenteId)).map((c) => c.programaId)
+  if (programas.length === 0) return NADA
+  const filas = (await sql`
+    SELECT p.id AS materia_id, c.id AS grupo_id
+    FROM teacher_programs p
+    LEFT JOIN classrooms c ON c.teacher_program_id = p.id AND c.teacher_id = p.user_id
+    WHERE p.user_id = ${docenteId} AND p.personal = FALSE AND p.programa_compartido_id = ANY(${programas}::int[])
+    ORDER BY p.id, c.id
+    LIMIT 500
+  `) as { materia_id: number; grupo_id: number | null }[]
+  return {
+    materias: [...new Set(filas.map((f) => Number(f.materia_id)))],
+    grupos: filas.filter((f) => f.grupo_id != null).map((f) => Number(f.grupo_id)),
+  }
+}
+
+/**
+ * L51 (C618): tiene un curso abierto del instituto y ninguna materia propia fuera de esos cursos. Con eso, «0 alumnos en tu curso»
+ * habla de un plan que no usa.
+ */
+export async function soloDaCursosDelInstituto(docenteId: string): Promise<boolean> {
+  if (!(await cursosDisponibles()) || (await cursosDeLaDocente(docenteId)).length === 0) return false
+  const { materias } = await cursosSinPlan(docenteId)
+  const propias = (await sql`
+    SELECT 1 FROM teacher_programs
+    WHERE user_id = ${docenteId} AND status = 'active'
+      AND COALESCE((to_jsonb(teacher_programs) ->> 'personal')::boolean, false) = false
+      AND NOT (id = ANY(${materias}::int[]))
+    LIMIT 1
+  `) as unknown[]
+  return propias.length === 0
 }
 
 /** ¿Este pedido es de un curso del instituto que hoy no cuenta para el plan? Todo se lee filtrando por la docente. */

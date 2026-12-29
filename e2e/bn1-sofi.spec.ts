@@ -155,7 +155,7 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await esperarHidratacion(page)
     await practicar.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
-    await practicar.getByRole('button', { name: /^Generar/ }).click()
+    await practicar.getByRole('button', { name: /^Empezar/ }).click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     expect(sim.pedidos.at(-1)).toMatchObject({ autodidactaTipo: 'practica', questionCount: 5 })
     await responderConDevolucion(page, 5, (i) => i < 3)

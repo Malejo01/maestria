@@ -24,13 +24,21 @@ export function unidadesAbiertasDeEntrada(temas: AlumnoDelCurso['temas'], tope =
   )
 }
 
-export function Chips({ a }: { a: Pick<AlumnoDelCurso, 'bien' | 'regular' | 'flojos'> }) {
+/** L55 (C672): con respuestas y ninguna práctica no es «Sin actividad». */
+export const actividadDe = (a: Pick<AlumnoDelCurso, 'tramo' | 'soloHizo'>) => (a.soloHizo ? T.soloHizo[a.soloHizo] : T.tramos[a.tramo])
+
+export function Chips({ a }: { a: Pick<AlumnoDelCurso, 'bien' | 'regular' | 'flojos' | 'sinDatos'> }) {
   return (
+    <>
     <span className="flex flex-wrap gap-1" data-chips="">
       <span className={cn(CHIP, CLASE_DE_NIVEL.bien)}>{T.bien(a.bien)}</span>
       <span className={cn(CHIP, CLASE_DE_NIVEL.regular)}>{T.regular(a.regular)}</span>
       <span className={cn(CHIP, CLASE_DE_NIVEL.flojo)}>{T.flojos(a.flojos)}</span>
     </span>
+    {/* L55 (C671): con una respuesta por tema solo puede salir «flojo» o quedar sin datos. */}
+    {a.sinDatos ? <span className="nota block text-texto-suave">{T.temasSinDatos(a.sinDatos)}</span> : null}
+    {a.bien === 0 && <span className="nota block text-texto-suave">{T.pocasRespuestas}</span>}
+    </>
   )
 }
 

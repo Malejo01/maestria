@@ -52,8 +52,11 @@ import { LoQueYaSabes } from '@/components/autodidacta/lo-que-ya-sabes'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 import { useCursoInicial, useEncuestaDelExamenInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
-import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
+import { fechaCortaAR, fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
+import { useAntesDePracticar } from '@/components/antes-de-practicar'
+import { PracticarSinPrograma } from '@/components/autodidacta/practicar-sin-programa'
+import { tomarPedidoDeDiagnostico } from '@/lib/abrir-diagnostico'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
 import { mostrarPonerLaFecha } from '@/lib/autodidacta-sin-fecha'
 import { cn } from '@/lib/utils'
@@ -160,6 +163,12 @@ export default function MateriaAutodidactaPage() {
     else if (b?.isConnected) b.focus()
   }, [errorDeGen])
 
+  // L53 (C651): antes de generar otra se ofrece la que quedó a medias en esta materia (se pisa: hay un solo lugar).
+  // Al «Salir» sin elegir se vuelve a ofrecer el de la entrada: si no, no queda ningún «Seguir» a la vista.
+  const { antes, aviso: avisoDeLoEmpezado } = useAntesDePracticar(`materia-${id}`, () => setLlegoConTema(false))
+  // Con `?practicar=` el que pregunta es ese aviso: el de la entrada no se dibuja debajo (serían dos diálogos).
+  const [llegoConTema, setLlegoConTema] = useState(false)
+
   // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
   const temaPedido = useRef<string | null>(null)
   // CD4: sin resultados «Practicá lo que quieras» viene plegado; cualquier ?practicar lo abre (BY2: se practica sin diagnóstico).
@@ -224,6 +233,18 @@ export default function MateriaAutodidactaPage() {
     // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
     const tema = temaPedido.current
     temaPedido.current = null
+    // C690 · «Empezar con el diagnóstico» (la lista o el link del programa) lo abre acá, con las mismas condiciones que el botón.
+    const sinPendiente = !materia.portal && !materia.hizoDiagnostico && materia.resultados === 0
+    const sinVencer = !materia.fechaExamen || diasHastaElExamen(new Date(), materia.fechaExamen) >= 0
+    if (tomarPedidoDeDiagnostico(materia.id) && sinPendiente && sinVencer && puedeGenerar(materia.acceso, 'diagnostico')) {
+      const elegidos = temasDelDiagnostico(materia.unidades).map((t) => ({ id: t.id, name: t.name }))
+      const { preguntas } = diagnosticoDeLaMateria(materia.unidades.flatMap((u) => u.topics).length)
+      if (preguntas > 0) {
+        // Si hay algo a medias pregunta `antes`: el aviso de la entrada no se apila debajo.
+        setLlegoConTema(true)
+        return void empezar('diagnostico', 'diagnostico', elegidos, preguntas)
+      }
+    }
     // BY2: el tema pedido se resuelve con la misma condición que muestra la grilla (diagnóstico o prácticas, también en el portal).
     if (!tema || !(materia.hizoDiagnostico || materia.resultados > 0)) return
     const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
@@ -236,6 +257,7 @@ export default function MateriaAutodidactaPage() {
       return
     }
     // `empezar` es una función declarada más abajo (se eleva); acá sólo se llama una vez, con la materia ya cargada.
+    setLlegoConTema(true)
     void empezar(`tema:${tema}`, 'practica', temas, 5)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional: solo cuando llega la materia; `empezar` se redeclara en cada dibujo y el pedido de `temaPedido` se consume una vez
   }, [materia])
@@ -304,7 +326,13 @@ export default function MateriaAutodidactaPage() {
   const delDiagnostico = temasDelDiagnostico(materia.unidades)
   const pedirDiagnostico = () => empezar('diagnostico', 'diagnostico', delDiagnostico.map((t) => ({ id: t.id, name: t.name })), diag.preguntas)
 
-  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number, tipos?: QuestionType[]) {
+  // El simulacro no se guarda (ver `idDeBorrador`): no pisa nada.
+  function empezar(...pedido: Parameters<typeof generar>) {
+    if (pedido[1] === 'simulacro') return void generar(...pedido)
+    antes(() => void generar(...pedido))
+  }
+
+  async function generar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number, tipos?: QuestionType[]) {
     if (!materia) return
     setEspera(donde)
     setErrorDeGen(null)
@@ -433,7 +461,7 @@ export default function MateriaAutodidactaPage() {
   // P2-1: con la caja del pase a la vista, «Practicá» sólo avisa (sin botón); si la caja no se muestra, queda el aviso con su botón.
   // COM4d: en la materia del instituto los pases del instituto reemplazan al de siempre; sin ofertas (sin precios, sin calendario) no hay caja.
   const ofertas = materia.ofertas ?? []
-  // Las ofertas son por turno del calendario, no por la fecha del examen: con ofertas la caja se ve aunque el examen haya pasado. Sin ofertas, el pase de siempre (falla hacia lo que ya funciona).
+  // Las ofertas son por turno del calendario; con el examen de la materia ya pasado el servidor no manda ninguna (L48-1). Sin ofertas, el pase de siempre (falla hacia lo que ya funciona).
   const sinPaseDeSiempre = ofertas.length > 0
   // L40-a (H1, H2): la oferta del pase de la materia, la misma regla en toda la pantalla.
   const ofreceElPase = seOfreceElPase({ acceso, fechaExamen: materia.fechaExamen, hoy: new Date() })
@@ -569,7 +597,8 @@ export default function MateriaAutodidactaPage() {
       }}
     >
       {/* CL1: lo empezado en esta materia (práctica o diagnóstico) se ofrece al entrar: no genera nada ni descuenta un uso. */}
-      <BorradorDePractica id={`materia-${materia.id}`} />
+      <BorradorDePractica id={`materia-${materia.id}`} callado={llegoConTema} />
+      {avisoDeLoEmpezado}
       {/* CM1: lo mismo con el trabajo práctico empezado (después del cuestionario, si hay los dos): seguir no genera nada. */}
       <BorradorDelTrabajoPractico
         materiaId={materia.id}
@@ -600,6 +629,11 @@ export default function MateriaAutodidactaPage() {
       )}
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
+        {materia.ultimaPractica && (
+          <p className="cuerpo-s text-texto-suave" data-ultima-practica="">
+            {T.ultimaPractica(materia.ultimaPractica.correctas, materia.ultimaPractica.total, materia.ultimaPractica.fecha ? fechaCortaAR(materia.ultimaPractica.fecha) : null)}
+          </p>
+        )}
         {/* C428: el bloque de la fecha (fecha, cambiarla, aviso y «Agendar») va junto y antes de la sugerencia de la docente. */}
         {!portal && materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
@@ -970,6 +1004,12 @@ export default function MateriaAutodidactaPage() {
               <h2 id="plan" className="titulo-m text-texto">
                 {T.plan}
               </h2>
+              {/* C693 · Sin cupo los días del plan no se pueden practicar: el mismo aviso corto de la lista. Se dice una sola vez (C461): no si ya lo dicen «Para hoy» o el bloque del tope. */}
+              {sinCupo && !conElTope && !motivoEnParaHoy && (
+                <p className="cuerpo-s text-texto" data-plan-sin-cupo="">
+                  {T.lista.sinCupo}
+                </p>
+              )}
               <ol role="list" id="plan-filas" className="space-y-1">
                 {filasDelResto.map((d, i) => (
                   <Fragment key={d.fecha}>
@@ -1010,6 +1050,9 @@ export default function MateriaAutodidactaPage() {
           {errorJuntoAlBoton?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
         </section>
       )}
+
+      {/* C687: con una sola materia se llega directo acá, y la barra ya no lleva a /practicar. Antes de la encuesta, que es lo último (C459). */}
+      {!portal && <PracticarSinPrograma />}
 
       {/* C459 · La encuesta (BR4) es lo último de la página y no aparece en la semana del final; con el examen vencido va la del examen
           (LS213). La clave la vuelve a preguntar cuando hay una práctica nueva. Sin nada que mostrar, no suma separación al pie. */}

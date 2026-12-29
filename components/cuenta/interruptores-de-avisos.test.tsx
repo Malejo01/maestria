@@ -41,7 +41,7 @@ describe('AQ4 · interruptores de /cuenta/avisos', () => {
     expect(region.nextElementSibling).not.toBeNull()
     expect(screen.queryByText(MAILS_DOCENTE.avisos.ningunMail)).toBeNull()
     fireEvent.click(screen.getByRole('switch', { name: /Tu alumno practicó/ }))
-    await waitFor(() => expect(region.textContent).toBe(MAILS_DOCENTE.avisos.ningunMail))
+    await waitFor(() => expect(region.textContent).toBe(MAILS_DOCENTE.avisos.soloAvisosDelPlan))
     expect(container.querySelector('[data-aviso-ningun-mail]')).toBe(region)
     vi.unstubAllGlobals()
   })

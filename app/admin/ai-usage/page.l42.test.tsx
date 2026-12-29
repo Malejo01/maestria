@@ -59,7 +59,7 @@ describe('C545 · el encabezado y el tope, en castellano', () => {
   it('sin archivos, thinking tokens ni Google', async () => {
     render(await AiUsagePage())
     const encabezado = document.querySelector('header')!.textContent!
-    expect(encabezado).toContain('Gasto estimado de los últimos 30 días, calculado con la tarifa de cada modelo. Es una estimación: la factura de cada proveedor puede diferir.')
+    expect(encabezado).toContain('Gasto de los últimos 30 días, estimado con la tarifa de cada modelo. La factura de cada proveedor puede diferir.')
     expect(encabezado).not.toMatch(/Google|thinking|ai-usage/)
   })
   it('con el tope alcanzado', async () => {

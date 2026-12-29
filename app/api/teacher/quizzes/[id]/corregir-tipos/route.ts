@@ -9,6 +9,7 @@ import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponibl
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
 import { crearGenerarConGemini, proponerCorrecciones } from '@/lib/corregir-tipos-server'
+import { coincidenConLasGuardadas } from '@/lib/materia-del-registro-server'
 import { correccionPorRegla, preguntasMarcadas } from '@/lib/corregir-tipos'
 import type { Question } from '@/lib/types'
 import type { AlRespaldo } from '@/lib/modelos-ia'
@@ -64,6 +65,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const paraLaIa = marcadas.filter(({ indice }) => !correccionPorRegla(preguntas[indice]))
     const necesitaIa = paraLaIa.length > 0
     let materia = filas[0].subject_name ?? ''
+    // L48 (J2): la materia se anota solo si lo que va a la IA es lo guardado; si no, cuenta en el plan.
+    const sonLasGuardadas = coincidenConLasGuardadas(paraLaIa.map(({ indice }) => preguntas[indice]), filas[0].questions)
     let alRespaldo: (AlRespaldo) | undefined
     let finish: ((usage?: AiSdkUsage | null) => Promise<void>) | null = null
     if (necesitaIa) {
@@ -72,11 +75,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         // L40-c: en un curso del instituto se corrige igual, solo preguntas de temas del programa y con la materia guardada.
         const temas = paraLaIa.map(({ indice }) => ({ id: preguntas[indice].topic, name: preguntas[indice].topicName }))
         const pedido = { subject: '', subjectUnits: [], topics: temas, mode: '', difficulty: '', previousQuestions: [], carrera: '' }
-        const delCurso = filas[0].teacher_program_id ? await pedidoDelCursoSinPlan(teacher.id, Number(filas[0].teacher_program_id), pedido) : null
+        const delCurso = sonLasGuardadas && filas[0].teacher_program_id ? await pedidoDelCursoSinPlan(teacher.id, Number(filas[0].teacher_program_id), pedido) : null
         if (!delCurso) return bloqueo
         materia = delCurso.subject
       }
-      const guard = await guardAiCall({ bucket: 'quiz_generation', uso: 'corregir_tipos', errorBody: () => ({ propuestas: [] }) })
+      const guard = await guardAiCall({ bucket: 'quiz_generation', uso: 'corregir_tipos', materiaId: sonLasGuardadas ? filas[0].teacher_program_id : null, errorBody: () => ({ propuestas: [] }) })
       if (!guard.ok) return guard.response
       markFailed = guard.fail
       finish = guard.finish

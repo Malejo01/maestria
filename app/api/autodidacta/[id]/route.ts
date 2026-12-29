@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { archivarMateria, cambiarFechaDeExamen, agregarTemasAMateria, cambiarTemasDeMateria, cambiarNombreDeMateria, leerMateriaPersonal, nombreDeMateriaValido } from '@/lib/autodidacta-server'
 import { fechaDeExamenValida } from '@/lib/autodidacta'
 import { AUTODIDACTA, ERRORES_API } from '@/lib/textos'
@@ -103,6 +104,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     try {
       const cambio = await archivarMateria(viewer.id, id, cuerpo.archivar)
       if (!cambio) return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
+      // C687: cambia si tiene materias propias; la cookie de la barra se pone al día (nunca rompe la respuesta).
+      await escribirContextoDelAlumno(viewer.id)
       return NextResponse.json(cambio)
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'PATCH' })

@@ -10,6 +10,7 @@ import { resolveGradoForNivel } from '@/lib/grado-server'
 import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/teacher-programs'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido, TOPES_DOCENTE } from '@/lib/topes-docente'
@@ -103,7 +104,10 @@ export async function GET(req: Request) {
 
     // EQC8.1: sin materias, la barra necesita saber si igual se puede cargar un alumno (051).
     const hayLa051 = programs.length === 0 ? await tieneLa051().catch(() => false) : undefined
-    return NextResponse.json({ programs: conArea, hayLa051 })
+    // L48-6 (J3): la pantalla no ofrece editar ni sumar grupos a la materia de un curso del instituto.
+    const delInstituto = (await cursosSinPlan(userId)).materias
+    const programas = conArea.map((p: Record<string, unknown>) => (delInstituto.includes(Number(p.id)) ? { ...p, delInstituto: true } : p))
+    return NextResponse.json({ programs: programas, hayLa051 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'GET' })
     return NextResponse.json(

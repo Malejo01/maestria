@@ -19,6 +19,7 @@ import {
   type VistaDeCoordinacion,
 } from '@/lib/instituciones'
 import { tieneLa066, tieneLa076 } from '@/lib/valvulas-institucion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 export { olvidarLa066, tieneLa066 } from '@/lib/valvulas-institucion'
 
@@ -102,7 +103,7 @@ export async function crearInstitucion(nombre: string, coordinacionUserId: strin
 export async function crearInvitacion(
   userId: string,
   ahora: Date = new Date(),
-): Promise<{ token: string; venceEl: Date } | 'tope' | null> {
+): Promise<{ id?: number; token: string; venceEl: Date } | 'tope' | null> {
   const mia = await miInstitucion(userId)
   if (!mia || mia.rol !== 'coordinacion') return null
   const vigentes = (await sql`
@@ -112,28 +113,48 @@ export async function crearInvitacion(
   if (Number(vigentes[0]?.n ?? 0) >= MAXIMO_DE_INVITACIONES_VIGENTES) return 'tope'
   const token = nuevoTokenDeInvitacion()
   const venceEl = venceElDe(ahora)
-  await sql`
+  const creada = (await sql`
     INSERT INTO invitaciones_institucion (institucion_id, token_hash, creada_por, vence_el)
     VALUES (${mia.id}, ${hashDelToken(token)}, ${userId}, ${venceEl.toISOString()})
-  `
-  return { token, venceEl }
+    RETURNING id
+  `) as { id: number }[] | undefined
+  return { id: creada?.[0]?.id, token, venceEl }
 }
 
 export type ResultadoDeUnirse =
-  | { ok: true; institucion: string }
-  | { ok: false; motivo: 'apagado' | 'invalido' | 'ya_integra' | 'cuenta_de_alumno' }
+  | { ok: true; institucion: string; coordinacion?: true }
+  | { ok: false; motivo: 'apagado' | 'invalido' | 'ya_integra' | 'cuenta_de_alumno' | 'ya_tiene_coordinacion' }
 
-/** Lo que se muestra antes de aceptar: a qué institución te invitan. Sin sumarte. */
-export async function institucionDeLaInvitacion(token: string): Promise<{ nombre: string } | null> {
+/** El índice de la 093: una sola coordinación por instituto. */
+const INDICE_DE_UNA_COORDINACION = 'idx_miembros_institucion_una_coordinacion'
+
+/**
+ * Lo que se muestra antes de aceptar: a qué institución te invitan y, con la 093, si es para coordinar. Sin sumarte. El rol sale de
+ * la misma consulta: leído aparte, una falla mostraba como de docente un link que después sumaba como coordinación.
+ */
+export async function institucionDeLaInvitacion(token: string): Promise<{ nombre: string; coordinacion?: true } | null> {
   if (!tokenConForma(token) || !(await institucionesDisponibles())) return null
-  const filas = (await sql`
-    SELECT i.nombre
-    FROM invitaciones_institucion v
-    JOIN instituciones i ON i.id = v.institucion_id
-    WHERE v.token_hash = ${hashDelToken(token)} AND v.usada_el IS NULL AND v.vence_el > NOW()
-    LIMIT 1
-  `) as { nombre: string }[]
-  return filas[0] ? { nombre: filas[0].nombre } : null
+  let filas: { nombre: string; rol?: RolEnInstitucion }[]
+  try {
+    filas = (await sql`
+      SELECT i.nombre, v.rol
+      FROM invitaciones_institucion v
+      JOIN instituciones i ON i.id = v.institucion_id
+      WHERE v.token_hash = ${hashDelToken(token)} AND v.usada_el IS NULL AND v.vence_el > NOW()
+      LIMIT 1
+    `) as { nombre: string; rol: RolEnInstitucion }[]
+  } catch (error) {
+    // Solo si falta la columna (sin la 093): con otro error, lanza y la pantalla no ofrece nada.
+    if (!esFaltaDeMigracion(error)) throw error
+    filas = (await sql`
+      SELECT i.nombre
+      FROM invitaciones_institucion v
+      JOIN instituciones i ON i.id = v.institucion_id
+      WHERE v.token_hash = ${hashDelToken(token)} AND v.usada_el IS NULL AND v.vence_el > NOW()
+      LIMIT 1
+    `) as { nombre: string }[]
+  }
+  return filas[0] ? { nombre: filas[0].nombre, ...(filas[0].rol === 'coordinacion' ? { coordinacion: true as const } : {}) } : null
 }
 
 /**
@@ -163,11 +184,56 @@ export async function rolDeLaCuenta(userId: string): Promise<string | null> {
  * `cuenta_de_alumno` (el rol no se cambia solo: la persona cambia de vista y vuelve al link).
  */
 export async function unirseConInvitacion(userId: string, token: string): Promise<ResultadoDeUnirse> {
+  try {
+    return await intentarUnirse(userId, token)
+  } catch (error) {
+    // L57 · Dos aceptaciones de coordinación que se vencen el link la una a la otra se traban: Postgres corta una. De nuevo,
+    // ya con la otra confirmada, contesta el motivo.
+    if ((error as { code?: string } | null)?.code !== '40P01') throw error
+    return intentarUnirse(userId, token)
+  }
+}
+
+async function intentarUnirse(userId: string, token: string): Promise<ResultadoDeUnirse> {
   if (!(await institucionesDisponibles())) return { ok: false, motivo: 'apagado' }
   if (!tokenConForma(token)) return { ok: false, motivo: 'invalido' }
-  let filas: { nombre: string }[]
+  let filas: { nombre: string; rol?: RolEnInstitucion }[]
   try {
-    filas = (await sql`
+    try {
+      // L57 (C681) · Con la 093: entra con el rol de la invitación. La de coordinación, con una ya asignada, ni se gasta.
+      filas = (await sql`
+    WITH gastada AS (
+      UPDATE invitaciones_institucion AS v
+      SET usada_el = NOW(), usada_por = ${userId}
+      WHERE v.token_hash = ${hashDelToken(token)}
+        AND v.usada_el IS NULL
+        AND v.vence_el > NOW()
+        AND NOT EXISTS (SELECT 1 FROM miembros_institucion WHERE user_id = ${userId})
+        AND EXISTS (SELECT 1 FROM users WHERE id = ${userId} AND is_guest = false AND (role = 'DOCENTE' OR role IS NULL))
+        AND (v.rol <> 'coordinacion' OR NOT EXISTS (SELECT 1 FROM miembros_institucion c WHERE c.institucion_id = v.institucion_id AND c.rol = 'coordinacion'))
+      RETURNING institucion_id, rol
+    ),
+    sumado AS (
+      INSERT INTO miembros_institucion (institucion_id, user_id, rol)
+      SELECT institucion_id, ${userId}, rol FROM gastada
+      RETURNING institucion_id, rol
+    ),
+    vencidas AS (
+      UPDATE invitaciones_institucion SET vence_el = NOW()
+      WHERE rol = 'coordinacion' AND usada_el IS NULL AND vence_el > NOW() AND token_hash <> ${hashDelToken(token)}
+        AND institucion_id IN (SELECT institucion_id FROM sumado WHERE rol = 'coordinacion')
+    ),
+    rol_completado AS (
+      UPDATE users SET role = 'DOCENTE', is_onboarded = TRUE
+      WHERE id = ${userId} AND role IS NULL AND EXISTS (SELECT 1 FROM sumado)
+      RETURNING id
+    )
+    SELECT i.nombre, s.rol FROM sumado s JOIN instituciones i ON i.id = s.institucion_id
+  `) as { nombre: string; rol: RolEnInstitucion }[]
+    } catch (error) {
+      // Solo si falta la columna: con cualquier otro error, la sentencia vieja sumaría como docente un link de coordinación.
+      if (!esFaltaDeMigracion(error)) throw error
+      filas = (await sql`
     WITH gastada AS (
       UPDATE invitaciones_institucion
       SET usada_el = NOW(), usada_por = ${userId}
@@ -190,16 +256,37 @@ export async function unirseConInvitacion(userId: string, token: string): Promis
     )
     SELECT i.nombre FROM sumado s JOIN instituciones i ON i.id = s.institucion_id
   `) as { nombre: string }[]
+    }
   } catch (error) {
     // Dos aceptaciones a la vez (u otro token del mismo docente): el índice único frena la segunda y,
     // como es una sola sentencia, su token no se gasta.
-    if (esDuplicado(error)) return { ok: false, motivo: 'ya_integra' }
+    if (esDuplicado(error)) {
+      const indice = (error as { constraint?: string }).constraint
+      return { ok: false, motivo: indice === INDICE_DE_UNA_COORDINACION ? 'ya_tiene_coordinacion' : 'ya_integra' }
+    }
     throw error
   }
-  if (filas[0]) return { ok: true, institucion: filas[0].nombre }
+  if (filas[0]) return { ok: true, institucion: filas[0].nombre, ...(filas[0].rol === 'coordinacion' ? { coordinacion: true as const } : {}) }
   if (await miInstitucion(userId)) return { ok: false, motivo: 'ya_integra' }
   const esAlumno = (await rolDeLaCuenta(userId)) === 'ALUMNO' && (await institucionDeLaInvitacion(token)) !== null
-  return { ok: false, motivo: esAlumno ? 'cuenta_de_alumno' : 'invalido' }
+  if (esAlumno) return { ok: false, motivo: 'cuenta_de_alumno' }
+  return { ok: false, motivo: (await linkDeCoordinacionSinLugar(token)) ? 'ya_tiene_coordinacion' : 'invalido' }
+}
+
+/** ¿El link sigue sin usar y no sirvió porque el instituto ya tiene coordinación? Sin la 093, no. */
+async function linkDeCoordinacionSinLugar(token: string): Promise<boolean> {
+  try {
+    const filas = (await sql`
+      SELECT 1 AS hay /* link-de-coordinacion-sin-lugar */ FROM invitaciones_institucion v
+      WHERE v.token_hash = ${hashDelToken(token)} AND v.usada_el IS NULL AND v.rol = 'coordinacion'
+        AND EXISTS (SELECT 1 FROM miembros_institucion c WHERE c.institucion_id = v.institucion_id AND c.rol = 'coordinacion')
+      LIMIT 1
+    `) as unknown[]
+    return filas.length > 0
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return false
+    throw error
+  }
 }
 
 /**

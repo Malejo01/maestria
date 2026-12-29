@@ -12,7 +12,8 @@ import { identificadorCorto, leerCampo, mensajeDeCampo } from '@/lib/texto-de-ca
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
-import { ERRORES_API } from '@/lib/textos'
+import { ERRORES_API, MATERIA_DEL_INSTITUTO } from '@/lib/textos'
+import { esMateriaDelInstituto, esMateriaDelInstitutoOFalla } from '@/lib/materia-del-instituto-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 async function getTeacherProgram(programId: number, userId: string) {
@@ -113,6 +114,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const existingProgram = await getTeacherProgram(programId, userId)
     if (!existingProgram) {
       return NextResponse.json({ error: ERRORES_API.materiaNoEncontrada }, { status: 404 })
+    }
+
+    // L48-6 (J3): el formulario manda el nombre y el programa juntos: no se edita nada.
+    if (await esMateriaDelInstituto(userId, programId)) {
+      return NextResponse.json({ error: MATERIA_DEL_INSTITUTO.noSeEdita }, { status: 403 })
     }
 
     const body = await leerCuerpoJson(req)
@@ -272,6 +278,11 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const programId = Number(id)
     if (!esIdDeLaBase(programId)) {
       return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
+    }
+
+    // L51 (J3): se llevaría en cascada el grupo con sus alumnos. Solo contesta que sí para una materia propia.
+    if (await esMateriaDelInstitutoOFalla(userId, programId)) {
+      return NextResponse.json({ error: MATERIA_DEL_INSTITUTO.noSeEdita }, { status: 403 })
     }
 
     const deletedRows = await sql`

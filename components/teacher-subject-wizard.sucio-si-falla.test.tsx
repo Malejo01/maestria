@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // EQB7.5: el borrador local toma el id de la sesión.
+// L53: el plan ya llegó; la espera se prueba en teacher-subject-wizard.l53r.
+vi.mock('@/components/docente/use-plan-vencido', () => ({ usePlanParaCrear: () => ({ llegado: true, vencido: null }) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 

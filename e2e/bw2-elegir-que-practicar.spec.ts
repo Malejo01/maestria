@@ -77,7 +77,7 @@ test.beforeEach(async ({ page }) => {
 test('L20 (C408) · llega con «Todo el programa» elegido y «Generar» habilitado', async ({ page }) => {
   const practicar = contenido(page).locator('[data-practicar-a-medida]')
   await expect(practicar.getByLabel('Todo el programa', { exact: true })).toBeChecked()
-  await expect(practicar.getByRole('button', { name: /^Generar/ })).toBeEnabled()
+  await expect(practicar.getByRole('button', { name: /^Empezar/ })).toBeEnabled()
 })
 
 test('BW2 · una unidad, 12 preguntas escritas y sin verdadero o falso: eso llega al servidor', async ({ page }) => {
@@ -86,11 +86,11 @@ test('BW2 · una unidad, 12 preguntas escritas y sin verdadero o falso: eso lleg
   await expect(practicar.getByLabel('Todo el programa', { exact: true })).not.toBeChecked()
   const campo = practicar.getByLabel(/^Otra cantidad/)
   await campo.fill('')
-  await expect(practicar.getByRole('button', { name: /^Generar/ })).toBeDisabled()
+  await expect(practicar.getByRole('button', { name: /^Empezar/ })).toBeDisabled()
   await campo.fill('12')
   await practicar.getByRole('button', { name: /Verdadero o falso/ }).click()
-  await expect(practicar.getByRole('button', { name: 'Generar 12 preguntas' })).toBeEnabled()
-  await practicar.getByRole('button', { name: 'Generar 12 preguntas' }).click()
+  await expect(practicar.getByRole('button', { name: 'Empezar con 12 preguntas' })).toBeEnabled()
+  await practicar.getByRole('button', { name: 'Empezar con 12 preguntas' }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 30_000 })
 
   expect(pedidos).toHaveLength(1)
@@ -107,10 +107,10 @@ test('BW2 · 30 es el máximo: 31 no deja generar y 30 llega entero', async ({ p
   await practicar.getByLabel('Todo el programa', { exact: true }).check()
   const campo = practicar.getByLabel(/^Otra cantidad/)
   await campo.fill('31')
-  await expect(practicar.getByRole('button', { name: /^Generar/ })).toBeDisabled()
+  await expect(practicar.getByRole('button', { name: /^Empezar/ })).toBeDisabled()
   await expect(practicar.getByText('Elegí entre 1 y 30 preguntas.')).toBeVisible()
   await campo.fill('30')
-  await practicar.getByRole('button', { name: 'Generar 30 preguntas' }).click()
+  await practicar.getByRole('button', { name: 'Empezar con 30 preguntas' }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 30_000 })
   expect(pedidos[0].questionCount).toBe(30)
 })
@@ -120,8 +120,8 @@ test('BW2 · sin ningún tipo tildado no deja generar y dice por qué', async ({
   await practicar.getByLabel('Todo el programa', { exact: true }).check()
   const tipos = practicar.locator('[data-tipo-de-pregunta]')
   for (const tipo of await tipos.all()) if ((await tipo.getAttribute('aria-pressed')) === 'true') await tipo.click()
-  await expect(practicar.getByText('Tildá al menos un tipo de pregunta para generar.')).toBeVisible()
-  await expect(practicar.getByRole('button', { name: /^Generar/ })).toBeDisabled()
+  await expect(practicar.getByText('Tildá al menos un tipo de pregunta para empezar.')).toBeVisible()
+  await expect(practicar.getByRole('button', { name: /^Empezar/ })).toBeDisabled()
   expect(pedidos).toHaveLength(0)
 })
 

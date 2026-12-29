@@ -21,6 +21,7 @@ import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
 import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
+import { PracticarSinPrograma } from '@/components/autodidacta/practicar-sin-programa'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
@@ -142,8 +143,12 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
     <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
-        {/* C478: con el tope de materias no se pide subir otro programa. */}
-        {(sinNinguna || inicial?.puedeAgregar !== false) && <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>}
+        {/* C695: con materias se invita a seguir; la frase de subir va en «Agregar otra materia». C478: con el tope lleno no se pide subir otro. */}
+        {estado.materias.length > 0 ? (
+          <p className="cuerpo-s text-texto-suave">{T.entradaConMaterias}</p>
+        ) : (
+          (sinNinguna || inicial?.puedeAgregar !== false) && <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
+        )}
       </header>
       {aprobada && (
         <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto">
@@ -184,10 +189,12 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
               {accesoConCodigo}
             </section>
           )}
-          <NuevaMateria vacia={sinNinguna} puedeAgregar={inicial?.puedeAgregar !== false} />
+          <NuevaMateria vacia={sinNinguna} puedeAgregar={inicial?.puedeAgregar !== false} conDetalle={estado.materias.length > 0} />
           {/* C463: en la lista vacía el código va después del formulario, no entre el título y él. */}
           {sinNinguna && accesoConCodigo}
           {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
+          {/* C687: con materias, la barra ya no lleva a /practicar. */}
+          {session?.user && cantidadTotal > 0 && <PracticarSinPrograma />}
         </>
       )}
     </div>
@@ -248,7 +255,7 @@ interface Leido {
 }
 
 /** L6 · `vacia`: sin materias, el formulario es el estado vacío y lleva su título («Todavía no subiste ninguna materia») y el para qué. */
-function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean; puedeAgregar?: boolean }) {
+function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }: { vacia?: boolean; puedeAgregar?: boolean; conDetalle?: boolean }) {
   // CD3: con al menos una materia, el formulario se pliega a un botón: la lista es lo primero que se ve.
   const [abierto, setAbierto] = useState(false)
   const [nombre, setNombre] = useState('')
@@ -426,6 +433,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true }: { vacia?: boolean;
       <h2 id="nueva-materia" className="titulo-m text-texto">
         {vacia ? T.ninguna : T.nueva}
       </h2>
+      {conDetalle && <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>}
       <div className="space-y-1">
         <span id="programa-titulo" className="cuerpo-s block font-semibold text-texto">
           {T.programa}

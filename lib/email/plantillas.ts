@@ -33,6 +33,8 @@ export type DatosDeMail =
   // AY2 / AY3: un resumen diario con una línea por alumno; el botón lleva a «Mis alumnos».
   | ({ tipo: 'invitado_sin_entrar'; nombres: string[] } & Comunes)
   | ({ tipo: 'examen_cerca'; lineas: string[] } & Comunes)
+  /** L48-7: las fechas, ya escritas. */
+  | ({ tipo: 'instituto_al_plan'; ultimoDiaGratis: string; primerDiaEnElPlan: string } & Comunes)
   | ({ tipo: 'bienvenida_1' } & Comunes)
   | ({ tipo: 'bienvenida_2'; whatsapp?: string | null } & Comunes)
   | ({ tipo: 'bienvenida_3'; mensajeParaAlumnos: string } & Comunes)
@@ -109,6 +111,10 @@ function contenidoDe(datos: DatosDeMail): Contenido {
     case 'examen_cerca': {
       const M = MAILS_SEGUIMIENTO.examen
       return { asunto: M.asunto(datos.lineas.length), preheader: M.titulo(datos.lineas.length), parrafos: [M.intro, ...datos.lineas.map((l) => `· ${l}`)], boton: M.boton }
+    }
+    case 'instituto_al_plan': {
+      const M = MAILS_SEGUIMIENTO.institutoAlPlan
+      return { asunto: M.asunto(datos.primerDiaEnElPlan), preheader: M.preheader(datos.ultimoDiaGratis), parrafos: M.parrafos(datos.ultimoDiaGratis, datos.primerDiaEnElPlan), boton: M.boton }
     }
     case 'bienvenida_1':
       return { asunto: T.bienvenida1.asunto, preheader: T.bienvenida1.preheader, parrafos: [...T.bienvenida1.parrafos], boton: T.bienvenida1.boton }

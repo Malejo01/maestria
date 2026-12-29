@@ -17,7 +17,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
  */
 
 export type ResultadoDeInvitarComoAdmin =
-  | { ok: true; token: string; venceEl: Date }
+  | { ok: true; id?: number; token: string; venceEl: Date }
   | { ok: false; motivo: 'apagado' | 'no_existe' | 'tope' }
 
 /** Una invitación nueva. El token sale UNA vez; en la base queda su hash. El tope y el `slug` se comprueban en la misma sentencia.
@@ -46,12 +46,12 @@ export async function crearInvitacionDelAdmin(
       WHERE v.n < ${MAXIMO_DE_INVITACIONES_VIGENTES}
       RETURNING id
     )
-    SELECT (SELECT COUNT(*)::int FROM instituto) AS existe, (SELECT COUNT(*)::int FROM nueva) AS creada
-  `) as { existe: number; creada: number }[]
+    SELECT (SELECT COUNT(*)::int FROM instituto) AS existe, (SELECT COUNT(*)::int FROM nueva) AS creada, (SELECT id FROM nueva) AS id
+  `) as { existe: number; creada: number; id?: number }[]
   const f = filas[0]
   if (!f || Number(f.existe) === 0) return { ok: false, motivo: 'no_existe' }
   if (Number(f.creada) === 0) return { ok: false, motivo: 'tope' }
-  return { ok: true, token, venceEl }
+  return { ok: true, id: f.id, token, venceEl }
 }
 
 export interface InvitacionDelInstituto {

@@ -36,11 +36,12 @@ export async function POST(req: Request) {
     const resultado = await unirseConInvitacion(teacher.id, token)
     if (resultado.ok) {
       const cursos = await cursosDisponibles().catch(() => false)
-      return NextResponse.json({ institucion: resultado.institucion, cursos })
+      return NextResponse.json({ institucion: resultado.institucion, cursos, ...(resultado.coordinacion ? { coordinacion: true } : {}) })
     }
     if (resultado.motivo === 'apagado') return new NextResponse(null, { status: 404 })
     if (resultado.motivo === 'ya_integra') return NextResponse.json({ error: 'ya_integra' }, { status: 409 })
     if (resultado.motivo === 'cuenta_de_alumno') return cuentaDeAlumno()
+    if (resultado.motivo === 'ya_tiene_coordinacion') return NextResponse.json({ error: 'ya_tiene_coordinacion' }, { status: 409 })
     return invalida()
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/institucion/unirse', operation: 'unirse' })

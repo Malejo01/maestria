@@ -57,7 +57,7 @@ describe('InvitarDocente · CW7 · alGenerar', () => {
     expect(alGenerar).toHaveBeenCalledTimes(1)
     unmount()
     alGenerar.mockClear()
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 409 })))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ codigo: 'tope' }), { status: 409 })))
     render(<InvitarDocente alGenerar={alGenerar} />)
     fireEvent.click(screen.getByRole('button', { name: T.boton }))
     await screen.findByText(T.tope)

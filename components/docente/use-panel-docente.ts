@@ -58,6 +58,7 @@ function normalizeTeacherProgram(program: TeacherProgramApiShape): TeacherProgra
     grado: program.grado ? String(program.grado) : null,
     jurisdiccion: program.jurisdiccion ? String(program.jurisdiccion) : null,
     createdFrom: parseCreatedFrom(program.createdFrom ?? program.created_from),
+    ...(program.delInstituto ? { delInstituto: true } : {}),
   }
 }
 

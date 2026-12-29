@@ -117,7 +117,7 @@ async function empezarSimulada(ctx: BrowserContext, page: Page, materiaId: numbe
   const form = contenido(page).locator('[data-practicar-a-medida]')
   // «Todo el programa» ya viene tildado, en el portal y en la cuenta (L20, C408): este `check()` solo lo deja explícito.
   await form.getByRole('checkbox', { name: AUTODIDACTA.practicar.todoElPrograma, exact: true }).check()
-  await form.getByRole('button', { name: /^Generar/ }).click()
+  await form.getByRole('button', { name: /^Empezar/ }).click()
   await expect.poll(() => cookiesDeFoto(ctx), { message: 'la práctica no dejó la cookie de la foto' }).toEqual([`${PREFIJO_DE_COOKIE}${materiaId}`])
   expect(pedidos).toBe(1)
 }
@@ -146,7 +146,7 @@ test('P3-18: después de una práctica del banco, «Qué cambió» viene en el H
   await form.getByRole('checkbox', { name: AUTODIDACTA.practicar.todoElPrograma, exact: true }).uncheck()
   await form.getByRole('checkbox').nth(1).check() // la unidad 1 (el 0 es «Todo el programa»)
   await form.getByLabel(`${AUTODIDACTA.practicar.cantidadCampo} (${AUTODIDACTA.practicar.cantidadAyuda})`, { exact: true }).fill('10')
-  await form.getByRole('button', { name: 'Generar 10 preguntas', exact: true }).click()
+  await form.getByRole('button', { name: 'Empezar con 10 preguntas', exact: true }).click()
   await page.getByRole('radio').first().waitFor({ state: 'visible', timeout: 60_000 })
   for (let i = 0; i < 10; i++) await responderUna(page)
   await expect
@@ -182,7 +182,7 @@ test('L25 · portal: la primera devolución dice «Quedó anotado…» y deja un
 
   const form = contenido(page).locator('[data-practicar-a-medida]')
   await form.getByRole('button', { name: '5 preguntas', exact: true }).click()
-  await form.getByRole('button', { name: 'Generar 5 preguntas', exact: true }).click()
+  await form.getByRole('button', { name: 'Empezar con 5 preguntas', exact: true }).click()
   for (let i = 0; i < 5; i++) {
     await page.getByRole('radio', { name: /Correcta/ }).click({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Verificar', exact: true }).click()
@@ -219,6 +219,8 @@ test('P3-18: «¿No sos vos? Empezar de nuevo» no deja ninguna cookie de la fot
   await esperarHidratacion(page)
   expect(await cookiesDeFoto(ctx), 'la portada no la toca').toHaveLength(1)
   await contenido(page).getByRole('button', { name: PORTAL.portada.noSoy, exact: true }).click()
+  // L50 (C604): con materias empezadas se confirma en el diálogo.
+  await page.getByRole('alertdialog').getByRole('button', { name: PORTAL.portada.empezarDeNuevo.confirmar }).click()
   await expect(contenido(page).getByRole('button', { name: PORTAL.portada.noSoy, exact: true })).toHaveCount(0, { timeout: 30_000 })
   expect(await cookiesDeFoto(ctx)).toEqual([])
 })

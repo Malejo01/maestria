@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { aulasLlevaAMisMaterias, codificarContexto, contextoDelAlumno, ENLACE_PARA_ESCRIBIR_EL_CODIGO, leerContexto } from './contexto-alumno'
 
 describe('BJ3 · contextoDelAlumno', () => {
-  it('con grupos: grupos, tenga o no materias', () => {
+  it('con grupos: grupos; con materias propias además, grupos-materias (C687)', () => {
     expect(contextoDelAlumno({ grupos: true, materias: false })).toBe('grupos')
-    expect(contextoDelAlumno({ grupos: true, materias: true })).toBe('grupos')
+    expect(contextoDelAlumno({ grupos: true, materias: true })).toBe('grupos-materias')
   })
   it('sin grupos y con materias: materias', () => {
     expect(contextoDelAlumno({ grupos: false, materias: true })).toBe('materias')

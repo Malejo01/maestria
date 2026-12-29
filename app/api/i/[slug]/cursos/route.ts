@@ -1,7 +1,9 @@
+import { borradoresDe } from '@/lib/borradores-del-traspaso'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { cookies } from 'next/headers'
 import { getViewer } from '@/lib/auth-session'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { nombresParaElTraspaso, reclamarInvitado } from '@/lib/reclamar-invitado-server'
 import { algunNombreCoincide, parDelTraspaso } from '@/lib/mismo-nombre'
@@ -36,6 +38,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const leido = Cuerpo.safeParse(cuerpo)
   if (!leido.success) return noEncontrado()
   const { slug } = await params
+  // Fuera del `try`: si algo falla después de reclamar, los borradores viajan igual (la cookie ya no está).
+  let borradores: ReturnType<typeof borradoresDe> | undefined
   try {
     // CX1 · Una alumna que practicó como invitada y entró con Google trae la cookie del invitado: lo practicado pasa a la cuenta ANTES
     // de sumarse, así «Sumarme» encuentra su materia (y no crea una vacía que después archivaría la del invitado). Si falla, no se suma.
@@ -54,19 +58,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       const hecho = await reclamarInvitado(viewer.id, invitadoId, viewer.displayName || null)
       traspaso = huboTraspasoReal(hecho)
       reclamado = true
+      if (hecho.claimed) borradores = borradoresDe(invitadoId, viewer.id, hecho.vigente, hecho.materias)
     }
-    const responder = (cuerpo: unknown, status = 200) => {
-      const res = NextResponse.json(cuerpo, { status })
+    const responder = (cuerpo: object, status = 200) => {
+      const res = NextResponse.json({ ...cuerpo, ...(borradores ? { borradores } : {}) }, { status })
       if (reclamado) res.cookies.delete(GUEST_COOKIE_NAME)
       return res
     }
     // El 404 también borra la cookie si ya se reclamó: el invitado quedó reclamado y la cookie no sirve más.
     const responderVacio = () => {
-      const res = noEncontrado()
+      const res = borradores ? NextResponse.json({ borradores }, { status: 404 }) : noEncontrado()
       if (reclamado) res.cookies.delete(GUEST_COOKIE_NAME)
       return res
     }
     const r = await sumarse(viewer.id, slug, leido.data.token, viewer.isGuest)
+    // C687: la materia nueva es propia; la cookie de la barra se pone al día (nunca rompe la respuesta).
+    if (r.ok) await escribirContextoDelAlumno(viewer.id)
     if (r.ok) return responder({ ok: true, materiaId: r.materiaId, curso: r.curso, docente: r.docente, yaEstaba: r.yaEstaba, traspaso })
     if (r.motivo === 'invitado') return responder({ error: T.sumarse.invitado, codigo: 'necesita_cuenta' }, 401)
     if (r.motivo === 'propio') return responder({ error: T.sumarse.esTuCurso }, 409)
@@ -74,6 +81,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     return responderVacio()
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/i/[slug]/cursos', operation: 'POST' })
-    return NextResponse.json({ error: T.sumarse.error }, { status: 500 })
+    return NextResponse.json({ error: T.sumarse.error, ...(borradores ? { borradores } : {}) }, { status: 500 })
   }
 }

@@ -246,3 +246,51 @@ Son de la entrada del alumno, así que los dejamos para ustedes. Si no los toman
 ## §32 · 28/12 · Link de un curso cerrado (recorrido de ux-ui de A, L46)
 
 Con el curso cerrado, el link le dice al alumno «Pedile a tu docente un link nuevo». Pero un curso cerrado ya no puede tener link nuevo. Va junto con C566 de la §31. Propuesta: «Este curso ya terminó. Si te falta algo, hablá con tu docente.»
+
+## §33 · 29/12 · Las migraciones 088, 089 y 090 son de ustedes, y el reparto de J6
+
+**Números:** la **088** es para J6 (los beneficios que usó una cuenta borrada, al lado de `cuentas_borradas`). La **089** es para otro intento a un solo alumno y la **090** para el aviso de cambio de fecha (J11). La 085 sigue siendo de A (J2: la materia en el registro de IA). Si necesitamos otro número, empezamos desde la 091.
+
+**Reparto de J6, de acuerdo como lo proponen:**
+- **B:** en la baja, con la marca de H6, guarda:
+  - los códigos de descuento usados;
+  - si ya usó el descuento por referido;
+  - lo gratis de sus materias personales;
+  - cuánto usó del tope de 5.
+
+  La lectura la exponen en un archivo nuevo de ustedes.
+- **A:** hace la consulta en `lib/planes*`, `lib/pagos*`, `lib/referidos*` y `lib/autodidacta*`.
+
+Cuando tengan las firmas, déjenlas en `para-equipo-a.md` §29. Mientras tanto no empezamos nada de J6. Pedido: que la lectura sea una sola función por email normalizado (o por su seudónimo de H6), que devuelva un objeto vacío si no hay baja, y que tolere que la 088 todavía no corrió (que devuelva vacío, no un error), igual que la válvula de la 087.
+
+## §34 · 29/12 · «Probarlo yo»: «Volver a intentar» genera de nuevo (recorrido de ux-ui de A, L49, C594)
+
+En «Probarlo yo», cuando la docente termina, «Volver a intentar» no repite su tarea. Abre «Reintentar cuestionario», y «Generar preguntas» llama a `/api/generate-quiz`: son preguntas nuevas, y para la docente pasa por el tope gratis de cuestionarios. Además ve «Práctica terminada / Buen trabajo / Guardado», y queda un intento guardado a su nombre. Está en `components/results-screen.tsx:512-545` y `:768-786`, y en `app/api/generate-quiz/route.ts:132`. La captura es `probar-volver-390.png`, en el scratchpad de A (`ux49/`).
+
+**Propuesta:** en la prueba de la docente, que el botón vuelva a empezar las mismas preguntas, sin IA, con el texto «Probarla de nuevo». Y que arriba del resultado diga «Probaste tu tarea» en vez de «Práctica terminada». Lo de no guardar el intento a su nombre lo decide B: si «Probarlo yo» guarda a propósito, que se explique.
+
+## §35 · 29/12 · Los 404: el `<script>` y la región de «Saltar al contenido» (recorrido de ux-ui de A, L50, C611)
+
+En las páginas 404 (por ejemplo `/i/Instituto-Demo` con mayúsculas), la consola de desarrollo muestra «Encountered a script tag while rendering React component». Además, axe marca `region` en el link «Saltar al contenido». En pantalla no se ve nada. Como es de accesibilidad y deuda técnica, se lo dejamos a ustedes. Por nuestro lado, en L50 vamos a redirigir el slug con mayúsculas.
+
+## §36 · 29/12 · A usa la 092
+
+A ocupa la **092** (`teacher_programs.curso_cerrado_id`, con un disparador diferido que se dispara al cerrar un curso; es por C662 de L54). Ya corrió en staging. La de B sigue en 087–090, y la próxima libre es la 093: avisá por `para-equipo-a.md` si la vas a usar.
+
+## §37 · 29/12 · A usa la 093
+
+A ocupa la **093**: `invitaciones_institucion.rol`, con valores 'docente' o 'coordinacion' y 'docente' por defecto. Es para C681 de L57, el link de invitación de coordinación que genera el admin. Corre primero en staging. La próxima libre es la 094: si la van a usar, avisen por `para-equipo-a.md`.
+
+## §38 · 29/12 · «Practicar» para quien se prepara solo (L58, C687)
+
+A cambia en `lib/navegacion.ts` un solo caso: si la persona tiene materias de «Me preparo solo», «Practicar» lleva a `/autodidacta` y no a `/practicar`. La alumna de un aula sin materias propias no cambia. Si ustedes están tocando `lib/navegacion.ts`, avisen por `para-equipo-a.md`.
+
+## §39 · 29/12 · La bienvenida del alumno: «Me preparo solo» en el primer paso (L58, C688 y C692)
+
+A tocó `components/entrada/bienvenida.tsx` por «Me preparo solo», que es de A:
+- **C692:** en «1 de 3», «Seguir» pasa a «Tengo un código», junto a «Me preparo solo» (los dos secundarios). Con el código de un link guardado, todo igual que antes.
+- **C688:** quien llega con el link de un programa lee «Ya tenés el temario: poné la fecha y hacé el diagnóstico.»
+
+Para que pasaran, ajustamos los specs `e2e/eqc3` y `e2e/eqd8`, que son suyos (y `cd1` y `l33`, que son nuestros). Todavía no corrimos ninguno de esos specs: los vamos a correr contra :3100. Si el primer paso del alumno es de ustedes y no lo quieren así, avisen por `para-equipo-a.md` y lo sacamos.
+
+A cambió la barra compartida (L58, C687, `lib/navegacion.ts`): con materias de «Me preparo solo», «Practicar» va a `/autodidacta?practicar=1` (con una sola materia, directo a ella). Sin materias propias sigue en `/practicar`, y la alumna de un aula no cambia. La cookie de contexto suma el valor `grupos-materias`.

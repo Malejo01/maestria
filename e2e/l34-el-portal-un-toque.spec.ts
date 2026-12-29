@@ -94,7 +94,6 @@ const formulario = (page: Page) => contenido(page).locator('[data-practicar-a-me
 const arriba = (page: Page) => contenido(page).locator('[data-empezar-ya]')
 const caja = (page: Page) => contenido(page).locator('[data-tope-del-basico]')
 const pases = (page: Page) => contenido(page).locator('[data-pases-del-instituto]')
-const generar = (page: Page) => formulario(page).getByRole('button', { name: T.practicar.generarN(5), exact: true })
 const empezarYa = (page: Page) => contenido(page).getByRole('button', { name: T.practicar.empezarYa(5), exact: true })
 
 /** Los botones principales a la vista (superficie de acción), sin contar los de la tarjeta del pase del instituto. */
@@ -110,7 +109,7 @@ async function principales(page: Page): Promise<{ propios: string[]; enLosPases:
   })
 }
 
-/** El «Generar» de abajo del formulario. */
+/** El botón de abajo del formulario. */
 const abajo = (page: Page) => formulario(page).locator('button[type="submit"]')
 const elegirElTP = (page: Page) => formulario(page).getByRole('button', { name: T.practicar.trabajoPractico, exact: true }).click()
 const tp = (page: Page) => contenido(page).locator('[data-trabajo-practico]')
@@ -171,8 +170,9 @@ for (const tam of ANCHOS) {
       const { propios, enLosPases } = await principales(page)
       expect(propios).toEqual([T.practicar.empezarYa(5)])
       console.log(`[l34] ${tam.ancho}: ofertas del instituto: ${await pases(page).count()}; principales dentro de la tarjeta del pase: ${JSON.stringify(enLosPases)}`)
-      await expect(generar(page)).toBeVisible()
-      await expect(generar(page)).not.toHaveClass(/(^|\s)bg-accion(\s|$)/)
+      // C656 · Abajo no va otro botón que diga lo mismo.
+      await expect(abajo(page)).toHaveCount(0)
+      await expect(empezarYa(page)).toHaveCount(1)
       await sinDesborde(page)
 
       // Sin red: el error sale junto al botón de arriba y el foco vuelve a él.
@@ -328,11 +328,9 @@ for (const tam of ANCHOS) {
       const { page } = a
       const tope = (ruta: Route) => ruta.fulfill({ status: 402, json: { error: TOPE, pase: true, motivo: 'tope_basico', renuevaEl: '2027-01-01' } })
 
-      // Desde el botón de arriba y, en otra carga, desde «Generar».
-      for (const desde of ['arriba', 'generar'] as const) {
-        if (desde === 'generar') await abrir(page, a.materia)
+      for (const desde of ['arriba'] as const) {
         await page.route('**/api/generate-quiz', tope)
-        await (desde === 'arriba' ? empezarYa(page) : generar(page)).click()
+        await empezarYa(page).click()
 
         await expect(caja(page), desde).toBeVisible()
         await expect(caja(page).getByText(TOPE, { exact: true })).toBeVisible()

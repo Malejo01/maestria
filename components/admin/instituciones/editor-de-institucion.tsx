@@ -16,6 +16,7 @@ import { loQueVeElPortal, normalizarCarreras, slugDeInstitutoValido, sugerirSlug
 import { ADMIN_INSTITUCIONES as T, PROGRAMAS_ADMIN } from '@/lib/textos'
 import type { Nivel } from '@/lib/types'
 import { pedirAlAdmin } from './pedido'
+import { useDevolverElFoco } from './use-devolver-el-foco'
 
 export interface ProgramaParaAsignar {
   id: number
@@ -111,6 +112,7 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   const [copiado, setCopiado] = useState('')
   const [errorGeneral, setErrorGeneral] = useState<Mensaje>(null)
   const [ocupado, setOcupado] = useState(false)
+  const volverA = useDevolverElFoco(ocupado)
   const [guardadosIds, setGuardadosIds] = useState<number[]>(institucion.programaIds)
   const [confirmando, setConfirmando] = useState<'apagar' | 'programas' | 'link' | null>(null)
   const [busqueda, setBusqueda] = useState('')
@@ -172,6 +174,8 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   async function guardar(seccion: Seccion, url: string, metodo: 'PATCH' | 'PUT', cuerpo: unknown, listo: string): Promise<boolean> {
     setErrorGeneral(null)
     setErrorDeSlug('')
+    // Con un diálogo abierto el foco lo devuelve él, al cerrarse (C529).
+    if (!confirmando) volverA(`${id}-boton-${seccion === 'portal' ? 'llave' : seccion}`)
     setOcupado(true)
     const r = await pedirAlAdmin(url, metodo, cuerpo, T.errores.noSePudoGuardar)
     setOcupado(false)

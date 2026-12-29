@@ -158,7 +158,7 @@ function leerCompartida(url: string, puedeReintentar: boolean): Promise<Response
 export async function pedirJson<T>(
   url: string,
   init?: RequestInit,
-): Promise<{ data: T } | { error: string; codigo?: string; noEncontrado?: true }> {
+): Promise<{ data: T } | { error: string; codigo?: string; noEncontrado?: true; /** L53-r2: un «Sumarme» que falló ya habiendo reclamado al invitado. */ borradores?: unknown }> {
   const escribe = init !== undefined && !!init.method && init.method.toUpperCase() !== 'GET'
   try {
     if (escribe) vaciarLecturas()
@@ -175,7 +175,7 @@ export async function pedirJson<T>(
       const detalle = typeof body?.error === 'string' && body.error ? body.error : ERRORES.generico
       // AQ4: un `codigo` estable del servidor (si lo manda) para no reconocer el error por su redacción.
       // LS267b: un 404 se distingue del resto (la pantalla que carga por id dice «no encontramos» y no «falló la consulta»).
-      const base = typeof body?.codigo === 'string' ? { error: detalle, codigo: body.codigo } : { error: detalle }
+      const base = { error: detalle, ...(typeof body?.codigo === 'string' ? { codigo: body.codigo } : {}), ...(body?.borradores ? { borradores: body.borradores as unknown } : {}) }
       return res.status === 404 ? { ...base, noEncontrado: true as const } : base
     }
 

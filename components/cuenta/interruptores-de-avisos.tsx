@@ -79,7 +79,7 @@ export function InterruptoresDeAvisos({ inicial, deshabilitado = false }: { inic
       <div role="status" className="empty:sr-only" data-aviso-ningun-mail>
         {noLeLlegaNingunMail(prefs) && (
           <p className="cuerpo-s font-semibold text-texto" data-ningun-mail>
-            {T.ningunMail}
+            {prefs.bajaTotalEl ? T.ningunMail : T.soloAvisosDelPlan}
           </p>
         )}
       </div>

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+// L53: el plan ya llegó; la espera se prueba en teacher-subject-wizard.l53r.
+vi.mock('@/components/docente/use-plan-vencido', () => ({ usePlanParaCrear: () => ({ llegado: true, vencido: null }) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: { user: { id: 'docente-1', role: 'DOCENTE' } }, status: 'authenticated' }) }))
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TeacherSubjectWizard } from './teacher-subject-wizard'

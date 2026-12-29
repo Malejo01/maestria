@@ -11,7 +11,8 @@ import { otrosCursosConAlumnos, recibePorLink } from '@/lib/recibe-por-link'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar, resumenDelPlan } from '@/lib/planes-server'
 import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
-import { ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
+import { ERRORES_API, ERRORES_API_CON_DATO, MATERIA_DEL_INSTITUTO } from '@/lib/textos'
+import { esMateriaDelInstituto } from '@/lib/materia-del-instituto-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 export const dynamic = 'force-dynamic'
@@ -166,6 +167,11 @@ export async function POST(req: Request) {
 
     if (programRows.length === 0) {
       return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuya }, { status: 403 })
+    }
+
+    // L48-6 (J3): el grupo del curso lo arma mandar la tarea (onboarding/grupo); acá no se suman otros.
+    if (await esMateriaDelInstituto(teacher.id, teacherProgramId)) {
+      return NextResponse.json({ error: MATERIA_DEL_INSTITUTO.sinGrupos }, { status: 403 })
     }
 
     const joinCode = await createUniqueJoinCode()

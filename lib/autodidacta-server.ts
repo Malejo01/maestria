@@ -28,6 +28,8 @@ import {
   type Acceso,
   type ResultadoDeTema,
   type TipoDeResultado,
+  ultimaPractica,
+  type UltimaPractica,
 } from '@/lib/autodidacta'
 import { descuentoDelInstituto, precioDeLista } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
@@ -240,6 +242,8 @@ export interface MateriaConPlan {
   practicas: number
   /** BI2: cuántos resultados tiene la materia (para saber si hubo uno nuevo). */
   resultados: number
+  /** C655: solo si hizo alguna práctica o simulacro. */
+  ultimaPractica?: UltimaPractica
   estados: ReturnType<typeof estadoPorTema>
   plan: ReturnType<typeof planHastaElExamen>
   /** CI2 · Hizo una práctica o un simulacro hoy (día argentino); el diagnóstico no cuenta. Sin esto, «Para hoy» como siempre. */
@@ -303,7 +307,7 @@ export async function leerMateriaPersonal(
   const accesoBase = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, deInstituto, paseDelInstituto)
   // COM5: con el tope prendido y el piloto terminado, la materia del instituto sin pase tiene el básico mensual (también el invitado del portal).
   const acceso = deInstituto && !pilotoGratis ? await conElBasico(userId, id, accesoBase, ahora) : accesoBase
-  const ofertas = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase)) : []
+  const ofertas = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase), fechaDeColumna(f.fecha_examen)) : []
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -312,6 +316,7 @@ export async function leerMateriaPersonal(
   const estados = estadoPorTema(temas, resultados)
   const fechaExamen = fechaDeColumna(f.fecha_examen)
   const temasEditables = !portal && !f.programa_compartido_id && !f.curso_id
+  const ultima = ultimaPractica(resultados)
   const plan = fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : []
   // L13.1-a: la pista de «¿Cuándo rendís?». Una materia propia, con fecha o del portal no consulta el calendario.
   const proximaMesa = deInstituto && !portal && !opciones.invitado && !fechaExamen ? await proximaMesaDeLaMateria(id, ahora) : null
@@ -324,6 +329,7 @@ export async function leerMateriaPersonal(
     nivel: nivelDeLaMateria(f.nivel),
     hizoDiagnostico: resultados.some((r) => r.tipo === 'diagnostico'),
     resultados: resultados.length,
+    ...(ultima ? { ultimaPractica: ultima } : {}),
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,
     plan,
@@ -406,15 +412,15 @@ async function paseDelInstitutoVigente(userId: string, programId: number, ahora:
 }
 
 /**
- * COM4d · Qué pases del instituto se ofrecen en esta materia: nada durante el piloto, con un pase vigente, sin precios o sin calendario.
+ * COM4d · Qué pases del instituto se ofrecen en esta materia: nada durante el piloto, con un pase vigente, sin precios, sin calendario o con el examen de la materia ya pasado (I1).
  * Cualquier falla de la lectura es «ninguno»: la pantalla queda como antes (falla hacia lo que ya funciona: sin ofertas vuelve el pase de siempre).
  */
-async function ofertasDeLaMateria(programId: number, ahora: Date, paseVigente: boolean): Promise<OfertaDelPase[]> {
+async function ofertasDeLaMateria(programId: number, ahora: Date, paseVigente: boolean, fechaExamen: string | null): Promise<OfertaDelPase[]> {
   if (paseVigente || pilotoVigente(process.env, ahora)) return []
   try {
     const instituto = await leerCalendarioDeLaMateria(programId)
     if (!instituto) return []
-    return ofertasDelInstituto({ env: process.env, calendario: instituto.calendario, hoy: ahora, piloto: false, paseVigente: false, descuentoInstituto: descuentoDelInstituto(process.env) })
+    return ofertasDelInstituto({ env: process.env, calendario: instituto.calendario, hoy: ahora, piloto: false, paseVigente: false, descuentoInstituto: descuentoDelInstituto(process.env), fechaExamen })
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'autodidacta-ofertas', operation: 'ofertas-del-instituto' })
     return []

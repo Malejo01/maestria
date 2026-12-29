@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { CursosDocente } from '@/components/institucion/cursos-docente'
 import { YaNoSosDocente } from '@/components/institucion/ya-no-sos-docente'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { cursosCerradosDeLaDocente, cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
 import { institucionDeLaQueSalio } from '@/lib/institucion-anterior-server'
 import { programasConPuenteAArmar } from '@/lib/materia-del-programa-server'
@@ -59,7 +60,7 @@ export default async function CursosDelInstitutoPage() {
         <p className="cuerpo-s text-texto-suave">{T.docente.detalle}</p>
         <p className="nota text-texto-suave">{T.docente.nota}</p>
       </header>
-      <CursosDocente cursosIniciales={cursos} cerradosIniciales={cerrados} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} ahoraDelServidor={ahoraDelServidor} />
+      <CursosDocente cursosIniciales={cursos} cerradosIniciales={cerrados} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} ahoraDelServidor={ahoraDelServidor} coordinacionVeTotales={totalesDeLinkActivos()} />
     </div>
   )
 }

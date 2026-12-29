@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { correrAvisoDelPilotoDelInstituto } from '@/lib/aviso-piloto-instituto-server'
 import { produccionRealAhora } from '@/lib/email/enviar-server'
 import { ahoraDelPedido } from '@/lib/mails-bienvenida'
 import { correrMailsDelDocente } from '@/lib/mails-bienvenida-server'
@@ -31,6 +32,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: ERRORES_API.noAutorizado, configurado: Boolean(secreto) }, { status: 401 })
   }
   try {
+    const empezo = Date.now()
     const produccionReal = await produccionRealAhora()
     const ahora = ahoraDelPedido(new URL(req.url).searchParams.get('ahora'), produccionReal, new Date())
     // BA1: la alerta de gasto de IA a los admins (apagada por defecto), aparte: no depende de los mails de docentes.
@@ -52,13 +54,16 @@ export async function GET(req: Request) {
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'correrMailsDelDocente' })
     }
+    // L48-7 (J4): los cursos del instituto van a contar en el plan (una vez por docente; nunca lanza).
+    // Con lo que queda de la función: deja 30 s, margen para un envío lento (20 s).
+    const aviso_del_piloto = await correrAvisoDelPilotoDelInstituto(ahora, process.env, { hasta: empezo + (maxDuration - 30) * 1000 })
     const alerta_gasto = await alerta
     const avisos_de_pedido = await avisos
     if (!resumen) return NextResponse.json({ ok: false, error: ERRORES_API.noSePudieronMandarLosMails, alerta_gasto, avisos_de_pedido }, { status: 500 })
     if (resumen.cortadoPorTiempo) {
       captureRouteFailure(new Error(`La corrida de mails se cortó por tiempo: se revisaron ${resumen.revisados} docentes`), { endpoint: '/api/cron/mails-docente', operation: 'cortadoPorTiempo' })
     }
-    return NextResponse.json({ ok: true, ...resumen, alerta_gasto, avisos_de_pedido })
+    return NextResponse.json({ ok: true, ...resumen, alerta_gasto, avisos_de_pedido, aviso_del_piloto })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'GET' })
     return NextResponse.json({ ok: false, error: ERRORES_API.noSePudieronMandarLosMails }, { status: 500 })

@@ -215,7 +215,7 @@ for (const tam of ANCHOS) {
       await expect(contenido(a.page).getByText(T.practicarSinDiagnostico)).toHaveCount(0)
       await expect(plegado(a.page)).not.toHaveAttribute('open', /.*/)
       await plegado(a.page).locator('summary').click()
-      await expect(formulario(a.page).getByRole('button', { name: /^Generar/ })).not.toHaveClass(PRIMARIO)
+      await expect(formulario(a.page).getByRole('button', { name: /^Empezar/ })).not.toHaveClass(PRIMARIO)
       await expect(contenido(a.page).getByRole('heading', { name: T.practicar.titulo, includeHidden: true })).toHaveCount(1)
       await sinDesborde(a.page)
 
@@ -278,7 +278,7 @@ for (const tam of ANCHOS) {
       await expect(formulario(a.page)).toBeHidden()
       await expect(plegado(a.page).locator('summary')).toHaveClass(/(^|\s)rounded-lg(\s|$)/)
       await plegado(a.page).locator('summary').click()
-      const generar = formulario(a.page).getByRole('button', { name: /^Generar/ })
+      const generar = formulario(a.page).getByRole('button', { name: /^Empezar/ })
       await expect(generar).toBeEnabled()
       await expect(generar).not.toHaveClass(PRIMARIO)
       // C476: el plegado ya es la caja.
@@ -296,7 +296,8 @@ for (const tam of ANCHOS) {
       const primera = await materia(a)
       await a.page.goto('/autodidacta')
       await expect(contenido(a.page).locator(`[data-materia="${primera}"]`)).toBeVisible({ timeout: 60_000 })
-      await expect(contenido(a.page).getByText(T.entradaDetalle, { exact: true })).toBeVisible()
+      // L58 (C695): con materias el encabezado invita a seguir.
+      await expect(contenido(a.page).getByText(T.entradaConMaterias, { exact: true })).toBeVisible()
       for (let i = 0; i < 4; i++) await materia(a)
       await a.page.reload()
       await expect(contenido(a.page).locator('[data-materia]')).toHaveCount(5, { timeout: 60_000 })

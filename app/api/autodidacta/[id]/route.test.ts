@@ -13,6 +13,8 @@ const { viewer, sqlMock, fila, escrituras } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => viewer.actual }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+// L58 (C687): archivar reescribe la cookie de la barra; acá no se cuentan sus consultas (lo cubre route.l58a.test.ts).
+vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn() }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ tieneLa076: async () => false }))
 

@@ -115,8 +115,8 @@ describe('PantallaDeLimite', () => {
 
   it('H7, tope de cuestionarios: cuántos generó, el tope y lo que cuesta seguir', () => {
     enDialogo(cuerpoDeBloqueo({ ...gratis, cuestionarios: 20 }, 'tope_cuestionarios', ENV))
-    expect(screen.getByText('Generaste 20 de 20 cuestionarios')).toBeTruthy()
-    expect(screen.getByText(/hasta 20 cuestionarios cada 30 días. Con 1 bloque/)).toBeTruthy()
+    expect(screen.getByText('Armaste 20 de 20 tareas')).toBeTruthy()
+    expect(screen.getByText(/hasta 20 tareas cada 30 días. Con 1 bloque/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Pagar el mes/ })).toBeTruthy()
   })
 

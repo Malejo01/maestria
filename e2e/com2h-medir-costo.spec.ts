@@ -308,7 +308,7 @@ async function practicar(fase: Fase, materiaId: number, alcance: Alcance, unidad
   await elegir(bloque, alcance)
   await bloque.getByRole('textbox', { name: /^Otra cantidad/ }).fill(String(PREGUNTAS_POR_PRACTICA))
   await exigirSaldo(fase, 'antes de pedir la práctica')
-  const boton = bloque.getByRole('button', { name: `Generar ${PREGUNTAS_POR_PRACTICA} preguntas` })
+  const boton = bloque.getByRole('button', { name: `Empezar con ${PREGUNTAS_POR_PRACTICA} preguntas` })
   const desde = Date.now()
   await boton.click()
   const ttfqMs = await primeraPregunta(desde)

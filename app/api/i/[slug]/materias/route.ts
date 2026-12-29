@@ -31,6 +31,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
 
     const viewer = await getViewer()
     if (!viewer) return NextResponse.json({ error: PORTAL.errores.necesitaEntrar }, { status: 401 })
+    // L50 (C606): una docente (o la coordinación) mira el portal; no se le crea una materia de práctica.
+    if (!viewer.isGuest && viewer.role === 'DOCENTE') return NextResponse.json({ error: PORTAL.portada.asiLoVen }, { status: 403 })
 
     const yaTiene = await materiaDelProgramaDe(viewer.id, encontrado.programa.id)
     if (yaTiene !== null) return NextResponse.json({ id: yaTiene, creada: false })

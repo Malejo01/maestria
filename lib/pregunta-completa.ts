@@ -49,7 +49,7 @@ export function faltanteDe(cruda: unknown): FaltanteDePregunta | null {
     case 'true_false':
       return q.correctAnswer === undefined || q.correctAnswer === null || q.correctAnswer === '' ? falta('correcta', T.correcta) : null
     case 'numeric':
-      return numero(q.correctAnswer) ? null : falta('respuesta', T.respuesta)
+      return numero(q.correctAnswer) ? null : falta('respuesta', T.numero)
     case 'short_answer':
       return lista(q.acceptedAnswers).some(escrito) ? null : falta('respuesta', T.respuesta)
     case 'matching': {

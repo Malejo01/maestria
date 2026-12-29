@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
 import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
@@ -93,13 +94,50 @@ export function esMuroDelTercerAlumno(bloqueo: CuerpoDeBloqueo): boolean {
 }
 
 /**
+ * C601 · El último control que se tocó fuera de un diálogo: a él vuelve el foco al cerrar el límite. Si mientras tanto se volvió a
+ * montar (generar reemplaza la pantalla), se lo busca por `data-foco-de-limite`.
+ */
+let ultimoControl: HTMLElement | null = null
+let escuchando = false
+
+function anotarControl(evento: Event) {
+  const control = (evento.target as Element | null)?.closest?.<HTMLElement>('button, a[href]')
+  if (control && !control.closest('[role="dialog"], [role="alertdialog"]')) ultimoControl = control
+}
+
+function devolverElFoco(evento: Event) {
+  const marca = ultimoControl?.dataset.focoDeLimite
+  const destino = ultimoControl?.isConnected ? ultimoControl : marca ? document.querySelector<HTMLElement>(`[data-foco-de-limite="${marca}"]`) : null
+  if (!destino || destino.matches(':disabled')) return
+  evento.preventDefault()
+  destino.focus()
+}
+
+/**
  * La pantalla de límite en su propio diálogo, para los caminos que no tienen
  * uno abierto: generar desde una materia, regenerar una pregunta.
  */
-export function DialogoDeLimite({ bloqueo, onCerrar }: { bloqueo: CuerpoDeBloqueo | null; onCerrar: () => void }) {
+export function DialogoDeLimite({
+  bloqueo,
+  onCerrar,
+  onCloseAutoFocus = devolverElFoco,
+  abierto = bloqueo !== null,
+}: {
+  bloqueo: CuerpoDeBloqueo | null
+  /** Para cerrarlo sin vaciarlo: el contenido se queda mientras sale. */
+  abierto?: boolean
+  onCerrar: () => void
+  /** Para quien ya sabe a dónde devolver el foco (el que abrió el diálogo que este reemplaza). */
+  onCloseAutoFocus?: (event: Event) => void
+}) {
+  useEffect(() => {
+    if (escuchando) return
+    escuchando = true
+    document.addEventListener('click', anotarControl, true)
+  }, [])
   return (
-    <Dialog open={bloqueo !== null} onOpenChange={(abierto) => !abierto && onCerrar()}>
-      <DialogContent className="rounded-lg border-borde sm:max-w-[560px]">
+    <Dialog open={abierto} onOpenChange={(sigue) => !sigue && onCerrar()}>
+      <DialogContent className="rounded-lg border-borde sm:max-w-[560px]" onCloseAutoFocus={onCloseAutoFocus}>
         {bloqueo && <PantallaDeLimite bloqueo={bloqueo} onVolver={onCerrar} />}
       </DialogContent>
     </Dialog>

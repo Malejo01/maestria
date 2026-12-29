@@ -40,5 +40,6 @@ export function aPrograma(crudo: ProgramaCrudo): TeacherProgram {
     grado: crudo.grado ? String(crudo.grado) : null,
     jurisdiccion: crudo.jurisdiccion ? String(crudo.jurisdiccion) : null,
     createdFrom: parseCreatedFrom(crudo.createdFrom ?? crudo.created_from),
+    ...(crudo.delInstituto ? { delInstituto: true } : {}),
   }
 }

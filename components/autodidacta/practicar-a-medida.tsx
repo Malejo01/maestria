@@ -118,9 +118,6 @@ export function PracticarAMedida({
   const [tipos, setTipos] = useState<QuestionType[]>(() => tiposPorDefectoEnElPortal(tiposPorDefectoDeLaMateria(area), conTema))
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
-  // C484 · El pedido salió del botón de arriba: la espera, el error y el aviso van junto a él.
-  const [desdeArriba, setDesdeArriba] = useState(false)
-
   const cantidad = cantidadEscrita(cantidadTexto)
   // Lo que se pide: con «Todo» tildado, todos los temas (igual que antes del cambio); si no, lo tildado a mano.
   const aElegir = useMemo(
@@ -158,13 +155,13 @@ export function PracticarAMedida({
     setAbiertas(nuevo)
   }
 
-  // C484 · El primer día en el portal, empezar está a un toque: el principal sube y «Generar» le deja el lugar.
+  // C484 · El primer día en el portal, empezar está a un toque: el botón sube.
   // C490 · También con «Trabajo práctico»: si se fuera al cambiar de tipo, el formulario saltaría.
+  // C656 · Arriba y abajo dirían lo mismo: queda solo el de arriba, con su aviso, su espera y su error.
   const hayBotonArriba = conTema && !conDatos && !secundario
-  const salioDeArriba = hayBotonArriba && desdeArriba
+  const textoDelBoton = esTP ? T.empezarTP : cantidad !== null ? T.empezarYa(cantidad) : T.empezar
   const noSePuede = deshabilitado || !hayAlgo || sinTipos || cantidadMala
-  const descritoPor = (conEspera: boolean) =>
-    [deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idDelMotivo : null, conEspera && esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined
+  const descritoPor = [deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idDelMotivo : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null, sinTipos ? `${base}-pista-tipos` : null, cantidadMala ? `${base}-pista-cantidad` : null].filter(Boolean).join(' ') || undefined
   const elAviso = deshabilitado && aviso && (
     <div id={idAviso} className="cuerpo-s text-texto">
       {aviso}
@@ -176,12 +173,6 @@ export function PracticarAMedida({
       {error && !esperando && <ErrorDeGeneracion texto={error} />}
     </>
   )
-
-  function elegirTipo(nuevo: Tipo) {
-    // C490 · Con otro tipo, lo que se pidió antes desde arriba ya no le corresponde a ese botón.
-    if (nuevo !== tipo) setDesdeArriba(false)
-    setTipo(nuevo)
-  }
 
   function empezar() {
     if (!hayAlgo) return
@@ -205,7 +196,6 @@ export function PracticarAMedida({
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
-        setDesdeArriba(false)
         if (!deshabilitado) empezar()
       }}
     >
@@ -220,18 +210,11 @@ export function PracticarAMedida({
 
       {hayBotonArriba && (
         <div className="space-y-2" data-empezar-ya="">
-          <Boton
-            disabled={noSePuede}
-            aria-describedby={descritoPor(salioDeArriba)}
-            onClick={() => {
-              setDesdeArriba(true)
-              empezar()
-            }}
-          >
-            {esTP ? T.empezarTP : T.empezarYa(cantidad ?? 5)}
+          <Boton disabled={noSePuede} aria-describedby={descritoPor} onClick={empezar}>
+            {textoDelBoton}
           </Boton>
-          {salioDeArriba && elAviso}
-          {salioDeArriba && loQuePaso}
+          {elAviso}
+          {loQuePaso}
         </div>
       )}
 
@@ -285,7 +268,7 @@ export function PracticarAMedida({
           <legend className="etiqueta mb-1 text-texto-suave">{T.tipoLegend}</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Opcion activa={tipo === 'cuestionario'} aria-describedby={`${base}-d-cuestionario`} onClick={() => elegirTipo('cuestionario')}>
+              <Opcion activa={tipo === 'cuestionario'} aria-describedby={`${base}-d-cuestionario`} onClick={() => setTipo('cuestionario')}>
                 {T.cuestionario}
               </Opcion>
               <p id={`${base}-d-cuestionario`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>
@@ -293,7 +276,7 @@ export function PracticarAMedida({
               </p>
             </div>
             <div className="space-y-1">
-              <Opcion activa={tipo === 'trabajo_practico'} aria-describedby={`${base}-d-trabajo`} onClick={() => elegirTipo('trabajo_practico')}>
+              <Opcion activa={tipo === 'trabajo_practico'} aria-describedby={`${base}-d-trabajo`} onClick={() => setTipo('trabajo_practico')}>
                 {T.trabajoPractico}
               </Opcion>
               <p id={`${base}-d-trabajo`} className={cn('nota text-texto-suave', MARGEN_LATERAL_EN_CELULAR)}>
@@ -367,24 +350,19 @@ export function PracticarAMedida({
         </fieldset>
       )}
 
-      {!salioDeArriba && elAviso}
+      {!hayBotonArriba && elAviso}
       {/* P3-16: la región viva está siempre montada (una región que aparece recién con el texto no siempre se anuncia).
           Sin nada elegido anuncia qué falta, y el botón la referencia. */}
       <p id={`${base}-pista`} className="nota text-texto-suave" aria-live="polite" data-temas-elegidos="">
         {hayAlgo ? T.temasElegidos(cuantosTemas) : T.elegiAlgo}
       </p>
-      {/* C491 · Con «Trabajo práctico» y el botón de arriba, abajo no va otro con el mismo nombre. */}
-      {!(esTP && hayBotonArriba) && (
-        <Boton
-          variante={secundario || hayBotonArriba ? 'secundario' : 'principal'}
-          disabled={noSePuede}
-          aria-describedby={descritoPor(!salioDeArriba)}
-          type="submit"
-        >
-          {esTP ? T.empezarTP : cantidad !== null ? T.generarN(cantidad) : T.generar}
+      {/* C491 y C656 · Con el botón de arriba, abajo no va otro con el mismo nombre. */}
+      {!hayBotonArriba && (
+        <Boton variante={secundario ? 'secundario' : 'principal'} disabled={noSePuede} aria-describedby={descritoPor} type="submit">
+          {textoDelBoton}
         </Boton>
       )}
-      {!salioDeArriba && loQuePaso}
+      {!hayBotonArriba && loQuePaso}
     </form>
   )
 }

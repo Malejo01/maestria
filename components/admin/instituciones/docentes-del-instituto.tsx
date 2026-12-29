@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { InvitarDocente } from '@/components/institucion/invitar-docente'
+import { avisarInvitacionRevocada, publicarPendientes, useIdDelLinkALaVista } from '@/components/institucion/link-a-la-vista'
 import { ADMIN_EL_PILOTO, INSTITUCION as T } from '@/lib/textos'
 
 export interface InvitacionDelInstitutoVista {
@@ -13,6 +15,8 @@ export interface InvitacionDelInstitutoVista {
   creada: string
   vence: string
   vencida: boolean
+  /** L57 (C681): el link suma como coordinación. */
+  coordinacion?: boolean
 }
 
 /** CY2 · Solo conteos: sin nombres de alumnas ni ningún id. */
@@ -24,6 +28,8 @@ export interface CursosDeLaDocenteVista {
 }
 
 export interface DocenteDelInstitutoVista {
+  /** L57 (C686) · Para enlazar a /admin/docentes/{id}. */
+  id?: string
   nombre: string
   esCoordinacion: boolean
   /** Sin esta prop (llaves apagadas o lectura fallida) se dibuja lo de siempre. */
@@ -57,17 +63,26 @@ export function DocentesDelInstituto({
   invitaciones,
   docentes,
   origen,
+  puedeInvitarCoordinacion = false,
 }: {
   institucionId: number
   /** DE3 · El origen del portal para el link de la invitación (el `base` de la ficha). Sin él, el de esta ventana. */
   origen?: string
   invitaciones: InvitacionDelInstitutoVista[]
   docentes: DocenteDelInstitutoVista[]
+  /** L57 (C681): sin coordinación y con la 093. */
+  puedeInvitarCoordinacion?: boolean
 }) {
   const router = useRouter()
   const idDelTitulo = useId()
   const base = `/api/admin/instituciones/portal/${institucionId}/invitaciones`
   const g = T.gestion
+  const recienGenerada = useIdDelLinkALaVista(base)
+  // L56 (C677) · Las que todavía valen, para que «Generar link» sepa si hay que avisar.
+  useEffect(() => {
+    publicarPendientes(base, invitaciones.filter((i) => !i.vencida).map((i) => i.id))
+    return () => publicarPendientes(base, null)
+  }, [base, invitaciones])
   const [ocupado, setOcupado] = useState<number | null>(null)
   const [fallo, setFallo] = useState(false)
   const [porRevocar, setPorRevocar] = useState<{ id: number; creada: string } | null>(null)
@@ -111,6 +126,7 @@ export function DocentesDelInstituto({
     setFallo(false)
     try {
       const res = await fetch(`${base}/${id}`, { method: 'DELETE' })
+      if (res.ok || res.status === 404) avisarInvitacionRevocada(base, id)
       if (res.status === 404) {
         // Ya no existe (se usó o la revocó otra persona): se recarga la lista.
         router.refresh()
@@ -140,7 +156,13 @@ export function DocentesDelInstituto({
             {docentes.map((d, i) => (
               <li key={i} className="px-4 py-3">
                 <span className="cuerpo-s font-semibold text-texto">
-                  {d.nombre}
+                  {d.id ? (
+                    <Link href={`/admin/docentes/${encodeURIComponent(d.id)}`} className="inline-flex min-h-11 items-center text-accion [overflow-wrap:anywhere] hover:underline">
+                      {d.nombre}
+                    </Link>
+                  ) : (
+                    d.nombre
+                  )}
                   {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}
                 </span>
                 {d.cursos && (!d.esCoordinacion || d.cursos.abiertos > 0) && <LineaDeCursos cursos={d.cursos} />}
@@ -154,6 +176,7 @@ export function DocentesDelInstituto({
         endpoint={base}
         idDelTitulo={`${idDelTitulo}-invitar`}
         origen={origen}
+        conCoordinacion={puedeInvitarCoordinacion}
         alGenerar={() => {
           setHayLinkNuevo(true)
           router.refresh()
@@ -162,7 +185,7 @@ export function DocentesDelInstituto({
 
       <div className="space-y-3" data-invitaciones-pendientes>
         <h3 ref={tituloPendientes} tabIndex={-1} className="cuerpo-l text-texto">{g.pendientes.titulo}</h3>
-        <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.length > 0 && ` ${g.pendientes.revocarAviso}`}</p>
+        <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.some((i) => !i.vencida) && ` ${g.pendientes.revocarAviso}`}</p>
         {invitaciones.length === 0 ? (
           hayLinkNuevo ? null : <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
         ) : (
@@ -172,10 +195,15 @@ export function DocentesDelInstituto({
                 <div className="space-y-0.5">
                   <p className="cuerpo-s font-semibold text-texto">{inv.vencida ? g.pendientes.vencida : g.pendientes.vigente}</p>
                   <p className="nota text-texto-suave">{g.pendientes.creada(inv.creada)}, {g.pendientes.vence(inv.vence)}.</p>
+                  {inv.coordinacion && <p className="nota text-texto">{g.pendientes.deCoordinacion}</p>}
+                  {inv.id === recienGenerada && <p className="nota font-semibold text-texto">{g.pendientes.recienGenerada}</p>}
                 </div>
-                <Boton variante="secundario" disabled={ocupado !== null} onClick={() => setPorRevocar({ id: inv.id, creada: inv.creada })}>
-                  {ocupado === inv.id ? g.pendientes.revocando : g.pendientes.revocar}
-                </Boton>
+                {/* L57 · Una vencida ya no abre: no hay nada que revocar. */}
+                {!inv.vencida && (
+                  <Boton variante="secundario" disabled={ocupado !== null} onClick={() => setPorRevocar({ id: inv.id, creada: inv.creada })}>
+                    {ocupado === inv.id ? g.pendientes.revocando : g.pendientes.revocar}
+                  </Boton>
+                )}
               </li>
             ))}
           </ul>

@@ -13,6 +13,7 @@ import { generateQuiz, type QuizRequestParams } from '@/lib/quiz-generation'
 import type { Question, QuestionType } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
+import { pedidoParaElRegistro } from '@/lib/materia-del-registro-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA, ERRORES_API, ERRORES_API_CON_DATO } from '@/lib/textos'
@@ -176,11 +177,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (!delCurso) return bloqueo
       params_ = delCurso
     }
+    // L48 (J2): con una nota (texto libre que llega al modelo) un curso del instituto no se anota, y cuenta en el plan.
+    const registro = await pedidoParaElRegistro(teacher.id, params_, { conTextoLibre: Boolean(params_.rejectionNote) })
+    params_ = registro.params
 
     const guard = await guardAiCall({
       bucket: 'quiz_generation',
       uso: 'generar_cuestionario',
       nivel: program.nivel ?? undefined,
+      materiaId: registro.materiaId,
       errorBody: () => ({ question: null }),
     })
     if (!guard.ok) return guard.response

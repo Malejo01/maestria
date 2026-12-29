@@ -21,6 +21,7 @@ import { UserMinus, X } from 'lucide-react'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
+import { usePlanVencido } from '@/components/docente/use-plan-vencido'
 import { SubirPrograma, propsDelBotonDeSubir, useSubirPrograma, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
@@ -94,6 +95,8 @@ export function MisAlumnos({
   modalidad?: Modalidad | null
 }) {
   const particular = modalidad === 'particular'
+  // L52 (C624): se lee al abrir «Sumar alumno».
+  const vencido = usePlanVencido(agregarAbierto)
   const vocabulario = vocabularioDe(modalidad)
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -517,6 +520,7 @@ export function MisAlumnos({
           cursos={particular ? undefined : datos?.cursos}
           alAgregar={releerTrasCambio}
           alCerrarFoco={volverElFoco}
+          vencido={vencido}
         />
       )}
     </div>

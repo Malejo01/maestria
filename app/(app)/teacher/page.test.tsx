@@ -6,7 +6,7 @@ vi.mock('@/lib/tareas-del-docente-server', () => ({ leerTareasDelDocente: m.tare
 vi.mock('@/lib/esta-semana-server', () => ({ leerEstaSemana: m.semana }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer, getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: m.plan }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, sugerenciasDeMisCursos: m.estados, cursosDeLaDocente: m.cursos, cursosCerradosDeLaDocente: async () => [], programasParaCurso: async () => [] }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.mia }))
 const captura = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: captura }))
@@ -325,6 +325,8 @@ describe('/teacher · coordinación sin materias, desde el servidor (L37-d, C518
     expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'coordinacion-sin-materias' }))
   })
   it('sin coordinación o fuera de «Hoy» no consulta', async () => {
+    // L55 (C670): con los cursos disponibles, la docente sin curso abierto sí consulta sus materias; acá se mira solo lo de coordinar.
+    m.disponibles.mockResolvedValue(false)
     m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
     expect((await leer()).coordinaSinMaterias).toBe(false)
     m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
@@ -352,9 +354,9 @@ describe('/teacher · docente con un curso del instituto y sin materias propias 
   it('con materias, sin cursos abiertos o fuera de «Hoy»: false', async () => {
     m.sql.mockResolvedValue([{ '?column?': 1 }])
     expect((await leer()).soloCursosDelInstituto).toBe(false)
-    m.sql.mockClear()
     m.cursos.mockResolvedValue([])
     expect((await leer()).soloCursosDelInstituto).toBe(false)
+    m.sql.mockClear()
     m.cursos.mockResolvedValue([curso])
     expect((await leer({ seccion: 'tareas' })).soloCursosDelInstituto).toBe(false)
     expect(m.sql).not.toHaveBeenCalled()

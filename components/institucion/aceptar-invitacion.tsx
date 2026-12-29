@@ -11,8 +11,10 @@ import { CUENTA, INSTITUCION as T } from '@/lib/textos'
  * CW7 · Con `nombre`, dibuja también el encabezado de la invitación (h1 y párrafo de privacidad), que desaparece al sumarse:
  * el h1 pasa a ser el aviso «Listo, ya sos docente de …».
  */
-export function AceptarInvitacion({ token, nombre }: { token: string; /** El instituto al que invitan: si falta, no se dibuja el encabezado. */ nombre?: string }) {
-  const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida' | 'cuenta_de_alumno'>('quieto')
+export function AceptarInvitacion({ token, nombre, coordinacion = false }: { token: string; /** El instituto al que invitan: si falta, no se dibuja el encabezado. */ nombre?: string; /** L57 (C681): el link suma como coordinación. */ coordinacion?: boolean }) {
+  const k = T.unirse.coordinacion
+  const [quedoCoordinando, setQuedoCoordinando] = useState(false)
+  const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida' | 'cuenta_de_alumno' | 'ya_tiene_coordinacion'>('quieto')
   const [institucion, setInstitucion] = useState<string | null>(null)
   const [conCursos, setConCursos] = useState(false)
   const refrescarSesion = useRefrescarSesion()
@@ -31,7 +33,7 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
         body: JSON.stringify({ token }),
       })
       if (res.ok) {
-        const datos = (await res.json()) as { institucion: string; cursos?: boolean }
+        const datos = (await res.json()) as { institucion: string; cursos?: boolean; coordinacion?: boolean }
         // CW2 · La docente nueva tenía el rol en NULL: se refresca la sesión antes de navegar para que el JWT lo relea.
         // Se usa el hook y no `update()` pelado, que no dispara el POST (ver hooks/use-refrescar-sesion.ts).
         try {
@@ -40,11 +42,16 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
           // Si el refresco falla, la docente igual quedó sumada, pero el JWT queda viejo (sin rol) hasta su próxima sesión.
         }
         setConCursos(datos.cursos === true)
+        setQuedoCoordinando(datos.coordinacion === true)
         setInstitucion(datos.institucion)
         setEstado('quieto')
         return
       }
       // L10-2 · 403 es «tu cuenta está como alumno»: lo responde la ruta o, si la sesión ya lo dice, el proxy antes que ella.
+      if (res.status === 409 && ((await res.json().catch(() => null)) as { error?: string } | null)?.error === 'ya_tiene_coordinacion') {
+        setEstado('ya_tiene_coordinacion')
+        return
+      }
       setEstado(res.status === 409 ? 'ya_integra' : res.status === 410 ? 'invalida' : res.status === 403 ? 'cuenta_de_alumno' : 'error')
     } catch {
       setEstado('error')
@@ -58,12 +65,13 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
     <>
       {!institucion && nombre !== undefined && (
         <header className="space-y-2">
-          <h1 className="titulo-l text-texto">{T.unirse.titulo(nombre)}</h1>
-          <p className="cuerpo-s text-texto-suave">{T.unirse.detalle}</p>
+          <h1 className="titulo-l text-texto">{coordinacion ? k.titulo(nombre) : T.unirse.titulo(nombre)}</h1>
+          {/* L57 · El de coordinación dice qué ve de los alumnos: es de privacidad y sale sin detalle hasta que lo apruebe Mauro. */}
+          {!coordinacion && <p className="cuerpo-s text-texto-suave">{T.unirse.detalle}</p>}
         </header>
       )}
       <div aria-live="polite" className="empty:sr-only" data-aviso-union>
-        {institucion && <YaSosDocente institucion={institucion} conCursos={conCursos} tituloRef={tituloDelAviso} />}
+        {institucion && <YaSosDocente institucion={institucion} conCursos={conCursos} coordinacion={quedoCoordinando} tituloRef={tituloDelAviso} />}
       </div>
       {!institucion && (
         <div className="space-y-3">
@@ -71,6 +79,7 @@ export function AceptarInvitacion({ token, nombre }: { token: string; /** El ins
             {estado === 'sumando' ? T.unirse.sumando : T.unirse.boton}
           </Boton>
           {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.error}</p>}
+          {estado === 'ya_tiene_coordinacion' && <p role="alert" className="cuerpo-s text-texto">{k.yaTiene}</p>}
           {estado === 'ya_integra' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.yaIntegra}</p>}
           {estado === 'invalida' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.invalida.detalle}</p>}
           {estado === 'cuenta_de_alumno' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.comoAlumno(CUENTA.cambiar.aDocente.item)}</p>}

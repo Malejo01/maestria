@@ -6,6 +6,7 @@ import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-s
 import { sql } from '@/lib/db'
 import { asegurarGrupoDe, grupoAbiertoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar, resumenDelPlan } from '@/lib/planes-server'
+import { leerBloqueo } from '@/lib/planes'
 import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { lugaresDeLosCursos } from '@/lib/alumnos-docente-server'
 import { otrosCursosConAlumnos, recibePorLink } from '@/lib/recibe-por-link'
@@ -34,10 +35,11 @@ async function esDeUnCursoDelInstituto(teacherId: string, teacherProgramId: numb
  * Lo que diría el POST, sin escribir: el texto del 402 (`bloqueo`) y, si el grupo todavía no existe, si el nuevo recibiría
  * alumnos por link (EQB28.2; solo viaja cuando no). Si la lectura falla, nada: el POST vuelve a mirar al confirmar.
  */
-async function loQueDiriaElPost(teacher: { id: string; email?: string | null }, teacherProgramId: number): Promise<{ bloqueo?: string; recibePorLink?: false }> {
+async function loQueDiriaElPost(teacher: { id: string; email?: string | null }, teacherProgramId: number): Promise<{ bloqueo?: string; limite?: unknown; recibePorLink?: false }> {
   const texto = async (respuesta: Response) => {
-    const { error } = (await respuesta.json()) as { error?: unknown }
-    return typeof error === 'string' && error.trim() ? { bloqueo: error } : {}
+    const cuerpo = (await respuesta.json()) as { error?: unknown }
+    // C597: con el cuerpo entero, el diálogo de mandar muestra la pantalla de límite.
+    return typeof cuerpo.error === 'string' && cuerpo.error.trim() ? { bloqueo: cuerpo.error, ...(leerBloqueo(cuerpo) ? { limite: cuerpo } : {}) } : {}
   }
   try {
     const curso = { materiaId: teacherProgramId }
@@ -63,7 +65,7 @@ async function loQueDiriaElPost(teacher: { id: string; email?: string | null }, 
 }
 
 /**
- * GET /api/teacher/onboarding/grupo?teacherProgramId=N — { cursoDelInstituto, bloqueo?, recibePorLink? }
+ * GET /api/teacher/onboarding/grupo?teacherProgramId=N — { cursoDelInstituto, bloqueo?, limite?, recibePorLink? }
  *
  * C447 · Solo lee: lo que el diálogo de mandar tiene que decir antes de confirmar.
  */

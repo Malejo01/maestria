@@ -117,9 +117,9 @@ describe('L46 · C582 · la invitación usada, cuando la docente ya es miembro',
     expect(html).not.toContain(T.unirse.invalida.titulo)
   })
 
-  it('quien coordina (no es docente del instituto) sigue viendo «ya no sirve»', async () => {
+  it('L57 · quien coordina y vuelve a su invitación usada lee que ya está, como la docente', async () => {
     m.mia.mockResolvedValue({ id: 1, nombre: 'Instituto Ejemplo', rol: 'coordinacion' })
-    expect(renderToStaticMarkup(await Pagina({ params }))).toContain(T.unirse.invalida.titulo)
+    expect(renderToStaticMarkup(await Pagina({ params }))).toContain(T.unirse.coordinacion.listo('Instituto Ejemplo'))
   })
 
   it('si la base falla al mirar la membresía: «ya no sirve», registrado, sin lanzar', async () => {

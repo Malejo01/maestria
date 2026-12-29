@@ -227,7 +227,7 @@ test('2 · Rectora: entra sin cuenta, tilda 2 temas, 7 preguntas sin numéricas 
   anotar(`r2: tipos tildados al abrir: ${tildados.join(' | ')}`)
   await form.scrollIntoViewIfNeeded()
   await captura(rectora, 'r2-2-elegir')
-  const boton = form.getByRole('button', { name: 'Generar 7 preguntas' })
+  const boton = form.getByRole('button', { name: 'Empezar con 7 preguntas' })
   await expect(boton).toBeEnabled()
   const t1 = Date.now()
   await boton.click()

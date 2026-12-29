@@ -31,7 +31,7 @@ const INCOMPLETAS: [string, object, string][] = [
   ['una respuesta de más vacía', { ...base, type: 'matching', pairs: [{ left: 'a', right: '1' }], distractors: [''] }, 'Completá el par 1.'],
   ['sin correcta marcada', { ...mc, correctAnswer: 7 }, 'Marcá la respuesta correcta.'],
   ['verdadero/falso sin valor', { ...base, type: 'true_false' }, 'Marcá la respuesta correcta.'],
-  ['numérica sin número', { ...base, type: 'numeric', correctAnswer: null }, 'Completá la respuesta correcta.'],
+  ['numérica sin número', { ...base, type: 'numeric', correctAnswer: null }, 'Escribí un número o una fracción, por ejemplo 5, 0,5 o 3/4.'],
   ['corta sin respuestas', { ...base, type: 'short_answer', acceptedAnswers: [' '] }, 'Completá la respuesta correcta.'],
   ['varias: ninguna marcada', { ...base, type: 'multiple_response', options: ['a', 'b'], correctAnswers: [] }, 'Marcá la respuesta correcta.'],
   ['varias: una correcta vacía', { ...base, type: 'multiple_response', options: ['a', ''], correctAnswers: [0, 1] }, 'Completá la opción B.'],

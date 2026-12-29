@@ -13,6 +13,10 @@ export interface DatosDeLaTarjeta {
   hayResultados: boolean
   /** Temas con al menos una respuesta. */
   practicados?: number
+  /** L58 (C694) · De los practicados, cuántos están en Bien (sin esto, `bien`). */
+  bienPracticados?: number
+  /** L58 (C694) · Solo hizo el diagnóstico. */
+  soloDiagnostico?: boolean
   /** El día de hoy del plan (`plan[0]`), el mismo cálculo que «Para hoy» de la materia. */
   hoy?: Pick<DiaDelPlan, 'temas' | 'simulacro' | 'corto'> | null
   /** Cuándo fue el último resultado (ISO). */
@@ -80,10 +84,12 @@ export function lineaDeHoy(hoy: DatosDeLaTarjeta['hoy'], sinPase = false): strin
 
 /** CD8 · «Practicaste X de Y temas», más «· N en Bien» solo si los temas en Bien son al menos el 25 % de los practicados. */
 function progresoDeLaTarjeta(datos: DatosDeLaTarjeta): string | null {
-  const practicados = Math.max(datos.practicados ?? 0, datos.bien)
+  if (datos.soloDiagnostico) return null
+  const bien = datos.bienPracticados ?? datos.bien
+  const practicados = Math.max(datos.practicados ?? 0, bien)
   if (practicados === 0) return null
   const base = T.lista.practicaste(practicados, datos.temasTotal)
-  return datos.bien > 0 && datos.bien * 4 >= practicados ? `${base} · ${T.lista.enBien(datos.bien)}` : base
+  return bien > 0 && bien * 4 >= practicados ? `${base} · ${T.lista.enBien(bien)}` : base
 }
 
 /** Lo que dice la tarjeta de una materia en la lista de «Me preparo solo». */
@@ -107,7 +113,7 @@ export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date
     puedePracticarHoy: tocaPracticar && !sinCupo,
     ...(sinCupo ? { sinCupo: true } : {}),
     ...(tocaElSimulacro ? { puedeHacerSimulacro: true } : {}),
-    ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
+    ultima: datos.soloDiagnostico ? T.lista.hizoElDiagnostico : datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
     progreso: datos.hayResultados ? progresoDeLaTarjeta(datos) : null,
   }
 }

@@ -14,7 +14,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { ReforzarVisible } from '@/components/institucion/seguimiento/sugerir-al-curso'
-import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
+import { actividadDe, Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { cursoPorUnidad, filtrarAlumnosDelCurso, ordenarAlumnosDelCurso, type AlumnoDelCurso, type CriterioDeOrdenDelCurso, type VistaDelCurso } from '@/lib/vista-del-curso'
 import { MIN_ALUMNOS_QUE_COMPARTEN, type EstadoDelLinkDelCurso } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -45,15 +45,15 @@ function TarjetaDeAlumno({ a, nombre, quitar, abierto, alAlternar, idPanel }: { 
   return (
     <li className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-alumno={a.materiaId} data-tramo={a.tramo}>
       <p className="cuerpo break-words font-semibold text-texto">{nombre}</p>
-      <p className="cuerpo-s text-texto">{T.practicasYTramo(a.practicas, T.tramos[a.tramo])}</p>
-      {a.practicas === 0 && a.temas.length === 0 ? (
+      <p className="cuerpo-s text-texto">{T.practicasYTramo(a.practicas, actividadDe(a))}</p>
+      {a.practicas === 0 && a.temas.length === 0 && !a.soloHizo ? (
         <div className="flex items-center justify-between gap-3">
           <p className="nota text-texto-suave">{T.sinPracticas}</p>
           {quitar}
         </div>
       ) : (
         <>
-          {a.practicas === 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
+          {a.practicas === 0 && a.temas.length > 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
           <Chips a={a} />
           <div className="flex items-center justify-between gap-3">
             <VerTemas abierto={abierto} idPanel={idPanel} alAlternar={alAlternar} />
@@ -403,13 +403,13 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
                         <tr key={a.materiaId} className="border-b border-borde align-top last:border-b-0" data-alumno={a.materiaId}>
                           <th scope="row" className="cuerpo break-words wrap-anywhere px-3 py-2 text-left font-semibold text-texto">{nombre}</th>
                           <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto">{T.practicas(a.practicas)}</td>
-                          <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{T.tramos[a.tramo]}</td>
+                          <td className="cuerpo whitespace-nowrap px-3 py-2 text-texto" data-tramo={a.tramo}>{actividadDe(a)}</td>
                           <td className="space-y-1 px-3 py-2">
-                            {a.practicas === 0 && a.temas.length === 0 ? (
+                            {a.practicas === 0 && a.temas.length === 0 && !a.soloHizo ? (
                               <p className="nota text-texto-suave">{T.sinPracticas}</p>
                             ) : (
                               <>
-                                {a.practicas === 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
+                                {a.practicas === 0 && a.temas.length > 0 && <p className="nota text-texto-suave">{T.soloOtras}</p>}
                                 <Chips a={a} />
                                 <div>
                                   <VerTemas abierto={abiertos.has(a.materiaId)} idPanel={idPanel} alAlternar={() => alternar(a.materiaId)} />

@@ -7,7 +7,7 @@ import { AnclaASeccion } from '@/components/sistema/ancla-a-seccion'
 import { Aviso } from '@/components/sistema/aviso'
 import { Boton } from '@/components/sistema/boton'
 import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
-import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
+import { actividadDe, Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { useCursoInicial } from '@/components/autodidacta/materia-inicial'
 import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
 import { partirElConsentimiento, versionDelTextoMostrado, type SugerenciaDelCurso } from '@/lib/cursos-institucion'
@@ -86,6 +86,8 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
   const [error, setError] = useState<false | 'guardar' | 'texto'>(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [salio, setSalio] = useState(false)
+  /** L54 (C662): era de un curso que se cerró. */
+  const [cerrado, setCerrado] = useState(Boolean(inicial && !inicial.curso && 'cerrado' in inicial && inicial.cerrado))
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
   /** Recién sumada: arriba, con el aviso. */
   const [reciente, setReciente] = useState(leidoDeEntrada?.nuncaDecidio ?? false)
@@ -123,8 +125,9 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     // Con la lectura del servidor (aunque diga «sin curso») no se pide: la pantalla la trae con el primer HTML.
     if (inicial) return
     let vigente = true
-    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }>(url).then((res) => {
+    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso; cerrado?: boolean }>(url).then((res) => {
       if (!vigente || 'error' in res) return
+      if (res.data.cerrado) return setCerrado(true)
       const l = deLaLectura(res.data)
       if (!l) return
       setCurso(l.curso)
@@ -203,8 +206,8 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
         <p className="cuerpo-s text-texto">{compartiendo ? V.siComparte : V.noComparte}</p>
         <div role="group" {...(conTitulo ? { 'aria-labelledby': idTitulo } : { 'aria-label': V.filaEtiqueta })} className="space-y-2 rounded-lg border border-borde bg-superficie-base p-3" data-fila-como-te-ve data-tramo={fila.tramo}>
           <p className="cuerpo font-semibold text-texto">{fila.nombre || S.sinNombre}</p>
-          <p className="cuerpo-s text-texto">{S.practicasYTramo(fila.practicas, S.tramos[fila.tramo])}</p>
-          {fila.practicas === 0 && fila.temas.length === 0 ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
+          <p className="cuerpo-s text-texto">{S.practicasYTramo(fila.practicas, actividadDe(fila))}</p>
+          {fila.practicas === 0 && fila.temas.length === 0 && !fila.soloHizo ? <p className="nota text-texto-suave">{S.sinPracticas}</p> : (
             <>
               <Chips a={fila} />
               <ListaDeTemas a={fila} />
@@ -279,6 +282,10 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
         <Link href="/autodidacta">{T.volverAMisMaterias}</Link>
       </Boton>
     </section>
+  ) : cerrado ? (
+    <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto" data-curso-cerrado>
+      {`${CURSOS_INSTITUTO.cerrado.titulo}. ${CURSOS_INSTITUTO.cerrado.detalle}`}
+    </p>
   ) : null
 
   return (
@@ -288,10 +295,13 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
           visible
           etiqueta={T.recienSumada.titulo(curso.nombre)}
           accion={
-            <div className="flex flex-wrap gap-2">
-              <Boton variante="secundario" asChild>
-                <AnclaASeccion destino={ID_DE_LA_CASILLA}>{T.recienSumada.ancla}</AnclaASeccion>
-              </Boton>
+            curso.compartir && !hayDiagnostico ? undefined : <div className="flex flex-wrap gap-2">
+              {/* L51 (C615): con la casilla marcada no hay nada que ir a ver. */}
+              {!curso.compartir && (
+                <Boton variante="secundario" asChild>
+                  <AnclaASeccion destino={ID_DE_LA_CASILLA}>{T.recienSumada.ancla}</AnclaASeccion>
+                </Boton>
+              )}
               {hayDiagnostico && (
                 <Boton variante="secundario" asChild>
                   <AnclaASeccion destino={ID_PARA_EMPEZAR}>{T.recienSumada.irAlDiagnostico}</AnclaASeccion>
@@ -301,7 +311,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
           }
         >
           <p className="cuerpo-s font-semibold text-texto">{T.recienSumada.titulo(curso.nombre)}</p>
-          <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>
+          {!curso.compartir && <p className="cuerpo-s text-texto">{T.recienSumada.detalle}</p>}
         </Aviso>
       )}
       {dibujaSugerencia && curso && sugerencia && <SugerenciaDelDocente docente={curso.docente} temas={sugerencia.temas} alPracticar={alPracticar} hizoDiagnostico={hizoDiagnostico} tienePase={tienePase} secundario={secundario} />}

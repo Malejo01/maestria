@@ -84,7 +84,7 @@ const clicsDe = (page: Page) => page.evaluate(() => Number(sessionStorage.getIte
 /** Diagnóstico sin nota desde la materia recién creada, hasta ver el plan. Devuelve cuántas preguntas respondió. */
 async function hacerElDiagnostico(page: Page, medidas: Record<string, unknown>, conFecha = true) {
   const t = Date.now()
-  await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
+  // L58 · C690: desde «Empezar con el diagnóstico» se abre solo, sin otro toque.
   medidas.segundosHastaLaPrimeraPreguntaDelDiagnostico = await hastaLaPrimeraPregunta(page, t)
   medidas.preguntasDelDiagnostico = await responderConDevolucion(page, 30) // BW4: el diagnóstico corrige y explica en cada pregunta
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
@@ -297,11 +297,10 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     expect(fila, 'la materia es de Agus').toBeTruthy()
     expect(fila.programa_compartido_id, 'queda enlazada al programa').not.toBeNull()
     expect(fila.compartir_con_profe, 'aceptó compartir').toBe(true)
-    await expect(page.getByText(COMPARTIR_PROGRESO.lineaSi)).toBeVisible({ timeout: 60_000 })
-    await foto('03-la-materia')
 
     // 3 · Diagnóstico sin nota (IA real con BP_IA_REAL=1).
     await hacerElDiagnostico(page, medidas)
+    await expect(page.getByText(COMPARTIR_PROGRESO.lineaSi)).toBeVisible({ timeout: 60_000 })
     await foto('04-plan')
 
     // 4 · Práctica de hoy y un TP: son las dos prácticas que disparan la encuesta.

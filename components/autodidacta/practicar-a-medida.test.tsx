@@ -20,7 +20,7 @@ function montar(extra: Partial<Parameters<typeof PracticarAMedida>[0]> = {}) {
   render(<PracticarAMedida unidades={unidades} estados={estados} onEmpezar={onEmpezar} {...extra} />)
   return onEmpezar
 }
-const empezar = () => fireEvent.click(screen.getByRole('button', { name: /^Generar/ }))
+const empezar = () => fireEvent.click(screen.getByRole('button', { name: /^Empezar/ }))
 
 describe('BI1 · Practicar a medida', () => {
   it('lista las unidades numeradas y «Todo el programa»', () => {
@@ -32,7 +32,7 @@ describe('BI1 · Practicar a medida', () => {
 
   it('sin elegir nada, no se puede empezar', () => {
     const onEmpezar = montar()
-    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /^Empezar/ }) as HTMLButtonElement).disabled).toBe(true)
     empezar()
     expect(onEmpezar).not.toHaveBeenCalled()
   })
@@ -88,7 +88,7 @@ describe('BI1 · Practicar a medida', () => {
   it('deshabilitado: no empieza y muestra el aviso del pase', () => {
     const onEmpezar = montar({ deshabilitado: true, aviso: <p>Ya usaste lo gratis</p> })
     fireEvent.click(screen.getByLabelText(T.todoElPrograma))
-    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /^Empezar/ }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('Ya usaste lo gratis')).toBeTruthy()
     empezar()
     expect(onEmpezar).not.toHaveBeenCalled()
@@ -109,7 +109,7 @@ describe('BI1 · Practicar a medida', () => {
 
   it('el botón deshabilitado apunta a su explicación y la pista se ve junto al aviso', () => {
     montar({ deshabilitado: true, aviso: <p>Ya usaste lo gratis</p> })
-    const boton = screen.getByRole('button', { name: /^Generar/ })
+    const boton = screen.getByRole('button', { name: /^Empezar/ })
     const ids = (boton.getAttribute('aria-describedby') ?? '').split(' ')
     expect(ids.some((id) => document.getElementById(id)?.textContent === 'Ya usaste lo gratis')).toBe(true)
     expect(screen.getByText(T.elegiAlgo)).toBeTruthy()
@@ -206,7 +206,7 @@ describe('BV5b · en el portal (conTema) todo arranca tildado y se destilda', ()
   it('una unidad: destildar «Todo» y tildar una pide sus temas; sin nada tildado no se puede', () => {
     const onEmpezar = montar({ conTema: true })
     fireEvent.click(screen.getByLabelText(T.todoElPrograma))
-    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /^Empezar/ }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByLabelText(/Unidad 2/))
     empezar()
     expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t3'])
@@ -256,7 +256,7 @@ describe('BV5b · en el portal (conTema) todo arranca tildado y se destilda', ()
 
   it('BV10b: el botón «Empezar» describe solo ids que existen, en cada caso', () => {
     montar({ conTema: true })
-    const boton = () => screen.getByRole('button', { name: /^Generar/ })
+    const boton = () => screen.getByRole('button', { name: /^Empezar/ })
     const existentes = () => (boton().getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).every((id) => document.getElementById(id))
     expect(boton().getAttribute('aria-describedby')).toBeNull()
     fireEvent.click(screen.getByLabelText(T.todoElPrograma))
@@ -274,7 +274,7 @@ describe('BV5b · en el portal (conTema) todo arranca tildado y se destilda', ()
 
 describe('P3-16 · «Todo el programa» como estado propio (C298)', () => {
   const todo = () => screen.getByLabelText(T.todoElPrograma) as HTMLInputElement
-  const boton = () => screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement
+  const boton = () => screen.getByRole('button', { name: /^Empezar/ }) as HTMLButtonElement
   const viva = () => document.querySelector('[data-temas-elegidos]') as HTMLElement
   const ids = (m: ReturnType<typeof montar>, n = 0) => m.mock.calls[n][0].map((t: { id: string }) => t.id)
 
@@ -393,7 +393,7 @@ function temasDelPedidoDeHoy() {
 describe('BW2 · cantidad y tipos de pregunta', () => {
   const tildarTodo = () => fireEvent.click(screen.getByLabelText(T.todoElPrograma))
   const campo = () => screen.getByLabelText(/Otra cantidad/) as HTMLInputElement
-  const boton = () => screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement
+  const boton = () => screen.getByRole('button', { name: /^Empezar/ }) as HTMLButtonElement
 
   it('se puede borrar y escribir otro número, que es el que llega', () => {
     const onEmpezar = montar()
@@ -512,7 +512,7 @@ describe('L20-a (C408) · «Todo el programa» elegido de entrada', () => {
   it('con `todoTildado` llega marcado y «Generar» habilitado, con la cantidad de siempre', () => {
     montar({ todoTildado: true })
     expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('button', { name: /^Generar/ }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: /^Empezar/ }) as HTMLButtonElement).disabled).toBe(false)
   })
   it('sin la prop, como siempre: nada marcado', () => {
     montar()
@@ -533,19 +533,19 @@ describe('L21-a (C413) · «Generar» secundario', () => {
     ['con `secundario`, no', { secundario: true }, false],
   ])('%s', (_caso, extra, primario) => {
     montar(extra)
-    expect(/(^|\s)bg-accion(\s|$)/.test(screen.getByRole('button', { name: /^Generar/ }).className)).toBe(primario)
+    expect(/(^|\s)bg-accion(\s|$)/.test(screen.getByRole('button', { name: /^Empezar/ }).className)).toBe(primario)
   })
 })
 
 describe('C428 · el motivo que ya está a la vista', () => {
   it('deshabilitado y sin aviso, «Generar» referencia el texto de afuera', () => {
     montar({ deshabilitado: true, idDelMotivo: 'motivo', todoTildado: true })
-    expect(screen.getByRole('button', { name: /^Generar/ }).getAttribute('aria-describedby')).toBe('motivo')
+    expect(screen.getByRole('button', { name: /^Empezar/ }).getAttribute('aria-describedby')).toBe('motivo')
   })
 
   it('habilitado no lo referencia', () => {
     montar({ idDelMotivo: 'motivo', todoTildado: true })
-    expect(screen.getByRole('button', { name: /^Generar/ }).getAttribute('aria-describedby')).toBeNull()
+    expect(screen.getByRole('button', { name: /^Empezar/ }).getAttribute('aria-describedby')).toBeNull()
   })
 })
 
@@ -558,7 +558,7 @@ describe('L34-a · C484: empezar con un toque el primer día', () => {
     const onEmpezar = montar(primerDia)
     const b = boton('Empezar con 5 preguntas')
     expect(esPrimario(b)).toBe(true)
-    expect(esPrimario(boton('Generar 5 preguntas'))).toBe(false)
+    expect(screen.getAllByRole('button', { name: /^Empezar/ })).toHaveLength(1) // C656
     expect(Boolean(b.compareDocumentPosition(screen.getByLabelText(T.todoElPrograma)) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
     fireEvent.click(b)
     expect(onEmpezar).toHaveBeenCalledTimes(1)
@@ -588,7 +588,8 @@ describe('L34-a · C484: empezar con un toque el primer día', () => {
     ['si la pantalla ya tiene principal', { secundario: true }],
   ])('%s no está', (_caso, extra) => {
     montar({ ...primerDia, ...extra })
-    expect(screen.queryByRole('button', { name: /^Empezar con/ })).toBeNull()
+    expect(document.querySelector('[data-empezar-ya]')).toBeNull()
+    expect(screen.getAllByRole('button', { name: /^Empezar con/ })).toHaveLength(1)
   })
 
   it('C490 y C491 · con «Trabajo práctico» el de arriba se queda, es el único con ese nombre y arma el trabajo', () => {
@@ -613,18 +614,8 @@ describe('L34-a · C484: empezar con un toque el primer día', () => {
     expect(esPrimario(botones[0])).toBe(true)
   })
 
-  it('C490 · cambiar de tipo devuelve la espera y el error a «abajo»', () => {
+  it('C656 · la espera y el error salen junto al único botón, también tras cambiar de tipo', () => {
     const props = { unidades, estados, onEmpezar: vi.fn(), alTrabajoPractico: vi.fn(), idEstado: 'estado', ...primerDia }
-    const { rerender } = render(<PracticarAMedida {...props} />)
-    fireEvent.click(boton('Empezar con 5 preguntas'))
-    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
-    rerender(<PracticarAMedida {...props} error="No se pudo armar." />)
-    const error = document.querySelector('[data-error-de-generacion]') as HTMLElement
-    expect(document.querySelector('[data-empezar-ya]')?.contains(error)).toBe(false)
-  })
-
-  it('la espera y el error salen junto al botón que se apretó', () => {
-    const props = { unidades, estados, onEmpezar: vi.fn(), idEstado: 'estado', ...primerDia }
     const { rerender, container } = render(<PracticarAMedida {...props} />)
     fireEvent.click(boton('Empezar con 5 preguntas'))
     rerender(<PracticarAMedida {...props} esperando deshabilitado />)
@@ -632,18 +623,10 @@ describe('L34-a · C484: empezar con un toque el primer día', () => {
     const antes = (a: Element) => Boolean(a.compareDocumentPosition(casillas) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(antes(document.getElementById('estado') as HTMLElement)).toBe(true)
     expect(boton('Empezar con 5 preguntas').getAttribute('aria-describedby')).toContain('estado')
-    expect(boton('Generar 5 preguntas').getAttribute('aria-describedby') ?? '').not.toContain('estado')
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
     rerender(<PracticarAMedida {...props} error="No se pudo armar." />)
     const errores = container.querySelectorAll('[data-error-de-generacion]')
     expect(errores).toHaveLength(1)
     expect(antes(errores[0])).toBe(true)
-  })
-
-  it('desde «Generar», la espera sale abajo, como siempre', () => {
-    const props = { unidades, estados, onEmpezar: vi.fn(), idEstado: 'estado', ...primerDia }
-    const { rerender } = render(<PracticarAMedida {...props} />)
-    fireEvent.click(boton('Generar 5 preguntas'))
-    rerender(<PracticarAMedida {...props} esperando deshabilitado />)
-    expect(Boolean(boton('Generar 5 preguntas').compareDocumentPosition(document.getElementById('estado') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
   })
 })

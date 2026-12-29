@@ -315,12 +315,12 @@ export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'part
  * la generación. Lee AUTH_SECRET de `.env.staging.local` (el de :3100, ver scripts/dev-staging.mjs) y, como `sqlDeStaging`, se
  * niega si la base no está marcada staging. El secreto no se imprime ni se guarda: sale solo `{ emitidoEn, firma }`.
  */
-export async function cobroFirmado(userId: string, programId: number) {
+export async function cobroFirmado(userId: string, programId: number, emitidoEn?: number) {
   await sqlDeStaging() // se niega si la base no es staging
   const { readFileSync, existsSync } = await import('node:fs')
   const archivo = ['.env.staging.local', '../../../.env.staging.local'].find((a) => existsSync(a)) ?? '.env.staging.local'
   const { firmarCobroConSecreto, secretoDeStaging } = await import('./cobro-firmado')
-  return firmarCobroConSecreto(secretoDeStaging(readFileSync(archivo, 'utf8')), userId, programId)
+  return firmarCobroConSecreto(secretoDeStaging(readFileSync(archivo, 'utf8')), userId, programId, emitidoEn)
 }
 
 /**

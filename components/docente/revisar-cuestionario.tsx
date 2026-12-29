@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { contenidoDePregunta, useAprobadasLocales } from '@/hooks/use-borrador-local'
 import { clavesDePreguntas, textoDelContador } from '@/lib/revisa-y-aproba'
@@ -16,6 +16,7 @@ import { Esqueleto, Latido, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta, enfocarFaltante } from '@/components/teacher-quiz-review'
 import { faltanteDe } from '@/lib/pregunta-completa'
+import { stableStringify } from '@/lib/stable-json'
 import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision, type EstadoDeLaRevision } from '@/lib/borrador-docente'
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
@@ -120,6 +121,9 @@ export function RevisarCuestionario({
   const [borrador, setBorrador] = useState<Question | null>(null)
   // L47 · C587: cuántas veces se quiso aplicar sin terminar (0: todavía ninguna).
   const [intento, setIntento] = useState(0)
+  // C613: cuántas veces se quiso guardar con el editor cambiado y sin aplicar.
+  const [frenos, setFrenos] = useState(0)
+  const idSinAplicar = useId()
   // El pie fijo publica su alto en --alto-barra-de-accion: el círculo de feedback se apoya encima.
   const refDelPie = useBarraDeAccion()
 
@@ -255,7 +259,15 @@ export function RevisarCuestionario({
     // Al escribir no cambia ninguna de las tres: el foco solo se mueve con cada intento (al abrir, `intento` es 0).
   }, [intento, editandoId, porAtributo])
 
+  // C613: el editor abierto con algo distinto de la pregunta (si se está borrando, no cuenta).
+  const abierta = preguntas.find((p) => p.id === editandoId && !borrandoIds.includes(p.id))
+  const sinAplicar = abierta && borrador !== null && stableStringify(borrador) !== stableStringify(abierta.pregunta) ? abierta : null
+  useEffect(() => {
+    if (frenos > 0 && editandoId) porAtributo('data-aplicar', editandoId)?.focus()
+  }, [frenos, editandoId, porAtributo])
+
   function empezarAEditar(item: PreguntaEnRevision) {
+    setFrenos(0)
     setIntento(0)
     setEditandoId(item.id)
     setBorrador(structuredClone(item.pregunta))
@@ -263,6 +275,8 @@ export function RevisarCuestionario({
 
   // L47 · C587: con una sin terminar no se manda a guardar (el server la rechaza): se abre su editor en el campo.
   function guardarSiEstanCompletas() {
+    // C613: guardar (o abrir otro editor) perdería lo que está sin aplicar.
+    if (sinAplicar) return setFrenos((n) => n + 1)
     const incompleta = preguntas.find((p) => !borrandoIds.includes(p.id) && faltanteDe(p.pregunta))
     if (!incompleta) return onGuardar()
     if (editandoId !== incompleta.id) empezarAEditar(incompleta)
@@ -270,6 +284,7 @@ export function RevisarCuestionario({
   }
 
   function cerrarEdicion() {
+    setFrenos(0)
     setEditandoId(null)
     setBorrador(null)
   }
@@ -379,7 +394,8 @@ export function RevisarCuestionario({
               {enEdicion ? (
                 <>
                   {/* CL6a: el aviso sigue a la vista mientras se edita y se recalcula con el borrador. */}
-                  <AvisoDeClave pregunta={borrador} numero={item.indice} />
+                  {/* L49 (C598): no mientras algo bloquea: «podés guardar igual» sería mentira. */}
+                  {!faltanteDe(borrador) && <AvisoDeClave pregunta={borrador} numero={item.indice} />}
                   <div data-editor-de={item.id} tabIndex={-1} className="outline-none">
                     <EditorDePregunta
                       question={borrador}
@@ -387,8 +403,15 @@ export function RevisarCuestionario({
                       faltante={intento > 0 ? faltanteDe(borrador) : null}
                     />
                   </div>
+                  {frenos > 0 && sinAplicar?.id === item.id && (
+                    <p id={idSinAplicar} role="alert" className="nota font-semibold text-flojo">
+                      {T.sinAplicar(item.indice)}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     <Boton
+                      data-aplicar={item.id}
+                      aria-describedby={frenos > 0 && sinAplicar?.id === item.id ? idSinAplicar : undefined}
                       onClick={() => {
                         // L47 · C587
                         if (faltanteDe(borrador)) return setIntento((n) => n + 1)
@@ -485,7 +508,13 @@ export function RevisarCuestionario({
       </ol>
 
       {onAgregar && !guardado && estado !== 'generando' && !sinNinguna && (
-        <Boton variante="secundario" disabled={agregando} onClick={onAgregar}>
+        // L49 (C599): con `disabled` el navegador le saca el foco.
+        <Boton
+          variante="secundario"
+          aria-disabled={agregando || undefined}
+          className="aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave"
+          onClick={() => !agregando && onAgregar()}
+        >
           {agregando ? T.agregando : T.agregar}
         </Boton>
       )}

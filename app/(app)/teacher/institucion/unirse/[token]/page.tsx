@@ -5,6 +5,8 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
+import { coordinacionYaAsignada } from '@/lib/invitacion-de-coordinacion-server'
+import { CoordinacionOcupada } from '@/components/institucion/coordinacion-ocupada'
 import { InvitacionConCuentaDeAlumno } from '@/components/institucion/invitacion-con-cuenta-de-alumno'
 import { institucionDeLaInvitacion, miInstitucion, puedeSumarseComoDocente, rolDeLaCuenta } from '@/lib/instituciones-server'
 import { cursosDisponibles } from '@/lib/cursos-institucion-server'
@@ -41,32 +43,40 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
   const { token } = await params
   // C255 · Si la base tropieza acá, el link se dibuja como «ya no sirve» (no un 500), y queda registrado.
   let invitacion: Awaited<ReturnType<typeof institucionDeLaInvitacion>> = null
+  let conLaBase = true
   try {
     invitacion = await institucionDeLaInvitacion(token)
   } catch (error) {
+    conLaBase = false
     captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'invitacion' })
   }
 
+  // L57 (C681) · Un link de coordinación que ya no puede usarse se explica acá, antes de ofrecer nada.
+  const ocupada = conLaBase && (await coordinacionYaAsignada(token))
+
   // L46 (C582) · Quien ya es docente del instituto y vuelve a su invitación usada no lee «ya no sirve».
-  let yaDocenteDe: { nombre: string; conCursos: boolean } | null = null
+  let yaDocenteDe: { nombre: string; conCursos: boolean; coordinacion: boolean } | null = null
   if (!invitacion && !esAlumno) {
     try {
       const mia = await miInstitucion(viewer.id)
-      if (mia?.rol === 'docente') yaDocenteDe = { nombre: mia.nombre, conCursos: await cursosDisponibles().catch(() => false) }
+      if (mia?.rol === 'docente' || mia?.rol === 'coordinacion') yaDocenteDe = { nombre: mia.nombre, conCursos: await cursosDisponibles().catch(() => false), coordinacion: mia.rol === 'coordinacion' }
     } catch (error) {
       captureRouteFailure(error, { endpoint: '/teacher/institucion/unirse/[token]', operation: 'membresia' })
     }
   }
 
+
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 py-8">
-      {invitacion && esAlumno ? (
+      {ocupada ? (
+        <CoordinacionOcupada />
+      ) : invitacion && esAlumno ? (
         <InvitacionConCuentaDeAlumno nombre={invitacion.nombre} />
       ) : invitacion ? (
         // CW7 · El encabezado lo dibuja AceptarInvitacion: al sumarse se reemplaza por el aviso, que pasa a ser el h1.
-        <AceptarInvitacion token={token} nombre={invitacion.nombre} />
+        <AceptarInvitacion token={token} nombre={invitacion.nombre} coordinacion={invitacion.coordinacion === true} />
       ) : yaDocenteDe ? (
-        <YaSosDocente institucion={yaDocenteDe.nombre} conCursos={yaDocenteDe.conCursos} />
+        <YaSosDocente institucion={yaDocenteDe.nombre} conCursos={yaDocenteDe.conCursos} coordinacion={yaDocenteDe.coordinacion} />
       ) : (
         <EstadoVacio nivel="h1" titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle}
           // Una cuenta sin rol no ve la Bienvenida en esta URL (el gate la deja pasar): el link malo no puede ser un callejón sin salida.

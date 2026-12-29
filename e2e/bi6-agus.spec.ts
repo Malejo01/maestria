@@ -364,7 +364,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await practicar.getByRole('checkbox', { name: /^Unidad 2\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await expect(practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuestionario, exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await practicar.getByRole('button', { name: /^Generar/ }).click()
+    await practicar.getByRole('button', { name: /^Empezar/ }).click()
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     const deLaUnidad2 = new Set(unidades[1].topics.map((t) => t.name))
     const practica = sim.generaciones.at(-1)!
@@ -471,7 +471,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await sinViolacionesGraves(page, 'la semana del final')
     const antesDelSimulacro = sim.generaciones.length
     await semana.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.hacerElSimulacro(20) }).click()
-    // La pantalla del simulacro (cronometrado) pide «Empezar»; «Elegí qué practicar» ya no tiene «Empezar» (BW2: «Generar N preguntas»).
+    // La pantalla del simulacro (cronometrado) pide «Empezar»; «Elegí qué practicar» ya no tiene «Empezar» (C656: «Empezar con N preguntas»).
     await page.locator('button:not([disabled])').filter({ hasText: /^Empezar$/ }).click({ timeout: 30_000 })
     await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
     expect(sim.generaciones.length, 'un solo pedido de preguntas para el simulacro').toBe(antesDelSimulacro + 1)

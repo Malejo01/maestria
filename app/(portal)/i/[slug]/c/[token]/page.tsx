@@ -1,8 +1,13 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { SumarseAlCurso } from '@/components/portal/sumarse-al-curso'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
+import { cursoCerradoDelLink, materiaDelCursoCerrado } from '@/lib/curso-cerrado-server'
+import { leerPortal } from '@/lib/portal-institucion-server'
 import { cursoAnteriorDe, cursoDelLink, cursosDisponibles, materiaEnElCurso } from '@/lib/cursos-institucion-server'
 import { CURSOS_INSTITUTO as T } from '@/lib/textos'
 
@@ -23,7 +28,8 @@ export default async function CursoDelInstitutoPage({ params }: { params: Promis
   const { slug, token } = await params
   if (!(await cursosDisponibles())) notFound()
   const curso = await cursoDelLink(slug, token)
-  if (!curso) notFound()
+  // L54 (C662): el link de un curso cerrado le dice que se cerró a quien era de él; a cualquier otro, la 404 de siempre.
+  if (!curso) return elLinkNoSirve(slug, token)
   const viewer = await getViewer()
   const estado = !viewer || viewer.isGuest ? 'sin_cuenta' : viewer.id === curso.docenteId ? 'propio' : 'con_cuenta'
   // Si ya está en otro curso de este programa, se le avisa que sumarse lo deja. Es un aviso: si falla, la pantalla sigue sin él.
@@ -44,5 +50,37 @@ export default async function CursoDelInstitutoPage({ params }: { params: Promis
       }
     }
   }
-  return <SumarseAlCurso slug={slug} token={token} curso={curso.nombre} materia={curso.programa} docente={estado === 'sin_cuenta' ? '' : curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
+  // C608: «Ver las materias sin sumarte», solo si la portada está prendida. Si no se puede saber, no se ofrece.
+  let conPortal = false
+  if (estado === 'sin_cuenta') {
+    try {
+      conPortal = Boolean(await leerPortal(slug))
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'portal-del-curso', operation: 'portal-activo' })
+    }
+  }
+  return <SumarseAlCurso conPortal={conPortal} slug={slug} token={token} curso={curso.nombre} materia={curso.programa} docente={estado === 'sin_cuenta' ? '' : curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
+}
+
+/** El link no sirve. Solo si era de un curso cerrado Y quien mira era de ese curso se lo dice; a cualquier otro, la 404 de siempre. */
+async function elLinkNoSirve(slug: string, token: string) {
+  const cursoId = await cursoCerradoDelLink(slug, token)
+  if (cursoId === null) notFound()
+  const viewer = await getViewer()
+  const materiaId = viewer && !viewer.isGuest ? await materiaDelCursoCerrado(viewer.id, cursoId) : null
+  if (materiaId === null) notFound()
+  return (
+    <div className="w-full max-w-md" data-curso-cerrado>
+      <EstadoVacio
+        nivel="h1"
+        titulo={T.cerrado.titulo}
+        detalle={T.cerrado.detalle}
+        accion={
+          <Boton variante="principal" asChild>
+            <Link href={`/autodidacta/${materiaId}`}>{T.sumarse.irAMiMateria}</Link>
+          </Boton>
+        }
+      />
+    </div>
+  )
 }

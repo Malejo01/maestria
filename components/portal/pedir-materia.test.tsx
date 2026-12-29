@@ -36,10 +36,10 @@ async function completarYEnviar(user: ReturnType<typeof userEvent.setup>, email:
 }
 
 describe('PedirMateria · la casilla «Avisame» (COM8a)', () => {
-  it('5 · sin la 083 (conAviso apagado) no hay casilla y el email es el de siempre', () => {
+  it('5 · sin aviso (conAviso apagado) no hay casilla ni campo de email (C682)', () => {
     montar(false)
     expect(casilla()).toBeNull()
-    expect(screen.getByText(T.emailAyuda)).toBeTruthy()
+    expect(screen.queryByLabelText(T.email)).toBeNull()
   })
 
   it('4 · con la 083 la casilla aparece sin tildar y deshabilitada mientras no haya un email escrito', () => {

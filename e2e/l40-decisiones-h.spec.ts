@@ -9,7 +9,7 @@ import { CURSOS_INSTITUTO, INSTITUCION, PAGAR, PLAN, SALUD } from '../lib/textos
 
 /**
  * L40 · Las decisiones H1 a H5 (docs/tandas/tanda-l40-decisiones-h-2026-12-28.md), a 390 y 1280. Sin IA: todo sembrado por SQL
- * y las rutas de IA cortadas. H5 solo se prueba APAGADA (el servidor no tiene MAESTRIA_COORDINACION_TOTALES_LINK).
+ * y las rutas de IA cortadas. H5 solo se prueba APAGADA (el servidor no tiene MAESTRIA_COORDINACION_TOTALES_LINK); con E2E_TOTALES_LINK=1 ese caso se saltea.
  *
  * Datos ficticios `eqa-l40e2e-` / `stg-eqa-…@staging.invalid`, un juego por ancho; se borran en el `afterAll` y se comprueba que
  * no queda nada. El admin es `stg-admin-qa` y solo mira. Exige las llaves institucionales.
@@ -262,6 +262,7 @@ for (const ancho of ANCHOS) {
     })
 
     test(`H5 apagada · ${ancho} · la casilla dice lo de hoy y la coordinación no ve totales`, async ({ browser }) => {
+      test.skip(process.env.E2E_TOTALES_LINK === '1', 'El servidor tiene MAESTRIA_COORDINACION_TOTALES_LINK=1: lo prendido se prueba en l51.spec.ts.')
       test.setTimeout(240_000)
       const sql = await sqlPromesa
       const q = `${p}-h5`
