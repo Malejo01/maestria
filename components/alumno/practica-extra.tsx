@@ -130,6 +130,7 @@ export function PracticaExtra({ asignacionId, etiqueta, duenioDeLaLista, alVerse
         {
           subject: config.subject,
           subjectName: config.subjectName,
+          area: config.area,
           topics: config.topics,
           mode: config.mode,
           questionCount: preguntas.length,

@@ -2,7 +2,7 @@
 
 import 'katex/dist/katex.min.css'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { comaDecimal } from '@/lib/numeros'
+import { useComaDecimal } from '@/components/notacion-decimal'
 import { OPCIONES_KATEX } from '@/lib/katex-opciones'
 import { FORMULA_ANCHA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -141,6 +141,7 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
   const [katex, setKatex] = useState<Katex | null>(katexCargado)
   // LS78: KaTeX no llegó (sin conexión, un chunk perdido): se muestra la fuente de la fórmula como texto y nada queda «ocupado».
   const [sinKatex, setSinKatex] = useState(false)
+  const comaDecimal = useComaDecimal()
   // Hay fórmula si queda algún `$` (después de descartar los que no son matemática, abajo).
   const tieneFormula = original.includes('$')
   useEffect(() => {
@@ -225,7 +226,7 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
     }
 
     return parts
-  }, [original, katex, sinKatex])
+  }, [original, katex, sinKatex, comaDecimal])
 
   return (
     <span className={`inline-block max-w-full min-w-0 break-words ${className}`}>

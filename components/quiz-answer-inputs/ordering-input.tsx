@@ -7,6 +7,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { conFormulas } from './con-formulas'
 import { textosLegibles } from '@/lib/formula-legible'
+import { useComaDecimal } from '@/components/notacion-decimal'
 import { moverEnOrden } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { OrderingQuestion } from '@/lib/types'
@@ -36,6 +37,7 @@ export function OrderingInput({
   sinCorregir?: boolean
 }) {
   const sinMovimiento = useReducedMotion()
+  const decimales = useComaDecimal()
   const bloqueado = submitted || disabled
   const raiz = useRef<HTMLDivElement>(null)
   // LS355: lo que se anuncia después de mover, y a qué elemento hay que devolverle el foco (al reordenar, el navegador puede soltarlo).
@@ -46,7 +48,7 @@ export function OrderingInput({
     const indice = orden[lugar]
     const delta = dir === 'subir' ? -1 : 1
     onChange(moverEnOrden(orden, lugar, delta))
-    setAnuncio(T.ordenamiento.movido(textosLegibles(question.items)[indice] ?? '', lugar + delta + 1, orden.length))
+    setAnuncio(T.ordenamiento.movido(textosLegibles(question.items, decimales)[indice] ?? '', lugar + delta + 1, orden.length))
     seguir.current = { indice, dir }
   }
 
@@ -106,7 +108,7 @@ export function OrderingInput({
                     <button
                       type="button"
                       className="flex size-11 items-center justify-center rounded-md border border-borde text-texto hover:border-accion disabled:opacity-40"
-                      aria-label={T.ordenamiento.subir(textosLegibles(question.items)[indice])}
+                      aria-label={T.ordenamiento.subir(textosLegibles(question.items, decimales)[indice])}
                       data-mover="subir"
                       disabled={lugar === 0}
                       onClick={() => mover(lugar, 'subir')}
@@ -116,7 +118,7 @@ export function OrderingInput({
                     <button
                       type="button"
                       className="flex size-11 items-center justify-center rounded-md border border-borde text-texto hover:border-accion disabled:opacity-40"
-                      aria-label={T.ordenamiento.bajar(textosLegibles(question.items)[indice])}
+                      aria-label={T.ordenamiento.bajar(textosLegibles(question.items, decimales)[indice])}
                       data-mover="bajar"
                       disabled={lugar === orden.length - 1}
                       onClick={() => mover(lugar, 'bajar')}

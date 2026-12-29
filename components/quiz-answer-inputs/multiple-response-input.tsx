@@ -2,6 +2,7 @@
 
 import { conNombre, llevaFormula } from './con-formulas'
 import { textosLegibles } from '@/lib/formula-legible'
+import { useComaDecimal } from '@/components/notacion-decimal'
 import { Check, X } from 'lucide-react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -30,6 +31,7 @@ export function MultipleResponseInput({
   /** EQC7.1: enviada y sin corregir: se ve elegida y nada más. */
   sinCorregir?: boolean
 }) {
+  const decimales = useComaDecimal()
   const correctas = new Set(question.correctAnswers)
   const elegidas = new Set(selected)
 
@@ -85,7 +87,7 @@ export function MultipleResponseInput({
                   {sobro ? <X className="size-5" strokeWidth={TRAZO_ICONO} /> : marcada ? <Check className="size-5" strokeWidth={TRAZO_ICONO} /> : null}
                 </span>
                 <span className="min-w-0 max-w-full flex-1 break-words pt-0.5 cuerpo-l font-semibold">
-                  {llevaFormula(opcion) ? conNombre(opcion, textosLegibles(question.options)[i]) : <LaTeXRenderer content={opcion} className="text-texto" />}
+                  {llevaFormula(opcion) ? conNombre(opcion, textosLegibles(question.options, decimales)[i]) : <LaTeXRenderer content={opcion} className="text-texto" />}
                   {sinCorregir && marcada && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.sinCorregir}</span>}
                   {bien && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.correcta}</span>}
                   {sobro && <span className="sr-only"> {ETIQUETAS_ACCESIBLES.correccion.sobraba}</span>}

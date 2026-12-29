@@ -40,7 +40,7 @@ interface FilaDeTarea {
   programa_id: number
   nivel: string | null
   grado: string | null
-  pedagogy_profile: { degree?: unknown } | null
+  pedagogy_profile: { degree?: unknown; area?: unknown } | null
   solo_user_id: string | null
   solo_invitacion_id: string | null
 }
@@ -89,6 +89,7 @@ async function planVencido(teacherId: string, email: string | null, materiaId: n
 
 function configDe(t: FilaDeTarea): ConfigDePracticaExtra {
   const carrera = typeof t.pedagogy_profile?.degree === 'string' ? t.pedagogy_profile.degree : null
+  const area = typeof t.pedagogy_profile?.area === 'string' ? t.pedagogy_profile.area : null
   return configDeLaTarea(
     {
       subjectName: t.subject_name,
@@ -98,7 +99,7 @@ function configDe(t: FilaDeTarea): ConfigDePracticaExtra {
       questions: t.questions,
       pedagogyContext: t.pedagogy_context,
     },
-    { id: Number(t.programa_id), nivel: t.nivel, grado: t.grado, carrera },
+    { id: Number(t.programa_id), nivel: t.nivel, grado: t.grado, carrera, area },
   )
 }
 

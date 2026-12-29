@@ -23,6 +23,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, NOTA_PARCIAL, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
+import { NotacionDeLaMateria } from '@/components/notacion-decimal'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
 import { cursoQueRecibe } from '@/lib/recibe-por-link'
 import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
@@ -348,6 +349,8 @@ export function PaginaDelGrupo({
   return (
     <TextoDeEspera.Provider value={particular ? CARGANDO.grupoParticular : v(CARGANDO.grupo)}>
     <TextoSinAlumnosDelReparto.Provider value={textoSinAlumnosDelReparto(particular, v)}>
+    {/* EQE5.5: preguntas de la tarea y reportes, con la notación de la materia del grupo. */}
+    <NotacionDeLaMateria materia={grupo.materia}>
     <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-x-clip">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
@@ -588,6 +591,7 @@ export function PaginaDelGrupo({
         </DialogContent>
       </Dialog>
     </div>
+    </NotacionDeLaMateria>
     </TextoSinAlumnosDelReparto.Provider>
     </TextoDeEspera.Provider>
   )

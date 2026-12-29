@@ -1,7 +1,7 @@
 import type { MarcaDePregunta } from '@/lib/diagnostico-resultados'
 import { correctaEnTexto, esTipoMoodle } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
-import { comaDecimal, respuestaCorrectaNumerica } from '@/lib/numeros'
+import { respuestaCorrectaNumerica } from '@/lib/numeros'
 import { fraccionValida } from '@/lib/fraccion'
 import { EXAMEN_IMPRESO } from '@/lib/textos'
 
@@ -26,10 +26,10 @@ export interface PreguntaImpresa {
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F']
 export const letra = (i: number) => LETRAS[i] ?? String(i + 1)
 
-/** La primera forma aceptada; con más de una, se avisa que hay otras equivalentes. */
+/** La primera forma aceptada; con más de una, se avisa que hay otras equivalentes. La coma decimal la pone quien la dibuja (EQE5.5). */
 function formasAceptadas(aceptadas: unknown): string {
   if (!Array.isArray(aceptadas) || aceptadas.length === 0) return ''
-  const primera = comaDecimal(String(aceptadas[0]))
+  const primera = String(aceptadas[0])
   return aceptadas.length > 1 ? `${primera} ${EXAMEN_IMPRESO.otrasFormas}` : primera
 }
 

@@ -14,6 +14,7 @@ import { CargandoConNombre } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CargaFallida } from '@/components/carga-fallida'
+import { NotacionDeLaMateria } from '@/components/notacion-decimal'
 import { DetalleDelIntento } from '@/components/alumno/progreso/detalle-del-intento'
 import { fechaHoraCortaAR } from '@/lib/fecha-ar'
 import { DominioPorTema } from '@/components/alumno/progreso/dominio-por-tema'
@@ -649,16 +650,18 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                         abierto={expandedAttempt === attempt.id}
                         alAlternar={() => handleExpandAttempt(attempt.id)}
                       >
-                        <DetalleDelIntento
-                          esPractica={attempt.assignment_id === null}
-                          respuestas={attemptDetails[attempt.id]}
-                          cargando={loadingDetails === attempt.id}
-                          fallo={fallaDelDetalle === attempt.id}
-                          alReintentar={() => void cargarDetalle(attempt.id)}
-                          explicaciones={explanations}
-                          explicando={loadingExplanation}
-                          alExplicar={handleExplainError}
-                        />
+                        <NotacionDeLaMateria materia={attempt.subject}>
+                          <DetalleDelIntento
+                            esPractica={attempt.assignment_id === null}
+                            respuestas={attemptDetails[attempt.id]}
+                            cargando={loadingDetails === attempt.id}
+                            fallo={fallaDelDetalle === attempt.id}
+                            alReintentar={() => void cargarDetalle(attempt.id)}
+                            explicaciones={explanations}
+                            explicando={loadingExplanation}
+                            alExplicar={handleExplainError}
+                          />
+                        </NotacionDeLaMateria>
                       </IntentoDelHistorial>
                     ))}
                   </ul>

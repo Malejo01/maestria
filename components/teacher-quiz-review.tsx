@@ -43,7 +43,8 @@ import { useToast } from '@/hooks/use-toast'
 import { useAprobadasLocales } from '@/hooks/use-borrador-local'
 import { cn } from '@/lib/utils'
 import { stableStringify } from '@/lib/stable-json'
-import { comaDecimal, formatearNumero, respuestaCorrectaNumerica } from '@/lib/numeros'
+import { formatearNumero, respuestaCorrectaNumerica } from '@/lib/numeros'
+import { NotacionDeLaMateria, TextoDecimal } from '@/components/notacion-decimal'
 import { leerRespuesta, type Fraccion } from '@/lib/fraccion'
 import type { Question, TeacherQuiz } from '@/lib/types'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -158,7 +159,16 @@ function DetalleDeLaCopia({ conNotasQuietas }: { conNotasQuietas: boolean }) {
   return <p className="cuerpo-s text-texto-suave">{modalidad === 'particular' ? RC.copiaDetalleParticular : vocabularioDe(modalidad)(RC.copiaDetalle)}{conNotasQuietas ? ` ${RC.notasQuietas}` : ''}</p>
 }
 
-export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false, editarPregunta }: TeacherQuizReviewProps) {
+/** EQE5.5 · Toda la revisión escribe los números según la materia de la tarea. */
+export function TeacherQuizReview(props: TeacherQuizReviewProps) {
+  return (
+    <NotacionDeLaMateria materia={props.quiz.subjectName}>
+      <RevisionDelCuestionario {...props} />
+    </NotacionDeLaMateria>
+  )
+}
+
+function RevisionDelCuestionario({ quiz, onClose, onSaved, onAprobarYMandar, mandando = false, tituloComoPagina = false, enDialogo = false, enfocarTitulo = false, editarPregunta }: TeacherQuizReviewProps) {
   const { toast } = useToast()
 
   /**
@@ -1160,7 +1170,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.type === 'short_answer' && (
         <p className="cuerpo-s">
-          {RC.acepta} <strong>{comaDecimal(question.acceptedAnswers.join(' · '))}</strong>
+          {RC.acepta} <strong><TextoDecimal>{question.acceptedAnswers.join(' · ')}</TextoDecimal></strong>
         </p>
       )}
 
