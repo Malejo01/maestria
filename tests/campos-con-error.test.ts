@@ -105,7 +105,7 @@ const SIN_ERROR_PROPIO: Record<string, { campos: number; motivo: string }> = {
   'components/quiz-answer-inputs/short-answer-input.tsx': { campos: 1, motivo: 'Respuesta del alumno: no se valida, se corrige.' },
   'components/quiz-engine.tsx': { campos: 2, motivo: 'Respuesta del alumno: no se valida, se corrige.' },
   'components/share-quiz-dialog.tsx': { campos: 3, motivo: 'Desde (opcional; «Hasta» está en campo-de-cierre), el link de solo lectura y el mensaje de WhatsApp (texto libre). «Intentos», el único con validación, lleva aria-invalid.' },
-  'components/teacher-quiz-review.tsx': { campos: 7, motivo: 'Edición de las preguntas de la tarea: los errores se dicen por pregunta y al guardar.' },
+  'components/teacher-quiz-review.tsx': { campos: 6, motivo: 'Edición de las preguntas de la tarea: los errores se dicen por pregunta y al guardar.' },
 }
 
 describe('campos de texto con aria-invalid · LS412', () => {

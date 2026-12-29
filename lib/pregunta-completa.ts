@@ -10,7 +10,7 @@ import { COMPLETAR_PREGUNTA as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
 export interface FaltanteDePregunta {
-  /** Con él el editor encuentra el control: 'enunciado', 'opcion-1', 'correcta', 'respuesta', 'pares', 'items', 'texto', 'palabras', 'formula'. */
+  /** Con él el editor encuentra el control: 'enunciado', 'opcion-1', 'correcta', 'respuesta', 'par-0-left' / 'par-0-right', 'pares', 'items', 'texto', 'palabras', 'formula'. */
   campo: string
   mensaje: string
 }
@@ -55,8 +55,8 @@ export function faltanteDe(cruda: unknown): FaltanteDePregunta | null {
     case 'matching': {
       const pares = lista(q.pairs) as { left?: unknown; right?: unknown }[]
       const i = pares.findIndex((p) => !escrito(p?.left) || !escrito(p?.right))
-      const deMasVacia = !lista(q.distractors).every(escrito)
-      return pares.length === 0 || i >= 0 || deMasVacia ? falta('pares', T.par(Math.max(i, 0) + 1)) : null
+      if (i >= 0) return falta(`par-${i}-${escrito(pares[i]?.left) ? 'right' : 'left'}`, T.par(i + 1))
+      return pares.length === 0 || !lista(q.distractors).every(escrito) ? falta('pares', T.par(1)) : null
     }
     case 'ordering': {
       const items = lista(q.items)

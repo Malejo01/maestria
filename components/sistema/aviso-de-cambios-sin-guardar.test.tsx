@@ -149,3 +149,25 @@ describe('L47 · C589, generando', () => {
     expect(screen.queryByText(T.titulo)).toBeNull()
   })
 })
+
+describe('L47 · C589, el aviso no queda pegado', () => {
+  it('si la generación termina con el diálogo abierto, se cierra, no navega y no reaparece con la ruta vieja', async () => {
+    const hook = renderHook(({ s }) => useCambiosSinGuardar(s, 'generando'), { initialProps: { s: true } })
+    render(
+      <>
+        <AvisoDeCambiosSinGuardar />
+        <a href="/hoy">Hoy</a>
+      </>,
+    )
+    await clic('Hoy')
+    expect(screen.getByText(G.detalle)).toBeTruthy()
+
+    act(() => hook.rerender({ s: false }))
+    expect(screen.queryByText(G.detalle)).toBeNull()
+
+    act(() => hook.rerender({ s: true }))
+    expect(screen.queryByText(G.detalle)).toBeNull()
+    expect(push).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+  })
+})

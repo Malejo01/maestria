@@ -242,7 +242,7 @@ export function RevisarCuestionario({
     pedir()
   }
   // Un botón apagado dice por qué.
-  const motivoDeEspera = guardando || reintentable ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
+  const motivoDeEspera = guardando || reintentable || enEspera ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
 
   // CL6a + L47 (C590): al abrir el editor el foco va al enunciado (desde «Editar» o desde el aviso).
   useEffect(() => {
@@ -259,6 +259,14 @@ export function RevisarCuestionario({
     setIntento(0)
     setEditandoId(item.id)
     setBorrador(structuredClone(item.pregunta))
+  }
+
+  // L47 · C587: con una sin terminar no se manda a guardar (el server la rechaza): se abre su editor en el campo.
+  function guardarSiEstanCompletas() {
+    const incompleta = preguntas.find((p) => !borrandoIds.includes(p.id) && faltanteDe(p.pregunta))
+    if (!incompleta) return onGuardar()
+    if (editandoId !== incompleta.id) empezarAEditar(incompleta)
+    setIntento((n) => n + 1)
   }
 
   function cerrarEdicion() {
@@ -335,7 +343,7 @@ export function RevisarCuestionario({
           </div>
         )}
         {aMitad && !guardado && !reintentable && (
-          <Boton variante="secundario" disabled={esperandoPreguntas || enCurso} aria-disabled={guardando || undefined} className="aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave" onClick={() => !guardando && onGuardar()}>
+          <Boton variante="secundario" disabled={esperandoPreguntas || enCurso} aria-disabled={guardando || undefined} className="aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave" onClick={() => !guardando && guardarSiEstanCompletas()}>
             {guardando ? T.guardando : T.guardarLasQueLlegaron(llegaron)}
           </Boton>
         )}
@@ -492,6 +500,8 @@ export function RevisarCuestionario({
       {
         // En el <body>: un ancestro con `transform` (una animación de entrada) haría que `fixed` se ancle a él y no a la pantalla.
         typeof document !== 'undefined' &&
+          // L47 (C588): con 429 y sin ninguna pregunta no hay nada que ofrecer ni que contar: sin pie.
+          !(enEspera && llegaron === 0) &&
           createPortal(
             <div
               ref={refDelPie}
@@ -553,7 +563,7 @@ export function RevisarCuestionario({
                       {T.pedirFaltan(faltan)}
                     </Boton>
                   ) : (
-                    !enEspera && <Boton className="grow aria-disabled:border aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:bg-superficie-base" disabled={esperandoPreguntas || enCurso} aria-disabled={guardando || undefined} onClick={() => !guardando && onGuardar()}>
+                    !enEspera && <Boton className="grow aria-disabled:border aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:bg-superficie-base" disabled={esperandoPreguntas || enCurso} aria-disabled={guardando || undefined} onClick={() => !guardando && guardarSiEstanCompletas()}>
                       {guardando ? T.guardando : T.guardar}
                     </Boton>
                   )}

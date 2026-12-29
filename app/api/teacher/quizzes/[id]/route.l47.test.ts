@@ -81,4 +81,9 @@ describe('PATCH /api/teacher/quizzes/[id] · C587', () => {
     expect((await patch({ questions: [vacia, { ...buena, explanation: 'nueva' }] })).status).toBe(200)
     expect((await patch({ title: 'Otro nombre' })).status).toBe(200)
   })
+
+  it('tampoco si estaba guardada con el id repetido (llega con el id ya separado)', async () => {
+    estado.guardadas = [buena, { ...vacia, id: 'q1' }]
+    expect((await patch({ questions: [{ ...buena, explanation: 'nueva' }, { ...vacia, id: 'q1-2' }] })).status).toBe(200)
+  })
 })

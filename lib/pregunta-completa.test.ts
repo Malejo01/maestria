@@ -74,3 +74,12 @@ describe('preguntaIncompletaEntre', () => {
     expect(preguntaIncompletaEntre([{ ...vieja, explanation: 'otra' }], [vieja])).toMatch(/^Pregunta 1/)
   })
 })
+
+describe('emparejamiento: el campo que falta es el del lado vacío', () => {
+  it.each([
+    [[{ left: '', right: '1' }], 'par-0-left'],
+    [[{ left: 'a', right: '1' }, { left: 'b', right: ' ' }], 'par-1-right'],
+  ])('%j', (pairs, campo) => {
+    expect(faltanteDe({ id: 'x', type: 'matching', question: '¿?', pairs })?.campo).toBe(campo)
+  })
+})

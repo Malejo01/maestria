@@ -196,6 +196,8 @@ export function RevisionEnVivo({
   /** El POST del borrador falló: no se reintenta solo, lo pide quien revisa. */
   const falloRef = useRef(false)
   const cadenaRef = useRef<Promise<unknown>>(Promise.resolve())
+  /** Lo que respondió el server al último volcado que rechazó (para el aviso de «Listo: guardar»). */
+  const errorDelServidorRef = useRef<string | undefined>(undefined)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [sinBorrador, setSinBorrador] = useState(false)
   const [falloElBorrador, setFalloElBorrador] = useState(false)
@@ -226,7 +228,10 @@ export function RevisionEnVivo({
           ...(alSalir && cuerpo.length < 60_000 ? { keepalive: true } : {}),
         })
         const data = (await res.json().catch(() => null)) as Record<string, unknown> | null
-        if (!res.ok || !data?.quiz) return null
+        if (!res.ok || !data?.quiz) {
+          errorDelServidorRef.current = typeof data?.error === 'string' ? data.error : undefined
+          return null
+        }
         ultimaFirma.current = firma
         guardadasRef.current = lista
         const confirmado = aQuiz(data.quiz as Record<string, unknown>)
@@ -490,10 +495,11 @@ export function RevisionEnVivo({
     setGuardando(true)
     try {
       await creandoRef.current
+      errorDelServidorRef.current = undefined
       const nombre = (nombreDeLaTarea.trim() || nombreSugerido).slice(0, 120)
       const data = idRef.current === null ? null : await volcar({ borrador: false, ...(fuente.tipo === 'generar' && nombre ? { title: nombre } : {}) })
       if (!data?.quiz) {
-        toast({ variant: 'destructive', title: T.noSePudoGuardar })
+        toast({ variant: 'destructive', title: T.noSePudoGuardar, description: errorDelServidorRef.current })
         return
       }
       for (const id of [...borrandoRef.current.keys()]) confirmarBorrado(id)

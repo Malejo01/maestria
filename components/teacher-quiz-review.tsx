@@ -1287,7 +1287,7 @@ export function EditorDePregunta({
               {question.pairs.map((par, i) => (
                 <div key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                   <Input autoComplete="off"
-                    {...marcas('pares')}
+                    {...marcas(`par-${i}-left`)}
                     value={par.left}
                     aria-label={TIPOS_MOODLE_TEXTOS.emparejamiento.izquierda(i + 1)}
                     onChange={(e) => {
@@ -1297,6 +1297,7 @@ export function EditorDePregunta({
                   />
                   <span aria-hidden="true">→</span>
                   <Input autoComplete="off"
+                    {...marcas(`par-${i}-right`)}
                     value={par.right}
                     aria-label={TIPOS_MOODLE_TEXTOS.emparejamiento.derecha(i + 1)}
                     onChange={(e) => {
@@ -1308,7 +1309,7 @@ export function EditorDePregunta({
               ))}
             </div>
           </Campo>
-          {error('pares')}
+          {faltante?.campo.startsWith('par') && error(faltante.campo)}
           <Campo label={TIPOS_MOODLE_TEXTOS.emparejamiento.distractoresEditor}>
             <Textarea autoComplete="off"
               rows={2}
@@ -1417,11 +1418,13 @@ export function EditorDePregunta({
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo label={RC.respuestaNumerica}>
             <CampoNumerico
+              {...marcas('respuesta')}
               valor={question.correctAnswer}
               fraccion={question.fraccion}
               onValor={(valor, _vacio, fraccion) => {
                 // K2: escribir una fracción la guarda como fracción; un decimal la saca.
-                if (valor !== null) onChange({ correctAnswer: valor, fraccion: fraccion ?? undefined } as Partial<Question>)
+                // L47: vaciada o ilegible queda sin respuesta; si no, se aplicaría el número anterior.
+                onChange({ correctAnswer: valor, fraccion: fraccion ?? undefined } as Partial<Question>)
               }}
             />
           </Campo>
@@ -1622,7 +1625,11 @@ function CampoNumerico({
   valor,
   fraccion,
   onValor,
+  ...marcas
 }: {
+  'data-faltante'?: boolean
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
   /** Nombre accesible propio, cuando el <Campo> que lo envuelve rotula a más de un campo. */
   nombre?: string
   valor: number | null
@@ -1639,6 +1646,7 @@ function CampoNumerico({
       aria-label={nombre}
       value={texto}
       aria-invalid={texto.trim() !== '' && leerRespuesta(texto) === null}
+      {...marcas}
       onChange={(e) => {
         setTexto(e.target.value)
         const lectura = leerRespuesta(e.target.value)

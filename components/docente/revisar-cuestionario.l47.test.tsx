@@ -50,3 +50,67 @@ describe('C587 en la revisión de lo generado', () => {
     expect(onEditar).toHaveBeenCalledWith('q1', expect.objectContaining({ question: 'Otro enunciado' }))
   })
 })
+
+describe('C587: «Listo: guardar» con una pregunta sin terminar', () => {
+  const sinEnunciado = { ...pregunta, id: 'q2', question: '' } as Question
+  const montar = (borrandoIds: string[] = []) => {
+    const onGuardar = vi.fn()
+    render(
+      <RevisarCuestionario
+        titulo="T" total={2} estado="listo" preguntas={[{ id: 'q1', indice: 1, pregunta }, { id: 'q2', indice: 2, pregunta: sinEnunciado }]}
+        borrandoIds={borrandoIds} onEditar={vi.fn()} onRehacer={vi.fn()} onBorrar={vi.fn()} onCompletarFaltantes={vi.fn()} onGuardar={onGuardar} guardando={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
+    return onGuardar
+  }
+
+  it('no guarda: abre su editor y enfoca el campo', () => {
+    const onGuardar = montar()
+    expect(onGuardar).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('Completá el enunciado.')
+    expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement?.closest('[data-editor-de]')?.getAttribute('data-editor-de')).toBe('q2')
+  })
+
+  it('la que se está borrando no frena', () => {
+    expect(montar(['q2'])).toHaveBeenCalled()
+  })
+})
+
+describe('C587: emparejamiento y numérica', () => {
+  const montar = (p: Question) => {
+    const onEditar = vi.fn()
+    render(
+      <RevisarCuestionario
+        titulo="T" total={1} estado="listo" preguntas={[{ id: p.id, indice: 1, pregunta: p }]}
+        onEditar={onEditar} onRehacer={vi.fn()} onBorrar={vi.fn()} onCompletarFaltantes={vi.fn()} onGuardar={vi.fn()} guardando={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    return onEditar
+  }
+
+  it('marca solo el lado vacío del par', () => {
+    montar({ ...pregunta, type: 'matching', pairs: [{ left: 'perro', right: 'ladra' }, { left: 'gato', right: 'maúlla' }] } as unknown as Question)
+    const vacio = screen.getByDisplayValue('maúlla')
+    fireEvent.change(vacio, { target: { value: '' } })
+    aplicar()
+    expect(document.activeElement).toBe(vacio)
+    expect([...document.querySelectorAll('[aria-invalid="true"]')]).toEqual([vacio])
+    expect(screen.getByRole('alert').textContent).toBe('Completá el par 2.')
+  })
+
+  it.each(['', 'abc'])('una respuesta numérica en «%s» no se aplica con el número anterior', (valor) => {
+    const onEditar = montar({ ...pregunta, type: 'numeric', correctAnswer: 42 } as unknown as Question)
+    const campo = screen.getByDisplayValue('42')
+    fireEvent.change(campo, { target: { value: valor } })
+    aplicar()
+    expect(onEditar).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('Completá la respuesta correcta.')
+    expect(document.activeElement).toBe(campo)
+    fireEvent.change(campo, { target: { value: '7' } })
+    aplicar()
+    expect(onEditar).toHaveBeenCalledWith('q1', expect.objectContaining({ correctAnswer: 7 }))
+  })
+})

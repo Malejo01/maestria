@@ -7,8 +7,8 @@ import type { GeneracionEnVivo } from '@/hooks/use-generar-en-vivo'
 import type { PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
-const { hook } = vi.hoisted(() => ({ hook: { current: null as unknown as Record<string, unknown> } }))
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+const { hook, toast } = vi.hoisted(() => ({ hook: { current: null as unknown as Record<string, unknown> }, toast: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
 import { ESPERA_DE_DESHACER_MS, ESPERA_DEL_BORRADOR_MS, RevisionEnVivo, type RevisionEnVivoProps } from './revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
@@ -604,5 +604,15 @@ describe('L47 · C589, navegar mientras genera', () => {
     rerender(<RevisionEnVivo {...props()} />)
     unmount()
     expect(registroDeCambios.motivo()).toBeNull()
+  })
+})
+
+describe('RevisionEnVivo · C587', () => {
+  it('si el server no deja guardar, el aviso dice por qué', async () => {
+    const quiz = { id: 77, title: 'G', mode: 'teorico', teacherProgramId: 3, subjectName: 'Física', selectedTopics: [], questionCount: 1, questions: [pregunta(1)], borrador: true } as unknown as TeacherQuiz
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz } })} />)
+    ;(globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ ok: false, status: 400, json: async () => ({ error: 'Pregunta 1: completá el enunciado.' }) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: T.noSePudoGuardar, description: 'Pregunta 1: completá el enunciado.' })))
   })
 })

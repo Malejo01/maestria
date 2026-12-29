@@ -106,13 +106,15 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
           for (const evento of eventosDeRespuestaJson(json)) despachar({ tipo: 'evento', evento })
           return
         }
-        const mensaje = typeof json?.error === 'string' && json.error ? json.error : ERROR_GENERICO_EN_VIVO
+        // Sin `error` (un 504 en HTML) no explicó nada el servidor: en pantalla va el texto de la conexión.
+        const delServidor = typeof json?.error === 'string' && json.error !== ''
+        const mensaje = delServidor ? (json!.error as string) : ERROR_GENERICO_EN_VIVO
         const espera = respuesta.status === 429 ? Number(respuesta.headers.get('retry-after') ?? json?.retryAfterSeconds) : 0
-        despachar({ tipo: 'fallo', mensaje, delServidor: true, ...(espera > 0 ? { reintentarDesde: Date.now() + espera * 1000 } : {}), ...(typeof json?.codigo === 'string' ? { codigo: json.codigo } : {}), ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
+        despachar({ tipo: 'fallo', mensaje, delServidor, ...(espera > 0 ? { reintentarDesde: Date.now() + espera * 1000 } : {}), ...(typeof json?.codigo === 'string' ? { codigo: json.codigo } : {}), ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
         return
       }
       if (!respuesta.body) {
-        despachar({ tipo: 'fallo', mensaje: ERROR_GENERICO_EN_VIVO, delServidor: true })
+        despachar({ tipo: 'fallo', mensaje: ERROR_GENERICO_EN_VIVO })
         return
       }
       const { terminado } = await leerStream(respuesta.body, (evento) => {

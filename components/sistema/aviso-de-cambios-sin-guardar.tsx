@@ -53,7 +53,9 @@ export function AvisoDeCambiosSinGuardar() {
     return () => document.removeEventListener('click', alHacerClic, true)
   }, [hayCambios, pathname, busqueda])
 
-  // Si los cambios se guardan con el aviso abierto, no queda nada que preguntar.
+  // Si los cambios se guardan (o la generación termina) con el aviso abierto, no queda nada que preguntar: se olvida el destino, sin
+  // navegar, para que no reaparezca solo con la ruta vieja. Se ajusta al dibujar, no en un efecto.
+  if (destino !== null && !hayCambios) setDestino(null)
   const abierto = destino !== null && hayCambios
 
   return (

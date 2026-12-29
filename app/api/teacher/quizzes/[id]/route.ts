@@ -182,7 +182,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       const borradorHoy = await cuestionarioEsBorrador(quizId, userId)
       const frena = borradorHoy
         ? (body?.borrador === false ? sinTerminar : null)
-        : lleganPreguntas ? preguntaIncompletaEntre(questions as unknown[], preguntasGuardadas ?? []) : null
+        : lleganPreguntas ? preguntaIncompletaEntre(questions as unknown[], conIdsUnicos(preguntasGuardadas ?? [])) : null
       if (frena) return NextResponse.json({ error: frena }, { status: 400 })
     }
 

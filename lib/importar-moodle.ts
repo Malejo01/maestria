@@ -24,6 +24,7 @@ import { limpiarRubrica, MINIMO_CRITERIOS, type CriterioDeRubrica } from '@/lib/
 import { limpiarGrafico, type Grafico } from '@/lib/grafico'
 import { IMPORTAR_MOODLE } from '@/lib/textos'
 import { CATEGORIA_POR_DEFECTO } from '@/lib/importar-moodle-constantes'
+import { faltanteDe } from '@/lib/pregunta-completa'
 
 /**
  * W5: los criterios de la rúbrica de un ensayo importado. Salen de una lista
@@ -78,6 +79,7 @@ export const MOTIVO_DE_SALTEO = {
   descripcion: 'Es una descripción, sin respuestas.',
   desconocido: (tipo: string) => `El tipo «${tipo}» no se puede importar.`,
   malArmada: (detalle: string) => `No se pudo leer: ${detalle}.`,
+  sinTerminar: (mensaje: string) => `Quedó sin terminar. ${mensaje}`,
 } as const
 
 /** BB2 · Los tipos de Moodle XML, en palabras de la profe (los textos viven en lib/textos.ts). */
@@ -419,6 +421,12 @@ function agregar(p: Question, lugar: UbicacionEnElArchivo, salida: Salida) {
   }
   if (problema) {
     salida.salteadas.push({ donde: lugar.nombre, numero: lugar.numero, tipo, motivo: MOTIVO_DE_SALTEO.malArmada(problema) })
+    return
+  }
+  // C587: lo que el server rechaza por sin terminar (una opción que era solo una imagen) se saltea acá.
+  const faltante = faltanteDe(p)
+  if (faltante) {
+    salida.salteadas.push({ donde: lugar.nombre, numero: lugar.numero, tipo, motivo: MOTIVO_DE_SALTEO.sinTerminar(faltante.mensaje) })
     return
   }
   salida.preguntas.push({ ...p, id: `q${salida.preguntas.length + 1}` } as Question)
