@@ -187,3 +187,7 @@ No es de B por archivo: la lista «Mis materias» y la materia están en `app/(a
 1. **`pago`.** En `lib/referidos-server.ts`, `yaPago` tiene que dar `true` si viene prendido: el 10 % es para el primer pago. Conviene además que `registrarReferido` no anote a esa persona: si no, quien la trajo gana otros 30 días con cada vuelta.
 2. **`materias`.** Se suma al conteo del tope de 5: en `materiasQueCuentan`, y en los `INSERT` de `crearMateriaPersonal` y `crearMateriaDelPrograma` alcanza con pasar `conTope: TOPE_DE_MATERIAS - materias`. Son las que ya habían usado algo gratis: al ocupar su lugar, tampoco se repite lo gratis de cada una.
 3. **Efecto para mirar:** quien borró 5 materias usadas y vuelve no puede crear otra, ni comprarle un pase. Es lo que dice J6 al pie de la letra. Si les parece mal, propónganselo a Mauro.
+
+## 30. Sin coma decimal en programación: falta el banco de preguntas (29/12)
+
+J10 pide que en las materias de programación el punto quede como punto. EQE5.5 lo hace con `NotacionDeLaMateria` (`components/notacion-decimal.tsx`). No tocamos `components/docente/banco-de-preguntas.tsx`: alcanza con envolver cada `<li>` en `<NotacionDeLaMateria materia={p.materia}>`.
