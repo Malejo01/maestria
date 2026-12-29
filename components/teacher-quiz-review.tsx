@@ -860,9 +860,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                       size="sm"
                       variant="outline"
                       className="min-h-11 h-auto whitespace-normal"
-                      disabled={sucio || guardando || cambiandoCuenta !== null}
+                      disabled={sucio || guardando}
+                      aria-disabled={cambiandoCuenta !== null || undefined}
                       aria-label={RC.noContar.conNumero(q.noCuenta ? RC.noContar.volver : RC.noContar.boton, index + 1)}
-                      onClick={() => void cambiarSiCuenta(String(q.id), !q.noCuenta)}
+                      onClick={() => cambiandoCuenta === null && void cambiarSiCuenta(String(q.id), !q.noCuenta)}
                     >
                       {cambiandoCuenta === String(q.id) && <Cargando className="mr-1 h-4 w-4" />}
                       {q.noCuenta ? RC.noContar.volver : RC.noContar.boton}
@@ -953,6 +954,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
               </div>
             </div>
           )}
+          {propuesta && questions[propuesta.index]?.noCuenta && <p className="cuerpo-s text-texto">{RC.noContar.laNuevaTampoco}</p>}
 
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setPropuesta(null)}>

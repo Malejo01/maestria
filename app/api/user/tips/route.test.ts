@@ -114,3 +114,17 @@ describe('EQC6.6 · POST /api/user/tips desde la pantalla de otra persona', () =
     expect(consultas.filter((q) => /^INSERT/i.test(q.texto))).toHaveLength(1)
   })
 })
+
+describe('EQE5.2 · una pregunta que no cuenta no suma a «A reforzar»', () => {
+  it('si su docente la sacó de la cuenta, no se anota', async () => {
+    base.filas = [{ uno: 1 }]
+    const r = await POST(post({ ...apunte, assignmentId: 9, questionId: 'q2' }))
+    expect(await r.json()).toEqual({ tip: null })
+    expect(consultas.some((c) => c.texto.startsWith('INSERT'))).toBe(false)
+  })
+  it('si cuenta, o fuera de una tarea, se anota como siempre', async () => {
+    await POST(post({ ...apunte, assignmentId: 9, questionId: 'q2' }))
+    await POST(post(apunte))
+    expect(consultas.filter((c) => c.texto.startsWith('INSERT'))).toHaveLength(2)
+  })
+})

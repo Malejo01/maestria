@@ -6,6 +6,10 @@ describe('copiaParaTarea', () => {
     expect(copiaParaTarea({ id: 7, revisar: true, question: '¿?', options: ['a'] })).toEqual({ question: '¿?', options: ['a'] })
   })
 
+  it('la marca «no cuenta» de una tarea rendida no viaja a la nueva (EQE5.2)', () => {
+    expect(copiaParaTarea({ id: 7, noCuenta: true, question: '¿?' })).toEqual({ question: '¿?' })
+  })
+
   it('es independiente de la guardada: cambiar la copia no toca el original', () => {
     const guardada = { id: 1, options: ['a', 'b'], pairs: { x: 1 } }
     const copia = copiaParaTarea(guardada)

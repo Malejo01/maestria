@@ -9437,6 +9437,7 @@ export const REVISION_DEL_CUESTIONARIO = {
     guardaPrimero: 'Guardá los cambios antes de cambiar qué preguntas cuentan.',
     ahoraNoCuenta: 'Esta pregunta ya no cuenta.',
     ahoraCuenta: 'La pregunta vuelve a contar.',
+    laNuevaTampoco: 'Esta pregunta no cuenta en la nota: si usás la nueva, tampoco va a contar. Para que cuente en otra tarea, agregala ahí.',
     ningunaContaria: 'Tiene que quedar al menos una pregunta que cuente en la nota.',
     noSePudo: 'No pudimos cambiarlo. Recargá la página y probá de nuevo.',
   },

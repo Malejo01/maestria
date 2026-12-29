@@ -31,7 +31,7 @@ import type { Question } from '@/lib/types'
  *
  * EQE2.3 (G4): si cambió una respuesta correcta, los intentos ya hechos se vuelven a corregir en esa misma transacción.
  */
-async function pasarALaCopia(docenteId: string, originalId: number, copiaId: number, original: { tipo?: unknown; diagnostico_id?: unknown }, insertar: ReturnType<typeof sql>, claves: ClavesCambiadas) {
+async function pasarALaCopia(docenteId: string, originalId: number, copiaId: number, original: { tipo?: unknown; diagnostico_id?: unknown; questions?: unknown }, insertar: ReturnType<typeof sql>, claves: ClavesCambiadas) {
   const tipo = typeof original.tipo === 'string' ? original.tipo : null
   const conVariante = original.diagnostico_id != null && (await tieneLa062())
   const pasos = [insertar]
@@ -49,6 +49,12 @@ async function pasarALaCopia(docenteId: string, originalId: number, copiaId: num
     pasos.push(sql`UPDATE teacher_quizzes SET diagnostico_id = NULL WHERE id = ${originalId}`)
     pasos.push(sql`UPDATE diagnostico_resultados_impresos SET teacher_quiz_id = ${copiaId} WHERE teacher_quiz_id = ${originalId}`)
   }
+  // EQE5.2: si en el medio cambió qué preguntas cuentan, la copia nacería sin esa marca y con los totales corridos: el cast falla,
+  // no se guarda nada y al reintentar se lee de nuevo.
+  pasos.push(sql`
+    SELECT CASE WHEN q.questions IS DISTINCT FROM ${JSON.stringify(original.questions ?? null)}::jsonb THEN ('cambio-la-tarea-' || q.id)::int END AS igual
+    FROM teacher_quizzes q WHERE q.id = ${originalId} FOR UPDATE
+  `)
   pasos.push(sql`
     UPDATE classroom_assignments
        SET teacher_quiz_id = ${copiaId}, updated_at = NOW()

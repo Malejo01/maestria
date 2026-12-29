@@ -60,6 +60,7 @@ const QUE_CAMBIA: [string, string][] = [
   ['SET variante = o.variante', 'variante'],
   ['SET diagnostico_id = NULL', 'original'],
   ['UPDATE diagnostico_resultados_impresos', 'impresos'],
+  ['cambio-la-tarea-', 'sin-cambios'], // EQE5.2: antes de mover nada, que la tarea siga como se leyó
   ['UPDATE classroom_assignments', 'asignaciones'],
 ]
 const pasos = (textos: string[]) => textos.flatMap((t) => QUE_CAMBIA.filter(([marca]) => t.includes(marca)).map(([, nombre]) => nombre))
@@ -80,7 +81,7 @@ describe('EQD2.6 · copiar un diagnóstico, todo junto', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ quiz: { id: 6, tipo: 'diagnostico' }, copiado: true, reasignadas: 2 })
     expect(m.juntas).toHaveLength(1)
-    expect(pasos(m.juntas[0])).toEqual(['copia', 'tipo', 'variante', 'original', 'impresos', 'asignaciones'])
+    expect(pasos(m.juntas[0])).toEqual(['copia', 'tipo', 'variante', 'original', 'impresos', 'sin-cambios', 'asignaciones'])
     expect(pasos(m.sueltas)).toEqual([])
   })
 
@@ -93,20 +94,20 @@ describe('EQD2.6 · copiar un diagnóstico, todo junto', () => {
   it('sin la 062 la variante no se nombra', async () => {
     m.con062 = false
     expect((await copiar()).status).toBe(200)
-    expect(pasos(m.juntas[0])).toEqual(['copia', 'tipo', 'original', 'impresos', 'asignaciones'])
+    expect(pasos(m.juntas[0])).toEqual(['copia', 'tipo', 'original', 'impresos', 'sin-cambios', 'asignaciones'])
   })
 
   it('sin la 027 solo se mueven las asignaciones', async () => {
     Object.assign(m.original, { tipo: null, diagnostico_id: null })
     const res = await copiar()
     expect((await res.json()).quiz.tipo).toBe('tarea')
-    expect(m.juntas[0]).toHaveLength(2)
-    expect(pasos(m.juntas[0])).toEqual(['copia', 'asignaciones'])
+    expect(m.juntas[0]).toHaveLength(3)
+    expect(pasos(m.juntas[0])).toEqual(['copia', 'sin-cambios', 'asignaciones'])
   })
 
   it('una tarea común: toma el tipo y recibe las asignaciones, nada del diagnóstico', async () => {
     Object.assign(m.original, { tipo: 'tarea', diagnostico_id: null })
     expect((await copiar()).status).toBe(200)
-    expect(pasos(m.juntas[0])).toEqual(['copia', 'tipo', 'asignaciones'])
+    expect(pasos(m.juntas[0])).toEqual(['copia', 'tipo', 'sin-cambios', 'asignaciones'])
   })
 })

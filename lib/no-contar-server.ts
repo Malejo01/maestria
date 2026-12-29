@@ -17,14 +17,18 @@ const SIN_CAMBIOS: ResumenDelRecalculo = { notas: 0, subieron: 0, bajaron: 0, po
 
 export async function marcarNoContar(teacherId: string, quizId: number, preguntaId: string, marcada: boolean): Promise<ResultadoDeNoContar> {
   const [fila] = (await sql`
-    SELECT q.questions, to_jsonb(q) ->> 'tipo' AS tipo FROM teacher_quizzes q WHERE q.id = ${quizId} AND q.user_id = ${teacherId} LIMIT 1
-  `) as { questions: unknown; tipo: string | null }[]
+    SELECT q.questions, to_jsonb(q) ->> 'tipo' AS tipo,
+           EXISTS (SELECT 1 FROM classroom_assignments a JOIN quiz_attempts att ON att.assignment_id = a.id WHERE a.teacher_quiz_id = q.id) AS rendida
+    FROM teacher_quizzes q WHERE q.id = ${quizId} AND q.user_id = ${teacherId} LIMIT 1
+  `) as { questions: unknown; tipo: string | null; rendida: boolean }[]
   if (!fila) return { ok: false, motivo: 'no-encontrada' }
   if (fila.tipo === 'diagnostico') return { ok: false, motivo: 'diagnostico' }
   const preguntas = conIdsUnicos(Array.isArray(fila.questions) ? (fila.questions as { id?: unknown }[]) : [])
   const actual = preguntas.find((p) => String(p.id) === preguntaId)
   if (!actual) return { ok: false, motivo: 'sin-pregunta' }
   if (noCuenta(actual) === marcada) return { ok: true, questions: preguntas, recalculo: SIN_CAMBIOS }
+  // Sin entregas colgando no es la tarea vigente (una pestaña vieja, después de guardar una copia): marcarla no haría nada.
+  if (marcada && !fila.rendida) return { ok: false, motivo: 'cambio' }
   const nuevas = preguntas.map((p) => (p === actual ? conLaMarca(p, marcada) : p))
   if (!quedaAlgunaQueCuente(nuevas)) return { ok: false, motivo: 'ninguna-contaria' }
 
@@ -105,4 +109,19 @@ export function guardaDeMarcas(assignmentId: number, sinContar: readonly string[
     WHERE a.id = ${assignmentId}
     FOR SHARE OF q
   `
+}
+
+/** ¿Esa pregunta de la tarea no cuenta? Para no anotarla en «A reforzar» cuando el alumno pide que se la expliquen. */
+export async function esPreguntaQueNoCuenta(assignmentId: number, preguntaId: string): Promise<boolean> {
+  const filas = (await sql`
+    SELECT 1 FROM classroom_assignments a
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+    WHERE a.id = ${assignmentId}
+      AND EXISTS (
+        SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) e
+        WHERE e ->> 'id' = ${preguntaId} AND e -> 'noCuenta' = 'true'::jsonb
+      )
+    LIMIT 1
+  `) as unknown[]
+  return filas.length > 0
 }

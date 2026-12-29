@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const m = vi.hoisted(() => ({
-  fila: null as { questions: unknown; tipo: string | null } | null,
+  fila: null as { questions: unknown; tipo: string | null; rendida?: boolean } | null,
   lote: [] as { texto: string; valores: unknown[] }[],
   recalculadas: [] as { score: number; antes: number }[],
   guardada: [{ id: 5 }] as unknown[],
@@ -11,7 +11,7 @@ vi.mock('@/lib/db', () => {
   const sql = Object.assign(
     (partes: TemplateStringsArray, ...valores: unknown[]) => {
       const texto = partes.join('?').replace(/\s+/g, ' ').trim()
-      return Object.assign(texto.startsWith('SELECT q.questions') && m.fila ? [m.fila] : [], { texto, valores })
+      return Object.assign(texto.startsWith('SELECT q.questions') && m.fila ? [{ rendida: true, ...m.fila }] : [], { texto, valores })
     },
     {
       transaction: vi.fn(async (qs: { texto: string; valores: unknown[] }[]) => {
@@ -73,6 +73,12 @@ describe('marcarNoContar', () => {
   ])('%s: no se escribe nada', async (motivo, fila, id) => {
     m.fila = fila
     await expect(marcarNoContar('doc', 5, id, true)).resolves.toEqual({ ok: false, motivo })
+    expect(m.lote).toEqual([])
+  })
+
+  it('sin entregas colgando (una pestaña vieja, después de una copia) no se marca nada', async () => {
+    m.fila = { questions: preguntas, tipo: 'tarea', rendida: false }
+    await expect(marcarNoContar('doc', 5, 'q2', true)).resolves.toEqual({ ok: false, motivo: 'cambio' })
     expect(m.lote).toEqual([])
   })
 
