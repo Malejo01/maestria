@@ -43,9 +43,12 @@ export function consultaDeRecalculo(teacherId: string, ids: readonly number[], d
                                  ELSE x.is_correct::int END), 0)::numeric AS puntos
         FROM quiz_attempts att
         LEFT JOIN quiz_answers x ON x.quiz_attempt_id = att.id AND x.answer_payload -> 'noCuenta' IS NULL
-        WHERE att.id = ANY(${ids}::int[])
-           -- EQE5.2: todos los de una tarea, sin haber leído sus ids antes (0: ninguna).
-           OR att.assignment_id IN (SELECT a.id FROM classroom_assignments a WHERE a.teacher_quiz_id = ${deLaTarea}::int)
+        -- EQE5.2: o todos los de una tarea, sin haber leído sus ids antes (0: ninguna). UNION y no OR: con el OR se recorre toda la tabla.
+        WHERE att.id IN (
+          SELECT unnest(${ids}::int[])
+          UNION
+          SELECT t.id FROM classroom_assignments a JOIN quiz_attempts t ON t.assignment_id = a.id WHERE a.teacher_quiz_id = ${deLaTarea}::int
+        )
         GROUP BY att.id
       ), s AS (
         SELECT id, antes, total, LEAST(sin, total) AS sin, bien, puntos FROM r
