@@ -7,6 +7,7 @@ import { EditorDePrograma } from '@/components/admin/editor-de-programa'
 import type { CodigoDeDescuento } from '@/lib/codigos-descuento'
 import { getAdminViewer } from '@/lib/auth-session'
 import { listarCodigos } from '@/lib/codigos-descuento-server'
+import { cursosAbiertosPorPrograma } from '@/lib/cerrar-cursos-server'
 import { obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { headers } from 'next/headers'
 import { urlDelPedido } from '@/lib/sitio'
@@ -14,6 +15,7 @@ import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { portalDelPrograma } from '@/lib/portal-institucion-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { fechaCorta, leerMarca } from '@/lib/pedido-de-materia'
 import { BancoDelPrograma } from '@/components/admin/banco-del-programa'
 import { dailyBudgetUsd, readDailySpend } from '@/lib/ai-usage'
 import { idModeloPara } from '@/lib/modelos-ia'
@@ -123,8 +125,15 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
     captureRouteFailure(error, { endpoint: '/admin/programas/[clave]', operation: 'portal-del-programa' })
     return null
   })
+  // L37-a (C509): para avisar al archivar. L37-d (C519): si la lectura falla va null (el diálogo lo avisa sin número) y se registra.
+  const abiertos = await cursosAbiertosPorPrograma([programa.id]).catch((error: unknown) => {
+    captureRouteFailure(error, { endpoint: '/admin/programas/[clave]', operation: 'cursos-abiertos' })
+    return null
+  })
   const instituto = asignacion?.instituto ?? null
   const portal = instituto ? { nombre: instituto.nombre, visible: instituto.portalActivo && portalGlobalActivo() } : null
+  // L39-b (C528) · Publicado, ya no es un pedido pendiente.
+  const pedido = programa.estado === 'borrador' ? leerMarca(programa.perfil) : null
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
@@ -133,6 +142,16 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
           {T.editor.volver}
         </Link>
         <h1 className="titulo-l text-texto">{programa.nombre}</h1>
+        {pedido && (
+          <p className="cuerpo-s font-semibold text-texto" data-pedido-de-alumno>
+            {T.editor.pedidoDeAlumno(fechaCorta(pedido.fecha), pedido.anio)}
+          </p>
+        )}
+        {banco && (
+          <a href="#banco-de-preguntas" className="nota flex min-h-11 w-fit items-center font-semibold text-accion hover:underline">
+            {T.editor.irAlBanco}
+          </a>
+        )}
         {asignacion && (
           <p className="cuerpo-s break-words text-texto-suave" data-portal-del-programa>
             {!portal
@@ -162,6 +181,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
         base={base}
         codigos={codigos}
         portal={portal}
+        cursosAbiertos={abiertos === null ? null : (abiertos[programa.id] ?? 0)}
         programa={{
           id: programa.id,
           slug: programa.slug,

@@ -14,6 +14,7 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, salir: m.salir, cambiarConsentimientoDelCurso: m.cambiar, leerComoTeVeTuDocente: m.comoTeVe, sugerenciaParaLaMateria: m.sugerencia }))
 vi.mock('@/lib/progreso-compartido-server', () => ({ leerConsentimiento: m.leer }))
 
+import { CURSOS_INSTITUTO } from '@/lib/textos'
 import { DELETE, GET, PUT } from './route'
 
 const params = (id = '70') => ({ params: Promise.resolve({ id }) })
@@ -60,7 +61,15 @@ describe('/api/autodidacta/[id]/curso (BZ2)', () => {
   })
   it('PUT cambia el consentimiento hacia la docente, con el id de la sesión', async () => {
     expect(await (await put({ compartir: true })).json()).toEqual({ compartir: true })
-    expect(m.cambiar).toHaveBeenCalledWith('alu-1', 70, true)
+    expect(m.cambiar).toHaveBeenCalledWith('alu-1', 70, true, undefined)
+  })
+  it('L40-d: pasa la versión del texto que mostró la tarjeta; si ya no vale, 409 con el texto y un código', async () => {
+    await put({ compartir: true, version: 'curso-2026-12-v1' })
+    expect(m.cambiar).toHaveBeenCalledWith('alu-1', 70, true, 'curso-2026-12-v1')
+    m.cambiar.mockResolvedValue('texto_cambio')
+    const r = await put({ compartir: true, version: 'curso-2026-12-v1' })
+    expect(r.status).toBe(409)
+    expect(await r.json()).toEqual({ error: CURSOS_INSTITUTO.consentimiento.textoCambio, codigo: 'texto_cambio' })
   })
   it('IDOR: una materia ajena o una materia sin curso (o con el curso cerrado): el mismo 404 vacío en GET, PUT y DELETE', async () => {
     m.leer.mockResolvedValue(null)

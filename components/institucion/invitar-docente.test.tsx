@@ -108,3 +108,35 @@ describe('InvitarDocente · DE3 · el foco', () => {
     expect(campo.selectionEnd! - campo.selectionStart!).toBe(campo.value.length)
   })
 })
+
+describe('InvitarDocente · L37 (C514) copiar y el foco', () => {
+  it('si copiar falla, lo dice y deja el link seleccionado; al copiar bien, el aviso se va', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ token: 'abc', venceEl: '2026-12-20T12:00:00.000Z' }), { status: 200 })))
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('no')).mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+    render(<InvitarDocente origen="https://ejemplo.test" />)
+    fireEvent.click(screen.getByRole('button', { name: T.boton }))
+    const campo = (await screen.findByDisplayValue(/unirse\/abc$/)) as HTMLInputElement
+    const copiar = screen.getByRole('button', { name: T.copiar })
+    copiar.focus()
+    fireEvent.click(copiar)
+    expect(await screen.findByText(INSTITUCION.noPudimosCopiar)).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+    expect(campo.selectionEnd! - campo.selectionStart!).toBe(campo.value.length)
+    fireEvent.click(copiar)
+    await waitFor(() => expect(screen.queryByText(INSTITUCION.noPudimosCopiar)).toBeNull())
+  })
+
+  it.each([500, 409])('si «Generar link» falla (%i), el foco vuelve al botón y no queda en body', async (status) => {
+    let responder!: (r: Response) => void
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { responder = r })))
+    render(<InvitarDocente />)
+    const boton = screen.getByRole('button', { name: T.boton })
+    fireEvent.click(boton)
+    // El navegador suelta el foco de un botón deshabilitado; jsdom no.
+    document.body.tabIndex = -1
+    document.body.focus()
+    responder(new Response('{}', { status }))
+    await waitFor(() => expect(document.activeElement).toBe(boton))
+  })
+})

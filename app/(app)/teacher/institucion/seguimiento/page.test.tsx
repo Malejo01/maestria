@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   materias: vi.fn(),
   captura: vi.fn(),
   puente: vi.fn(),
+  anterior: vi.fn(),
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -21,6 +22,7 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer, get
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
 vi.mock('@/lib/portal-institucion', () => ({ portalGlobalActivo: m.portal }))
 vi.mock('@/lib/portal-institucion-server', () => ({ materiasDelInstitutoParaEjemplo: m.materias }))
+vi.mock('@/lib/institucion-anterior-server', () => ({ institucionDeLaQueSalio: m.anterior }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: m.captura }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound, unstable_rethrow: (e: unknown) => { if (e instanceof Error && e.message === 'NEXT_NOT_FOUND') throw e }, useRouter: () => ({ refresh: () => {}, push: () => {}, replace: () => {} }) }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...r }: { href: string; children?: unknown }) => <a href={href} {...r}>{children as never}</a> }))
@@ -45,7 +47,7 @@ vi.mock('react', async (orig) => {
 import { renderToStaticMarkup } from 'react-dom/server'
 import Pagina, { generateMetadata } from './page'
 import { fechaLargaAR } from '@/lib/fecha-ar'
-import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO, TITULOS } from '@/lib/textos'
+import { CURSOS_INSTITUTO, INSTITUCION, SEGUIMIENTO_CURSO, TITULOS } from '@/lib/textos'
 
 const VISTA = { cursoId: 4, curso: 'A', programa: 'P', comparten: 0, alumnos: [] }
 const props = (q: Record<string, string> = {}) => ({ searchParams: Promise.resolve(q) })
@@ -64,6 +66,7 @@ beforeEach(() => {
   m.portal.mockReturnValue(true)
   m.materias.mockResolvedValue(null)
   m.puente.mockResolvedValue(null)
+  m.anterior.mockResolvedValue(null)
 })
 
 describe('/teacher/institucion/seguimiento (BZ3)', () => {
@@ -248,5 +251,47 @@ describe('L22-d (C424) · el link del curso activo, calculado en el servidor', (
   it('es el link del curso que se está viendo, no el de otro', async () => {
     m.cursos.mockResolvedValue([curso(5, false, -2), curso(4, true, 20)])
     expect(await html({ curso: '4' })).not.toContain('data-link-del-curso')
+  })
+})
+
+describe('L37 (C516) · volver y entender dónde se está', () => {
+  it('el seguimiento de la docente tiene «Cursos del instituto» arriba del título', async () => {
+    const html = renderToStaticMarkup((await Pagina(props())) as never)
+    const enlace = html.indexOf('href="/teacher/institucion/cursos"')
+    expect(enlace).toBeGreaterThan(-1)
+    expect(enlace).toBeLessThan(html.indexOf('<h1'))
+    expect(html.slice(enlace, html.indexOf('<h1'))).toContain(CURSOS_INSTITUTO.docente.titulo)
+  })
+
+  const quitada = () => {
+    m.cursos.mockResolvedValue([])
+    m.miInstitucion.mockResolvedValue(null)
+    m.anterior.mockResolvedValue({ nombre: 'Instituto Demo' })
+  }
+
+  it.each<Record<string, string>>([{}, { curso: '4' }])('la docente quitada ve el texto y no el 404 (%o)', async (q) => {
+    quitada()
+    const html = renderToStaticMarkup((await Pagina(props(q))) as never)
+    expect(html).toContain(INSTITUCION.yaNoEsDocente.detalle('Instituto Demo'))
+    expect(html).not.toContain('data-cartel-ejemplo')
+    expect(m.anterior).toHaveBeenCalledWith('doc-1')
+  })
+
+  it('el título de la pestaña no dice «de ejemplo» para ella', async () => {
+    quitada()
+    expect((await generateMetadata(props())).title).toBe(SEGUIMIENTO_CURSO.titulo)
+  })
+
+  it('quien nunca fue del instituto: 404', async () => {
+    quitada()
+    m.anterior.mockResolvedValue(null)
+    await expect(Pagina(props())).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('con las llaves apagadas: 404 sin preguntar', async () => {
+    quitada()
+    m.disponibles.mockResolvedValue(false)
+    await expect(Pagina(props())).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(m.anterior).not.toHaveBeenCalled()
   })
 })

@@ -78,9 +78,9 @@ async function hechasHoy(userId: string, asignacionId: number): Promise<number> 
   return Number(filas[0]?.n ?? 0)
 }
 
-async function planVencido(teacherId: string, email: string | null): Promise<boolean> {
+async function planVencido(teacherId: string, email: string | null, materiaId: number): Promise<boolean> {
   try {
-    return (await resumenDelPlan(teacherId, email)).estado === 'vencido'
+    return (await resumenDelPlan(teacherId, email, new Date(), { materiaId })).estado === 'vencido'
   } catch (error) {
     if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/practica-extra-server', operation: 'planVencido' }) // LS318: si falla, se sigue como plan no vencido
     return false
@@ -116,9 +116,9 @@ export async function leerEstadoDePracticaExtra(userId: string, asignacionId: nu
     hayMigracion: true,
     esDelAlumno: Boolean(tarea),
     esDiagnostico: tarea?.tipo === 'diagnostico',
-    planVencido: tarea ? await planVencido(tarea.teacher_id, tarea.teacher_email) : false,
+    planVencido: tarea ? await planVencido(tarea.teacher_id, tarea.teacher_email, Number(tarea.programa_id)) : false,
     hechasHoy: hechas,
-    delMes: tarea ? await practicasDelMes(userId, String(tarea.teacher_id)) : null,
+    delMes: tarea ? await practicasDelMes(userId, String(tarea.teacher_id), Number(tarea.programa_id)) : null,
   })
 }
 
@@ -127,8 +127,8 @@ export async function leerEstadoDePracticaExtra(userId: string, asignacionId: nu
  * últimos 30 días, contra el tope del mes (10). null sin tope (o sin poder
  * decidir: la válvula).
  */
-async function practicasDelMes(userId: string, teacherId: string): Promise<{ hechas: number; tope: number } | null> {
-  const tope = await topeMensualDePracticasExtra(teacherId)
+async function practicasDelMes(userId: string, teacherId: string, materiaId: number): Promise<{ hechas: number; tope: number } | null> {
+  const tope = await topeMensualDePracticasExtra(teacherId, { materiaId })
   if (tope === null) return null
   try {
     const [fila] = (await sql`

@@ -1,0 +1,55 @@
+import { sql } from '@/lib/db'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
+import { CONSENTIMIENTO_CURSO_VERSION_TOTALES } from '@/lib/cursos-institucion'
+import { cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { UMBRAL_DE_ALUMNOS } from '@/lib/instituciones'
+import { miInstitucion } from '@/lib/instituciones-server'
+
+/**
+ * L40-d (H5) · Los totales de los cursos con link, para la coordinación. ÚNICA lectura de la coordinación sobre esos cursos, y solo
+ * con MAESTRIA_COORDINACION_TOTALES_LINK=1. De la base sale UNA fila de números: ningún id, nombre ni mail de nadie.
+ *
+ * Entra solo quien aceptó el texto que avisa de los totales (`CONSENTIMIENTO_CURSO_VERSION_TOTALES`) y sigue compartiendo. Un curso
+ * suma solo con 5 o más así; las prácticas y la nota, solo si además 5 o más practicaron o tienen nota (la misma defensa contra la
+ * resta de los temas de la institución).
+ */
+export interface TotalesDeLosLinks {
+  /** null: ningún curso llega al mínimo. */
+  alumnos: number | null
+  practicas: number | null
+  promedio: number | null
+}
+
+const numero = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+
+export async function totalesDeLink(userId: string): Promise<TotalesDeLosLinks | null> {
+  if (!totalesDeLinkActivos() || !(await cursosDisponibles())) return null
+  const mia = await miInstitucion(userId)
+  if (!mia || mia.rol !== 'coordinacion') return null
+  const [f] = (await sql`
+    SELECT SUM(x.alumnos)::int AS alumnos,
+           SUM(x.practicas) FILTER (WHERE x.con_practica >= ${UMBRAL_DE_ALUMNOS})::int AS practicas,
+           ROUND(SUM(x.suma_notas) FILTER (WHERE x.con_nota >= ${UMBRAL_DE_ALUMNOS})
+                 / NULLIF(SUM(x.notas) FILTER (WHERE x.con_nota >= ${UMBRAL_DE_ALUMNOS}), 0), 1) AS promedio
+    FROM (
+      SELECT COUNT(DISTINCT t.user_id) AS alumnos,
+             COUNT(r.id) AS practicas,
+             COUNT(DISTINCT t.user_id) FILTER (WHERE r.id IS NOT NULL) AS con_practica,
+             COUNT(r.nota) AS notas,
+             SUM(r.nota) AS suma_notas,
+             COUNT(DISTINCT t.user_id) FILTER (WHERE r.nota IS NOT NULL) AS con_nota
+      FROM cursos_institucion c
+      JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol = 'docente'
+      JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
+      JOIN teacher_programs t ON t.curso_id = c.id AND t.personal = TRUE AND t.status = 'active' AND t.user_id <> c.docente_id
+      JOIN users u ON u.id = t.user_id AND u.is_guest = FALSE
+      LEFT JOIN autodidacta_resultados r ON r.program_id = t.id AND r.tipo = 'practica'
+      WHERE c.institucion_id = ${mia.id} AND c.cerrado_el IS NULL
+        AND t.compartir_con_profe = TRUE AND (t.retirado_en IS NULL OR t.compartido_en > t.retirado_en)
+        AND t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION_TOTALES}
+      GROUP BY c.id
+      HAVING COUNT(DISTINCT t.user_id) >= ${UMBRAL_DE_ALUMNOS}
+    ) x
+  `) as Record<string, unknown>[]
+  return { alumnos: numero(f?.alumnos), practicas: numero(f?.practicas), promedio: numero(f?.promedio) }
+}

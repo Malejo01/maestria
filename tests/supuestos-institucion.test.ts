@@ -132,6 +132,8 @@ describe('pregunta 4 · se asume que hay menores', () => {
   /** Funciones que tocan `cursos_institucion` sin exigir Superior en su propia consulta, cada una con su motivo. */
   const SIN_SUPERIOR: Record<string, string> = {
     cerrarCurso: 'cerrar: protege al alumno',
+    cursosCerradosDeLaDocente: 'L37-a (C510) · solo nombre, programa y fecha de cursos propios ya cerrados; ningún dato de alumnas',
+    cursosAbiertosPorPrograma: 'L37-a (C509) · solo cuenta cursos abiertos, para avisar al admin antes de cerrarlos',
     cerrarCursosDelDocente: 'cerrar',
     cerrarCursosDeInstitucion: 'cerrar',
     quitarDocente: 'quitar: cierra los cursos de la docente',
@@ -208,9 +210,16 @@ describe('pregunta 5 · la coordinación no lee los cursos del instituto', () =>
   })
 
   it('la coordinación (página y tabla) no importa nada de cursos-institucion', () => {
-    for (const a of ['app/(app)/teacher/institucion/page.tsx', 'components/institucion/tabla-de-cursos.tsx', 'lib/instituciones.ts']) {
+    for (const a of ['components/institucion/tabla-de-cursos.tsx', 'lib/instituciones.ts']) {
       expect(leer(a), a).not.toMatch(/cursos-institucion|vista-del-curso/)
     }
+    // C515 (L37) · Única excepción de la página: saber si QUIEN MIRA tiene cursos propios, para enlazarlos. Nunca los de otra persona.
+    const pagina = leer('app/(app)/teacher/institucion/page.tsx')
+    const permitido = "import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'"
+    expect(pagina).toContain(permitido)
+    expect(pagina.replace(permitido, '')).not.toMatch(/cursos-institucion|vista-del-curso/)
+    expect(pagina.match(/cursosDeLaDocente\([^)]*\)/g)).toEqual(['cursosDeLaDocente(docenteId)'])
+    expect(pagina.match(/tieneCursosPropios\([^)]*\)/g)).toEqual(['tieneCursosPropios(docenteId: string)', 'tieneCursosPropios(viewer.id)'])
   })
 })
 
@@ -338,5 +347,25 @@ describe('C344 · del seguimiento del curso no sale ninguna URL con una alumna',
     // Sin comentarios: el de lib/armar-desde-el-curso.ts nombra `alumno=` para decir que no viaja.
     const codigo = (a: string) => leer(a).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
     for (const a of lista) expect(codigo(a), a).not.toMatch(URL_CON_ALUMNO)
+  })
+})
+
+describe('pregunta 5 · la excepción de L40-d (H5): totales de los cursos con link, detrás de una variable', () => {
+  const RUTA = 'lib/instituciones-totales-link-server.ts'
+
+  it('sin la variable no consulta nada, exige Superior, solo cuenta a quien aceptó el texto que lo avisa y no selecciona personas', () => {
+    const fuente = leer(RUTA)
+    expect(fuente).toMatch(/if \(!totalesDeLinkActivos\(\) \|\| [^\n]*\) return null/)
+    const [q, ...otras] = consultas(fuente)
+    expect(otras).toEqual([])
+    expect(q.sql).toContain("p.nivel = 'Superior'")
+    expect(q.sql).toContain('t.consentimiento_version = ${CONSENTIMIENTO_CURSO_VERSION_TOTALES}')
+    expect(q.sql.slice(0, q.sql.indexOf('FROM ('))).not.toMatch(/user_id|name|email|nombre|\bc\.id\b/)
+  })
+
+  it('es la única lectura sobre los cursos que importa la página de la coordinación', () => {
+    const pagina = leer('app/(app)/teacher/institucion/page.tsx')
+    expect(pagina).toMatch(/if \(!totalesDeLinkActivos\(\)\) return null/)
+    expect(pagina.match(/totalesDeLink\(userId\)/g)).toHaveLength(1)
   })
 })

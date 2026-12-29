@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { emailDeUsuario, resumenDelPlan } from '@/lib/planes-server'
+import { esDeUnCursoSinPlan } from '@/lib/plan-del-curso-server'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { INFORME_IMPRESO, PLANES_GRATIS, TITULOS as TIT, vocabularioDe } from '@/lib/textos'
 import { InformeParaImprimir } from '@/components/docente/grupo/informe-para-imprimir'
@@ -27,7 +28,8 @@ export default async function ImprimirInformeDelGrupo({ params }: { params: Prom
   const teacherId = String(grupo.teacher_id)
   // EQB20.1: el resumen trae el permiso y la modalidad en la misma lectura.
   const plan = await resumenDelPlan(teacherId, await emailDeUsuario(teacherId))
-  if (!plan.permiteImprimirYMoodle) {
+  // L40-c: en un curso del instituto (piloto) se imprime; `plan` queda para la modalidad.
+  if (!plan.permiteImprimirYMoodle && !(await esDeUnCursoSinPlan(teacherId, { grupoId: Number(grupo.id) }))) {
     return (
       <div className="mx-auto max-w-md space-y-4 p-6 text-center">
         {/* EQB39.3 · El mismo «Volver» de la hoja con plan: sin él no hay salida (en (focus) no hay barra). */}

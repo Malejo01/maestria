@@ -9,7 +9,7 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
 import { fechaLargaAR } from '@/lib/fecha-ar'
-import { CURSOS_INSTITUTO } from '@/lib/textos'
+import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '@/lib/textos'
 import type { VistaDelCurso } from '@/lib/vista-del-curso'
 import { SeguimientoDelCurso } from './seguimiento-del-curso'
 import { SugerirAlCurso } from './sugerir-al-curso'
@@ -41,6 +41,14 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('SeguimientoDelCurso (BZ3)', () => {
+  it('L40-d: la nota de privacidad es la de hoy, y con `coordinacionVeTotales` la nueva', () => {
+    const { container, rerender } = render(<SeguimientoDelCurso vista={vista()} />)
+    expect(container.textContent).toContain(SEGUIMIENTO_CURSO.noEsAnonimo)
+    rerender(<SeguimientoDelCurso vista={vista({ coordinacionVeTotales: true })} />)
+    expect(container.textContent).toContain(SEGUIMIENTO_CURSO.noEsAnonimoConTotales)
+    expect(container.textContent).not.toContain(SEGUIMIENTO_CURSO.noEsAnonimo)
+  })
+
   it('muestra «N comparten» y no habla de quienes entraron o no comparten', () => {
     const { container } = render(<SeguimientoDelCurso vista={vista()} />)
     expect(screen.getByText('2 comparten')).toBeTruthy()
@@ -114,6 +122,8 @@ describe('SeguimientoDelCurso (BZ3)', () => {
     await waitFor(() => expect(document.activeElement).toBe(campo))
     expect(campo.selectionStart).toBe(0)
     expect(campo.selectionEnd).toBe(campo.value.length)
+    // L37 (C514): además se dice cómo copiarlo a mano.
+    expect(await screen.findByText('No pudimos copiarlo. Mantené apretado el link para copiarlo a mano.')).toBeTruthy()
   })
 
   it('C342: con 0 prácticas y temas con nivel muestra los chips y «Ver temas» (en la tabla y en la tarjeta), no «Todavía no practicó»', () => {

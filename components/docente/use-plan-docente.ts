@@ -19,6 +19,8 @@ export interface PlanDelPanel {
   plan: ResumenDelPlan
   /** Lo que se le ofrece para renovar o subir de nivel, si hay precios cargados. */
   renovar: OpcionDePago | null
+  /** L40-c (H4): lo de los cursos del instituto, que hoy no cuenta para el plan. */
+  sinPlan?: { materias: number[]; grupos: number[] }
 }
 
 /**

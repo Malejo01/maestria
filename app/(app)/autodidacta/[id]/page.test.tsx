@@ -18,7 +18,7 @@ vi.mock('@/components/alumno/repasar-hoy', () => ({
   },
 }))
 vi.mock('@/components/alumno/cambiar-fecha-del-examen', () => ({ CambiarFechaDelExamen: () => null }))
-vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: ({ examenVencido }: { examenVencido?: boolean }) => <div data-testid="pase" data-examen-vencido={String(Boolean(examenVencido))} /> }))
+vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => <div data-testid="pase" /> }))
 // BR3/BR4: «Compartir con tu profe» y la encuesta hacen sus propios GET al montar (con `pedirJson`); acá se prueba la página, no ellos
 // (tienen sus tests). Se reemplazan por marcas para que no consuman las respuestas que cada test prepara para la materia.
 vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir" data-materia={materiaId} /> }))
@@ -293,7 +293,7 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     const otra = render(<MateriaAutodidactaPage />)
     await screen.findByTestId('compartir')
     expect(otra.container.querySelector('[data-pase="gratis"]')).toBeTruthy()
-    expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('false')
+    expect(screen.getByTestId('pase')).toBeTruthy()
   })
 
   it('BS2 · con el pase vigente y el examen vencido, la tarjeta del pase (que informa, no ofrece) sigue', async () => {
@@ -308,7 +308,7 @@ describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica
     const { container } = render(<MateriaAutodidactaPage />)
     await screen.findByTestId('compartir')
     expect(container.querySelector('[data-pase]')).toBeTruthy()
-    expect(screen.getByTestId('pase').getAttribute('data-examen-vencido')).toBe('false')
+    expect(screen.getByTestId('pase')).toBeTruthy()
   })
 
   it('BR14 · «Cambiar la fecha» y «Cambiar el nombre» no quedan pegados: separados 24 px a lo ancho y 12 px si bajan de renglón (COM9c: con aire arriba, para no competir con el botón principal)', async () => {

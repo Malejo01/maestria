@@ -9,6 +9,7 @@ export { bancoDelProgramaPrendido } from '@/lib/programas-compartidos-banco'
 import { estimateCostUsd } from '@/lib/ai-usage'
 import { formatearUsd } from '@/lib/gasto-ia'
 import {
+  motivoDelRetiro,
   aptaParaElBanco,
   calibracionDeLotes,
   claveDeTema,
@@ -392,6 +393,9 @@ export function preguntasActivasDelPrograma(programaId: number): Promise<Pregunt
   })
 }
 
+/** Tope total de la lista de retiradas (LS443), por encima de lo que junta el tope por tema. */
+const LIMITE_DE_RETIRADAS_PARA_ADMIN = 5000
+
 function paraAdmin(f: { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }): PreguntaParaAdmin {
   return { id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, texto: String(f.pregunta?.question ?? ''), huella: f.huella, respuesta: respuestaCorrectaLegible(f.pregunta), completa: f.pregunta as unknown as Question }
 }
@@ -400,17 +404,18 @@ function paraAdmin(f: { id: number; tema_clave: string; tipo: string; pregunta: 
 export function preguntasRetiradasDelPrograma(programaId: number): Promise<PreguntaParaAdmin[]> {
   return conValvula('preguntasRetiradasDelPrograma', [], async () => {
     const filas = (await sql`
-      SELECT id, tema_clave, tipo, pregunta, huella
+      SELECT id, tema_clave, tipo, pregunta, huella, retirada_motivo
       FROM (
-        SELECT id, tema_clave, tipo, pregunta, huella,
+        SELECT id, tema_clave, tipo, pregunta, huella, retirada_motivo,
                ROW_NUMBER() OVER (PARTITION BY tema_clave ORDER BY id) AS posicion
         FROM banco_programa_preguntas
         WHERE programa_id = ${programaId} AND estado = 'retirada'
       ) AS p
       WHERE posicion <= ${LIMITE_DE_PREGUNTAS_POR_TEMA_PARA_ADMIN}
       ORDER BY tema_clave, id
-    `) as { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string }[]
-    return filas.map(paraAdmin)
+      LIMIT ${LIMITE_DE_RETIRADAS_PARA_ADMIN}
+    `) as { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; huella: string; retirada_motivo: string | null }[]
+    return filas.map((f) => ({ ...paraAdmin(f), motivo: motivoDelRetiro(f.retirada_motivo) }))
   })
 }
 

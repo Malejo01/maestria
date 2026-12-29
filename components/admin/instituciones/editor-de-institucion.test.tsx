@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn() }) }))
@@ -375,5 +375,160 @@ describe('L20-c · el resumen dice cuáles (C409)', () => {
     const filas = [...document.querySelectorAll('[data-nivel-del-programa]')].map((e) => e.textContent)
     expect(filas[0]).toBe('C · 2.º año · Superior')
     expect(filas[2]).toBe('C · Sin año · Superior')
+  })
+})
+
+describe('L37-a · C509: desasignar avisa qué cursos cierra', () => {
+  const sacar = (cursosAbiertos?: Record<number, number> | null) => {
+    render(<EditorDeInstitucion institucion={INST} programas={PROGRAMAS} base="https://x.test" cursosAbiertos={cursosAbiertos} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    return screen.getByRole('alertdialog').textContent ?? ''
+  }
+
+  it('con cursos abiertos sobre el programa que se saca, lo dice con la cuenta', () => {
+    expect(sacar({ 11: 2, 12: 9 })).toContain('Se cierran para siempre 2 cursos de «Instituto Demo» armados sobre este programa: sus alumnos salen y dejan de compartir. Volver a asignarlo no los reabre.')
+  })
+
+  it('L37-d (C519): si la cuenta falló (null), lo avisa sin número', () => {
+    expect(sacar(null)).toContain('Si hay cursos del instituto sobre este programa, se cierran para siempre.')
+  })
+
+  it('sin cursos sobre lo que se saca no suma nada', () => {
+    expect(sacar({ 12: 9 })).not.toMatch(/se cierra/i)
+  })
+
+  it('el programa que viene de otro instituto también cierra los suyos', () => {
+    const programas = [PROGRAMAS[0], { ...PROGRAMAS[1], enOtro: 'Otro instituto' }]
+    render(<EditorDeInstitucion institucion={INST} programas={programas} base="https://x.test" cursosAbiertos={{ 12: 1 }} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Física I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    expect(screen.getByRole('alertdialog').textContent).toContain('Se cierra para siempre 1 curso de «Otro instituto» armado sobre este programa')
+  })
+})
+
+describe('L39-c · C530: dos grupos y buscador', () => {
+  const PROG = [
+    ...PROGRAMAS,
+    { id: 13, clave: 'quimica-i', nombre: 'Química I', carrera: '', anio: 2, nivel: 'Superior' as const, estado: 'publicado' as const, enOtro: 'Instituto Otro' },
+  ]
+  const conOtro = (cursosAbiertos?: Record<number, number>) => render(<EditorDeInstitucion institucion={INST} programas={PROG} base="https://x.test" cursosAbiertos={cursosAbiertos} />)
+  const grupo = (nombre: string) => screen.getByRole('group', { name: nombre })
+  const nombresEn = (el: HTMLElement) => PROG.map((p) => p.nombre).filter((n) => within(el).queryByRole('checkbox', { name: new RegExp(`^${n}`) }))
+  const buscar = (texto: string) => fireEvent.change(screen.getByLabelText('Buscar materia'), { target: { value: texto } })
+  const plegado = () => document.querySelector('details') as HTMLDetailsElement
+
+  it('lo guardado va en «De este instituto», el resto en «Para sumar» y lo de otro instituto plegado', () => {
+    conOtro()
+    expect(nombresEn(grupo('De este instituto'))).toEqual(['Matemática I'])
+    expect(nombresEn(grupo('Para sumar'))).toEqual(['Física I', 'Química I'])
+    expect(plegado().open).toBe(false)
+    expect(plegado().querySelector('summary')?.textContent).toBe('En otro instituto (1)')
+    expect(nombresEn(plegado())).toEqual(['Química I'])
+  })
+
+  it('tildar no mueve la fila de grupo; guardar sí', async () => {
+    conOtro()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Física I/ }))
+    expect(nombresEn(grupo('De este instituto'))).toEqual(['Matemática I'])
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    await waitFor(() => expect(nombresEn(grupo('De este instituto'))).toEqual(['Matemática I', 'Física I']))
+  })
+
+  it('«Buscar materia» filtra sin tildes, abre lo plegado si coincide y no destilda lo que oculta', async () => {
+    conOtro()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Física I/ }))
+    buscar('  quimica ')
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
+    expect(plegado().open).toBe(true)
+    buscar('zzz')
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    expect(screen.getByText('Ninguna materia coincide con lo que buscaste.').closest('[role="status"]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    await waitFor(() => expect(fetchSim).toHaveBeenCalled())
+    expect(ultimoCuerpo()).toEqual({ programaIds: [11, 12] })
+    buscar('')
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3)
+    expect(plegado().open).toBe(false)
+  })
+
+  it('con grupos vacíos lo dice', () => {
+    render(<EditorDeInstitucion institucion={{ ...INST, programaIds: [] }} programas={PROGRAMAS} base="https://x.test" />)
+    expect(grupo('De este instituto').textContent).toContain(T.asignar.sinDeEste)
+    expect(document.querySelector('details')).toBeNull()
+    cleanup()
+    render(<EditorDeInstitucion institucion={{ ...INST, programaIds: [11, 12] }} programas={PROGRAMAS} base="https://x.test" />)
+    expect(grupo('Para sumar').textContent).toContain(T.asignar.sinParaSumar)
+  })
+
+  it('con cursos en dos institutos, el aviso nombra cada uno', () => {
+    conOtro({ 11: 2, 13: 1 })
+    fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Química I/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar programas' }))
+    const texto = screen.getByRole('alertdialog').textContent
+    expect(texto).toContain('Se cierran para siempre 2 cursos de «Instituto Demo» armados sobre este programa')
+    expect(texto).toContain('Se cierra para siempre 1 curso de «Instituto Otro» armado sobre este programa')
+  })
+})
+
+describe('L39-c · C529: al cerrar un diálogo el foco vuelve a su botón', () => {
+  const casos = [
+    {
+      dialogo: 'guardar programas',
+      boton: 'Guardar programas',
+      confirmar: 'Sí, guardar',
+      preparar: () => fireEvent.click(screen.getByRole('checkbox', { name: /Matemática I/ })),
+      despues: 'Guardar programas',
+    },
+    { dialogo: 'apagar el portal', boton: 'Apagar el portal', confirmar: 'Sí, apagar el portal', preparar: () => {}, despues: 'Prender el portal' },
+    {
+      dialogo: 'cambiar el link',
+      boton: 'Guardar datos',
+      confirmar: 'Sí, cambiar el link',
+      preparar: () => fireEvent.change(screen.getByLabelText('Link del instituto'), { target: { value: 'otro-link' } }),
+      despues: 'Guardar datos',
+    },
+  ]
+  const abrir = async (boton: string, preparar: () => unknown) => {
+    montar({ ...INST, portalActivo: true })
+    preparar()
+    const b = screen.getByRole('button', { name: boton })
+    b.focus()
+    fireEvent.click(b)
+    const dialogo = await screen.findByRole('alertdialog')
+    await waitFor(() => expect(dialogo.contains(document.activeElement)).toBe(true))
+  }
+
+  it.each(casos)('Esc en «$dialogo»', async ({ boton, preparar }) => {
+    await abrir(boton, preparar)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: boton })))
+  })
+
+  it.each(casos)('confirmar «$dialogo»: espera el guardado y vuelve al botón', async ({ boton, confirmar, preparar, despues }) => {
+    let responder: (r: Response) => void = () => {}
+    fetchSim.mockReturnValue(new Promise<Response>((r) => (responder = r)))
+    await abrir(boton, preparar)
+    fireEvent.click(screen.getByRole('button', { name: confirmar }))
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    await act(async () => responder(new Response('{}', { status: 200 })))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: despues })))
+    expect(fetchSim).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('L39-d · «Apagar» mientras trabaja', () => {
+  it('el botón dice «Apagando…»', async () => {
+    let responder: (r: Response) => void = () => {}
+    fetchSim.mockReturnValue(new Promise<Response>((r) => (responder = r)))
+    montar({ ...INST, portalActivo: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar el portal' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sí, apagar el portal' }))
+    expect(screen.getByRole('button', { name: 'Apagando…' })).toBeTruthy()
+    await act(async () => responder(new Response('{}', { status: 200 })))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   })
 })

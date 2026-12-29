@@ -10,7 +10,7 @@ import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { Chips, ListaDeTemas } from '@/components/institucion/seguimiento/temas-del-alumno'
 import { useCursoInicial } from '@/components/autodidacta/materia-inicial'
 import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
-import { partirElConsentimiento, type SugerenciaDelCurso } from '@/lib/cursos-institucion'
+import { partirElConsentimiento, versionDelTextoMostrado, type SugerenciaDelCurso } from '@/lib/cursos-institucion'
 import { pedirJson } from '@/lib/pedir-json'
 import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO } from '@/lib/textos'
 import type { AlumnoDelCurso } from '@/lib/vista-del-curso'
@@ -26,10 +26,10 @@ const ID_DE_LA_CASILLA = 'compartir-con-docente-casilla'
 /** El `id` de «Para empezar» en la página de la materia. */
 const ID_PARA_EMPEZAR = 'para-empezar'
 
-type Curso = { nombre: string; docente: string; compartir: boolean; activo: boolean; coordina?: true }
+type Curso = { nombre: string; docente: string; compartir: boolean; activo: boolean; coordina?: true; totales?: true }
 
 /** Lo que dice la lectura (la ruta o el servidor) pasado al estado de la tarjeta; sin curso (o sin la lectura), null. */
-function deLaLectura(r: { curso: { nombre: string; docente: string; activo?: boolean; coordina?: true } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }) {
+function deLaLectura(r: { curso: { nombre: string; docente: string; activo?: boolean; coordina?: true; totales?: true } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }) {
   if (!r.curso) return null
   const activo = r.curso.activo !== false
   return {
@@ -82,7 +82,8 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
   /** CI3 · La sugerencia de la docente (la ven todas las del curso, compartan o no). Va aparte de la tarjeta: no depende de lo abierto. */
   const [sugerencia, setSugerencia] = useState<SugerenciaDelCurso | null>(leidoDeEntrada?.sugerencia ?? null)
   const [guardando, setGuardando] = useState(false)
-  const [error, setError] = useState(false)
+  /** 'texto' (L40-d): el texto cambió desde que lo leyó; no se guardó y ya se muestra el nuevo. */
+  const [error, setError] = useState<false | 'guardar' | 'texto'>(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [salio, setSalio] = useState(false)
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
@@ -154,9 +155,20 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     setGuardando(true)
     setError(false)
     setAviso(null)
-    const res = await pedirJson<{ compartir: boolean }>(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ compartir }) })
+    const res = await pedirJson<{ compartir: boolean }>(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ compartir, version: versionDelTextoMostrado(curso) }) })
+    if ('error' in res && res.codigo === 'texto_cambio') {
+      // L40-d: se vuelve a leer para mostrar el texto vigente. Nada se marca solo.
+      cambiadasEnEstaPestana.add(materiaId)
+      const otra = await pedirJson<Parameters<typeof deLaLectura>[0]>(url)
+      const l = 'error' in otra ? null : deLaLectura(otra.data)
+      setGuardando(false)
+      if (!l) return setError('guardar')
+      setCurso(l.curso)
+      setComoTeVe(l.comoTeVe)
+      return setError('texto')
+    }
     setGuardando(false)
-    if ('error' in res) return setError(true)
+    if ('error' in res) return setError('guardar')
     cambiadasEnEstaPestana.add(materiaId)
     setCurso({ ...curso, compartir: res.data.compartir })
     setAviso(res.data.compartir ? (aLaVista && comoTeVe ? T.avisoSiConFila : T.avisoSi) : T.avisoNo)
@@ -169,7 +181,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     const res = await pedirJson<{ ok: true }>(url, { method: 'DELETE' })
     setGuardando(false)
     setConfirmandoSalida(false)
-    if ('error' in res) return setError(true)
+    if ('error' in res) return setError('guardar')
     cambiadasEnEstaPestana.add(materiaId)
     setCurso(null)
     setComoTeVe(null)
@@ -180,7 +192,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
   }
 
   // BZ5 (P2-8): el MISMO texto del consentimiento, en dos párrafos; el segundo («No ve tus respuestas…») en `nota`.
-  const [parteUno, parteDos] = curso ? partirElConsentimiento((curso.coordina ? T.textoSiCoordina : T.texto)(curso.docente, curso.nombre)) : ['', '']
+  const [parteUno, parteDos] = curso ? partirElConsentimiento((curso.coordina ? T.textoSiCoordina : curso.totales ? T.textoConTotales : T.texto)(curso.docente, curso.nombre)) : ['', '']
 
   /** CH2 · La fila que vería la docente (la misma función que su seguimiento). Sin compartir va a la vista, antes de la casilla; compartiendo, plegada. */
   function vista(fila: AlumnoDelCurso, compartiendo: boolean, conTitulo: boolean): ReactNode {
@@ -251,7 +263,7 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
         </div>
         {error && (
           <p role="alert" className="cuerpo-s text-flojo">
-            {T.error}
+            {error === 'texto' ? T.textoCambio : T.error}
           </p>
         )}
       </section>

@@ -78,7 +78,7 @@ describe('CompartirConElDocente (BZ2)', () => {
     expect(await screen.findByText('Listo: tu docente ve lo que dice arriba.')).toBeTruthy()
     const put = pedirJson.mock.calls.find(([, i]) => (i as RequestInit | undefined)?.method === 'PUT')!
     expect(put[0]).toBe('/api/autodidacta/70/curso')
-    expect(JSON.parse((put[1] as RequestInit).body as string)).toEqual({ compartir: true })
+    expect(JSON.parse((put[1] as RequestInit).body as string)).toEqual({ compartir: true, version: 'curso-2026-12-v1' })
     expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
     await userEvent.click(screen.getByRole('button', { name: 'Dejar de compartir' }))
     expect(await screen.findByText(/dejaste de compartir/)).toBeTruthy()

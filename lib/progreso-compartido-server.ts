@@ -6,6 +6,7 @@ import type { DecideNombre } from '@/lib/opiniones'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { cursosDisponibles, tieneLa076, tieneLa076ParaLeer } from '@/lib/cursos-institucion-server'
 import { consentimientoDelCursoVigente, cursosActivos } from '@/lib/cursos-institucion'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { leerRespuestasDeExamen } from '@/lib/resultados-de-examen-server'
 
 /**
@@ -32,7 +33,7 @@ export interface EstadoDelConsentimiento extends Consentimiento {
    * BZ2 · El curso del instituto en el que está la materia (con los cursos disponibles), o null. Si lo hay, `compartir` y `vigente`
    * son el consentimiento hacia la DOCENTE del curso, no el de BR3.
    */
-  curso: { id: number; nombre: string; docente: string; activo: boolean; /** E11 · La docente del curso además coordina el instituto. */ coordina?: true } | null
+  curso: { id: number; nombre: string; docente: string; activo: boolean; /** E11 · La docente del curso además coordina el instituto. */ coordina?: true; /** L40-d · La coordinación ve totales (variable prendida). */ totales?: true } | null
   /**
    * BZ2 · La casilla de BR3 («Compartir con tu profe», cuyo destinatario es el admin) no se muestra: la materia está en un curso o
    * viene de un programa asignado a un instituto y los cursos están disponibles (ahí «tu profe» sería el admin). No se oculta si
@@ -67,7 +68,7 @@ export async function leerConsentimiento(userId: string, materiaId: number): Pro
         WHERE t.id = ${materiaId} AND t.user_id = ${userId} AND t.personal = TRUE
       `) as Record<string, unknown>[]
       // «En un curso» es `curso_id IS NOT NULL`, aunque la docente ya no exista (cuenta borrada): se puede salir y no hay casilla de BR3.
-      if (x?.curso_id != null) curso = { id: Number(x.curso_id), nombre: String(x.curso ?? ''), docente: String(x.docente), activo: x.activo === true, ...(x.rol_docente === 'coordinacion' ? { coordina: true as const } : {}) }
+      if (x?.curso_id != null) curso = { id: Number(x.curso_id), nombre: String(x.curso ?? ''), docente: String(x.docente), activo: x.activo === true, ...(x.rol_docente === 'coordinacion' ? { coordina: true as const } : totalesDeLinkActivos() ? { totales: true as const } : {}) }
       oculta = curso !== null || (x?.institucion_id != null && !vigente)
       // En un curso, el consentimiento es el de la docente y vale solo con la versión actual del texto.
       if (curso) vigente = curso.activo && consentimientoDelCursoVigente({ ...c, version: typeof x.consentimiento_version === 'string' ? x.consentimiento_version : null }, curso.coordina)

@@ -628,7 +628,7 @@ for (const ancho of ANCHOS) {
 
     // Sin recargar: el filtro queda puesto en el panel al volver.
     await enLaBarra('Materias').click()
-    await page.getByRole('button', { name: MIS_MATERIAS.filtros }).click({ timeout: 60_000 })
+    await page.getByRole('button', { name: MIS_MATERIAS.filtros, exact: true }).click({ timeout: 60_000 })
     const filtrada = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/teacher/programs' && new URL(r.url()).searchParams.get('name') === 'zzz-ninguna')
     await filtro.fill('zzz-ninguna')
     expect(((await (await filtrada).json()) as { programs: unknown[] }).programs).toHaveLength(0)
@@ -646,7 +646,7 @@ for (const ancho of ANCHOS) {
 
     // El filtro seguía puesto: el caso no pasó porque el panel se hubiera vuelto a montar.
     await enLaBarra('Materias').click()
-    const botonDeFiltros = page.getByRole('button', { name: MIS_MATERIAS.filtros })
+    const botonDeFiltros = page.getByRole('button', { name: MIS_MATERIAS.filtros, exact: true })
     await expect(botonDeFiltros).toBeVisible({ timeout: 60_000 })
     if ((await botonDeFiltros.getAttribute('aria-expanded')) !== 'true') await botonDeFiltros.click()
     await expect(filtro).toHaveValue('zzz-ninguna')
@@ -682,5 +682,46 @@ for (const ancho of ANCHOS) {
     await expect(entregaron).not.toContainText(cerro)
     console.log(`[L36] C505 ${ancho}: «${await entregaron.innerText()}»`)
     await foto(page, `c505-${ancho}`)
+  })
+}
+
+// ---------------------------------------------------------------------------
+// C500 · La docente con un curso del instituto y sin materias propias: sin esqueleto eterno. Exige las llaves de instituciones y cursos.
+// ---------------------------------------------------------------------------
+for (const ancho of ANCHOS) {
+  test(`C500 · ${ancho} · docente con un curso del instituto y sin materias: los accesos están, sin esqueleto`, async ({ page }) => {
+    const sql = await sqlPromesa
+    const docente = await docenteL36(sql, `inst${ancho}`)
+    const slug = `${PREFIJO_L36}inst${ancho}-${SUFIJO}`
+    const [instituto] = (await sql`INSERT INTO instituciones (nombre, slug, creada_por) VALUES (${`Instituto Prueba ${slug}`}, ${slug}, ${docente}) RETURNING id`) as { id: number }[]
+    try {
+      await sql`INSERT INTO miembros_institucion (institucion_id, user_id, rol) VALUES (${instituto.id}, ${docente}, 'docente')`
+      const [programa] = (await sql`
+        INSERT INTO programas_compartidos (slug, nombre, carrera, anio, nivel, temario, estado, creado_por, publicado_el, institucion_id)
+        VALUES (${`l36i${ancho}${SUFIJO}`.slice(0, 15)}, 'Programa Ficticio EQA L36', 'Carrera Ficticia', 1, 'Superior',
+                ${JSON.stringify([{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: TEMA }] }])}::jsonb, 'publicado', ${docente}, NOW(), ${instituto.id}) RETURNING id
+      `) as { id: number }[]
+      await sql`INSERT INTO cursos_institucion (institucion_id, docente_id, programa_compartido_id, nombre, token_hash, vence_el)
+                VALUES (${instituto.id}, ${docente}, ${programa.id}, 'Curso Ficticio EQA L36', ${`${slug}-hash`.padEnd(64, '0').slice(0, 64)}, NOW() + INTERVAL '60 days')`
+      await preparar(page, docente, ancho)
+      await page.goto('/teacher')
+      const hoy = contenido(page)
+      await expect(hoy.locator('[data-accesos-grandes]')).toBeVisible({ timeout: 90_000 })
+      await expect(hoy.locator('[data-acceso-cursos-del-instituto]').first()).toBeVisible()
+      await page.waitForTimeout(3_000)
+      await expect(hoy.locator('[data-accesos-grandes]')).toBeVisible()
+      await expect(hoy.locator('[data-accesos-leyendo]')).toHaveCount(0)
+      await expect(hoy.locator('[data-acceso-pendiente]')).toHaveCount(0)
+      await expect(hoy.locator('[data-sin-materia]')).toHaveCount(0)
+      const accesos = await hoy.locator('[data-accesos-grandes] :is(a, button)').count()
+      expect(accesos, 'hay accesos para tocar').toBeGreaterThan(0)
+      await sinDesborde(page)
+      await foto(page, `c500-instituto-${ancho}`)
+    } finally {
+      await sql`DELETE FROM cursos_institucion WHERE institucion_id = ${instituto.id}`
+      await sql`DELETE FROM miembros_institucion WHERE institucion_id = ${instituto.id}`
+      await sql`DELETE FROM programas_compartidos WHERE institucion_id = ${instituto.id}`
+      await sql`DELETE FROM instituciones WHERE id = ${instituto.id}`
+    }
   })
 }

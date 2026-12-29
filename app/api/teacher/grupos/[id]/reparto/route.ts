@@ -49,7 +49,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const datos = await proponerDelDiagnostico(teacher.id, classroomId, diagnosticoId)
     if (!datos) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
     // LS489: después de comprobar que el diagnóstico es suyo, las dos lecturas del plan van juntas.
-    const [bloqueo, plan] = await Promise.all([bloqueoIndividual(teacher.id, teacher.email), resumenDelPlan(teacher.id, teacher.email)])
+    const [bloqueo, plan] = await Promise.all([bloqueoIndividual(teacher.id, teacher.email, { grupoId: classroomId }), resumenDelPlan(teacher.id, teacher.email, new Date(), { grupoId: classroomId })])
     return NextResponse.json({
       disponible: true,
       // En el Aula las tareas a un subconjunto no vienen (B1): se dice antes de armar nada.
@@ -87,7 +87,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   try {
     if (!(await tieneLa053())) return NextResponse.json({ error: REPARTO.errores.sinActualizar }, { status: 409 })
-    const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
+    const bloqueo = await bloqueoIndividual(teacher.id, teacher.email, { grupoId: classroomId })
     if (bloqueo) return bloqueo
 
     const datos = await proponerDelDiagnostico(teacher.id, classroomId, pedido.data.diagnosticoId)
@@ -103,7 +103,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const recortada = { ...propuesta, practicas }
     const necesarios = cuestionariosNecesarios(recortada)
-    const quedan = cuestionariosQueQuedan(await resumenDelPlan(teacher.id, teacher.email))
+    const quedan = cuestionariosQueQuedan(await resumenDelPlan(teacher.id, teacher.email, new Date(), { grupoId: classroomId }))
     if (!entranTodas(necesarios, quedan)) {
       return NextResponse.json({ error: REPARTO.errores.noEntran(necesarios, quedan ?? 0), necesarios, quedan }, { status: 409 })
     }

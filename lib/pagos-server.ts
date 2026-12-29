@@ -13,7 +13,7 @@ import { alcanceDelPase, esAlcanceDeTodas, tipoDeTurnoDelAlcance, VARIABLE_DEL_P
 import { diaIsoAR } from '@/lib/fecha-ar'
 import { linkDePago, type NivelPlan } from '@/lib/planes'
 import { linkDeWhatsApp } from '@/lib/precios'
-import { armarCobro, descuentoDelInstituto, estadoDelPago, nuevoVencimiento, queSePaga, type Cobro, type PedidoDePago } from '@/lib/pagos'
+import { armarCobro, descuentoDelInstituto, estadoDelPago, nuevoVencimiento, queSePaga, type Cobro, type PedidoDePago, pagoVencido } from '@/lib/pagos'
 import { consultarPago, crearPreferencia, esDePrueba, type Pedir } from '@/lib/mercadopago'
 import { captureRouteFailure } from '@/lib/observability'
 import { premiarReferidos, validarCodigoDeReferido } from '@/lib/referidos-server'
@@ -582,17 +582,19 @@ export interface PagoLeido {
   /** E2: el pase de alumno vuelve a su materia. */
   plan?: string
   materia?: number | null
+  /** L40-b: pendiente hace más de 7 días. Solo presentación. */
+  vencido?: boolean
 }
 
 /** Para /precios/gracias: el pago, sólo si es de esta persona. */
-export async function leerPago(userId: string, pagoId: number): Promise<PagoLeido | null> {
+export async function leerPago(userId: string, pagoId: number, ahora: Date = new Date()): Promise<PagoLeido | null> {
   try {
     const filas = (await sql`
-      SELECT id, estado, monto, detalle, acreditado_el, plan FROM pagos WHERE id = ${pagoId} AND user_id = ${userId}
+      SELECT id, estado, monto, detalle, acreditado_el, plan, creado_el FROM pagos WHERE id = ${pagoId} AND user_id = ${userId}
     `) as Record<string, unknown>[]
     const f = filas[0]
     if (!f) return null
-    const detalle = (f.detalle ?? {}) as { descripcion?: string; materia?: number }
+    const detalle = (f.detalle ?? {}) as { descripcion?: string; materia?: number; revisar?: string }
     return {
       id: Number(f.id),
       estado: f.estado as PagoLeido['estado'],
@@ -601,6 +603,7 @@ export async function leerPago(userId: string, pagoId: number): Promise<PagoLeid
       acreditadoEl: f.acreditado_el ? new Date(String(f.acreditado_el)).toISOString() : null,
       plan: String(f.plan ?? ''),
       materia: detalle.materia ? Number(detalle.materia) : null,
+      vencido: pagoVencido({ estado: String(f.estado), creadoEl: f.creado_el as string | undefined, revisar: detalle.revisar }, ahora),
     }
   } catch (error) {
     if (faltaLaTabla(error)) return null
@@ -609,7 +612,7 @@ export async function leerPago(userId: string, pagoId: number): Promise<PagoLeid
 }
 
 /** Para /admin/planes: los últimos pagos. [] sin la 039. */
-export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docente: string; codigo: string | null; creadoEl: string; sinPersona: boolean; devuelto: boolean })[]> {
+export async function pagosRecientes(limite = 10, ahora: Date = new Date()): Promise<(PagoLeido & { docente: string; codigo: string | null; creadoEl: string; sinPersona: boolean; devuelto: boolean })[]> {
   try {
     const filas = (await sql`
       SELECT p.id, p.estado, p.monto, p.detalle, p.acreditado_el, p.codigo, p.creado_el, COALESCE(u.name, u.email, p.user_id) AS docente
@@ -625,6 +628,7 @@ export async function pagosRecientes(limite = 10): Promise<(PagoLeido & { docent
       docente: String(f.docente ?? T.admin.cuentaBorrada),
       codigo: typeof f.codigo === 'string' ? f.codigo : null,
       creadoEl: new Date(String(f.creado_el)).toISOString(),
+      vencido: pagoVencido({ estado: String(f.estado), creadoEl: f.creado_el as string, revisar: (f.detalle as { revisar?: string } | null)?.revisar }, ahora),
       // L32-b: aprobado por Mercado Pago pero sin cuenta a la que acreditar.
       sinPersona: (f.detalle as { sin_persona?: boolean } | null)?.sin_persona === true,
       // L32-c: llegó la devolución de ese pago.

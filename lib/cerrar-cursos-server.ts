@@ -36,3 +36,20 @@ export async function cerrarCursosDeLosProgramas(programaIds: readonly number[])
 }
 
 export const cerrarCursosDelPrograma = (programaId: number) => cerrarCursosDeLosProgramas([programaId])
+
+/**
+ * L37-a (C509) · Cuántos cursos abiertos hay sobre cada programa: lo que se cierra si se archiva o se desasigna. Sin ids, todos los
+ * programas con cursos abiertos. Sin la 076, ninguno.
+ */
+export async function cursosAbiertosPorPrograma(programaIds?: readonly number[]): Promise<Record<number, number>> {
+  const ids = programaIds ? programaIds.filter((n) => !esFuera(n)).slice(0, 500) : null
+  if (!(await tieneLa076())) return {}
+  const filas = (await sql`
+    SELECT programa_compartido_id AS programa_id, COUNT(*)::int AS n
+    FROM cursos_institucion
+    WHERE cerrado_el IS NULL AND (${ids}::int[] IS NULL OR programa_compartido_id = ANY(${ids}::int[]))
+    GROUP BY programa_compartido_id
+    LIMIT 1000
+  `) as { programa_id: number; n: number }[]
+  return Object.fromEntries(filas.map((f) => [Number(f.programa_id), Number(f.n)]))
+}

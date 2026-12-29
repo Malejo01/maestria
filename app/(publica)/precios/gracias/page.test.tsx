@@ -56,6 +56,16 @@ describe('BQ2 · /precios/gracias según el estado del pago', () => {
     expect(estadoVisible()).toBe('pendiente')
   })
 
+  it('L40-b · pendiente de más de 7 días: dice que venció, sin prometer que se acredita solo, y ofrece volver a Precios', async () => {
+    leerPago.mockResolvedValue(pago({ estado: 'pendiente', vencido: true }))
+    await ver({ pago: '41' })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T.gracias.vencido)
+    expect(screen.getByText(T.gracias.vencidoDetalle)).toBeTruthy()
+    expect(screen.queryByText(T.gracias.pendienteDetalle)).toBeNull()
+    expect(screen.getByRole('link', { name: T.gracias.volverAPrecios })).toBeTruthy()
+    expect(estadoVisible()).toBe('vencido')
+  })
+
   it('cancelado (reembolsado o contracargo) se lee como «no se pudo», no como acreditado', async () => {
     leerPago.mockResolvedValue(pago({ estado: 'cancelado' }))
     await ver({ pago: '41' })

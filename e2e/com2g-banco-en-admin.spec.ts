@@ -175,6 +175,8 @@ test('«Retirar» una pregunta de la siembra la saca del stock (y se reactiva al
   retiradas.push(id)
 
   await primera.click()
+  // C527: de a una también pide el motivo.
+  await admin.getByRole('alertdialog').getByRole('radio', { name: T.varias.motivos.clave }).check()
   await admin.getByRole('alertdialog').getByRole('button', { name: T.retirar.confirmar }).click()
   await expect(seccion.getByRole('status')).toContainText(T.retirar.retirada, { timeout: 30_000 })
 

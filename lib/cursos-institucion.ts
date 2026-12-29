@@ -34,6 +34,18 @@ export const CONSENTIMIENTO_CURSO_VERSION = 'curso-2026-12-v1'
 /** E11 · La del texto que ve la alumna cuando su docente además coordina el instituto (cambia la última frase). */
 export const CONSENTIMIENTO_CURSO_VERSION_COORDINACION = 'curso-2026-12-v1-coord'
 
+/**
+ * L40-d (H5) · La del texto que avisa que la coordinación ve totales (con MAESTRIA_COORDINACION_TOTALES_LINK=1). Para la docente
+ * vale igual que la primera; en los totales entra SOLO quien aceptó este texto (el anterior prometía «no ve nada»).
+ */
+export const CONSENTIMIENTO_CURSO_VERSION_TOTALES = 'curso-2026-12-v2-totales'
+
+/** L40-d · La versión del texto que la tarjeta le muestra a la alumna: la manda al aceptar, y se guarda solo si sigue siendo la vigente. */
+export function versionDelTextoMostrado(curso: { coordina?: boolean; totales?: boolean }): string {
+  if (curso.coordina) return CONSENTIMIENTO_CURSO_VERSION_COORDINACION
+  return curso.totales ? CONSENTIMIENTO_CURSO_VERSION_TOTALES : CONSENTIMIENTO_CURSO_VERSION
+}
+
 /** Las dos llaves juntas: sin cualquiera de las dos, los cursos no existen (404). Solo el valor exacto `1` prende. */
 /**
  * BZ5 (P2-8) · El texto del consentimiento, partido en dos párrafos en «No ve tus respuestas…» para que se lea mejor. NO cambia una palabra:
@@ -117,7 +129,8 @@ export function temaConSuficientesAlumnos(alumnosEnElTema: number): boolean {
  */
 export function consentimientoDelCursoVigente(fila: { compartir: boolean; compartidoEn: string | null; retiradoEn: string | null; version: string | null }, docenteCoordina = false): boolean {
   const vigente = docenteCoordina ? CONSENTIMIENTO_CURSO_VERSION_COORDINACION : CONSENTIMIENTO_CURSO_VERSION
-  return fila.version === vigente && consentimientoVigente({ compartir: fila.compartir, compartidoEn: fila.compartidoEn, retiradoEn: fila.retiradoEn })
+  const vale = fila.version === vigente || (!docenteCoordina && fila.version === CONSENTIMIENTO_CURSO_VERSION_TOTALES)
+  return vale && consentimientoVigente({ compartir: fila.compartir, compartidoEn: fila.compartidoEn, retiradoEn: fila.retiradoEn })
 }
 
 // ── CI3 · La docente sugiere temas al curso (migración 077) ────────────────────────────────────────────────────────────────

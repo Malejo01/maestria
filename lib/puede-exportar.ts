@@ -7,8 +7,10 @@ import type { ResumenDelPlan } from '@/lib/planes'
  * es de interfaz: se pregunta el plan antes de descargar. Si no se puede
  * saber (la lectura falla), se deja exportar: la válvula de siempre.
  */
-export async function puedeExportarAMoodle(): Promise<boolean> {
-  const res = await pedirJson<{ plan: ResumenDelPlan }>('/api/teacher/plan')
+export async function puedeExportarAMoodle(materiaId?: number): Promise<boolean> {
+  const res = await pedirJson<{ plan: ResumenDelPlan; sinPlan?: { materias: number[] } }>('/api/teacher/plan')
   if (!('data' in res)) return true
+  // L40-c: lo de un curso del instituto se exporta aunque el plan personal no lo incluya.
+  if (materiaId !== undefined && res.data.sinPlan?.materias.includes(materiaId)) return true
   return res.data.plan.permiteImprimirYMoodle !== false
 }

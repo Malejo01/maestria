@@ -6,12 +6,13 @@ const m = vi.hoisted(() => ({
   miInstitucion: vi.fn(),
   crearCurso: vi.fn(),
   cursosDeLaDocente: vi.fn(),
+  cursosCerrados: vi.fn(),
   programasParaCurso: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => m.viewer.actual }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
-vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, crearCurso: m.crearCurso, cursosDeLaDocente: m.cursosDeLaDocente, programasParaCurso: m.programasParaCurso }))
+vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, crearCurso: m.crearCurso, cursosDeLaDocente: m.cursosDeLaDocente, cursosCerradosDeLaDocente: m.cursosCerrados, programasParaCurso: m.programasParaCurso }))
 
 import { GET, POST } from './route'
 
@@ -24,6 +25,7 @@ beforeEach(() => {
   m.miInstitucion.mockResolvedValue({ id: 1, nombre: 'Instituto Demo', rol: 'docente' })
   m.crearCurso.mockResolvedValue({ ok: true, id: 9, token: 'T'.repeat(43), slug: 'demo', venceEl: '2027-01-19T00:00:00.000Z' })
   m.cursosDeLaDocente.mockResolvedValue([])
+  m.cursosCerrados.mockResolvedValue([])
   m.programasParaCurso.mockResolvedValue([])
 })
 
@@ -91,7 +93,7 @@ describe('/api/teacher/institucion/cursos (BZ2)', () => {
   it('GET: los cursos y los programas de la docente (solo con su id)', async () => {
     m.cursosDeLaDocente.mockResolvedValue([{ id: 1 }])
     m.programasParaCurso.mockResolvedValue([{ id: 5 }])
-    expect(await (await GET()).json()).toEqual({ cursos: [{ id: 1 }], programas: [{ id: 5 }] })
+    expect(await (await GET()).json()).toEqual({ cursos: [{ id: 1 }], cerrados: [], programas: [{ id: 5 }] })
     expect(m.cursosDeLaDocente).toHaveBeenCalledWith('doc-1')
     expect(m.programasParaCurso).toHaveBeenCalledWith('doc-1')
   })
@@ -101,5 +103,14 @@ describe('/api/teacher/institucion/cursos (BZ2)', () => {
     const r = await post({ nombre: 'X', programaId: 1 })
     expect(r.status).toBe(500)
     expect(JSON.stringify(await r.json())).not.toContain('boom')
+  })
+})
+
+describe('L37-a · C510: GET trae también los cerrados', () => {
+  it('los de quien llama', async () => {
+    const cerrado = { id: 2, nombre: 'B', programa: 'P', cerradoEl: '2026-11-01T10:00:00.000Z', motivo: null }
+    m.cursosCerrados.mockResolvedValue([cerrado])
+    expect(await (await GET()).json()).toEqual({ cursos: [], cerrados: [cerrado], programas: [] })
+    expect(m.cursosCerrados).toHaveBeenCalledWith('doc-1')
   })
 })

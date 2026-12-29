@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ getViewer: vi.fn(), getTeacherViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn(), semana: vi.fn(), tareas: vi.fn() }))
+const m = vi.hoisted(() => ({ getViewer: vi.fn(), getTeacherViewer: vi.fn(), plan: vi.fn(), disponibles: vi.fn(), mia: vi.fn(), estados: vi.fn(), cursos: vi.fn(), semana: vi.fn(), tareas: vi.fn(), sql: vi.fn() }))
+vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/tareas-del-docente-server', () => ({ leerTareasDelDocente: m.tareas }))
 vi.mock('@/lib/esta-semana-server', () => ({ leerEstaSemana: m.semana }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer, getTeacherViewer: m.getTeacherViewer }))
@@ -22,6 +23,7 @@ beforeEach(() => {
   m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
   m.estados.mockResolvedValue(new Map())
   m.cursos.mockResolvedValue([])
+  m.sql.mockResolvedValue([])
   m.semana.mockResolvedValue({ resumen: { total: 2 }, examenes: [] })
   m.tareas.mockResolvedValue([{ id: 1, title: 'Primer parcial', created_at: new Date('2026-12-01T10:00:00Z') }])
 })
@@ -291,5 +293,47 @@ describe('/teacher · coordinación y curso del instituto en «Hoy» (L28-b, C44
   it('fuera de «Hoy» no se pasa nada', async () => {
     m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
     expect(await leer({ seccion: 'tareas' })).toMatchObject({ coordinacion: false, conCursoDelInstituto: false })
+  })
+})
+
+describe('/teacher · coordinación sin materias, desde el servidor (L37-d, C518)', () => {
+  const leer = async (q: Record<string, string> = {}) => (await Pagina({ searchParams: Promise.resolve(q) })).props
+  const consulta = () => (m.sql.mock.calls[0][0] as string[]).join('?').replace(/\s+/g, ' ')
+  beforeEach(() => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+  })
+  it('sin materias lo pasa en true, con el criterio de la lista y LIMIT 1', async () => {
+    expect((await leer()).coordinaSinMaterias).toBe(true)
+    expect(m.sql).toHaveBeenCalledTimes(1)
+    expect(consulta()).toContain('SELECT 1 FROM teacher_programs')
+    expect(consulta()).toContain("status = 'active'")
+    expect(consulta()).toContain("COALESCE((to_jsonb(teacher_programs) ->> 'personal')::boolean, false) = false")
+    expect(consulta()).toContain('LIMIT 1')
+    expect(m.sql.mock.calls[0]).toContain('doc-1')
+  })
+  it('con materias, false', async () => {
+    m.sql.mockResolvedValue([{ '?column?': 1 }])
+    expect((await leer()).coordinaSinMaterias).toBe(false)
+  })
+  it('no depende de que los cursos estén disponibles', async () => {
+    m.disponibles.mockResolvedValue(false)
+    expect((await leer()).coordinaSinMaterias).toBe(true)
+  })
+  it('si la lectura falla, false y se avisa', async () => {
+    m.sql.mockRejectedValue(new Error('x'))
+    expect((await leer()).coordinaSinMaterias).toBe(false)
+    expect(captura).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'coordinacion-sin-materias' }))
+  })
+  it('sin coordinación o fuera de «Hoy» no consulta', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'docente' })
+    expect((await leer()).coordinaSinMaterias).toBe(false)
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect((await leer({ seccion: 'tareas' })).coordinaSinMaterias).toBe(false)
+    expect(m.sql).not.toHaveBeenCalled()
+  })
+  it('con un JWT que dice DOCENTE y una base que no, no consulta', async () => {
+    m.getTeacherViewer.mockResolvedValue(null)
+    expect((await leer()).coordinaSinMaterias).toBe(false)
+    expect(m.sql).not.toHaveBeenCalled()
   })
 })

@@ -54,7 +54,10 @@ export async function PUT(req: Request) {
   const destino = destinoDe(req.url)
   if (!destino) return NextResponse.json({ error: ERRORES_API.faltaElAlumno }, { status: 400 })
   // B1: la ficha es una función individual (plan Particular).
-  const soloParticular = await bloqueoIndividual(teacher.id, teacher.email)
+  const soloParticular = await bloqueoIndividual(teacher.id, teacher.email, {
+    alumnoId: 'userId' in destino ? destino.userId : null,
+    invitacionId: 'invitacionId' in destino ? destino.invitacionId : null,
+  })
   if (soloParticular) return soloParticular
 
   const datos = fichaSchema.safeParse(await req.json().catch(() => null))

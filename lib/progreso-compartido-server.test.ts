@@ -255,6 +255,18 @@ describe('BZ2 · leerConsentimiento con los cursos del instituto', () => {
     expect((await leerConsentimiento('u1', 7))?.curso).not.toHaveProperty('coordina')
   })
 
+  it('L40-d: `totales` (texto nuevo) solo con la variable prendida y una docente que no coordina', async () => {
+    conLlaves()
+    sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([enCurso])
+    expect((await leerConsentimiento('u1', 7))?.curso).not.toHaveProperty('totales')
+    vi.stubEnv('MAESTRIA_COORDINACION_TOTALES_LINK', '1')
+    sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([enCurso])
+    expect(await leerConsentimiento('u1', 7)).toMatchObject({ vigente: true, curso: { totales: true } })
+    sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([{ ...enCurso, rol_docente: 'coordinacion' }])
+    expect((await leerConsentimiento('u1', 7))?.curso).not.toHaveProperty('totales')
+    vi.stubEnv('MAESTRIA_COORDINACION_TOTALES_LINK', '')
+  })
+
   it('con el texto de una versión vieja el consentimiento NO vale: la casilla vuelve a pedirse sin marcar', async () => {
     conLlaves()
     sqlMock.mockResolvedValueOnce([compartiendo]).mockResolvedValueOnce([{ ...enCurso, consentimiento_version: 'curso-2026-11-v0' }])

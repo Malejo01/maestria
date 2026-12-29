@@ -1,5 +1,6 @@
 'use client'
 
+import { focoDejadoPorElRescate } from '@/lib/foco-al-navegar'
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, Clock } from 'lucide-react'
@@ -18,7 +19,7 @@ import { cursoPorUnidad, filtrarAlumnosDelCurso, ordenarAlumnosDelCurso, type Al
 import { MIN_ALUMNOS_QUE_COMPARTEN, type EstadoDelLinkDelCurso } from '@/lib/cursos-institucion'
 import { fechaLargaAR } from '@/lib/fecha-ar'
 import { pedirJson } from '@/lib/pedir-json'
-import { CURSOS_INSTITUTO, SEGUIMIENTO_CURSO as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO, INSTITUCION, SEGUIMIENTO_CURSO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /** CG7a: «Ver temas» / «Ocultar temas» con chevron; el mismo botón en la tabla y en la tarjeta. */
@@ -108,6 +109,8 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
   // CJ3: se recalcula con las filas que quedan en pantalla (al «Quitar» baja sin recargar); nada nuevo del servidor salvo los nombres de las unidades.
   const porUnidad = useMemo(() => cursoPorUnidad(vista.unidades ?? [], alumnos), [vista.unidades, alumnos])
   const [copiado, setCopiado] = useState(false)
+  // L37 (C514): si copiar falla, se dice cómo copiarlo a mano.
+  const [noSeCopio, setNoSeCopio] = useState(false)
   const base = useId()
   // CG7a: qué alumnos tienen los temas abiertos vive acá y lo comparten la tabla y la tarjeta: cambiar de ancho no lo pierde.
   // CM2: el criterio es solo estado (no va a la URL ni a la base) y arranca por nombre, como llega del servidor: el primer dibujo no salta.
@@ -158,7 +161,8 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
     // El foco solo se mueve si está en ese botón o en `body` (el botón deshabilitado lo pierde): si ya está en otro control, no se toca.
     const activo = document.activeElement
     // El diálogo de confirmación todavía puede estar cerrándose: su botón no es «otro control» que ella eligió.
-    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]')) return
+    // L37 (C520): con el servidor lento, el rescate ya lo llevó al encabezado; ese tampoco es un lugar que ella eligió.
+    if (activo && activo !== document.body && activo !== boton && !activo.closest('[role="alertdialog"]') && !focoDejadoPorElRescate(activo)) return
     if (enfocar.destino === 'boton') boton?.focus()
     else campoDelLink.current?.focus()
   }, [enfocar, vista.cursoId])
@@ -187,8 +191,10 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
     try {
       await navigator.clipboard.writeText(url)
       setCopiado(true)
+      setNoSeCopio(false)
     } catch {
       setCopiado(false)
+      setNoSeCopio(true)
       campoDelLink.current?.focus()
     }
   }
@@ -201,6 +207,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
       nombre={nombre}
       alLinkNuevo={(l) => {
         setCopiado(false)
+        setNoSeCopio(false)
         setLink(l)
       }}
       alQuitar={(id) => {
@@ -222,6 +229,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
       <Boton variante="principal" onClick={() => void copiar(link.url)}>
         {copiado ? T.linkNuevo.copiado : T.linkNuevo.copiar}
       </Boton>
+      {noSeCopio && <p role="alert" className="cuerpo-s text-texto">{INSTITUCION.noPudimosCopiar}</p>}
     </div>
   )
 
@@ -231,7 +239,7 @@ export function SeguimientoDelCurso({ vista, sugerir, puedeArmar = false, linkDe
         <h2 id={idCurso} className="titulo-m break-words text-texto">{vista.curso}</h2>
         <p className="cuerpo-s break-words text-texto-suave">{vista.programa}</p>
         <p className="cuerpo-s font-semibold text-texto" data-comparten>{T.comparten(alumnos.length)}</p>
-        <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : T.noEsAnonimo}</p>
+        <p className="nota text-texto-suave">{vista.coordina ? T.noEsAnonimoSiCoordina : vista.coordinacionVeTotales ? T.noEsAnonimoConTotales : T.noEsAnonimo}</p>
       </header>
 
       {link?.delEncabezado && bloqueDelLink}
