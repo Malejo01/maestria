@@ -13,7 +13,7 @@ import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } 
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { esDocenteEnLaBase } from '@/lib/es-docente-server'
 import { ERRORES_API, MATERIA_DEL_INSTITUTO } from '@/lib/textos'
-import { esMateriaDelInstituto } from '@/lib/materia-del-instituto-server'
+import { esMateriaDelInstituto, esMateriaDelInstitutoOFalla } from '@/lib/materia-del-instituto-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 
 async function getTeacherProgram(programId: number, userId: string) {
@@ -281,7 +281,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     }
 
     // L51 (J3): se llevaría en cascada el grupo con sus alumnos. Solo contesta que sí para una materia propia.
-    if (await esMateriaDelInstituto(userId, programId)) {
+    if (await esMateriaDelInstitutoOFalla(userId, programId)) {
       return NextResponse.json({ error: MATERIA_DEL_INSTITUTO.noSeEdita }, { status: 403 })
     }
 

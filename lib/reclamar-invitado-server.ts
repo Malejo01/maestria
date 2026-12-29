@@ -13,7 +13,7 @@ import type { NombresDelTraspaso } from '@/lib/mismo-nombre'
 export type ResultadoDelReclamo =
   | { claimed: false; reason: 'ya_reclamado' }
   /** L53: `vigente` solo si la cookie era de un invitado unido a otro (el traspaso siguió ese salto). */
-  | { claimed: true; movedAttempts: number; movedMemberships: number; movedResults: number; vigente?: string }
+  | { claimed: true; movedAttempts: number; movedMemberships: number; movedResults: number; vigente?: string; /** L53-r2: materia del invitado que quedó archivada -> la de la cuenta. */ materias?: Record<string, number> }
 
 /**
  * CX1 · El traspaso de lo que un invitado practicó a la cuenta con la que entró. Es el cuerpo de `POST /api/student/guest/claim`,
@@ -57,7 +57,18 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
   let movedMemberships: number
   let movedResults: number
   // L53 (C653): los resultados de «Me preparo solo» también son progreso. Se cuentan antes de moverlos.
-  const contarResultados = () => sql`SELECT COUNT(*)::int AS n FROM autodidacta_resultados WHERE user_id = ${guestId}`
+  // L53-r2: en la misma lectura, y antes de archivarlas, las materias del invitado que la cuenta ya tiene (el navegador guarda el
+  // cuestionario a medias bajo el id viejo y lo pasa al de la cuenta).
+  const contarResultados = () => sql`
+    SELECT COUNT(*)::int AS n, (
+      SELECT json_object_agg(g.id, e.id)
+      FROM teacher_programs g JOIN teacher_programs e ON e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
+      WHERE g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active'
+    ) AS materias
+    FROM autodidacta_resultados WHERE user_id = ${guestId}
+  `
+  type Conteo = { n?: number; materias?: Record<string, number> | null }
+  let materias: Record<string, number> = {}
   try {
     const resultados = (await sql.transaction([
       sql`UPDATE quiz_attempts SET user_id = ${userId} WHERE user_id = ${guestId} RETURNING id`,
@@ -101,7 +112,9 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
     // (los otros no devuelven filas). El test 2 de reclamar-invitado-server.test.ts fija el orden de la transacción: si se mueve, se rompe.
     movedAttempts = resultados[0].length
     movedMemberships = resultados[4].length
-    movedResults = Number((resultados[6] as unknown as { n?: number }[])[0]?.n ?? 0)
+    const conteo = (resultados[6] as unknown as Conteo[])[0]
+    movedResults = Number(conteo?.n ?? 0)
+    materias = conteo?.materias ?? {}
   } catch (error) {
     // Falta una migración (tabla o columna): la transacción no hizo nada; se hace el camino paso a paso de siempre, cada paso con su válvula.
     if (!esFaltaDeMigracion(error)) throw error
@@ -131,7 +144,9 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
     `
     await sql`UPDATE ai_usage_log SET user_id = ${userId}, is_guest = false WHERE user_id = ${guestId}`
     try {
-      movedResults = Number(((await contarResultados()) as { n?: number }[])[0]?.n ?? 0)
+      const conteo = ((await contarResultados()) as Conteo[])[0]
+      movedResults = Number(conteo?.n ?? 0)
+      materias = conteo?.materias ?? {}
     } catch (falta) {
       if (!esFaltaDeMigracion(falta)) throw falta
       movedResults = 0
@@ -147,7 +162,7 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
   // BJ3: sus grupos pasaron a la cuenta: la barra del alumno se recalcula para ella.
   await escribirContextoDelAlumno(userId)
 
-  return { claimed: true, movedAttempts, movedMemberships, movedResults, ...(guestId !== guestIdInicial ? { vigente: guestId } : {}) }
+  return { claimed: true, movedAttempts, movedMemberships, movedResults, ...(guestId !== guestIdInicial ? { vigente: guestId } : {}), ...(Object.keys(materias).length > 0 ? { materias } : {}) }
 }
 
 /**

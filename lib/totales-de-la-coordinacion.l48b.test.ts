@@ -21,7 +21,7 @@ vi.mock('@/lib/db', () => ({
       const version = valores[partes.findIndex((p) => p.includes('t.consentimiento_version = '))]
       base.umbral = valores[partes.findIndex((p) => p.includes('HAVING COUNT(DISTINCT t.user_id) >= '))] as number
       const entran = [...base.alumnos.values()].filter((a) => a.compartir && a.version === version).length
-      return [{ alumnos: entran >= base.umbral ? entran : null, practicas: null, promedio: null }]
+      return [{ abiertos: 1, alumnos: entran >= base.umbral ? entran : null, practicas: null, promedio: null }]
     }
     return []
   },
@@ -65,9 +65,9 @@ describe('L48-4 · solo quien aceptó el texto nuevo', () => {
     expect(entran()).toBe(1)
   })
 
-  it('con uno solo el curso no llega al mínimo: la coordinación no ve ningún número', async () => {
+  it('con uno solo el curso no llega al mínimo: la coordinación ve cuántos cursos hay abiertos y ningún otro número', async () => {
     await losTres()
-    expect(await totalesDeLink('coord')).toEqual({ alumnos: null, practicas: null, promedio: null })
+    expect(await totalesDeLink('coord')).toEqual({ abiertos: 1, alumnos: null, practicas: null, promedio: null })
     expect(base.umbral).toBe(5)
   })
 

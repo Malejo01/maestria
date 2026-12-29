@@ -4,7 +4,7 @@ import { INSTITUCION } from '@/lib/textos'
 
 const t = INSTITUCION.coordinacion.totalesDeLink
 
-/** L40-d (H5) · Los totales de los cursos con link: tres números de todo el instituto. Ningún curso, nombre ni mail. */
+/** L40-d (H5) · Los totales de los cursos con link: cuántos cursos hay abiertos y tres números de todo el instituto. Ningún curso, nombre ni mail. */
 export function TotalesDeLink({ totales }: { totales: TotalesDeLosLinks }) {
   const idTitulo = useId()
   const filas = [
@@ -16,6 +16,7 @@ export function TotalesDeLink({ totales }: { totales: TotalesDeLosLinks }) {
     <section aria-labelledby={idTitulo} className="space-y-3" data-totales-de-link>
       <h2 id={idTitulo} className="titulo-m text-texto">{t.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{t.detalle}</p>
+      <p className="cuerpo-s font-semibold text-texto">{t.abiertos(totales.abiertos)}</p>
       {totales.alumnos === null ? (
         <p className="cuerpo-s text-texto-suave">{t.vacio}</p>
       ) : (

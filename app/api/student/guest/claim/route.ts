@@ -60,7 +60,7 @@ export async function POST(req?: Request) {
       }
     }
     const r = await reclamarInvitado(userId, guestId, session?.user?.name ?? null)
-    const response = NextResponse.json(r.claimed ? { claimed: true, movedAttempts: r.movedAttempts, movedMemberships: r.movedMemberships, movedResults: r.movedResults, borradores: borradoresDe(guestId, userId, r.vigente) } : { claimed: false, reason: r.reason })
+    const response = NextResponse.json(r.claimed ? { claimed: true, movedAttempts: r.movedAttempts, movedMemberships: r.movedMemberships, movedResults: r.movedResults, borradores: borradoresDe(guestId, userId, r.vigente, r.materias) } : { claimed: false, reason: r.reason })
     response.cookies.delete(GUEST_COOKIE_NAME)
     return response
   } catch (error) {

@@ -26,7 +26,7 @@ import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, INSTITUCION, SEGUIMIENTO_CURSO a
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, cerradosIniciales = [], programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor }: { cursosIniciales: CursoDeLaDocente[]; /** L37-a (C510). */ cerradosIniciales?: CursoCerrado[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string }) {
+export function CursosDocente({ cursosIniciales, cerradosIniciales = [], programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor, coordinacionVeTotales = false }: { cursosIniciales: CursoDeLaDocente[]; /** L37-a (C510). */ cerradosIniciales?: CursoCerrado[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** L54 (C663): la coordinación ve totales de los cursos con link (lo decide el servidor). */ coordinacionVeTotales?: boolean }) {
   const router = useRouter()
   const [cursos, setCursos] = useState(cursosIniciales)
   const [cerrados, setCerrados] = useState(cerradosIniciales)
@@ -238,7 +238,11 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
           <p className="cuerpo-s text-texto-suave">{T.docente.sinProgramas}</p>
         ) : (
           <form onSubmit={crear} className="space-y-3" noValidate>
-            <Campo id={idNombre} autoComplete="off" required aria-invalid={Boolean(errorDeCrear) && !nombre.trim()} etiqueta={T.docente.crear.nombre} ayuda={T.docente.crear.nombreAyuda} maxLength={LARGO_MAXIMO_NOMBRE_DE_CURSO} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+            <Campo id={idNombre} autoComplete="off" required aria-invalid={Boolean(errorDeCrear) && !nombre.trim()} etiqueta={T.docente.crear.nombre} ayuda={T.docente.crear.nombreAyuda} maxLength={LARGO_MAXIMO_NOMBRE_DE_CURSO} value={nombre} onChange={(e) => {
+              setNombre(e.target.value)
+              // L54 (C666): el error del nombre se va apenas se escribe.
+              if (e.target.value.trim()) setErrorDeCrear((previo) => (previo === T.docente.crear.errorNombre ? null : previo))
+            }} />
             <div className="space-y-1">
               <Etiqueta htmlFor={idPrograma}>{T.docente.crear.programa}</Etiqueta>
               <select id={idPrograma} required aria-required="true" aria-invalid={Boolean(errorDeCrear) && !programaId} className={CLASES_DE_CAMPO} value={programaId} onChange={(e) => setProgramaId(e.target.value)}>
@@ -408,7 +412,7 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
       <ConfirmarAccion
         abierto={aCerrar !== null}
         titulo={T.docente.cerrar.titulo(aCerrar?.nombre ?? '')}
-        detalle={T.docente.cerrar.detalle}
+        detalle={coordinacionVeTotales ? `${T.docente.cerrar.detalle} ${T.docente.cerrar.dejaDeContar}` : T.docente.cerrar.detalle}
         textoConfirmar={T.docente.cerrar.confirmar}
         textoCancelar={T.docente.cerrar.cancelar}
         textoOcupado={T.docente.cerrar.cerrando}

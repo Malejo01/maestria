@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
-import { pedirJson } from '@/lib/pedir-json'
+import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { cuerpoDeBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import type { SinPlan } from '@/lib/plan-del-curso-server'
 
@@ -29,6 +29,42 @@ export function usePlanVencido(activo: boolean): PlanVencido | null {
     }
   }, [activo])
 
+  return limiteDe(datos)
+}
+
+/** Si el plan no contesta en este tiempo, se dibuja igual: decide el servidor. */
+const ESPERA_DEL_PLAN_MS = 4000
+
+/**
+ * L53 · Para «Crear materia»: `llegado` es falso hasta saber el plan, así el paso 1 no se ve para cambiarse después por el límite.
+ * En cada apertura se lee de nuevo: después de pagar no vale lo guardado.
+ */
+export function usePlanParaCrear(activo: boolean): { llegado: boolean; vencido: PlanVencido | null } {
+  const [lectura, setLectura] = useState<{ datos: PlanDelPanel | null } | null>(null)
+  const [antes, setAntes] = useState(activo)
+  if (antes !== activo) {
+    setAntes(activo)
+    setLectura(null)
+  }
+  useEffect(() => {
+    if (!activo) return
+    let vigente = true
+    // Lo primero que llega queda: un límite tardío no le saca el formulario a quien ya lo está llenando.
+    const quedarse = (datos: PlanDelPanel | null) => {
+      if (vigente) setLectura((ya) => ya ?? { datos })
+    }
+    const espera = setTimeout(() => quedarse(null), ESPERA_DEL_PLAN_MS)
+    olvidarLectura('/api/teacher/plan')
+    void pedirJson<PlanDelPanel>('/api/teacher/plan').then((res) => quedarse('data' in res ? res.data : null))
+    return () => {
+      vigente = false
+      clearTimeout(espera)
+    }
+  }, [activo])
+  return { llegado: lectura !== null, vencido: limiteDe(lectura?.datos ?? null) }
+}
+
+function limiteDe(datos: PlanDelPanel | null): PlanVencido | null {
   if (datos?.plan?.estado !== 'vencido') return null
   const bloqueo = cuerpoDeBloqueo(datos.plan, 'vencido')
   // Los precios y los links solo los conoce el servidor: van en `renovar`.

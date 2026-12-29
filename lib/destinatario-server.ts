@@ -85,6 +85,22 @@ function pasosDeMaterias(guestId: string, userId: string, conCursos: boolean, co
       `,
     )
   }
+  // L54: el cobro del diagnóstico sigue a la materia, como los resultados; así el guardado de uno empezado como invitada lo
+  // encuentra y no cobra otra vez. Si la cuenta ya tiene uno igual (hora), no se duplica. Práctica y simulacro no se mudan: su
+  // cupo queda como antes.
+  pasos.push(
+    () => sql`
+      UPDATE autodidacta_usos u SET program_id = e.id
+      FROM teacher_programs g, teacher_programs e
+      WHERE u.user_id = ${guestId} AND u.tipo = 'diagnostico' AND u.program_id = g.id
+        AND g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
+        AND e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
+        AND NOT EXISTS (
+          SELECT 1 FROM autodidacta_usos x
+          WHERE x.user_id = e.user_id AND x.program_id = e.id AND x.tipo = u.tipo AND x.creado_el = u.creado_el
+        )
+    `,
+  )
   pasos.push(() =>
     conCursos
       ? sql`

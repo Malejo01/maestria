@@ -7,13 +7,15 @@ import { miInstitucion } from '@/lib/instituciones-server'
 
 /**
  * L40-d (H5) · Los totales de los cursos con link, para la coordinación. ÚNICA lectura de la coordinación sobre esos cursos, y solo
- * con MAESTRIA_COORDINACION_TOTALES_LINK=1. De la base sale UNA fila de números: ningún id, nombre ni mail de nadie.
+ * con MAESTRIA_COORDINACION_TOTALES_LINK=1. Además, cuántos cursos hay abiertos (L54, C664). De la base sale UNA fila de números: ningún id, nombre ni mail de nadie.
  *
  * Entra solo quien aceptó el texto que avisa de los totales (`CONSENTIMIENTO_CURSO_VERSION_TOTALES`) y sigue compartiendo. Un curso
  * suma solo con 5 o más así; las prácticas y la nota, solo si además 5 o más practicaron o tienen nota (la misma defensa contra la
  * resta de los temas de la institución).
  */
 export interface TotalesDeLosLinks {
+  /** L54 (C664): los cursos sin cerrar, tengan los alumnos que tengan. */
+  abiertos: number
   /** null: ningún curso llega al mínimo. */
   alumnos: number | null
   practicas: number | null
@@ -27,7 +29,9 @@ export async function totalesDeLink(userId: string): Promise<TotalesDeLosLinks |
   const mia = await miInstitucion(userId)
   if (!mia || mia.rol !== 'coordinacion') return null
   const [f] = (await sql`
-    SELECT SUM(x.alumnos)::int AS alumnos,
+    SELECT (SELECT COUNT(*) FROM cursos_institucion a
+            WHERE a.institucion_id = ${mia.id} AND a.cerrado_el IS NULL)::int AS abiertos,
+           SUM(x.alumnos)::int AS alumnos,
            SUM(x.practicas) FILTER (WHERE x.con_practica >= ${UMBRAL_DE_ALUMNOS})::int AS practicas,
            ROUND(SUM(x.suma_notas) FILTER (WHERE x.con_nota >= ${UMBRAL_DE_ALUMNOS})
                  / NULLIF(SUM(x.notas) FILTER (WHERE x.con_nota >= ${UMBRAL_DE_ALUMNOS}), 0), 1) AS promedio
@@ -51,5 +55,5 @@ export async function totalesDeLink(userId: string): Promise<TotalesDeLosLinks |
       HAVING COUNT(DISTINCT t.user_id) >= ${UMBRAL_DE_ALUMNOS}
     ) x
   `) as Record<string, unknown>[]
-  return { alumnos: numero(f?.alumnos), practicas: numero(f?.practicas), promedio: numero(f?.promedio) }
+  return { abiertos: Number(f?.abiertos ?? 0), alumnos: numero(f?.alumnos), practicas: numero(f?.practicas), promedio: numero(f?.promedio) }
 }

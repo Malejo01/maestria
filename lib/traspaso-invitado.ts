@@ -26,12 +26,17 @@ function guardadoEl(crudo: string | null): number {
   }
 }
 
-/** El portal y el dueño eran del invitado: en la cuenta no van. */
-function sinLoDelInvitado(crudo: string): string {
+/** El portal y el dueño eran del invitado: en la cuenta no van. `materia`: la de la cuenta, si la del invitado quedó archivada. */
+function sinLoDelInvitado(crudo: string, materia: number | null): string {
   try {
-    const borrador = JSON.parse(crudo) as { config?: { duenio?: string; autodidacta?: { portal?: unknown } } }
+    const borrador = JSON.parse(crudo) as { id?: string; config?: { subject?: string; duenio?: string; autodidacta?: { programId?: number; portal?: unknown } } }
     delete borrador.config?.duenio
     delete borrador.config?.autodidacta?.portal
+    if (materia !== null) {
+      borrador.id = `${PREFIJO_DE_MATERIA}${materia}`
+      if (borrador.config) borrador.config.subject = `autodidacta-${materia}`
+      if (borrador.config?.autodidacta) borrador.config.autodidacta.programId = materia
+    }
     return JSON.stringify(borrador)
   } catch {
     return crudo
@@ -43,9 +48,10 @@ function sinLoDelInvitado(crudo: string): string {
  * a las claves de la cuenta. Sin reclamo («No soy …», 409, ya reclamado) no se toca nada. Si la cuenta ya tiene uno más nuevo, gana.
  */
 export function moverBorradoresDelInvitado(respuesta: unknown): void {
-  const r = (respuesta ?? {}) as { claimed?: unknown; traspaso?: unknown; borradores?: { de?: unknown; a?: unknown } }
-  if (r.claimed !== true && r.traspaso === undefined) return
-  const { de, a } = r.borradores ?? {}
+  // El servidor solo manda `borradores` si reclamó (también en un «Sumarme» que después falló).
+  const r = (respuesta ?? {}) as { claimed?: unknown; borradores?: { de?: unknown; a?: unknown; materias?: Record<string, unknown> } }
+  if (r.claimed === false) return
+  const { de, a, materias } = r.borradores ?? {}
   if (!Array.isArray(de) || typeof a !== 'string' || !a) return
   try {
     const almacen = window.localStorage
@@ -54,8 +60,10 @@ export function moverBorradoresDelInvitado(respuesta: unknown): void {
       const origen = `maestria:borrador:${invitado}:${PREFIJO_DE_MATERIA}`
       for (const clave of Object.keys(almacen).filter((c) => c.startsWith(origen))) {
         const crudo = almacen.getItem(clave)
-        const destino = `maestria:borrador:${a}:${PREFIJO_DE_MATERIA}${clave.slice(origen.length)}`
-        if (crudo && guardadoEl(crudo) > guardadoEl(almacen.getItem(destino))) almacen.setItem(destino, sinLoDelInvitado(crudo))
+        const vieja = clave.slice(origen.length)
+        const nueva = typeof materias?.[vieja] === 'number' ? (materias[vieja] as number) : null
+        const destino = `maestria:borrador:${a}:${PREFIJO_DE_MATERIA}${nueva ?? vieja}`
+        if (crudo && guardadoEl(crudo) > guardadoEl(almacen.getItem(destino))) almacen.setItem(destino, sinLoDelInvitado(crudo, nueva))
         almacen.removeItem(clave)
       }
     }

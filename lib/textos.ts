@@ -8265,7 +8265,8 @@ export const INSTITUCION = {
     /** Borrador (L29), C455: en esta pantalla se dice «grupo». */
     detalle: 'Los grupos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
-    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un grupo con menos de 5 alumnos se muestra en rangos, no en números exactos.',
+    /** Borrador L54 (C665): la pantalla tiene «Generar link» y «Quitar»; lo de solo lectura son los números. */
+    soloLectura: 'Los grupos y los totales son solo de lectura. Por privacidad, lo que viene de un grupo con menos de 5 alumnos se muestra en rangos, no en números exactos.',
     /** Borrador (L37), C515 */
     quienHaceQue: 'Los cursos con link los arma cada docente; los programas y el portal los maneja MaestrIA.',
     misCursos: 'Mis cursos del instituto',
@@ -8288,6 +8289,8 @@ export const INSTITUCION = {
     /** Aprobado I2 (29/12) por el consejo: son rótulos de la sección que I2 prende, no texto de privacidad. Los totales de los cursos con link. Solo con la variable prendida. */
     totalesDeLink: {
       titulo: 'Totales de los cursos con link',
+      /** Borrador L54 (C664): solo el número, también con menos de 5 alumnos. */
+      abiertos: (n: number) => `Cursos con link abiertos: ${n}`,
       detalle: 'Sin nombres ni mails de alumnos. Cuenta a quienes eligieron compartir su avance, en cursos donde comparten 5 o más.',
       vacio: 'Todavía no hay un curso con link donde compartan 5 alumnos o más.',
       /** Borrador L51 (C619): el total suma solo los cursos donde comparten 5 o más. */
@@ -8321,7 +8324,8 @@ export const INSTITUCION = {
     /** CG7c · La ayuda del total, en un desplegable. */
     totalVisibleAyuda: 'Suma de los números exactos: no incluye los grupos que se muestran en rango ni es el total del instituto',
     temasTitulo: 'Temas que más cuestan en todo el instituto',
-    temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los grupos de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba.',
+    /** Borrador L54 (C664). */
+    temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los grupos de tareas de 5 alumnos o más. Por eso puede no coincidir con la tabla de arriba. No incluye los cursos con link.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
     aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${contar(alumnos, 'alumno', 'alumnos')}`,
   },
@@ -9620,6 +9624,11 @@ const loQueVeTuDocente = (docente: string, curso: string) =>
  * El texto del consentimiento dice EXACTAMENTE lo que ve la docente; si cambia, sube `CONSENTIMIENTO_CURSO_VERSION` (lib/cursos-institucion.ts).
  */
 export const CURSOS_INSTITUTO = {
+  /** Borrador L54 (C662) · Para quien era de un curso que se cerró: en el link y en su materia. */
+  cerrado: {
+    titulo: 'Este curso se cerró',
+    detalle: 'Tu docente ya no ve tu avance. Tus resultados siguen siendo tuyos.',
+  },
   /** La pantalla de la docente: /teacher/institucion/cursos. */
   docente: {
     titulo: 'Cursos del instituto',
@@ -9702,12 +9711,16 @@ export const CURSOS_INSTITUTO = {
       boton: 'Cerrar curso',
       titulo: (nombre: string) => `¿Cerrar el curso «${nombre}»?`,
       detalle: 'El link deja de servir y todos tus alumnos salen del curso: dejás de ver su avance. Sus resultados siguen siendo suyos. Un curso cerrado no se vuelve a abrir.',
+      /** Borrador L54 · C663: se suma al detalle solo si la coordinación ve totales de los cursos con link. */
+      dejaDeContar: 'La coordinación deja de contar este curso en sus totales.',
       confirmar: 'Sí, cerrar el curso',
       cancelar: 'Cancelar',
       cerrando: 'Cerrando…',
       listo: (nombre: string) => `Listo: cerraste el curso «${nombre}».`,
       error: 'No pudimos cerrar el curso. Probá de nuevo.',
       /** Borrador (L48), J5: lo que cambia en el plan al cerrar. */
+      /** Borrador L53: varias materias en una frase. */
+      materias: (nombres: string[]) => nombres.join(' y '),
       /** Borrador L51 · C614. */
       pasanAlPlan: (n: number, materia: string) =>
         n === 1 ? `1 alumno sigue en el grupo de tareas de ${materia} y pasa a contar en tu plan.` : `${n} alumnos siguen en el grupo de tareas de ${materia} y pasan a contar en tu plan.`,

@@ -49,7 +49,32 @@ export async function firmarCobro(userId: string, programId: number, ahora = Dat
  */
 export async function cobroEsValido(userId: string, programId: number, cobro: unknown, ahora = Date.now()): Promise<boolean> {
   if (!esCobroConForma(cobro) || !cobroVigente(cobro.emitidoEn, ahora)) return false
-  return verificar(contenidoDelCobro(userId, programId, cobro.emitidoEn), cobro.firma)
+  if (await verificar(contenidoDelCobro(userId, programId, cobro.emitidoEn), cobro.firma)) return true
+  for (const { invitado, materia } of await paresDelInvitado(userId, programId)) {
+    if (await verificar(contenidoDelCobro(invitado, Number(materia), cobro.emitidoEn), cobro.firma)) return true
+  }
+  return false
+}
+
+/**
+ * L53-r2 · Un diagnóstico empezado como invitado y terminado ya con la cuenta: el cobro está firmado con el id del invitado (y, si la
+ * cuenta ya tenía esa materia, con la del invitado, que quedó archivada). Vale para los invitados que ESTA cuenta reclamó y, además de
+ * esta materia, para las suyas del mismo programa compartido.
+ */
+async function paresDelInvitado(userId: string, programId: number): Promise<{ invitado: string; materia: number }[]> {
+  try {
+    const filas = (await sql`
+      SELECT g.id AS invitado, m.id AS materia
+      FROM users g
+      JOIN teacher_programs o ON o.id = ${programId} AND o.user_id = ${userId} AND o.personal = TRUE
+      JOIN teacher_programs m ON m.user_id = ${userId} AND m.personal = TRUE AND (m.id = o.id OR m.programa_compartido_id = o.programa_compartido_id)
+      WHERE g.is_guest = TRUE AND g.claimed_by_user_id = ${userId}
+    `) as { invitado: string; materia: number }[]
+    return Array.isArray(filas) ? filas : []
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return []
+    throw error
+  }
 }
 
 /** ¿Es una materia personal de este usuario? Lo ajeno es 404 y no se escribe nada. Sin la 040, nada es suyo. */

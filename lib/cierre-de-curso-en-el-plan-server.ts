@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { cabeEnElGratis } from '@/lib/planes'
 import { resumenDelPlan } from '@/lib/planes-server'
+import { CURSOS_INSTITUTO } from '@/lib/textos'
 
 /**
  * L48-8 (J5) · Qué pasa con el plan si la docente cierra este curso del instituto: cuántos alumnos empiezan a contar y, si con
@@ -41,7 +42,7 @@ export async function alCerrarElCurso(docenteId: string, email: string | null, c
   const pasan = despues.total - hoy.total
   if (pasan <= 0) return NADIE
   const plan = await resumenDelPlan(docenteId, email)
-  const materia = [...new Set(filas.map((f) => f.materia))].join(' y ')
+  const materia = CURSOS_INSTITUTO.docente.cerrar.materias([...new Set(filas.map((f) => f.materia))])
   return { pasan, total: despues.total, materia, corto: cortoPara(plan, despues) }
 }
 

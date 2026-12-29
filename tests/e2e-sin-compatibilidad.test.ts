@@ -4,6 +4,9 @@ import { join } from 'node:path'
 import { firmarCobroConSecreto, secretoDeStaging } from '@/e2e/cobro-firmado'
 import { firmarCobro, cobroEsValido } from '@/lib/cobro-del-diagnostico-server'
 
+// L53-r2: con una firma que no es de quien pregunta, el servidor mira además sus invitados reclamados (acá, ninguno).
+vi.mock('@/lib/db', () => ({ sql: async () => [] }))
+
 /**
  * CS2 (C146) · Los e2e del diagnóstico recorren el camino real de CQ1 (cobro firmado), no la compatibilidad que vence el 1/1/2027.
  * Y el secreto con que se firma no sale de la función que firma.

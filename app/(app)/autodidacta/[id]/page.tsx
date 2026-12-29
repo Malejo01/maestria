@@ -162,7 +162,8 @@ export default function MateriaAutodidactaPage() {
   }, [errorDeGen])
 
   // L53 (C651): antes de generar otra se ofrece la que quedó a medias en esta materia (se pisa: hay un solo lugar).
-  const { antes, aviso: avisoDeLoEmpezado } = useAntesDePracticar(`materia-${id}`)
+  // Al «Salir» sin elegir se vuelve a ofrecer el de la entrada: si no, no queda ningún «Seguir» a la vista.
+  const { antes, aviso: avisoDeLoEmpezado } = useAntesDePracticar(`materia-${id}`, () => setLlegoConTema(false))
   // Con `?practicar=` el que pregunta es ese aviso: el de la entrada no se dibuja debajo (serían dos diálogos).
   const [llegoConTema, setLlegoConTema] = useState(false)
 

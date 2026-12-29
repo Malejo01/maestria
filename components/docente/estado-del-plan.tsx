@@ -34,7 +34,8 @@ export function queMostrar(datos: PlanDelPanel | null): 'nada' | 'por-vencer' | 
 function useVolvioAlGratis(estado: string | undefined, quien: string): boolean {
   const [volvio, setVolvio] = useState(false)
   useEffect(() => {
-    if (!estado) return
+    // L53: sin saber de quién es (el perfil todavía no llegó) no se lee ni se guarda: la clave sería la de cualquiera.
+    if (!estado || !quien) return
     const clave = `maestria:plan-vencido:${quien}`
     try {
       if (estado === 'vencido') return window.localStorage.setItem(clave, '1')

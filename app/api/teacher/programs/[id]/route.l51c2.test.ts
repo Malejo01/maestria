@@ -5,7 +5,7 @@ const { sqlMock, cursosSinPlan } = vi.hoisted(() => ({ sqlMock: vi.fn(), cursosS
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => ({ id: 'doc', isGuest: false }) }))
 vi.mock('@/lib/es-docente-server', () => ({ esDocenteEnLaBase: async () => true }))
-vi.mock('@/lib/plan-del-curso-server', () => ({ cursosSinPlan }))
+vi.mock('@/lib/plan-del-curso-server', () => ({ cursosSinPlan, cursosSinPlanOFalla: cursosSinPlan }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { MATERIA_DEL_INSTITUTO as T } from '@/lib/textos'

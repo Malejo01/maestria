@@ -406,6 +406,7 @@ export function BorradorDePractica({
   alCerrar,
   conSalir = false,
   callado = false,
+  alSalir,
 }: {
   /** CL1: el borrador que se lee: `practica` (/practicar) o `materia-<id>` («Me preparo solo»). */
   id?: string
@@ -418,6 +419,8 @@ export function BorradorDePractica({
   conSalir?: boolean
   /** L53 (C651): no ofrece nada (ya lo está ofreciendo otro). */
   callado?: boolean
+  /** L53-r2 · Solo cuando se salió sin elegir (no al seguir ni al empezar de nuevo). */
+  alSalir?: () => void
 }) {
   const viewerId = useViewerId()
   const [cerrado, setCerrado] = useState(false)
@@ -463,6 +466,7 @@ export function BorradorDePractica({
   const salir = () => {
     setCerrado(true)
     alCerrar?.()
+    alSalir?.()
   }
 
   // CM6b · En `document.body`: ningún ancestro de la página la ata a su bloque (sólo se dibuja con `viewerId`, o sea, en el cliente).

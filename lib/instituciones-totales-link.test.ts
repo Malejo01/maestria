@@ -41,7 +41,7 @@ describe('prendida', () => {
   it('devuelve solo números, aunque la fila trajera de más, y la consulta no selecciona a nadie', async () => {
     sqlMock.mockResolvedValueOnce([{ alumnos: 12, practicas: 30, promedio: '7.4', name: 'Ana Sembrada', email: 'ana@ejemplo.test' }])
     const r = await totalesDeLink('coord')
-    expect(r).toEqual({ alumnos: 12, practicas: 30, promedio: 7.4 })
+    expect(r).toEqual({ abiertos: 0, alumnos: 12, practicas: 30, promedio: 7.4 })
     expect(JSON.stringify(r)).not.toMatch(/Sembrada|ejemplo\.test/)
     expect(texto()).not.toMatch(/\bname\b|email|subject_name|c\.nombre/)
     expect(texto()).toContain('t.consentimiento_version = ?')
@@ -52,7 +52,7 @@ describe('prendida', () => {
 
   it('sin ningún curso que llegue al mínimo, todo null', async () => {
     sqlMock.mockResolvedValueOnce([{ alumnos: null, practicas: null, promedio: null }])
-    expect(await totalesDeLink('coord')).toEqual({ alumnos: null, practicas: null, promedio: null })
+    expect(await totalesDeLink('coord')).toEqual({ abiertos: 0, alumnos: null, practicas: null, promedio: null })
   })
 })
 

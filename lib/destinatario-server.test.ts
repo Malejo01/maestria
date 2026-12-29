@@ -167,12 +167,12 @@ describe('CZ2 · con la 079, los resultados de la duplicada pasan a la materia d
     expect(t).toContain("g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL")
     expect(t).toContain("e.user_id = ? AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id")
   })
-  it('no mueve usos, trabajos prácticos ni opiniones de materia: esos siguen solo por user_id', async () => {
+  it('el paso de los resultados no toca usos, trabajos prácticos ni opiniones; los de diagnóstico se mudan de materia en su propio paso (L54)', async () => {
     m.hay079 = true
     await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
     expect(m.sentencias[juntar()]).not.toMatch(/autodidacta_usos|trabajos_entregados|opiniones_materia|quiz_attempts/)
     for (const tabla of ['autodidacta_usos', 'trabajos_entregados', 'opiniones_materia']) {
-      const t = m.sentencias.filter((s) => s.startsWith(`UPDATE ${tabla}`))
+      const t = m.sentencias.filter((s) => s.startsWith(`UPDATE ${tabla}`) && !s.startsWith('UPDATE autodidacta_usos u SET program_id'))
       expect(t).toEqual([`UPDATE ${tabla} SET user_id = ? WHERE user_id = ?`])
     }
   })
@@ -186,6 +186,7 @@ describe('CZ2 · con la 079, los resultados de la duplicada pasan a la materia d
     await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
     expect(m.sentencias.some((s) => s.includes('movido_de') && !s.includes('information_schema'))).toBe(false)
     expect(m.sentencias.filter((s) => /^UPDATE (teacher_programs|autodidacta_|trabajos_|opiniones_)/.test(s))).toEqual([
+      'UPDATE autodidacta_usos u SET program_id = e.id FROM teacher_programs g, teacher_programs e WHERE u.user_id = ? AND u.tipo = \'diagnostico\' AND u.program_id = g.id AND g.user_id = ? AND g.personal = TRUE AND g.status = \'active\' AND g.programa_compartido_id IS NOT NULL AND e.user_id = ? AND e.personal = TRUE AND e.status = \'active\' AND e.programa_compartido_id = g.programa_compartido_id AND NOT EXISTS ( SELECT 1 FROM autodidacta_usos x WHERE x.user_id = e.user_id AND x.program_id = e.id AND x.tipo = u.tipo AND x.creado_el = u.creado_el )',
       "UPDATE teacher_programs g SET status = 'archived', updated_at = NOW() WHERE g.user_id = ? AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL AND EXISTS ( SELECT 1 FROM teacher_programs e WHERE e.user_id = ? AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id )",
       'UPDATE teacher_programs SET user_id = ?, updated_at = NOW() WHERE user_id = ? AND personal = TRUE',
       'UPDATE autodidacta_resultados SET user_id = ? WHERE user_id = ?',
@@ -231,10 +232,11 @@ describe('DC1 · consultasDelTraspasoDeInvitado', () => {
     const claves = [
       /UPDATE teacher_programs SET curso_id = NULL/,
       /UPDATE autodidacta_resultados r SET program_id = e\.id, movido_de/,
+      /UPDATE autodidacta_usos u SET program_id/,
       /UPDATE teacher_programs g SET status = 'archived'/,
       /UPDATE teacher_programs SET user_id/,
       /UPDATE autodidacta_resultados SET user_id/,
-      /UPDATE autodidacta_usos/,
+      /UPDATE autodidacta_usos SET user_id/,
       /UPDATE trabajos_entregados/,
       /UPDATE opiniones_materia/,
       /UPDATE classroom_assignment_alumnos g/,

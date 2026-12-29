@@ -21,7 +21,7 @@ const TOPE_DE_ESPERA_MS = 4000
  * «Salir» no hace nada. `aviso` va en cualquier parte de quien lo usa: se dibuja en `document.body`.
  * L53 (C651): «Me preparo solo» pasa `materia-<id>`, que tiene su propio lugar.
  */
-export function useAntesDePracticar(id = 'practica') {
+export function useAntesDePracticar(id = 'practica', alSalir?: () => void) {
   const [pendiente, setPendiente] = useState<{ empezar: () => void } | null>(null)
 
   // Un segundo toque mientras se averigua no empieza otra (ni reserva dos veces la práctica del día).
@@ -51,6 +51,6 @@ export function useAntesDePracticar(id = 'practica') {
     })
   }
 
-  const aviso = pendiente && <BorradorDePractica id={id} onDescartado={pendiente.empezar} alCerrar={() => setPendiente(null)} conSalir />
+  const aviso = pendiente && <BorradorDePractica id={id} alSalir={alSalir} onDescartado={pendiente.empezar} alCerrar={() => setPendiente(null)} conSalir />
   return { antes, aviso }
 }

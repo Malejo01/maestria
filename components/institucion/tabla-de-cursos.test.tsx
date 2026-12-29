@@ -86,7 +86,8 @@ describe('TablaDeCursos', () => {
       c.detalle, c.soloLectura, c.buscar.etiqueta, c.buscar.ayuda, c.buscar.mostrando(1, 1), c.buscar.mostrando(2, 9), c.buscar.ninguno('x'),
       c.columnasAgregadas.curso, c.porQueOcultos.detalle, c.porQueOcultosSinTemas.detalle, c.casiTodoOculto, c.totalVisibleAyuda, c.temasDetalle,
     ]
-    for (const texto of textos) expect(texto).not.toMatch(/curso/i)
+    // L54 (C664): «cursos con link» sí se nombran así: son lo que no está en esta pantalla.
+    for (const texto of textos) expect(texto.replace(/cursos con link/g, '')).not.toMatch(/curso/i)
   })
 
   it('CG3 · con la llave en true la columna vuelve', () => {

@@ -86,6 +86,8 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
   const [error, setError] = useState<false | 'guardar' | 'texto'>(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [salio, setSalio] = useState(false)
+  /** L54 (C662): era de un curso que se cerró. */
+  const [cerrado, setCerrado] = useState(Boolean(inicial && !inicial.curso && 'cerrado' in inicial && inicial.cerrado))
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
   /** Recién sumada: arriba, con el aviso. */
   const [reciente, setReciente] = useState(leidoDeEntrada?.nuncaDecidio ?? false)
@@ -123,8 +125,9 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     // Con la lectura del servidor (aunque diga «sin curso») no se pide: la pantalla la trae con el primer HTML.
     if (inicial) return
     let vigente = true
-    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso }>(url).then((res) => {
+    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso; cerrado?: boolean }>(url).then((res) => {
       if (!vigente || 'error' in res) return
+      if (res.data.cerrado) return setCerrado(true)
       const l = deLaLectura(res.data)
       if (!l) return
       setCurso(l.curso)
@@ -279,6 +282,10 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
         <Link href="/autodidacta">{T.volverAMisMaterias}</Link>
       </Boton>
     </section>
+  ) : cerrado ? (
+    <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto" data-curso-cerrado>
+      {`${CURSOS_INSTITUTO.cerrado.titulo}. ${CURSOS_INSTITUTO.cerrado.detalle}`}
+    </p>
   ) : null
 
   return (

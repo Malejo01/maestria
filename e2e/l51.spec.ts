@@ -167,7 +167,8 @@ for (const ancho of ANCHOS) {
     await expect(tarjeta.getByText(recienSumada.ancla, { exact: true })).toBeVisible()
 
     const marca = tarjeta.getByRole('checkbox', { name: casilla, exact: true })
-    await marca.check()
+    // Controlada: se marca recién cuando el servidor contesta.
+    await marca.click()
     await expect(marca).toBeChecked()
     await expect(marca).toBeEnabled()
     await expect(tarjeta.getByText(recienSumada.detalle, { exact: true })).toHaveCount(0)

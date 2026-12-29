@@ -272,3 +272,7 @@ En «Probarlo yo», cuando la docente termina, «Volver a intentar» no repite s
 ## §35 · 29/12 · Los 404: el `<script>` y la región de «Saltar al contenido» (recorrido de ux-ui de A, L50, C611)
 
 En las páginas 404 (por ejemplo `/i/Instituto-Demo` con mayúsculas), la consola de desarrollo muestra «Encountered a script tag while rendering React component». Además, axe marca `region` en el link «Saltar al contenido». En pantalla no se ve nada. Como es de accesibilidad y deuda técnica, se lo dejamos a ustedes. Por nuestro lado, en L50 vamos a redirigir el slug con mayúsculas.
+
+## §36 · 29/12 · A usa la 092
+
+A ocupa la **092** (`teacher_programs.curso_cerrado_id`, con un disparador diferido que se dispara al cerrar un curso; es por C662 de L54). Ya corrió en staging. La de B sigue en 087–090, y la próxima libre es la 093: avisá por `para-equipo-a.md` si la vas a usar.

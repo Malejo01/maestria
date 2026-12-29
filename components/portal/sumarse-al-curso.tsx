@@ -76,6 +76,7 @@ export function SumarseAlCurso({
       body: JSON.stringify(elegido ? { token, traspaso: elegido } : { token }),
     })
     if ('error' in res) {
+      moverBorradoresDelInvitado(res)
       setSumando(false)
       // `pedirJson` solo deja pasar `error` y `codigo`: en este 409 el `error` es el nombre de la invitada y el `codigo`, `preguntar_traspaso.<par>`.
       if (res.codigo?.startsWith(CODIGO_PREGUNTAR)) {
