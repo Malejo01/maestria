@@ -42,9 +42,10 @@ const ESPERA_DEL_PLAN_MS = 4000
 export function usePlanParaCrear(activo: boolean): { llegado: boolean; vencido: PlanVencido | null } {
   const [lectura, setLectura] = useState<{ datos: PlanDelPanel | null } | null>(null)
   const [antes, setAntes] = useState(activo)
+  // Se olvida al abrir y no al cerrar: el límite tiene que seguir montado para cerrarse y devolver el foco.
   if (antes !== activo) {
     setAntes(activo)
-    setLectura(null)
+    if (activo) setLectura(null)
   }
   useEffect(() => {
     if (!activo) return

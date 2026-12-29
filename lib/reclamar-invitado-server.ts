@@ -59,11 +59,18 @@ export async function reclamarInvitado(userId: string, guestIdInicial: string, n
   // L53 (C653): los resultados de «Me preparo solo» también son progreso. Se cuentan antes de moverlos.
   // L53-r2: en la misma lectura, y antes de archivarlas, las materias del invitado que la cuenta ya tiene (el navegador guarda el
   // cuestionario a medias bajo el id viejo y lo pasa al de la cuenta).
+  // L54: también las ya archivadas (la unión de dos invitadas archiva la repetida y le pasa la materia a la que queda). Van a la activa
+  // de la cuenta o, si no tiene ese programa, a la activa de la invitada, que pasa a la cuenta.
   const contarResultados = () => sql`
     SELECT COUNT(*)::int AS n, (
       SELECT json_object_agg(g.id, e.id)
-      FROM teacher_programs g JOIN teacher_programs e ON e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
-      WHERE g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active'
+      FROM teacher_programs g
+      JOIN teacher_programs e ON e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id AND e.id <> g.id
+        AND (e.user_id = ${userId} OR (e.user_id = ${guestId} AND NOT EXISTS (
+          SELECT 1 FROM teacher_programs x
+          WHERE x.user_id = ${userId} AND x.personal = TRUE AND x.status = 'active' AND x.programa_compartido_id = g.programa_compartido_id
+        )))
+      WHERE g.user_id = ${guestId} AND g.personal = TRUE
     ) AS materias
     FROM autodidacta_resultados WHERE user_id = ${guestId}
   `

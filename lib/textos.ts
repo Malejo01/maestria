@@ -7549,6 +7549,8 @@ export const DOS_POBLACIONES = {
 export const CARGANDO = {
   /** LS391 · Ningún «Cargando…» pelado: todos dicen qué se carga. `pantalla` es el de las rutas que no tienen uno propio. */
   pantalla: 'Cargando la pantalla…',
+  /** Borrador L53: entre «Crear materia» y el asistente, mientras se lee el plan. */
+  nuevaMateria: 'Abriendo la materia nueva…',
   practica: 'Cargando tu práctica…',
   cuenta: 'Cargando tu cuenta…',
   banco: 'Cargando tu banco de preguntas…',
@@ -9718,9 +9720,9 @@ export const CURSOS_INSTITUTO = {
       cerrando: 'Cerrando…',
       listo: (nombre: string) => `Listo: cerraste el curso «${nombre}».`,
       error: 'No pudimos cerrar el curso. Probá de nuevo.',
-      /** Borrador (L48), J5: lo que cambia en el plan al cerrar. */
       /** Borrador L53: varias materias en una frase. */
       materias: (nombres: string[]) => nombres.join(' y '),
+      /** Borrador (L48), J5: lo que cambia en el plan al cerrar. */
       /** Borrador L51 · C614. */
       pasanAlPlan: (n: number, materia: string) =>
         n === 1 ? `1 alumno sigue en el grupo de tareas de ${materia} y pasa a contar en tu plan.` : `${n} alumnos siguen en el grupo de tareas de ${materia} y pasan a contar en tu plan.`,

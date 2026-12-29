@@ -87,14 +87,18 @@ function pasosDeMaterias(guestId: string, userId: string, conCursos: boolean, co
   }
   // L54: el cobro del diagnóstico sigue a la materia, como los resultados; así el guardado de uno empezado como invitada lo
   // encuentra y no cobra otra vez. Si la cuenta ya tiene uno igual (hora), no se duplica. Práctica y simulacro no se mudan: su
-  // cupo queda como antes.
+  // cupo queda como antes. `g` sin filtro de estado: la unión de dos invitadas deja archivada una materia con su cobro.
   pasos.push(
     () => sql`
       UPDATE autodidacta_usos u SET program_id = e.id
       FROM teacher_programs g, teacher_programs e
       WHERE u.user_id = ${guestId} AND u.tipo = 'diagnostico' AND u.program_id = g.id
-        AND g.user_id = ${guestId} AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL
-        AND e.user_id = ${userId} AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id
+        AND g.user_id = ${guestId} AND g.personal = TRUE AND g.programa_compartido_id IS NOT NULL
+        AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id AND e.id <> g.id
+        AND (e.user_id = ${userId} OR (e.user_id = ${guestId} AND NOT EXISTS (
+          SELECT 1 FROM teacher_programs y
+          WHERE y.user_id = ${userId} AND y.personal = TRUE AND y.status = 'active' AND y.programa_compartido_id = g.programa_compartido_id
+        )))
         AND NOT EXISTS (
           SELECT 1 FROM autodidacta_usos x
           WHERE x.user_id = e.user_id AND x.program_id = e.id AND x.tipo = u.tipo AND x.creado_el = u.creado_el
@@ -230,7 +234,8 @@ async function sinFaltarLaMigracion(paso: () => PromiseLike<unknown>): Promise<v
  *    Los `quiz_attempts.materia_personal_id` ya viajan con los intentos (se mueven por `user_id` en el claim).
  *
  * CZ2 (079) · Antes de archivar, los RESULTADOS de cada materia duplicada pasan a la materia activa de la cuenta (mismo programa) y la
- * fila anota `movido_de` para poder deshacerlo. La duplicada se archiva ya vacía. No se mueven usos, TP, opiniones ni intentos. Sin la
+ * fila anota `movido_de` para poder deshacerlo. La duplicada se archiva ya vacía. De los usos solo se mueven los de diagnóstico (L54, para no cobrarlo dos veces); los de práctica
+ * y simulacro, los TP, las opiniones y los intentos no cambian de materia. Sin la
  * 079, el traspaso es el de siempre: la duplicada se archiva con lo que tenía.
  *
  * Ya en la cuenta, las materias siguen las reglas de siempre: lo gratis y el pase.

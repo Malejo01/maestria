@@ -16,6 +16,9 @@ import { CUESTIONARIO_EMPEZADO, CURSOS_INSTITUTO as C, PORTAL, TRASPASO_DE_INVIT
  * (generación simulada, cobro firmado como el real); entra con una cuenta que ya tenía esa materia, ve «Progreso recuperado» y termina
  * el diagnóstico, que se guarda con el cobro firmado para la invitada (`paresDelInvitado`) en la materia de la cuenta (`json_object_agg`).
  *
+ * La cadena: dos invitadas del portal que la docente une (A pasa a B) y una cuenta que entra después; el diagnóstico de A, a medias,
+ * se termina y queda un solo uso.
+ *
  * Sin IA. Datos `eqa-l54-` sobre el «Instituto Demo», borrados al final. Exige las llaves institucionales y las del portal.
  *
  *   E2E_BASE=http://localhost:3100 npx playwright test e2e/l54.spec.ts --workers=1
@@ -45,6 +48,8 @@ async function limpiar(sql: Sql, ids: string) {
   await sql`UPDATE teacher_programs SET curso_id = NULL WHERE curso_id IN (SELECT id FROM cursos_institucion WHERE docente_id LIKE ${ids})`
   // Las invitadas tienen id `guest_…`: se las reconoce por el nombre.
   const personas = ((await sql`SELECT id FROM users WHERE id LIKE ${ids} OR (is_guest = TRUE AND name LIKE ${ids})`) as { id: string }[]).map((f) => f.id)
+  await sql`DELETE FROM classroom_members WHERE user_id = ANY(${personas}::text[]) OR classroom_id IN (SELECT id FROM classrooms WHERE teacher_id LIKE ${ids})`
+  await sql`DELETE FROM classrooms WHERE teacher_id LIKE ${ids}`
   await sql`DELETE FROM quiz_answers WHERE quiz_attempt_id IN (SELECT id FROM quiz_attempts WHERE user_id = ANY(${personas}::text[]))`
   await sql`DELETE FROM quiz_attempts WHERE user_id = ANY(${personas}::text[])`
   await sql`DELETE FROM autodidacta_resultados WHERE user_id = ANY(${personas}::text[])`
@@ -142,56 +147,49 @@ test('C662 · cerrar el curso: quien estaba lo ve cerrado en el link y en su mat
   for (const ctx of [ctxDocente, ctxAlumno, ctxAjeno]) await ctx.close()
 })
 
-test('traspaso · la invitada deja el diagnóstico a medias, entra con su cuenta, lo termina y se guarda', async ({ browser }) => {
-  test.setTimeout(600_000)
-  const sql = await sqlPromesa
-  // El nombre empieza igual que el de la invitada: el traspaso sale solo, sin preguntar (CZ1).
-  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
-            VALUES (${CUENTA_ID}, ${`${CUENTA_ID}@staging.invalid`}, ${`${PREFIJO}Cuenta ${SUFIJO}`}, 'ALUMNO', true, NULL, NOW(), NOW())`
+async function contextoDeAlumna(browser: import('@playwright/test').Browser) {
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', reducedMotion: 'reduce' })
+  await sinPrimeraVez(ctx)
+  await ctx.route(IA, (ruta) => ruta.abort())
+  const page = await ctx.newPage()
+  page.setDefaultTimeout(60_000)
+  return { ctx, page }
+}
 
-  const contexto = async () => {
-    const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires', reducedMotion: 'reduce' })
-    await sinPrimeraVez(ctx)
-    await ctx.route(IA, (ruta) => ruta.abort())
-    const page = await ctx.newPage()
-    page.setDefaultTimeout(60_000)
-    return { ctx, page }
-  }
-  const abrirLaMateria = async (page: Page) => {
-    await page.goto(`/i/${INSTITUTO_SLUG}`, { timeout: 120_000 })
-    await esperarHidratacion(page)
-    await llegarA(page, MATERIA_DEL_PORTAL)
-    await tarjeta(page, MATERIA_DEL_PORTAL).click()
-  }
-  const materiaDeLaUrl = async (page: Page) => {
-    await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 120_000 })
-    return Number(new URL(page.url()).pathname.split('/').pop())
-  }
-  const clave = (usuario: string, materia: number) => `maestria:borrador:${usuario}:materia-${materia}`
+async function abrirLaMateria(page: Page) {
+  await page.goto(`/i/${INSTITUTO_SLUG}`, { timeout: 120_000 })
+  await esperarHidratacion(page)
+  await llegarA(page, MATERIA_DEL_PORTAL)
+  await tarjeta(page, MATERIA_DEL_PORTAL).click()
+}
 
-  // La cuenta ya tenía la materia: la de la invitada va a quedar archivada.
-  const antes = await contexto()
-  await entrarConId(antes.page, CUENTA_ID)
-  await abrirLaMateria(antes.page)
-  const materiaDeLaCuenta = await materiaDeLaUrl(antes.page)
-  await antes.ctx.close()
+async function materiaDeLaUrl(page: Page) {
+  await page.waitForURL(/\/autodidacta\/\d+$/, { timeout: 120_000 })
+  return Number(new URL(page.url()).pathname.split('/').pop())
+}
 
-  // La invitada entra al portal.
-  const { ctx, page } = await contexto()
+const claveDelBorrador = (usuario: string, materia: number) => `maestria:borrador:${usuario}:materia-${materia}`
+
+async function entrarComoInvitada(sql: Sql, page: Page, nombre: string) {
   await abrirLaMateria(page)
   const dialogo = page.getByRole('dialog')
-  await dialogo.getByLabel(PORTAL.entrar.campo, { exact: true }).fill(INVITADA)
+  await dialogo.getByLabel(PORTAL.entrar.campo, { exact: true }).fill(nombre)
   await dialogo.getByRole('button', { name: PORTAL.entrar.boton(MATERIA_DEL_PORTAL), exact: true }).click()
-  const materiaDeLaInvitada = await materiaDeLaUrl(page)
-  expect(materiaDeLaInvitada).not.toBe(materiaDeLaCuenta)
-  const [{ user_id: invitadaId }] = (await sql`SELECT user_id FROM teacher_programs WHERE id = ${materiaDeLaInvitada}`) as { user_id: string }[]
-  // Lo practicado se siembra (generar de verdad costaría).
+  const materia = await materiaDeLaUrl(page)
+  const [{ user_id: id }] = (await sql`SELECT user_id FROM teacher_programs WHERE id = ${materia}`) as { user_id: string }[]
+  return { id, materia }
+}
+
+/** Lo practicado se siembra (generar de verdad costaría). */
+async function sembrarPractica(sql: Sql, userId: string, materia: number) {
   const porTema = JSON.stringify([{ tema: 'Tema eqa-l54', correctas: 2, total: 3 }])
   await sql`INSERT INTO autodidacta_resultados (user_id, program_id, tipo, por_tema, creado_el)
-            VALUES (${invitadaId}, ${materiaDeLaInvitada}, 'practica', ${porTema}::jsonb, NOW() - INTERVAL '1 hour')`
+            VALUES (${userId}, ${materia}, 'practica', ${porTema}::jsonb, NOW() - INTERVAL '1 hour')`
+}
 
-  // Empieza el diagnóstico, contesta una y se va.
-  await simularGeneracion(page, { diagnostico: { userId: invitadaId, programId: materiaDeLaInvitada } })
+/** Empieza el diagnóstico (generación simulada, cobro firmado), contesta una y deja el borrador. Devuelve cuántas preguntas son. */
+async function dejarElDiagnosticoAMedias(page: Page, invitadaId: string, materia: number) {
+  await simularGeneracion(page, { diagnostico: { userId: invitadaId, programId: materia } })
   await page.reload()
   await esperarHidratacion(page)
   const pedido = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/generate-quiz')
@@ -199,29 +197,32 @@ test('traspaso · la invitada deja el diagnóstico a medias, entra con su cuenta
   const cuantas = Number(((await pedido).postDataJSON() as { questionCount: number }).questionCount)
   expect(cuantas).toBeGreaterThan(1)
   await responderUna(page)
-  await page.waitForFunction(([k]) => (window.localStorage.getItem(k) ?? '').includes('"firma"'), [clave(invitadaId, materiaDeLaInvitada)])
+  await page.waitForFunction(([k]) => (window.localStorage.getItem(k) ?? '').includes('"firma"'), [claveDelBorrador(invitadaId, materia)])
+  return cuantas
+}
 
-  // Entra con su cuenta en el mismo navegador (la cookie de invitada sigue) y vuelve a la portada.
-  await entrarConId(page, CUENTA_ID)
+/** Entra con la cuenta en el mismo navegador (la cookie de invitada sigue), vuelve a la portada y devuelve lo que contestó el reclamo. */
+async function entrarConLaCuentaYReclamar(page: Page, cuentaId: string) {
+  await entrarConId(page, cuentaId)
   const reclamo = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/student/guest/claim' && r.request().method() === 'POST', { timeout: 120_000 })
   await page.goto(`/i/${INSTITUTO_SLUG}`, { timeout: 120_000 })
   const respuesta = await reclamo
   expect(respuesta.status()).toBe(200)
-  const cuerpo = (await respuesta.json()) as { claimed: boolean; movedResults: number; borradores: { materias?: Record<string, number> } }
+  const cuerpo = (await respuesta.json()) as { claimed: boolean; movedResults: number; borradores: { de: string[]; materias?: Record<string, number> } }
   expect(cuerpo.claimed).toBe(true)
-  expect(cuerpo.movedResults).toBe(1)
-  expect(cuerpo.borradores.materias, 'json_object_agg: de la materia de la invitada a la de la cuenta').toEqual({ [materiaDeLaInvitada]: materiaDeLaCuenta })
   await expect(contenido(page).getByRole('status').getByText(TRASPASO_DE_INVITADO.titulo, { exact: true })).toBeVisible({ timeout: 60_000 })
-  await page.waitForFunction(([vieja, nueva]) => window.localStorage.getItem(vieja) === null && window.localStorage.getItem(nueva) !== null, [clave(invitadaId, materiaDeLaInvitada), clave(CUENTA_ID, materiaDeLaCuenta)])
+  return cuerpo
+}
 
-  // Termina el diagnóstico en la materia de la cuenta: se guarda, sin 400.
+/** Retoma el cuestionario en la materia de la cuenta y lo termina: se guarda, sin 400. */
+async function terminarElDiagnostico(page: Page, materia: number, cuantas: number) {
   const rechazos: string[] = []
   page.on('response', (r) => {
     const ruta = new URL(r.url()).pathname
     if (/\/api\/autodidacta\/\d+\/(uso|resultados)$/.test(ruta) && r.status() >= 400) rechazos.push(`${r.status()} ${ruta}`)
   })
-  const guardado = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/autodidacta/${materiaDeLaCuenta}/resultados` && r.request().method() === 'POST', { timeout: 300_000 })
-  await page.goto(`/autodidacta/${materiaDeLaCuenta}`, { timeout: 120_000 })
+  const guardado = page.waitForResponse((r) => new URL(r.url()).pathname === `/api/autodidacta/${materia}/resultados` && r.request().method() === 'POST', { timeout: 300_000 })
+  await page.goto(`/autodidacta/${materia}`, { timeout: 120_000 })
   await page.getByRole('button', { name: CUESTIONARIO_EMPEZADO.seguir, exact: true }).click()
   // Hasta la pantalla de resultados (la respuesta del guardado puede llegar después de que ya se dibujó).
   const fin = page.getByRole('link', { name: 'Ver mi plan' })
@@ -232,6 +233,35 @@ test('traspaso · la invitada deja el diagnóstico a medias, entra con su cuenta
   }
   expect((await guardado).status()).toBe(200)
   expect(rechazos).toEqual([])
+}
+
+test('traspaso · la invitada deja el diagnóstico a medias, entra con su cuenta, lo termina y se guarda', async ({ browser }) => {
+  test.setTimeout(600_000)
+  const sql = await sqlPromesa
+  // El nombre empieza igual que el de la invitada: el traspaso sale solo, sin preguntar (CZ1).
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at)
+            VALUES (${CUENTA_ID}, ${`${CUENTA_ID}@staging.invalid`}, ${`${PREFIJO}Cuenta ${SUFIJO}`}, 'ALUMNO', true, NULL, NOW(), NOW())`
+
+  // La cuenta ya tenía la materia: la de la invitada va a quedar archivada.
+  const antes = await contextoDeAlumna(browser)
+  await entrarConId(antes.page, CUENTA_ID)
+  await abrirLaMateria(antes.page)
+  const materiaDeLaCuenta = await materiaDeLaUrl(antes.page)
+  await antes.ctx.close()
+
+  // La invitada entra al portal, practica, empieza el diagnóstico, contesta una y se va.
+  const { ctx, page } = await contextoDeAlumna(browser)
+  const { id: invitadaId, materia: materiaDeLaInvitada } = await entrarComoInvitada(sql, page, INVITADA)
+  expect(materiaDeLaInvitada).not.toBe(materiaDeLaCuenta)
+  await sembrarPractica(sql, invitadaId, materiaDeLaInvitada)
+  const cuantas = await dejarElDiagnosticoAMedias(page, invitadaId, materiaDeLaInvitada)
+
+  const cuerpo = await entrarConLaCuentaYReclamar(page, CUENTA_ID)
+  expect(cuerpo.movedResults).toBe(1)
+  expect(cuerpo.borradores.materias, 'json_object_agg: de la materia de la invitada a la de la cuenta').toEqual({ [materiaDeLaInvitada]: materiaDeLaCuenta })
+  await page.waitForFunction(([vieja, nueva]) => window.localStorage.getItem(vieja) === null && window.localStorage.getItem(nueva) !== null, [claveDelBorrador(invitadaId, materiaDeLaInvitada), claveDelBorrador(CUENTA_ID, materiaDeLaCuenta)])
+
+  await terminarElDiagnostico(page, materiaDeLaCuenta, cuantas)
 
   const [r] = (await sql`SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE tipo = 'diagnostico')::int AS d
                          FROM autodidacta_resultados WHERE user_id = ${CUENTA_ID} AND program_id = ${materiaDeLaCuenta}`) as { n: number; d: number }[]
@@ -255,4 +285,64 @@ test('traspaso · la invitada deja el diagnóstico a medias, entra con su cuenta
   const dos = (await sql`SELECT program_id FROM autodidacta_usos WHERE user_id = ${CUENTA_ID} AND tipo = 'diagnostico'`) as { program_id: number }[]
   expect(dos.map((u) => Number(u.program_id)).sort((a, b) => a - b)).toEqual([materiaDeLaCuenta, otraMateria].sort((a, b) => a - b))
   await ctx.close()
+})
+
+test('cadena · A se une a B, B entra con su cuenta y el diagnóstico de A se termina con un solo uso', async ({ browser }) => {
+  test.setTimeout(600_000)
+  const sql = await sqlPromesa
+  const cuentaId = `${PREFIJO}${SUFIJO}-cu2`
+  const docenteId = `${PREFIJO}${SUFIJO}-do2`
+  await sql`INSERT INTO users (id, email, name, role, is_onboarded, modalidad, created_at, updated_at) VALUES
+    (${cuentaId}, ${`${cuentaId}@staging.invalid`}, ${`${PREFIJO}Cuenta dos ${SUFIJO}`}, 'ALUMNO', true, NULL, NOW(), NOW()),
+    (${docenteId}, ${`${docenteId}@staging.invalid`}, 'Docente Ficticia L54 cadena', 'DOCENTE', true, 'curso', NOW(), NOW())`
+
+  // La cuenta ya tenía la materia.
+  const antes = await contextoDeAlumna(browser)
+  await entrarConId(antes.page, cuentaId)
+  await abrirLaMateria(antes.page)
+  const materiaDeLaCuenta = await materiaDeLaUrl(antes.page)
+  await antes.ctx.close()
+
+  // A deja el diagnóstico a medias; B es otra entrada de la misma persona, con la misma materia y una práctica.
+  const a = await contextoDeAlumna(browser)
+  const invitadaA = await entrarComoInvitada(sql, a.page, `${PREFIJO}inv-${SUFIJO}-a`)
+  const cuantas = await dejarElDiagnosticoAMedias(a.page, invitadaA.id, invitadaA.materia)
+  const b = await contextoDeAlumna(browser)
+  const invitadaB = await entrarComoInvitada(sql, b.page, `${PREFIJO}inv-${SUFIJO}-b`)
+  await sembrarPractica(sql, invitadaB.id, invitadaB.materia)
+  await b.ctx.close()
+
+  // La docente las tiene en su grupo y las une por la ruta real («unir»): A pasa a B y su materia, repetida, queda archivada.
+  const [programa] = (await sql`INSERT INTO teacher_programs (user_id, subject_name, pedagogy_profile, units)
+                                VALUES (${docenteId}, ${`${PREFIJO}Materia ${SUFIJO}`}, '{}'::jsonb, '[]'::jsonb) RETURNING id`) as { id: number }[]
+  const [grupo] = (await sql`INSERT INTO classrooms (teacher_id, teacher_program_id, name, join_code, status)
+                             VALUES (${docenteId}, ${programa.id}, ${`${PREFIJO}Grupo ${SUFIJO}`}, ${`L4${Math.random().toString(36).slice(2, 6).toUpperCase()}`}, 'open') RETURNING id`) as { id: number }[]
+  const miembro = async (userId: string, nombre: string) =>
+    Number(((await sql`INSERT INTO classroom_members (classroom_id, user_id, display_name, is_verified, status)
+                       VALUES (${grupo.id}, ${userId}, ${nombre}, false, 'active') RETURNING id`) as { id: number }[])[0].id)
+  const miembroA = await miembro(invitadaA.id, `${PREFIJO}A`)
+  const miembroB = await miembro(invitadaB.id, `${PREFIJO}B`)
+  const docente = await contextoDeAlumna(browser)
+  await entrarConId(docente.page, docenteId)
+  const union = await docente.page.request.post('/api/teacher/duplicados', { data: { accion: 'unir', classroomId: Number(grupo.id), viejoMemberId: miembroB, nuevoMemberId: miembroA } })
+  expect(union.status()).toBe(200)
+  await docente.ctx.close()
+  const [archivada] = (await sql`SELECT user_id, status FROM teacher_programs WHERE id = ${invitadaA.materia}`) as { user_id: string; status: string }[]
+  expect(archivada).toEqual({ user_id: invitadaB.id, status: 'archived' })
+
+  // En el navegador de A (su cookie ahora sigue hasta B) entra con la cuenta.
+  const cuerpo = await entrarConLaCuentaYReclamar(a.page, cuentaId)
+  expect(cuerpo.borradores.de).toEqual([invitadaA.id, invitadaB.id])
+  expect(cuerpo.borradores.materias).toEqual({ [invitadaA.materia]: materiaDeLaCuenta, [invitadaB.materia]: materiaDeLaCuenta })
+  const [cadena] = (await sql`SELECT (SELECT claimed_by_user_id FROM users WHERE id = ${invitadaA.id}) AS a, (SELECT claimed_by_user_id FROM users WHERE id = ${invitadaB.id}) AS b`) as { a: string; b: string }[]
+  expect(cadena).toEqual({ a: invitadaB.id, b: cuentaId })
+
+  await terminarElDiagnostico(a.page, materiaDeLaCuenta, cuantas)
+
+  const [r] = (await sql`SELECT COUNT(*) FILTER (WHERE tipo = 'diagnostico')::int AS d
+                         FROM autodidacta_resultados WHERE user_id = ${cuentaId} AND program_id = ${materiaDeLaCuenta}`) as { d: number }[]
+  expect(r.d).toBe(1)
+  const usos = (await sql`SELECT program_id FROM autodidacta_usos WHERE user_id = ${cuentaId} AND tipo = 'diagnostico'`) as { program_id: number }[]
+  expect(usos.map((u) => Number(u.program_id))).toEqual([materiaDeLaCuenta])
+  await a.ctx.close()
 })

@@ -58,17 +58,22 @@ export async function cobroEsValido(userId: string, programId: number, cobro: un
 
 /**
  * L53-r2 · Un diagnóstico empezado como invitado y terminado ya con la cuenta: el cobro está firmado con el id del invitado (y, si la
- * cuenta ya tenía esa materia, con la del invitado, que quedó archivada). Vale para los invitados que ESTA cuenta reclamó y, además de
- * esta materia, para las suyas del mismo programa compartido.
+ * cuenta ya tenía esa materia, con la del invitado, que quedó archivada). Vale para los invitados que ESTA cuenta reclamó y los que se
+ * habían unido a ellos (la docente juntó A con B y entró B: hasta 5 saltos, solo invitados) y, además de esta materia, para las suyas
+ * del mismo programa compartido.
  */
 async function paresDelInvitado(userId: string, programId: number): Promise<{ invitado: string; materia: number }[]> {
   try {
     const filas = (await sql`
+      WITH RECURSIVE reclamados AS (
+        SELECT id, 1 AS nivel FROM users WHERE claimed_by_user_id = ${userId} AND is_guest = TRUE
+        UNION
+        SELECT u.id, r.nivel + 1 FROM users u JOIN reclamados r ON u.claimed_by_user_id = r.id WHERE u.is_guest = TRUE AND r.nivel < 5
+      )
       SELECT g.id AS invitado, m.id AS materia
-      FROM users g
+      FROM reclamados g
       JOIN teacher_programs o ON o.id = ${programId} AND o.user_id = ${userId} AND o.personal = TRUE
       JOIN teacher_programs m ON m.user_id = ${userId} AND m.personal = TRUE AND (m.id = o.id OR m.programa_compartido_id = o.programa_compartido_id)
-      WHERE g.is_guest = TRUE AND g.claimed_by_user_id = ${userId}
     `) as { invitado: string; materia: number }[]
     return Array.isArray(filas) ? filas : []
   } catch (error) {

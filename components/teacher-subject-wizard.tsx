@@ -2,6 +2,7 @@
 
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { usePlanParaCrear } from '@/components/docente/use-plan-vencido'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -42,7 +43,7 @@ import {
   type PasoId,
   type RespuestaArchivo,
 } from '@/lib/wizard-temario'
-import { BORRADOR_AL_ABRIR, BORRADOR_LOCAL, CABECERA_DE_CREAR_MATERIA, SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
+import { CARGANDO, BORRADOR_AL_ABRIR, BORRADOR_LOCAL, CABECERA_DE_CREAR_MATERIA, SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import type {
   Nivel,
@@ -1220,10 +1221,20 @@ export function TeacherSubjectWizard(props: TeacherSubjectWizardProps) {
   const datos = props.open ? actual : vigente
   // L52 (C624): vencida, «Crear materia» no empieza los 4 pasos (el POST va a dar 402). Editar una que ya tiene, sí.
   const { llegado, vencido } = usePlanParaCrear(props.open && !props.programToEdit)
-  // L53: al crear, nada hasta saber el plan.
-  if (props.open && !datos.programToEdit && !llegado) return null
-  if (vencido && !datos.programToEdit) {
-    return <DialogoDeLimite bloqueo={props.open ? vencido.bloqueo : null} onCerrar={() => props.onOpenChange(false)} onCloseAutoFocus={props.onCloseAutoFocus} />
-  }
-  return <TeacherSubjectWizardConEstado key={aperturas} {...props} programToEdit={datos.programToEdit} initialPath={datos.initialPath} />
+  // L53: al crear, el asistente no se dibuja hasta saber el plan; mientras, se dice que está abriendo (sin mover el foco).
+  const abriendo = props.open && !datos.programToEdit && !llegado
+  return (
+    <>
+      <Anuncio texto={abriendo && CARGANDO.nuevaMateria} />
+      {abriendo ? (
+        <p aria-hidden="true" data-abriendo-materia className="cuerpo-s fixed inset-x-4 bottom-24 z-50 mx-auto w-fit rounded-lg border border-borde bg-superficie-tarjeta px-4 py-3 text-texto">
+          {CARGANDO.nuevaMateria}
+        </p>
+      ) : vencido && !datos.programToEdit ? (
+        <DialogoDeLimite bloqueo={vencido.bloqueo} abierto={props.open} onCerrar={() => props.onOpenChange(false)} onCloseAutoFocus={props.onCloseAutoFocus} />
+      ) : (
+        <TeacherSubjectWizardConEstado key={aperturas} {...props} programToEdit={datos.programToEdit} initialPath={datos.initialPath} />
+      )}
+    </>
+  )
 }

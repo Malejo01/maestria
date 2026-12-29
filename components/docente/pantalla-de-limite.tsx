@@ -121,8 +121,11 @@ export function DialogoDeLimite({
   bloqueo,
   onCerrar,
   onCloseAutoFocus = devolverElFoco,
+  abierto = bloqueo !== null,
 }: {
   bloqueo: CuerpoDeBloqueo | null
+  /** Para cerrarlo sin vaciarlo: el contenido se queda mientras sale. */
+  abierto?: boolean
   onCerrar: () => void
   /** Para quien ya sabe a dónde devolver el foco (el que abrió el diálogo que este reemplaza). */
   onCloseAutoFocus?: (event: Event) => void
@@ -133,7 +136,7 @@ export function DialogoDeLimite({
     document.addEventListener('click', anotarControl, true)
   }, [])
   return (
-    <Dialog open={bloqueo !== null} onOpenChange={(abierto) => !abierto && onCerrar()}>
+    <Dialog open={abierto} onOpenChange={(sigue) => !sigue && onCerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[560px]" onCloseAutoFocus={onCloseAutoFocus}>
         {bloqueo && <PantallaDeLimite bloqueo={bloqueo} onVolver={onCerrar} />}
       </DialogContent>
