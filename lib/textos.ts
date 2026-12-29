@@ -7805,6 +7805,14 @@ export const BUSCADOR_DE_LA_BARRA = {
 } as const
 
 /** AT1 · «Mi cuenta» (`/cuenta`): lo que salió del menú de la cuenta. */
+/** EQE7.1 (K14) · «Tu plan» en Mi cuenta. Borrador: docs/tandas/tanda-eqe7-2026-12-29.md. */
+export const TU_PLAN = {
+  titulo: 'Tu plan',
+  venceEl: (fecha: string) => `Vence el ${fecha}`,
+  /** K15. El equipo A lo suma como `PAGAR.enRevision` (L59): cuando esté en main, usar ese y borrar este. */
+  enRevision: 'Tu pago está en revisión. Si en 5 días no se acredita, escribinos y lo resolvemos.',
+} as const
+
 export const MI_CUENTA = {
   titulo: 'Mi cuenta',
   volver: 'Volver a mi panel',

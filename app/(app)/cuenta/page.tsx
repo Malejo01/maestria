@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { Building2, ChevronRight, GraduationCap, Mail, Megaphone, ShieldCheck, Trash2 } from 'lucide-react'
 import { CambiarDeVista } from '@/components/cuenta/cambiar-de-vista'
 import { DatosDeLaCuenta } from '@/components/cuenta/datos-de-la-cuenta'
+import { TuPlan } from '@/components/cuenta/tu-plan'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { getTeacherViewer, getViewer } from '@/lib/auth-session'
@@ -13,6 +14,7 @@ import { sql } from '@/lib/db'
 import { puedeDarCursos, puedeVerLaCoordinacion } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
 import { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
+import { leerTuPlan } from '@/lib/tu-plan-server'
 import { BAJA_DE_CUENTA, CURSOS_INSTITUTO, DATOS_DE_LA_CUENTA, INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -21,7 +23,7 @@ export const metadata: Metadata = { title: T.titulo }
 /**
  * AT1 · /cuenta, «Mi cuenta»: lo que se toca pocas veces y salió del menú de la cuenta para dejarlo en siete
  * renglones: Cómo das clases, Mails que recibís, Novedades, Administración (sólo para la lista de admin) y el
- * cambio real de rol. El plan y «Mi inicio» siguen en el menú.
+ * cambio real de rol. «Mi inicio» sigue en el menú; el plan, en el menú y (K14) también acá.
  *
  * EQE2.2 (G3) · Arriba, el nombre y el email; abajo, borrar la cuenta. El alumno con cuenta ve solo eso (nada de avisos ni
  * planes de docente). El invitado no tiene cuenta y vuelve al inicio.
@@ -43,6 +45,14 @@ export default async function MiCuentaPage() {
       <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
     </Link>
   )
+
+  // EQE7.1 (K14): opcional, como el renglón del instituto: si la lectura falla, la cuenta se ve igual.
+  const plan = viewer
+    ? await leerTuPlan(viewer.id, viewer.email).catch((error) => {
+        captureRouteFailure(error, { endpoint: '/cuenta', operation: 'tu-plan' })
+        return null
+      })
+    : null
 
   const esAdmin = !!viewer && isAdminEmail(viewer.email)
   // BC2: sin MAESTRIA_INSTITUCIONES=1 (o sin la 066) devuelve null sin consultar nada: el renglón no existe.
@@ -87,6 +97,7 @@ export default async function MiCuentaPage() {
       {/* Lo del docente: el alumno solo tiene sus datos y la baja. */}
       {viewer && (
         <>
+          {plan && <TuPlan {...plan} />}
           <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
             {renglones.map(({ href, icono: Icono, texto, dato, recorrido }) => (
               <li key={href}>

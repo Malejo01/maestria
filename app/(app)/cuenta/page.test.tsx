@@ -15,6 +15,8 @@ const miInstitucion = vi.fn()
 vi.mock('@/lib/instituciones-server', async (original) => ({ ...(await original<typeof import('@/lib/instituciones-server')>()), miInstitucion: (...a: unknown[]) => miInstitucion(...a) }))
 const cursosDisponibles = vi.fn()
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: () => cursosDisponibles() }))
+const leerTuPlan = vi.fn()
+vi.mock('@/lib/tu-plan-server', () => ({ leerTuPlan: (...a: unknown[]) => leerTuPlan(...a) }))
 const fallo = vi.fn()
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: (...a: unknown[]) => fallo(...a) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'authenticated', update: vi.fn() }) }))
@@ -24,6 +26,7 @@ beforeEach(() => {
   getViewer.mockResolvedValue({ id: 'd1', isGuest: false })
   miInstitucion.mockResolvedValue(null)
   cursosDisponibles.mockResolvedValue(false)
+  leerTuPlan.mockResolvedValue({ plan: null, enRevision: false })
 })
 afterEach(() => {
   cleanup()
@@ -65,6 +68,34 @@ describe('/cuenta · «Mi cuenta» (AT1)', () => {
     expect(screen.getByRole('link', { name: /^Novedades/ }).getAttribute('href')).toBe('/novedades')
     expect(screen.getByRole('button', { name: 'Usar mi cuenta como alumno' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Volver a mi panel' }).getAttribute('href')).toBe('/teacher')
+  })
+
+  it('K14: «Tu plan» con el vencimiento y cómo renovar; con un pago en revisión lo dice y no invita a pagar de nuevo', async () => {
+    getTeacherViewer.mockResolvedValue(docente)
+    const plan = { titulo: 'Plan Particular · 1 bloque', lineas: ['3 de 10 alumnos', 'Vence el 22/12'], accion: { texto: 'Renovar', href: '/precios' } }
+    leerTuPlan.mockResolvedValue({ plan, enRevision: false })
+    render(await MiCuentaPage())
+    expect(screen.getByRole('heading', { level: 2, name: 'Tu plan' })).toBeTruthy()
+    expect(screen.getByText('Vence el 22/12')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Renovar' }).getAttribute('href')).toBe('/precios')
+    cleanup()
+    leerTuPlan.mockResolvedValue({ plan, enRevision: true })
+    render(await MiCuentaPage())
+    expect(screen.getByText(/^Tu pago está en revisión/)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Renovar' })).toBeNull()
+  })
+
+  it('K14: si el plan no se puede leer, la cuenta se ve igual; y el alumno no lo consulta', async () => {
+    getTeacherViewer.mockResolvedValue(docente)
+    leerTuPlan.mockRejectedValue(new Error('base caída'))
+    render(await MiCuentaPage())
+    expect(screen.queryByRole('heading', { name: 'Tu plan' })).toBeNull()
+    expect(screen.getByRole('link', { name: /^Mails que recibís/ })).toBeTruthy()
+    cleanup()
+    leerTuPlan.mockClear()
+    getTeacherViewer.mockResolvedValue(null)
+    render(await MiCuentaPage())
+    expect(leerTuPlan).not.toHaveBeenCalled()
   })
 
   it('«Administración» sólo para la lista de admin', async () => {
