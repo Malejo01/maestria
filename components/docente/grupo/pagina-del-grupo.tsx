@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
+import { Check, ClipboardCheck, Copy, Eye, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { NotaConEscala } from '@/components/nota-con-escala'
 import { pendientesDelInforme } from '@/lib/nota-parcial'
@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PESTANAS_DEL_GRUPO, rutaDePestana, type PestanaDelGrupo } from '@/lib/grupo-del-docente'
 import { pedirJson } from '@/lib/pedir-json'
-import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, NOTA_PARCIAL, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
+import { CARGANDO, CONTADORES, CUENTA, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, NOTA_PARCIAL, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
@@ -328,6 +328,15 @@ export function PaginaDelGrupo({
               {INFORME_IMPRESO.boton}
             </Link>
           </DropdownMenuItem>
+          {/* EQE6.3 · Sus tareas como las ve quien recién entra. */}
+          {grupo.estado === 'open' && (
+            <DropdownMenuItem asChild className={ITEM_DEL_MENU}>
+              <Link href={`/aulas?curso=${grupo.id}`}>
+                <Eye aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                {CUENTA.verComoAlumno}
+              </Link>
+            </DropdownMenuItem>
+          )}
           {planCargado && grupo.estado === 'open' && (
             <>
               <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setRegenerando(true)}>

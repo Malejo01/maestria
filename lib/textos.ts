@@ -1489,6 +1489,17 @@ export const MENSAJES_WHATSAPP = {
 } as const
 
 /** EQC12.1 · El «Hasta» de una tarea ya mandada. */
+/** EQE6.3 (J11) · «Ver como alumno» con un curso propio. */
+export const VISTA_DEL_CURSO = {
+  detalle: (curso: string) => `Así ve «${curso}» alguien que recién entra. Podés abrir las tareas: no se guarda nada.`,
+  elegir: 'Elegir el curso',
+  vacio: {
+    titulo: 'Este curso todavía no tiene tareas para todos',
+    detalle: 'Cuando mandes una, acá vas a ver cómo le aparece a quien entra.',
+    accion: 'Ir al curso',
+  },
+} as const
+
 /** EQE6.1 (J11) · Otro intento de una tarea para un solo alumno. */
 export const OTRO_INTENTO = {
   accion: (yaLaHizo: boolean) => (yaLaHizo ? 'Darle otro intento' : 'Darle más tiempo'),

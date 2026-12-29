@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { PrimeraVez } from '@/components/alumno/primera-vez'
 import { MisAulas, type AulasIniciales } from '@/components/alumno/mis-aulas'
+import { VistaDelCurso } from '@/components/docente/vista-del-curso'
 import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { tieneMateriasPersonales } from '@/lib/autodidacta-server'
@@ -9,8 +10,10 @@ import { aulasLlevaAMisMaterias, COOKIE_SALIDA_VISTA } from '@/lib/contexto-alum
 import { resolverCaparazon } from '@/lib/navegacion'
 import { destinoDelInvitado } from '@/lib/portal-materia-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { captureRouteFailure } from '@/lib/observability'
 import { TITULOS as TIT } from '@/lib/textos'
+import { vistaDelCurso } from '@/lib/vista-del-curso-server'
 
 export const metadata = { title: TIT.tareas }
 
@@ -31,7 +34,11 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   let vistaPrevia = false
   let sinGrupo = false
   let volverAlInstituto: string | null = null
-  const codigoDeLaUrl = (await searchParams)?.codigo
+  const parametros = await searchParams
+  const codigoDeLaUrl = parametros?.codigo
+  // EQE6.3 · «Ver como alumno» con un curso propio (`?curso=12`, o el último).
+  const cursoPedido = Number(parametros?.curso)
+  let delCurso: Awaited<ReturnType<typeof vistaDelCurso>> = null
   try {
     const viewer = await getViewer()
     if (viewer) inicial = await aulasDelAlumno(viewer)
@@ -68,6 +75,11 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
     if (viewer) {
       const docente = Boolean(await getTeacherViewer())
       vistaPrevia = resolverCaparazon({ rol: docente ? 'DOCENTE' : 'ALUMNO', esInvitado: viewer.isGuest }, '/aulas').vistaPrevia
+      if (vistaPrevia && !codigoDeLaUrl && (parametros?.curso || !inicial?.classrooms.length)) {
+        const id = esIdDeLaBase(cursoPedido) ? cursoPedido : null
+        // Uno que no es suyo (o ya cerrado) cae en el último de los suyos.
+        delCurso = (await vistaDelCurso(viewer.id, id)) ?? (id === null ? null : await vistaDelCurso(viewer.id, null))
+      }
       if (!docente) {
         primeraVezDe = viewer.id
         esInvitado = viewer.isGuest
@@ -76,6 +88,7 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/aulas', operation: 'lectura-inicial' })
   }
+  if (delCurso) return <VistaDelCurso key={delCurso.curso.id} {...delCurso} />
   if (volverAlInstituto) redirect(volverAlInstituto)
   // BK7: sin grupo y con materias para el examen, «Mis tareas» no tiene nada que mostrar: se va a «Mis materias».
   // Con ?codigo (el enlace «Tengo un código de mi profe») se queda: ahí se escribe el código.
