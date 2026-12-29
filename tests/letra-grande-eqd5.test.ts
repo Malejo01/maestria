@@ -24,7 +24,7 @@ describe('EQD5.2 · nombres largos sin espacios', () => {
     ['tarjeta de grupo (materia y nombre)', 'components/docente/tarjeta-de-grupo.tsx', /<h2 className="titulo-m min-w-0 text-texto \[overflow-wrap:anywhere\]">/g, 2],
     ['nombre en la ficha', 'components/docente/ficha-alumno.tsx', /<h1 className="titulo-l min-w-0 text-texto \[overflow-wrap:anywhere\]">/g, 1],
     ['migas', 'components/sistema/migas.tsx', /\[overflow-wrap:anywhere\]/g, 2],
-    ['Correcciones: encabezado, alumno y tarjeta', 'components/docente/correcciones.tsx', /\[overflow-wrap:anywhere\]/g, 3],
+    ['Correcciones: encabezado, alumno y tarjeta', 'components/docente/correcciones.tsx', /\[overflow-wrap:anywhere\]/g, 4],
     ['Tareas: tarjeta', 'components/docente/mis-tareas.tsx', /<li data-tarea-id=\{quiz\.id\} className=\{cn\('flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4 \[overflow-wrap:anywhere\]', CLASES_DE_DESTACADA\)\}>/g, 1],
   ])('%s', (_n, ruta, patron, veces) => {
     expect(fuente(ruta).match(patron)).toHaveLength(veces)

@@ -136,7 +136,7 @@ export function BuzonDeReportes() {
               .join(' · ')
             const siguiente = siguienteEstado(r.estado)
             return (
-              <li key={r.id} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+              <li key={r.id} className="flex min-w-0 flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="nota text-texto-suave">
                     {fecha(r.creadoEl)} · {quien}
@@ -151,7 +151,7 @@ export function BuzonDeReportes() {
                   </span>
                 </div>
                 {r.revisadoEl && <p className="nota font-semibold text-texto">{T.revisadoPorDocente(fechaCorta(r.revisadoEl))}</p>}
-                <p className="cuerpo whitespace-pre-wrap break-words text-texto">{r.texto}</p>
+                <p className="cuerpo whitespace-pre-wrap text-texto [overflow-wrap:anywhere]">{r.texto}</p>
                 <ul role="list" className="nota flex flex-col gap-0.5 text-texto-suave">
                   {r.ruta && <li>{T.ruta(r.ruta)}</li>}
                   {d.grupo && <li>{T.grupo(d.grupo)}</li>}
@@ -246,7 +246,7 @@ export function BuzonDeReportes() {
                               : T.avisoSinLa030}
                     </p>
                     {r.aviso.respuesta && (
-                      <p className="whitespace-pre-wrap break-words">
+                      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
                         {T.tuMensaje}: {r.aviso.respuesta}
                       </p>
                     )}

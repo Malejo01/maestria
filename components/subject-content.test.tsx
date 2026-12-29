@@ -1088,3 +1088,18 @@ describe('C492 · el diálogo recibe el enfoque de la materia', () => {
     expect(enfoque()).toBe('')
   })
 })
+
+describe('SubjectContent · L47 C592, el enfoque elegido se conserva', () => {
+  const conEnfoque = { ...subject, pedagogyProfile: { area: 'exactas', assessmentStyle: 'mixto' } } as unknown as Subject
+
+  it('al volver de la revisión, el diálogo abre con el enfoque que había elegido', async () => {
+    render(<SubjectContent subject={conEnfoque} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await waitFor(() => expect(revision).toHaveBeenCalled())
+    const { alCerrar } = revision.mock.calls.at(-1)![0] as { alCerrar: () => void }
+    act(() => alCerrar())
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    expect(document.querySelector('output[data-enfoque]')!.getAttribute('data-enfoque')).toBe('teorico')
+  })
+})

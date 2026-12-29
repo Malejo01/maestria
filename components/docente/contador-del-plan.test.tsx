@@ -184,3 +184,26 @@ describe('EQB29.2 · el contador de un curso no parece un error', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 })
+
+describe('L43 · C557: «Ver planes» al pasarse del tope', () => {
+  const gratis: ResumenDelPlan = { ...plan, estado: 'gratis', nivel: 0, cupo: 2, alumnos: 4, venceEl: null, diasRestantes: null, modalidad: 'particular' }
+  const enlace = () => screen.queryByRole('link', { name: 'Ver planes' })
+
+  it('pasada del tope: el enlace a /precios, con lugar para tocar', () => {
+    render(<ContadorDelPlan datos={{ plan: gratis, renovar: null }} />)
+    expect(enlace()?.getAttribute('href')).toBe('/precios')
+    expect(enlace()?.className).toContain('min-h-11')
+    expect(enlace()?.className).toContain('underline')
+  })
+  it('justo en el tope o por debajo: sin enlace', () => {
+    for (const alumnos of [1, 2]) {
+      render(<ContadorDelPlan datos={{ plan: { ...gratis, alumnos }, renovar: null }} />)
+      expect(enlace()).toBeNull()
+      cleanup()
+    }
+  })
+  it('en curso ya está el enlace del curso: no se agrega otro', () => {
+    render(<ContadorDelPlan datos={{ plan: { ...gratis, modalidad: 'curso', lugares: { particulares: 4, curso: 0 } }, renovar: null }} />)
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+  })
+})

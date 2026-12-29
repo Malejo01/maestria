@@ -7,7 +7,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CODIGOS_ADMIN as T } from '@/lib/textos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
-const CAMPO = 'h-10 rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto'
+const CAMPO = 'h-11 rounded-md border border-borde-control bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 
 /** C1 · Crear un código de descuento. Al crear, la página se relee. */
 export function CrearCodigo() {
@@ -120,22 +120,37 @@ export function CrearCodigo() {
 }
 
 /** C1 · Desactivar (o volver a activar) un código. */
-export function DesactivarCodigo({ id, activo }: { id: number; activo: boolean }) {
+export function DesactivarCodigo({ id, codigo, activo }: { id: number; codigo: string; activo: boolean }) {
   const router = useRouter()
   const [enviando, setEnviando] = useState(false)
+  const [fallo, setFallo] = useState(false)
+  const accion = activo ? T.desactivar : T.activar
   async function cambiar() {
     setEnviando(true)
-    await pedirJson(`/api/admin/codigos/${id}`, {
+    setFallo(false)
+    const res = await pedirJson(`/api/admin/codigos/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ activo: !activo }),
     })
     setEnviando(false)
+    if ('error' in res) {
+      // Con la sesión vencida el aviso ya lo pone otro.
+      setFallo(errorParaMostrar(res) !== null)
+      return
+    }
     router.refresh()
   }
   return (
-    <Boton variante="secundario" disabled={enviando} onClick={cambiar}>
-      {activo ? T.desactivar : T.activar}
-    </Boton>
+    <div className="space-y-1">
+      <Boton variante="secundario" disabled={enviando} onClick={cambiar} aria-label={T.accionDe(accion, codigo)}>
+        {accion}
+      </Boton>
+      {fallo && (
+        <p role="alert" className="nota text-flojo">
+          {T.noSePudoCambiar}
+        </p>
+      )}
+    </div>
   )
 }

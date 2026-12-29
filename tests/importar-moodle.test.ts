@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { aNotacionDeLaApp, htmlATexto, importarDeMoodle, importarGift, importarMoodleXml } from '@/lib/importar-moodle'
 import { convertQuizToGift } from '@/lib/moodle-export'
 import { convertQuizToMoodleXml } from '@/lib/moodle-xml'
+import { faltanteDe } from '@/lib/pregunta-completa'
 import { problemaDeTipoMoodle } from '@/lib/tipos-moodle'
 import type { Question, TeacherQuiz } from '@/lib/types'
 import { PREGUNTAS_CON_CARACTERES_DIFICILES, PREGUNTAS_CON_LATEX } from '../scripts/qa/fixtures/moodle-dificiles'
@@ -189,5 +190,20 @@ describe('L17-d · un ensayo sin criterios explica el formato', () => {
     const r = importarDeMoodle('::Q1:: Explicá la fotosíntesis. {####Criterios: uno; dos; tres.}')
     expect(r.salteadas).toEqual([])
     expect(r.preguntas[0].type).toBe('essay')
+  })
+})
+
+// Revisión de L47 (C587): lo que el server ya no deja guardar se saltea, no voltea el archivo.
+describe('importar: las preguntas sin terminar se saltean con su motivo', () => {
+  const opcion = (texto: string, fraccion = 0) => `<answer fraction="${fraccion}" format="html"><text><![CDATA[${texto}]]></text></answer>`
+  const pregunta = (nombre: string, tipo: string, respuestas: string) =>
+    `<question type="${tipo}"><name><text>${nombre}</text></name><questiontext format="html"><text><![CDATA[<p>${nombre}</p>]]></text></questiontext>${tipo === 'multichoice' ? '<single>true</single>' : ''}${respuestas}</question>`
+
+  it('una opción que es solo una imagen', () => {
+    const r = importarDeMoodle(`<?xml version="1.0"?><quiz>${pregunta('¿Cuál es?', 'multichoice', opcion('<p><img src="@@PLUGINFILE@@/a.png"></p>') + opcion('dos', 100))}${pregunta('¿Y esta?', 'multichoice', opcion('uno') + opcion('dos', 100))}</quiz>`)
+    expect(r.preguntas.map((p) => p.question)).toEqual(['¿Y esta?'])
+    expect(r.salteadas).toHaveLength(1)
+    expect(r.salteadas[0].motivo).toContain('opción A')
+    for (const p of r.preguntas) expect(faltanteDe(p)).toBeNull()
   })
 })

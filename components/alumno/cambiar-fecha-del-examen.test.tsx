@@ -12,6 +12,16 @@ afterEach(() => {
 
 const respuesta = (cuerpo: unknown, status: number) => new Response(JSON.stringify(cuerpo), { status, headers: { 'Content-Type': 'application/json' } })
 
+describe('C536 · sin fecha, el enlace pide ponerla', () => {
+  it.each([
+    [null, 'Poner la fecha del examen'],
+    ['2026-12-20', 'Cambiar la fecha'],
+  ])('con fecha %s dice «%s»', (fechaExamen, texto) => {
+    render(<CambiarFechaDelExamen materiaId={7} fechaExamen={fechaExamen} onCambio={() => {}} />)
+    expect(screen.getByRole('button').textContent).toBe(texto)
+  })
+})
+
 describe('BK6 · CambiarFechaDelExamen: el error de la sesión vencida no se pinta dos veces', () => {
   const abrirYGuardar = () => {
     render(<CambiarFechaDelExamen materiaId={7} fechaExamen="2026-12-20" onCambio={() => {}} />)

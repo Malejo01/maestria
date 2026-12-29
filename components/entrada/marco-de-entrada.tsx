@@ -1,4 +1,5 @@
 import { BotonModo } from '@/components/sistema/boton-modo'
+import { IngresarArriba } from '@/components/entrada/ingresar-arriba'
 import { EnlacesLegales } from '@/components/legal-notice'
 import { FocoAlNavegar } from '@/components/caparazon/foco-al-navegar'
 import { SaltarAlContenido } from '@/components/sistema/saltar-al-contenido'
@@ -17,7 +18,8 @@ export function MarcoDeEntrada({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base print:bg-white has-[[data-aviso-legal]]:[&>footer]:hidden">
       <SaltarAlContenido />
-      <div className="flex justify-end px-4 pt-4 print:hidden">
+      <div className="flex items-center justify-end gap-1 px-4 pt-4 print:hidden">
+        <IngresarArriba />
         <BotonModo />
       </div>
       <FocoAlNavegar />

@@ -88,7 +88,7 @@ export const CONDICION_ESPERA = `(a.is_correct IS NOT TRUE OR COALESCE(a.answer_
 /** Lo que se muestra pero no espera: las ya revisadas y las que la IA dio por buenas (se pueden cambiar, no avisan). */
 const CONDICION_VISIBLE_SIN_ESPERAR = `(${MARCA_VALIDA} OR a.answer_payload ? 'correccionIa')`
 
-const COLUMNAS = `SELECT a.id AS respuesta_id, a.question_text, a.answer_payload, a.is_correct, a.created_at,
+const COLUMNAS = `SELECT a.id AS respuesta_id, a.question_index, a.question_text, a.answer_payload, a.is_correct, a.created_at,
        att.id AS intento_id, att.user_id, asg.id AS asignacion_id,
        COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo, q.title`
 
@@ -118,6 +118,18 @@ function armar(f: Fila): CortaParaRevisar | null {
 }
 
 /**
+ * L44 · C568: las respuestas de un intento se guardan con la misma hora, así que «las más nuevas» no dice su orden. La
+ * consulta sigue eligiendo por hora; lo elegido queda por tarea (la de la respuesta más nueva primero) y, adentro, como en la tarea.
+ */
+function enOrdenDeLaTarea(filas: Fila[]): Fila[] {
+  const tareas = [...new Set(filas.map((f) => Number(f.asignacion_id)))]
+  const lugar = new Map(tareas.map((id, i) => [id, i]))
+  return [...filas].sort(
+    (a, b) => lugar.get(Number(a.asignacion_id))! - lugar.get(Number(b.asignacion_id))! || Number(a.question_index) - Number(b.question_index),
+  )
+}
+
+/**
  * Las cortas por mirar: primero las que esperan (hasta `TOPE`, las más nuevas) y después las ya revisadas o que la IA dio
  * por buenas (hasta `TOPE`). Son dos lecturas para que las que esperan nunca se pierdan detrás de las otras.
  * EQB37.2 · Con `filtro` (un alumno en una tarea), el tope se aplica después de filtrar.
@@ -129,7 +141,7 @@ export async function cortasParaRevisar(teacherId: string, filtro?: FiltroDeRevi
     sql.query(`${COLUMNAS} ${DE_LA_DOCENTE} AND ($2::text IS NULL OR att.user_id = $2) AND ($3::int IS NULL OR asg.id = $3) AND ${CONDICION_ESPERA} ORDER BY a.created_at DESC LIMIT ${TOPE}`, valores),
     sql.query(`${COLUMNAS} ${DE_LA_DOCENTE} AND ($2::text IS NULL OR att.user_id = $2) AND ($3::int IS NULL OR asg.id = $3) AND NOT (${CONDICION_ESPERA}) AND ${CONDICION_VISIBLE_SIN_ESPERAR} ORDER BY a.created_at DESC LIMIT ${TOPE}`, valores),
   ])) as Fila[][]
-  return [...esperan, ...otras].map(armar).filter((c): c is CortaParaRevisar => c !== null)
+  return [...enOrdenDeLaTarea(esperan), ...enOrdenDeLaTarea(otras)].map(armar).filter((c): c is CortaParaRevisar => c !== null)
 }
 
 /** Cuántas esperan revisión (para «Hoy»): con la misma condición y el mismo origen que la lista, sin tope. */

@@ -60,7 +60,7 @@ import type { UserRole } from '@/lib/types'
 import { esperarLectura, fetchCompartido } from '@/lib/pedir-json'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
-const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
+const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto focus:[&_.text-texto-suave]:text-texto'
 
 /**
  * El menú de la cuenta: quién sos, cómo estás entrando y lo que se usa a diario.

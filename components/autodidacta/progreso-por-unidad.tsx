@@ -111,7 +111,7 @@ export function ProgresoPorUnidad({
     <section aria-labelledby={encabezado ? 'progreso-unidades' : undefined} className="space-y-3" data-progreso-unidades="">
       {encabezado && (
         <div>
-          <h2 id="progreso-unidades" className="titulo-m text-texto">
+          <h2 id="progreso-unidades" className="titulo-m scroll-mt-24 text-texto">
             {P.titulo}
           </h2>
           <p className="cuerpo-s text-texto-suave">{P.detalle}</p>

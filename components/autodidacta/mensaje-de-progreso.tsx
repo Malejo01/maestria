@@ -80,7 +80,7 @@ export function MensajeDeProgreso({
  *
  * La región `role="status"` está siempre montada (vacía sin mensaje): un aviso que aparece en una región ya presente se anuncia.
  */
-export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: number; esperar?: Promise<unknown> | null; irA: (destino: string) => void }) {
+export function ProgresoTrasPractica({ materiaId, esperar, irA, alLeer }: { materiaId: number; esperar?: Promise<unknown> | null; irA: (destino: string) => void; /** La materia recién leída (estable: va en las dependencias). */ alLeer?: (materia: MateriaConPlan) => void }) {
   const [mensaje, setMensaje] = useState<Mensaje | null>(null)
   const [enPortal, setEnPortal] = useState(false)
 
@@ -95,6 +95,7 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
       }
       const res = await pedirJson<MateriaConPlan>(`/api/autodidacta/${materiaId}`)
       if (!vigente || 'error' in res) return
+      alLeer?.(res.data)
       const foto = verFoto(window.sessionStorage, materiaId)
       // Sin foto o sin un resultado nuevo, no hay qué contar.
       if (!foto || res.data.resultados <= foto.resultados) return
@@ -106,7 +107,7 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
     return () => {
       vigente = false
     }
-  }, [materiaId, esperar])
+  }, [materiaId, esperar, alLeer])
 
   return (
     <div role="status" aria-live="polite" data-progreso-tras-practica="">

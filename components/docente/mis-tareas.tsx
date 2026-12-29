@@ -22,6 +22,7 @@ import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
+import { moodleConPlanPago } from '@/lib/puede-exportar'
 import { MIS_TAREAS as T, vocabularioDe, type Vocabulario } from '@/lib/textos'
 
 import { Boton, BOTONES_QUE_PARTEN } from '@/components/sistema/boton'
@@ -109,6 +110,14 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   const [borrando, setBorrando] = useState<number | null>(null)
   const aBorrar = teacherQuizzes.find((q) => q.id === borrando)
   const tituloBorrando = aBorrar ? tituloEnLista(aBorrar) : ''
+  // C554 · El diálogo no tiene disparador propio (la opción del menú ya no está): se guarda el botón y el foco vuelve ahí.
+  const disparadorDeBorrar = useRef<HTMLElement | null>(null)
+  const borradaRef = useRef(false)
+  function pedirBorrado(id: number, disparador: HTMLElement | null) {
+    disparadorDeBorrar.current = disparador
+    borradaRef.current = false
+    setBorrando(id)
+  }
 
   // W2: duplicar una tarea (sin generar) y abrir el envío con la copia.
   const [duplicando, setDuplicando] = useState<number | null>(null)
@@ -530,7 +539,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                         <div className="flex flex-wrap gap-2">
                           {quiz.borrador ? (
                             /* Borrar no se deshace: pide confirmación con el nombre (ConfirmarAccion, al final). */
-                            <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={() => setBorrando(quiz.id)}>
+                            <Boton variante="secundario" aria-label={ETIQUETAS_ACCESIBLES.conContexto(BORRADOR.borrar, quiz.title)} onClick={(e) => pedirBorrado(quiz.id, e.currentTarget)}>
                               {BORRADOR.borrar}
                             </Boton>
                           ) : (
@@ -546,7 +555,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                                 onDuplicar={() => void duplicarYMandar(quiz.id)}
                                 onProbar={() => handleRunQuiz(quiz)}
                                 onExportar={(formato) => handleExportQuiz(quiz, formato)}
-                                onBorrar={() => setBorrando(quiz.id)}
+                                conPlanPago={moodleConPlanPago(planDelDocente, quiz.teacherProgramId)}
+                                onBorrar={(boton) => pedirBorrado(quiz.id, boton)}
                               />
                             </>
                           )}
@@ -627,8 +637,16 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
         alCancelar={() => setBorrando(null)}
         alConfirmar={() => {
           const id = borrando
+          borradaRef.current = true
           setBorrando(null)
           if (id !== null) void handleDeleteQuiz(id)
+        }}
+        alCerrarFoco={(e) => {
+          // Borrada, la tarjeta (y su botón) se van: el foco va a «Las que armé».
+          const destino = borradaRef.current ? pestanaListasRef.current : disparadorDeBorrar.current
+          if (!destino?.isConnected) return
+          e.preventDefault()
+          destino.focus()
         }}
       />
 
@@ -663,6 +681,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
         // EQB16.2b: «Seguir revisando» y `?revisar=` la traen sin «mandadas».
         leerSiYaEsta
         onExportMoodle={(formato) => sharingQuiz && handleExportQuiz(sharingQuiz, formato)}
+        moodleConPlanPago={sharingQuiz ? moodleConPlanPago(planDelDocente, sharingQuiz.teacherProgramId) : false}
         isExporting={exportingQuizId === sharingQuiz?.id}
       />
     </>
@@ -754,6 +773,7 @@ function MasAccionesDeTarea({
   onDuplicar,
   onProbar,
   onExportar,
+  conPlanPago,
   onBorrar,
 }: {
   quiz: { id: number; title: string }
@@ -767,14 +787,17 @@ function MasAccionesDeTarea({
   onDuplicar: () => void
   onProbar: () => void
   onExportar: (formato: 'xml' | 'gift') => void
-  onBorrar: () => void
+  /** L43 · C560. */
+  conPlanPago: boolean
+  onBorrar: (boton: HTMLButtonElement | null) => void
 }) {
+  const botonRef = useRef<HTMLButtonElement>(null)
   // LS228: ninguna entrada lleva ícono (el texto queda alineado) y un texto largo se parte en dos líneas sin apretar la fila.
   const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 py-2 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Boton variante="secundario" aria-label={T.masAria(quiz.title)}>
+        <Boton ref={botonRef} variante="secundario" aria-label={T.masAria(quiz.title)}>
           <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {T.mas}
         </Boton>
@@ -804,11 +827,13 @@ function MasAccionesDeTarea({
         </DropdownMenuItem>
         <DropdownMenuItem className={ITEM} disabled={exportando} onSelect={() => onExportar('xml')} data-formato-moodle="xml">
           {EXPORTAR_MOODLE.boton}: {EXPORTAR_MOODLE.xml}
+          {conPlanPago && <span className="nota ml-auto text-texto-suave">{EXPORTAR_MOODLE.conPlanPago}</span>}
         </DropdownMenuItem>
         <DropdownMenuItem className={ITEM} disabled={exportando} onSelect={() => onExportar('gift')} data-formato-moodle="gift">
           {EXPORTAR_MOODLE.boton}: {EXPORTAR_MOODLE.gift}
+          {conPlanPago && <span className="nota ml-auto text-texto-suave">{EXPORTAR_MOODLE.conPlanPago}</span>}
         </DropdownMenuItem>
-        <DropdownMenuItem className={`${ITEM} text-flojo focus:text-flojo`} onSelect={onBorrar}>
+        <DropdownMenuItem className={`${ITEM} text-flojo focus:text-flojo`} onSelect={() => onBorrar(botonRef.current)}>
           {T.borrar}
         </DropdownMenuItem>
       </DropdownMenuContent>

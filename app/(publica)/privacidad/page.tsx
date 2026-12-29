@@ -1,3 +1,6 @@
+import Link from 'next/link'
+import { Logo } from '@/components/sistema/logo'
+import { ETIQUETAS_ACCESIBLES } from '@/lib/textos'
 import { Metadata } from 'next'
 import { CambiarCookies } from '@/components/publico/cambiar-cookies'
 import { PRIVACIDAD_META as META } from '@/lib/textos'
@@ -10,7 +13,11 @@ export const metadata: Metadata = {
 
 export default function PrivacidadPage() {
   return (
-    <div className="max-w-4xl mx-auto py-8 md:py-12 prose prose-stone dark:prose-invert">
+    <div className="w-full max-w-4xl mx-auto py-8 md:py-12 prose prose-stone dark:prose-invert">
+      {/* L45 (C573): fuera de la barra, la manera de volver a la portada (con sesión, la barra ya la tiene). */}
+      <Link href="/" aria-label={ETIQUETAS_ACCESIBLES.logo} className="not-prose mb-6 inline-block [[data-con-barra]_&]:hidden">
+        <Logo />
+      </Link>
       <h1>Política de Privacidad y Tratamiento de Datos Personales</h1>
       <p className="text-texto-suave">Última actualización: {LEGAL_LAST_UPDATED}</p>
 
@@ -68,7 +75,7 @@ export default function PrivacidadPage() {
         <h3>2.3. Alumnos Invitados (Guest Session)</h3>
         <p>
           MaestrIA opera bajo el principio de <strong>minimización de datos</strong> para los alumnos.
-          Los alumnos acceden a las aulas creadas por sus docentes mediante un código, operando como &quot;Invitados&quot;,
+          Los alumnos acceden a las aulas creadas por sus docentes mediante un código, operando como &quot;Invitados&quot;,{' '}
           <strong> sin crear ninguna cuenta</strong>.
         </p>
         <ul role="list">

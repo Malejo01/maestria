@@ -8,7 +8,7 @@ import { esperaRevision, esperaRevisionDeLaFila } from './cortas-revisadas'
  */
 const base = vi.hoisted(() => ({
   dueña: 'docente-dueña',
-  respuestas: [] as { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string }[],
+  respuestas: [] as { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string; indice?: number }[],
   intento: { id: 7, total_questions: 4, correct_answers: 0, incorrect_answers: 0, ungraded_answers: 0, score: 0, passed: false },
   consultas: [] as { texto: string; valores: unknown[] }[],
   lotes: [] as string[][],
@@ -24,8 +24,8 @@ vi.mock('@/lib/db', () => {
   /** La condición de «espera» tal como la dice el SQL: is_correct IS NOT TRUE (o parcial de la IA con puntaje) y sin marca. */
   const parcialDeLaIa = (p: Record<string, unknown>) => (p.correccionIa as { parcial?: unknown } | undefined)?.parcial === true && typeof p.puntaje === 'number'
   const espera = (r: { is_correct: boolean | null; payload: Record<string, unknown> }) => (r.is_correct !== true || parcialDeLaIa(r.payload)) && !marca(r.payload)
-  const fila = (r: { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string }) => ({
-    respuesta_id: r.id, question_text: 'Consigna', answer_payload: r.payload, is_correct: r.is_correct, created_at: r.creada, intento_id: r.intento, user_id: 'a1', alumno: 'Ana', grupo: '3° A', title: 'Tarea 1',
+  const fila = (r: { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string; indice?: number }) => ({
+    question_index: r.indice, respuesta_id: r.id, question_text: 'Consigna', answer_payload: r.payload, is_correct: r.is_correct, created_at: r.creada, intento_id: r.intento, user_id: 'a1', alumno: 'Ana', grupo: '3° A', title: 'Tarea 1',
   })
 
   /** El UPDATE del intento: la cuenta sale de las respuestas guardadas, igual que en el SQL real. */
@@ -262,5 +262,14 @@ describe('BO3 · revisar recalcula el intento', () => {
       expect(q.texto, q.texto.slice(0, 40)).toContain('c.teacher_id =')
       expect(q.valores, 'lleva el id de la docente').toContain(base.dueña)
     }
+  })
+})
+
+describe('L44 · C568: las preguntas van en el orden de la tarea', () => {
+  it('las de un intento llegan por question_index aunque la base las devuelva al revés', async () => {
+    base.respuestas = [2, 1, 0].map((n) => ({ id: 10 + n, intento: 7, is_correct: false, payload: { selectedText: `r${n}` }, creada: '2026-12-28T10:00:00Z', indice: n }))
+    const lista = await cortasParaRevisar(base.dueña)
+    expect(lista.map((c) => c.respuesta)).toEqual(['r0', 'r1', 'r2'])
+    expect(base.consultas[0].texto).toContain('a.question_index')
   })
 })

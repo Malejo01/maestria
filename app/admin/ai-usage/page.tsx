@@ -5,7 +5,7 @@ import { resumenDeValoraciones } from '@/lib/valoraciones-server'
 import { MOTIVOS } from '@/lib/valoraciones'
 import { formatearUsd } from '@/lib/gasto-ia'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
-import { ADMIN_EL_PILOTO, COSTO_DE_IA_TABLAS, VALORACIONES } from '@/lib/textos'
+import { ADMIN_EL_PILOTO, COSTO_DE_IA_TABLAS, USO_DE_IA, VALORACIONES } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
@@ -63,7 +63,20 @@ function Metric({
   )
 }
 
-function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedSpendRow[]; emptyLabel: string }) {
+function GroupTable({
+  title,
+  column,
+  names = {},
+  rows,
+  emptyLabel,
+}: {
+  title: string
+  column: string
+  /** Nombre de cada id; el que no está se muestra como id. */
+  names?: Record<string, string>
+  rows: GroupedSpendRow[]
+  emptyLabel: string
+}) {
   return (
     <section className="rounded-lg border border-borde bg-superficie-tarjeta">
       <h2 className="border-b border-borde px-4 py-3 cuerpo-s font-semibold">{title}</h2>
@@ -75,7 +88,7 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
             <caption className="sr-only">{title}</caption>
             <thead>
               <tr className="border-b border-borde text-left etiqueta uppercase text-texto-suave">
-                <th scope="col" className="px-4 py-2 font-medium">Nombre</th>
+                <th scope="col" className="px-4 py-2 font-medium">{column}</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Llamadas</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Tokens de entrada</th>
                 <th scope="col" className="px-4 py-2 text-right font-medium">Tokens de salida</th>
@@ -86,7 +99,9 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
             <tbody>
               {rows.map((row) => (
                 <tr key={row.key} className="border-b border-borde last:border-0">
-                  <th scope="row" className="px-4 py-2 text-left font-mono font-normal nota">{row.key}</th>
+                  <th scope="row" className={`px-4 py-2 text-left font-normal nota ${names[row.key] ? '' : 'font-mono'}`}>
+                    {names[row.key] ?? row.key}
+                  </th>
                   <td className="px-4 py-2 text-right tabular-nums">{compact(row.calls)}</td>
                   <td className="px-4 py-2 text-right tabular-nums text-texto-suave">
                     {compact(row.inputTokens)}
@@ -136,12 +151,7 @@ export default async function AiUsagePage() {
     <div className="mx-auto max-w-4xl px-4 py-10">
       <header className="mb-6">
         <h1 className="titulo-l">Costo de IA</h1>
-        <p className="mt-1 cuerpo-s text-texto-suave">
-          Gasto estimado de los últimos 30 días. Los importes salen de los tokens que reporta cada
-          llamada por la tarifa de <code className="font-mono nota">lib/ai-usage.ts</code> — son una
-          estimación, no la factura de Google. Los <em>thinking tokens</em> de los modelos 2.5 se
-          facturan como salida y pueden no venir reportados, así que el real tiende a ser algo mayor.
-        </p>
+        <p className="mt-1 cuerpo-s text-texto-suave">{USO_DE_IA.detalle}</p>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -160,18 +170,17 @@ export default async function AiUsagePage() {
           />
         )}
         <Metric label="Últimos 7 días" value={money(report.spendWeekUsd)} />
-        <Metric label="Últimos 30 días" value={money(report.spendMonthUsd)} />
         <Metric
-          label="Llamadas hoy"
-          value={compact(report.callsToday)}
-          hint={report.unpricedCalls > 0 ? `${compact(report.unpricedCalls)} sin costo medido` : undefined}
+          label="Últimos 30 días"
+          value={money(report.spendMonthUsd)}
+          hint={report.unpricedCalls > 0 ? USO_DE_IA.sinCosto(report.unpricedCalls) : undefined}
         />
+        <Metric label="Llamadas hoy" value={compact(report.callsToday)} />
       </div>
 
       {budgetPct >= 100 ? (
-        <p className="mt-4 rounded-lg border border-flojo bg-flojo-fondo px-4 py-3 cuerpo-s text-flojo">
-          Se alcanzó el presupuesto diario: los endpoints de IA están respondiendo 503 hasta que la
-          ventana de 24 h se libere. Para levantarlo, subí <code className="font-mono">AI_DAILY_BUDGET_USD</code>.
+        <p className="mt-4 rounded-lg border border-flojo bg-flojo-fondo px-4 py-3 cuerpo-s text-flojo" data-tope-alcanzado>
+          {USO_DE_IA.topeAlcanzado('AI_DAILY_BUDGET_USD')}
         </p>
       ) : null}
 
@@ -213,7 +222,7 @@ export default async function AiUsagePage() {
                 </span>
                 <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
                   <span
-                    className="block h-full rounded-full bg-texto/70"
+                    className="block h-full rounded-full bg-accion"
                     style={{ width: `${Math.max(1, (day.costUsd / maxDailyCost) * 100)}%` }}
                   />
                 </span>
@@ -231,12 +240,15 @@ export default async function AiUsagePage() {
 
       <div className="mt-6 space-y-6">
         <GroupTable
-          title="Por endpoint"
+          title={USO_DE_IA.porFuncion}
+          column={USO_DE_IA.funcion}
+          names={USO_DE_IA.funciones}
           rows={report.byEndpoint}
           emptyLabel="Sin datos todavía."
         />
         <GroupTable
-          title="Por modelo"
+          title={USO_DE_IA.porModelo}
+          column={USO_DE_IA.modelo}
           rows={report.byModel}
           emptyLabel="Sin datos todavía."
         />

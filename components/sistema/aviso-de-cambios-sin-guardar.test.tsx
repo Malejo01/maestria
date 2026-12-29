@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { useCambiosSinGuardar } from '@/hooks/use-cambios-sin-guardar'
-import { CAMBIOS_SIN_GUARDAR as T } from '@/lib/textos'
+import { CAMBIOS_SIN_GUARDAR as T, GENERANDO_PREGUNTAS as G } from '@/lib/textos'
 import { AvisoDeCambiosSinGuardar } from './aviso-de-cambios-sin-guardar'
 
 afterEach(() => {
@@ -116,5 +116,58 @@ describe('LS446 · AvisoDeCambiosSinGuardar', () => {
     expect(screen.getByText(T.titulo)).toBeTruthy()
     act(() => hook.rerender({ s: false }))
     expect(screen.queryByText(T.titulo)).toBeNull()
+  })
+})
+
+describe('L47 · C589, generando', () => {
+  function generando(conCambios = false) {
+    renderHook(() => useCambiosSinGuardar(true, 'generando'))
+    if (conCambios) renderHook(() => useCambiosSinGuardar(true))
+    render(
+      <>
+        <AvisoDeCambiosSinGuardar />
+        <a href="/hoy">Hoy</a>
+      </>,
+    )
+  }
+
+  it('dice que se cortan, con «Seguir acá» y «Salir igual»', async () => {
+    generando()
+    expect(await clic('Hoy')).toBe(false)
+    expect(screen.getByText(G.detalle)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: G.seguir }))
+    expect(push).not.toHaveBeenCalled()
+    await clic('Hoy')
+    fireEvent.click(screen.getByRole('button', { name: G.salir }))
+    expect(push).toHaveBeenCalledWith('/hoy', undefined)
+  })
+
+  it('con otro formulario sin guardar a la vez, manda el aviso de la generación', async () => {
+    generando(true)
+    await clic('Hoy')
+    expect(screen.getByText(G.detalle)).toBeTruthy()
+    expect(screen.queryByText(T.titulo)).toBeNull()
+  })
+})
+
+describe('L47 · C589, el aviso no queda pegado', () => {
+  it('si la generación termina con el diálogo abierto, se cierra, no navega y no reaparece con la ruta vieja', async () => {
+    const hook = renderHook(({ s }) => useCambiosSinGuardar(s, 'generando'), { initialProps: { s: true } })
+    render(
+      <>
+        <AvisoDeCambiosSinGuardar />
+        <a href="/hoy">Hoy</a>
+      </>,
+    )
+    await clic('Hoy')
+    expect(screen.getByText(G.detalle)).toBeTruthy()
+
+    act(() => hook.rerender({ s: false }))
+    expect(screen.queryByText(G.detalle)).toBeNull()
+
+    act(() => hook.rerender({ s: true }))
+    expect(screen.queryByText(G.detalle)).toBeNull()
+    expect(push).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
   })
 })

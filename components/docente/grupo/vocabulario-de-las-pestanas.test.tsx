@@ -69,9 +69,9 @@ describe('EQB19.1 · Alumnos', () => {
     )
 
   it.each([
-    ['sin', 'El grupo está cerrado', 'Traer alumnos de otro grupo', '¿Quitar a Ana Pérez del grupo?', 'Sí, quitarlo del grupo'],
-    ['curso', 'El curso está cerrado', 'Traer alumnos de otro curso', '¿Quitar a Ana Pérez del curso?', 'Sí, quitarlo del curso'],
-    ['particular', 'La materia está cerrada', 'Traer alumnos de otra materia', '¿Quitar a Ana Pérez de la materia?', 'Sí, quitarlo'],
+    ['sin', 'El grupo está cerrado', 'Traer alumnos de otro grupo', '¿Quitar a Ana Pérez del grupo?', 'Sí, quitar'],
+    ['curso', 'El curso está cerrado', 'Traer alumnos de otro curso', '¿Quitar a Ana Pérez del curso?', 'Sí, quitar'],
+    ['particular', 'La materia está cerrada', 'Traer alumnos de otra materia', '¿Quitar a Ana Pérez de la materia?', 'Sí, quitar'],
   ] as const)('%s: vacío cerrado, traer y quitar', async (modo, cerrado, traer, pregunta, si) => {
     const vacia = dibujar(MODOS[modo], [])
     expect(texto()).toContain(cerrado)

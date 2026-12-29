@@ -30,7 +30,7 @@ import { CompartirConProfe } from '@/components/autodidacta/compartir-con-profe'
 import { SugerenciaDelDocente } from '@/components/autodidacta/sugerencia-del-docente'
 import { CompartirConElDocente, cursoCambiadoEnEstaPestana, LUGAR_DE_LA_TARJETA_DEL_CURSO } from '@/components/autodidacta/compartir-con-el-docente'
 import { PRACTICAS_PARA_LA_ENCUESTA } from '@/lib/opiniones'
-import { SemanaDelFinal, primarioDeLaSemana } from '@/components/autodidacta/semana-del-final'
+import { SemanaDelFinal, hayCajaDeLaSemana, primarioDeLaSemana } from '@/components/autodidacta/semana-del-final'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
 import { ResumenDesplegable } from '@/components/autodidacta/resumen-desplegable'
 import { EditarTemas } from '@/components/autodidacta/editar-temas'
@@ -50,7 +50,7 @@ import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { ResumenDeAvance } from '@/components/autodidacta/resumen-de-avance'
 import { LoQueYaSabes } from '@/components/autodidacta/lo-que-ya-sabes'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
-import { useCursoInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
+import { useCursoInicial, useEncuestaDelExamenInicial, useEncuestaInicial, useMateriaInicial, useRepasoInicial, marcarCambiosUsados, useCambiosIniciales } from '@/components/autodidacta/materia-inicial'
 import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import { fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
@@ -105,6 +105,8 @@ export default function MateriaAutodidactaPage() {
   // CI5: si le toca la encuesta, leído en el servidor; solo vale con las prácticas con que se leyó.
   const encuestaInicial = useEncuestaInicial(id, materia?.practicas ?? -1)
   const [usoElInicial, setUsoElInicial] = useState(inicial != null)
+  // L41 (C537): la del examen, igual; solo vale con la fecha con que se leyó.
+  const encuestaDelExamenInicial = useEncuestaDelExamenInicial(id, materia?.fechaExamen ?? null)
   // LS22: «no cargó la materia» (reemplaza la página) y «falló la generación» (sale junto al botón apretado) son cosas distintas.
   const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
   // LS458: la materia no existe o es de otra persona (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
@@ -405,7 +407,9 @@ export default function MateriaAutodidactaPage() {
   // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
   // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
   // CJ2: con una práctica o un simulacro de hoy en la semana del final, «listo por hoy» y lo de mañana los dice el aviso: «Para hoy» no los repite.
-  const avisoDiceListo = Boolean(materia.practicoHoy && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan')
+  // C538: sin cupo no hay caja, y «listo por hoy» lo dice «Para hoy».
+  const hayCaja = hayCajaDeLaSemana({ dias, puedeSimulacro: puedeGenerar(materia.acceso, 'simulacro'), puedePracticar: puedeGenerar(materia.acceso, 'practica') })
+  const avisoDiceListo = Boolean(materia.practicoHoy && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && hayCaja)
   // Y si hoy toca simulacro (no hay «Practicar otra vez»), la caja de «Para hoy» quedaría vacía: no se dibuja.
   const listoYSimulacro = avisoDiceListo && Boolean(hoy?.simulacro)
   const paraHoyVacio = listoYSimulacro || paraHoyRepite
@@ -467,7 +471,7 @@ export default function MateriaAutodidactaPage() {
               <>
                 {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
                 {!motivoEnParaHoy && <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, examenYaPaso(dias) ? 0 : acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado && !examenYaPaso(dias))}</p>}
-                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />}
+                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} dias={dias} />}
               </>
             )}
           </section>
@@ -519,7 +523,7 @@ export default function MateriaAutodidactaPage() {
   const motivoSinFormulario = !cajaDelPaseVisible && !conElTope && !acceso.basico && (
     <div className="cuerpo-s space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">
       <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-      {!sinPaseDeSiempre && ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />}
+      {!sinPaseDeSiempre && ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} dias={dias} />}
     </div>
   )
   // C460 · El formulario llega plegado si hay otra acción del día: «¿Cómo te fue?», poner la fecha (C477), el botón de «Para hoy», el de la semana del final o la sugerencia.
@@ -661,7 +665,7 @@ export default function MateriaAutodidactaPage() {
             ofertas.length > 0 ? (
               <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
             ) : (
-              ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
+              ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} dias={dias} />
             )
           }
         />
@@ -701,7 +705,7 @@ export default function MateriaAutodidactaPage() {
         <div className="scroll-mt-24 space-y-3" data-post-examen="">
           <ComoTeFue materiaId={materia.id} fechaExamen={materia.fechaExamen} alCambiarLaFecha={() => { setFechaNueva(true); setFechaPrimera(false); setVersion((v) => v + 1) }} />
           {/* BR4: la encuesta, no bloqueante y una sola vez por momento; junto a «¿Cómo te fue?». */}
-          <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" />
+          <Encuesta key={`post-${materia.id}`} materiaId={materia.id} momento="post_examen" inicial={encuestaDelExamenInicial} />
         </div>
       )}
       {!portal && conResultados && (
@@ -740,7 +744,8 @@ export default function MateriaAutodidactaPage() {
                 <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
                   {T.paraHoyListo}
                 </p>
-                {textoDeManana(materia.manana, undefined, !conTodo) && (
+                {/* C538 · Sin cupo en la semana del final no se promete la práctica de mañana (C457). */}
+                {!(sinCupo && semanaDelFinal) && textoDeManana(materia.manana, undefined, !conTodo) && (
                   <p className="cuerpo-s text-texto" data-manana="">
                     {textoDeManana(materia.manana, undefined, !conTodo)}
                   </p>
@@ -754,9 +759,9 @@ export default function MateriaAutodidactaPage() {
             {sinCupo ? (
               conElTope ? null : <p className="cuerpo-s text-texto" data-sin-cupo-hoy="">
                 {T.sinCupoHoy(Boolean(acceso.basico))}
-                <Link href="/history?tab=materias" className="font-semibold text-accion underline hover:text-accion-hover">
+                <AnclaASeccion destino="progreso-unidades" className="font-semibold text-accion underline hover:text-accion-hover">
                   {T.sinCupoHoyEnlace}
-                </Link>
+                </AnclaASeccion>
                 .
               </p>
             ) : hoy.simulacro ? (

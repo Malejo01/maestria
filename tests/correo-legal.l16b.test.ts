@@ -2,8 +2,8 @@
 import { cleanup, render } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
-import PrivacidadPage from '@/app/(app)/privacidad/page'
-import TerminosPage from '@/app/(app)/terminos/page'
+import PrivacidadPage from '@/app/(publica)/privacidad/page'
+import TerminosPage from '@/app/(publica)/terminos/page'
 import { LEGAL_CONTACT_EMAIL } from '@/lib/legal-config'
 
 /** L16-b · C383: el correo de las páginas legales corta de línea en el celular. Solo cambia la clase: el texto queda igual. */

@@ -117,7 +117,7 @@ export function CuestionarioDeMuestra({ nivel }: { nivel: NivelDeMuestra }) {
           {nivel} · {T.pregunta(indice + 1, preguntas.length)}
         </p>
         <progress
-          className="h-2 w-24 shrink-0 overflow-hidden rounded-full"
+          className="h-2 w-24 shrink-0 appearance-none overflow-hidden rounded-full border-0 bg-superficie-suave [&::-moz-progress-bar]:bg-accion [&::-webkit-progress-bar]:bg-superficie-suave [&::-webkit-progress-value]:bg-accion"
           max={preguntas.length}
           value={indice + (comprobada === null ? 0 : 1)}
           aria-label={T.pregunta(indice + 1, preguntas.length)}

@@ -84,6 +84,8 @@ export function ContadorDelPlan({ datos }: { datos: PlanDelPanel | null }) {
   // AC3: naranja sólo en el tope.
   // EQB29.2b · También en el tope: es cuando más sirve.
   const verPlanes = datos?.plan.estado === 'gratis' && datos.plan.modalidad === 'curso'
+  // L43 · C557: pasada del tope, la línea lleva a los planes (en curso ya está el enlace de arriba).
+  const pasada = !verPlanes && datos?.plan.estado === 'gratis' && datos.plan.alumnos > datos.plan.cupoGratis && contador.lleno
   return (
     <p className={`nota ${contador.lleno ? 'font-semibold text-flojo' : 'text-texto-suave'}`} aria-live="polite" data-lleno={contador.lleno ? 'si' : 'no'}>
       {contador.texto}
@@ -93,6 +95,14 @@ export function ContadorDelPlan({ datos }: { datos: PlanDelPanel | null }) {
           {/* `py-3` agranda el toque sin mover la línea (es un link en el texto). */}
           <Link href="/precios" className="py-3 font-semibold text-accion underline underline-offset-4">
             {EMPEZAR_CON_UN_CURSO.verQueIncluye}
+          </Link>
+        </>
+      )}
+      {pasada && (
+        <>
+          {' · '}
+          <Link href="/precios" className="inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
+            {T.verPlanes}
           </Link>
         </>
       )}
