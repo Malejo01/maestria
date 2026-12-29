@@ -7,11 +7,13 @@ import userEvent from '@testing-library/user-event'
 const pedirJson = vi.fn()
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: (...a: unknown[]) => pedirJson(...a) }))
 
-import { Encuesta } from './encuesta'
+import { ENCUESTA } from '@/lib/textos'
+import { Encuesta, olvidarEncuestasResueltas } from './encuesta'
 
 const cuerpos = () => pedirJson.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST').map(([, init]) => JSON.parse((init as RequestInit).body as string))
 
 beforeEach(() => {
+  olvidarEncuestasResueltas()
   pedirJson.mockReset()
   pedirJson.mockImplementation(async (_url: string, init?: RequestInit) => (init?.method === 'POST' ? { data: { ok: true } } : { data: { pendiente: true } }))
 })
@@ -151,5 +153,24 @@ describe('Encuesta · CI5 · lo que el servidor ya leyó', () => {
     render(<Encuesta materiaId={7} momento="segunda_practica" inicial />)
     await userEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
     await waitFor(() => expect(cuerpos()).toEqual([{ momento: 'segunda_practica', cerrada: true }]))
+  })
+})
+
+describe('L41 · C537 · leída en el servidor', () => {
+  it('post examen con la lectura: nace dibujada y no pregunta al montar', async () => {
+    render(<Encuesta materiaId={41} momento="post_examen" inicial />)
+    expect(screen.getByRole('heading', { level: 2 })).toBeTruthy()
+    await vaciarPromesas()
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('contestada o cerrada en esta pestaña, una lectura vieja del servidor no la trae de vuelta', async () => {
+    const primera = render(<Encuesta materiaId={42} momento="post_examen" inicial />)
+    await userEvent.click(screen.getByRole('button', { name: ENCUESTA.cerrar }))
+    await waitFor(() => expect(screen.queryByRole('heading')).toBeNull())
+    primera.unmount()
+    render(<Encuesta materiaId={42} momento="post_examen" inicial />)
+    await vaciarPromesas()
+    expect(screen.queryByRole('heading')).toBeNull()
   })
 })

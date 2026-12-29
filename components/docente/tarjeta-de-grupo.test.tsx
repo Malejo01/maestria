@@ -241,3 +241,24 @@ describe('EQB36.2 · particular con la lectura lenta', () => {
     vi.unstubAllGlobals()
   })
 })
+
+describe('C556 y C561 · la tarjeta del link', () => {
+  const dibujarLink = (mostrarNombre: boolean) =>
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={grupo} materia="Matemática" ocupado={false} alCerrar={() => {}} particular mostrarNombre={mostrarNombre} />
+      </ul>,
+    )
+
+  it('C561 · el nombre de la materia mide 44 px', () => {
+    dibujarLink(false)
+    expect(screen.getByRole('link', { name: 'Matemática' }).className.split(' ')).toContain('min-h-11')
+    expect(screen.queryByText(grupo.name)).toBeNull()
+  })
+
+  it('C556 · con otro grupo de la materia, el enlace y «Copiar» dicen cuál es', () => {
+    dibujarLink(true)
+    expect(screen.getByRole('link', { name: /Matemática 1 Virtual/ })).toBeTruthy()
+    expect(screen.getByRole('button').getAttribute('aria-label')).toBe(MIS_GRUPOS.particular.copiarLink(`Matemática · ${grupo.name}`))
+  })
+})

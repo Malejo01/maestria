@@ -91,7 +91,7 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   // L18-a (C396): sin cupo no hay botón deshabilitado; «Para hoy» dice por qué y a dónde ir.
   const sinCupo = contenido(page).locator('[data-para-hoy] [data-sin-cupo-hoy]')
   await expect(sinCupo).toContainText(AUTODIDACTA.sinCupoHoy(false).trim())
-  await expect(sinCupo.getByRole('link', { name: AUTODIDACTA.sinCupoHoyEnlace })).toHaveAttribute('href', '/history?tab=materias')
+  await expect(sinCupo.getByRole('link', { name: AUTODIDACTA.sinCupoHoyEnlace })).toHaveAttribute('href', '#progreso-unidades')
   await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toHaveCount(0)
   // Y el servidor frena el simulacro sin el pase (402, sin llamar a la IA).
   const res = await page.request.post('/api/generate-quiz', {

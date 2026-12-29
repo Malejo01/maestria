@@ -75,12 +75,12 @@ import { CARGA_FALLIDA, CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T, vocab
 import { dejarPasar } from '@/tests/lib/turnos'
 
 describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
-  it('particular: «Tu link para alumnos» arriba de todo, antes del nombre del grupo, con su explicación', async () => {
+  it('particular: «Tu link para alumnos» después del nombre del grupo (C555), con su explicación', async () => {
     simularRed('particular')
     dibujar()
     const titulo = await screen.findByText(MIS_GRUPOS.particular.titulo)
     const nombre = screen.getByRole('heading', { level: 1, name: grupo.nombre })
-    expect(titulo.compareDocumentPosition(nombre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(nombre.compareDocumentPosition(titulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText(MIS_GRUPOS.particular.explicacion('ABC123'))).toBeTruthy()
     // El link se muestra una sola vez (arriba), no repetido debajo.
     expect(screen.getAllByText(/\/aula\/ABC123/)).toHaveLength(1)

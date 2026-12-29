@@ -259,7 +259,9 @@ for (const tam of ANCHOS) {
       await expect(practica.getByRole('button')).toHaveCount(0)
 
       await abrir(a.page, await materia(a, { examenEn: 3, sinCupo: true }))
-      await esNeutra(semana)
+      // C538 · Sin cupo y faltando días la caja no tiene nada propio: no se dibuja.
+      await expect(practica).toBeVisible()
+      await expect(semana).toHaveCount(0)
       await esNeutra(practica)
       await expect(semana.getByRole('button')).toHaveCount(0)
       await expect(practica.locator('[data-sin-cupo-hoy]')).toBeVisible()

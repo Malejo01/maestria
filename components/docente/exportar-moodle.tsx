@@ -20,12 +20,15 @@ export function ExportarMoodle({
   exportando = false,
   como = 'boton',
   cortas = 0,
+  conPlanPago = false,
 }: {
   onExportar: (formato: FormatoMoodle) => void
   exportando?: boolean
   como?: 'boton' | 'enlace'
   /** EQB4.2 · Cuántas respuestas cortas tiene la tarea (en Moodle no las corrige la IA). */
   cortas?: number
+  /** L43 · C560: el plan no incluye exportar; cada opción lo dice. */
+  conPlanPago?: boolean
 }) {
   const contenido = (
     <>
@@ -54,10 +57,12 @@ export function ExportarMoodle({
         <DropdownMenuItem className={ITEM} onSelect={() => onExportar('xml')} data-formato-moodle="xml">
           <span className="cuerpo-s font-semibold text-texto">{T.xml}</span>
           <span className="nota text-texto-suave">{T.xmlDetalle}</span>
+          {conPlanPago && <span className="nota font-semibold text-texto">{T.conPlanPago}</span>}
         </DropdownMenuItem>
         <DropdownMenuItem className={ITEM} onSelect={() => onExportar('gift')} data-formato-moodle="gift">
           <span className="cuerpo-s font-semibold text-texto">{T.gift}</span>
           <span className="nota text-texto-suave">{T.giftDetalle}</span>
+          {conPlanPago && <span className="nota font-semibold text-texto">{T.conPlanPago}</span>}
         </DropdownMenuItem>
         {cortas > 0 && <p className="nota px-3 py-2 text-texto-suave">{T.cortas(cortas)}</p>}
       </DropdownMenuContent>

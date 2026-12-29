@@ -30,7 +30,8 @@ describe('BI4 · textos sin jerga', () => {
   })
 
   it('«pase» se explica corto', () => {
-    expect(AUTODIDACTA.paseExplicado).toBe('El pase habilita todo hasta tu examen: el plan completo y los simulacros.')
+    expect(AUTODIDACTA.paseExplicado.conFecha).toBe('Con el pase tenés simulacros y seguís practicando hasta 7 días después de tu examen.')
+    expect(AUTODIDACTA.paseExplicado.elDiaDelExamen).toBe('Con el pase tenés simulacros y seguís practicando por 7 días.')
   })
 
   it('las pantallas no escriben la jerga en un texto visible', () => {

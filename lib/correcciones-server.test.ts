@@ -102,3 +102,10 @@ describe('EQD5.1 · la segunda confirmación no pisa', () => {
     expect(cuerpo).toContain('ce.confirmada_el = NOW()')
   })
 })
+
+describe('L44 · C568: las largas de un mismo intento, en el orden de la tarea', () => {
+  it('desempata por intento y question_index', async () => {
+    await ensayosParaCorregir('doc-1')
+    expect(consultas[0].texto.replace(/\s+/g, ' ')).toContain('ORDER BY a.created_at ASC, att.id, a.question_index LIMIT 200')
+  })
+})

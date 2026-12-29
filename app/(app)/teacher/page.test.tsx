@@ -337,3 +337,38 @@ describe('/teacher · coordinación sin materias, desde el servidor (L37-d, C518
     expect(m.sql).not.toHaveBeenCalled()
   })
 })
+
+describe('/teacher · docente con un curso del instituto y sin materias propias (L46, C579)', () => {
+  const leer = async (q: Record<string, string> = {}) => (await Pagina({ searchParams: Promise.resolve(q) })).props
+  const curso = { id: 4, nombre: 'Curso', programaId: 5, programa: 'P', linkVigente: true, venceEl: null, creadoEl: '2026-12-01T00:00:00.000Z' }
+  beforeEach(() => {
+    m.cursos.mockResolvedValue([curso])
+  })
+  it('con curso abierto y sin materias lo pasa en true, con la misma consulta de la coordinación', async () => {
+    expect((await leer()).soloCursosDelInstituto).toBe(true)
+    expect(m.sql).toHaveBeenCalledTimes(1)
+    expect((m.sql.mock.calls[0][0] as string[]).join('?')).toContain('FROM teacher_programs')
+  })
+  it('con materias, sin cursos abiertos o fuera de «Hoy»: false', async () => {
+    m.sql.mockResolvedValue([{ '?column?': 1 }])
+    expect((await leer()).soloCursosDelInstituto).toBe(false)
+    m.sql.mockClear()
+    m.cursos.mockResolvedValue([])
+    expect((await leer()).soloCursosDelInstituto).toBe(false)
+    m.cursos.mockResolvedValue([curso])
+    expect((await leer({ seccion: 'tareas' })).soloCursosDelInstituto).toBe(false)
+    expect(m.sql).not.toHaveBeenCalled()
+  })
+  it('la coordinación sigue por C512: false', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect(await leer()).toMatchObject({ soloCursosDelInstituto: false, coordinaSinMaterias: true })
+  })
+  it('si la lectura falla o la base dice que no es docente: false', async () => {
+    m.sql.mockRejectedValue(new Error('x'))
+    expect((await leer()).soloCursosDelInstituto).toBe(false)
+    m.sql.mockClear()
+    m.getTeacherViewer.mockResolvedValue(null)
+    expect((await leer()).soloCursosDelInstituto).toBe(false)
+    expect(m.sql).not.toHaveBeenCalled()
+  })
+})

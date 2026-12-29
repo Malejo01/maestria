@@ -124,6 +124,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
   const [showShareDialog, setShowShareDialog] = useState(false)
+  // L47 (C592): el enfoque que eligió la docente se conserva al volver (después de un error, por ejemplo); el diálogo se monta de cero.
+  const [enfoqueElegido, setEnfoqueElegido] = useState<'teorico' | 'practico' | 'mixto' | null>(null)
   /** AM5: la pantalla de revisión del docente (generar y revisar, antes de guardar). */
   const [revision, setRevision] = useState<{ cuerpo: Record<string, unknown> | null; base: Record<string, unknown> | null; delBanco: Question[]; mode: 'teorico' | 'practico' | 'mixto'; topics: { id: string; name: string }[] } | null>(null)
   // EQB15.2 · Quien envuelve este armado saca su encabezado mientras la revisión ocupa la pantalla.
@@ -548,6 +550,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
 
       if (esDocente) {
         const soloLoCargado = repasoLlegaron !== undefined && parsedQuestionCount <= repasoLlegaron
+        // Sin IA el diálogo no pide enfoque y manda uno cualquiera: ese no se recuerda.
+        if (!soloLoCargado && !(hayBanco && sinEnfoque)) setEnfoqueElegido(mode)
         // L11-2: «Solo del banco» nunca llama a la IA.
         empezarRevision(mode, parsedQuestionCount, soloLoCargado || (hayBanco && fuente === 'solo'), hayBanco ? delBancoDelPrograma.slice(0, reparto.delPrograma) : [])
         return
@@ -1113,7 +1117,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         }}
         onSelectMode={handleStartQuiz}
         rol={esDocente ? 'docente' : 'alumno'}
-        enfoqueDeLaMateria={esDocente ? subject.pedagogyProfile?.assessmentStyle : null}
+        enfoqueDeLaMateria={esDocente ? (enfoqueElegido ?? subject.pedagogyProfile?.assessmentStyle) : null}
         area={areaDeLaMateria}
         isLoading={isLoading}
         title={tituloDeArmar}

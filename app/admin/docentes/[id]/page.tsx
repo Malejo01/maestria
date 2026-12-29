@@ -42,7 +42,13 @@ export default async function DocenteAdminPage({ params }: { params: Promise<{ i
 
       <header className="space-y-1">
         <h1 className="titulo-l break-words text-texto">{docente.nombre || T.sinNombre}</h1>
-        {docente.email && <p className="cuerpo-s break-all text-texto-suave">{docente.email}</p>}
+        {docente.email && (
+          <p>
+            <a href={`mailto:${docente.email}`} className="cuerpo-s inline-flex min-h-11 max-w-full items-center break-all text-accion underline hover:text-accion-hover">
+              {docente.email}
+            </a>
+          </p>
+        )}
         <p className="nota text-texto-suave">
           <span className={cn('font-semibold', CLASE_DEL_PLAN[docente.plan])}>{T.estado[docente.plan]}</span>
           {' · '}
@@ -50,6 +56,9 @@ export default async function DocenteAdminPage({ params }: { params: Promise<{ i
           {' · '}
           {T.columnas.ultima}: {fecha(docente.ultimaActividad)}
         </p>
+        <Link href="/admin/planes" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline hover:text-accion-hover">
+          {T.verEnPlanes}
+        </Link>
       </header>
 
       <section aria-labelledby="admin-materias" className="space-y-3">

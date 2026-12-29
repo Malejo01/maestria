@@ -39,7 +39,10 @@ export interface EnsayoParaCorregir {
 
 type Fila = Record<string, unknown>
 
-/** Las filas de ensayo del docente (todas, una, o las de un alumno en una tarea), sin confirmar. */
+/**
+ * Las filas de ensayo del docente (todas, una, o las de un alumno en una tarea), sin confirmar.
+ * L44 · C568: las de un intento comparten la hora; el desempate del ORDER BY las deja como en la tarea.
+ */
 async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: FiltroDeRevision | null): Promise<Fila[]> {
   const alumnoId = filtro?.alumnoId ?? null
   const asignacionId = filtro?.asignacionId ?? null
@@ -66,7 +69,7 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: 
       -- EQB37.2: dentro de la consulta, para que el tope se aplique después del filtro.
       AND (${alumnoId}::text IS NULL OR att.user_id = ${alumnoId})
       AND (${asignacionId}::int IS NULL OR asg.id = ${asignacionId})
-    ORDER BY a.created_at ASC
+    ORDER BY a.created_at ASC, att.id, a.question_index
     LIMIT 200
   `) as Fila[]
 }

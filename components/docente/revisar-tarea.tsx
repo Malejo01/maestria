@@ -3,13 +3,13 @@
 import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CargaFallida } from '@/components/carga-fallida'
-import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
+import { LISTA_DE_LA_DOCENTE, PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Cargando } from '@/components/sistema/cargando'
 import { TeacherQuizReview } from '@/components/teacher-quiz-review'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { rutaDeRevision, tareaDesdeFila } from '@/lib/tarea-docente'
-import { REVISAR_TAREA as T } from '@/lib/textos'
+import { NO_ENCONTRADA_DOCENTE, REVISAR_TAREA as T } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
@@ -40,7 +40,7 @@ export function RevisarTarea({ quizId, volver, editarPregunta }: { quizId: numbe
 
   useCargaInicial(leer)
 
-  if (noEncontrada) return <PaginaNoEncontrada inicio="/teacher" />
+  if (noEncontrada) return <PaginaNoEncontrada inicio={LISTA_DE_LA_DOCENTE.tarea} propia={NO_ENCONTRADA_DOCENTE.tarea} />
 
   if (error) {
     return (

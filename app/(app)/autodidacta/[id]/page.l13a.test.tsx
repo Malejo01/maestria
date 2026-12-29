@@ -66,22 +66,22 @@ describe('L13.1-a · la materia sin fecha', () => {
     expect(screen.getByText(T.mesa('Mesa de febrero', '8 de febrero', '19 de febrero'))).toBeTruthy()
   })
 
-  it('L13.4-c · mientras está la tarjeta no sale «Cambiar la fecha»; con «Todavía no sé» vuelve', async () => {
+  it('L13.4-c · mientras está la tarjeta no sale «Poner la fecha del examen»; con «Todavía no sé» vuelve', async () => {
     await abrir(materia)
     expect(screen.getByRole('heading', { name: T.titulo })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: A.cambiarFecha })).toBeNull()
+    expect(screen.queryByRole('button', { name: A.ponerFecha })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: T.todaviaNo }))
     expect(screen.queryByRole('heading', { name: T.titulo })).toBeNull()
-    expect(screen.getByRole('button', { name: A.cambiarFecha })).toBeTruthy()
+    expect(screen.getByRole('button', { name: A.ponerFecha })).toBeTruthy()
   })
 
   it.each([
-    ['con fecha', { fechaExamen: '2099-02-12' }, 'ALUMNO'],
-    ['en la vista previa del docente', {}, 'DOCENTE'],
-  ])('L13.4-c · %s no hay tarjeta y «Cambiar la fecha» sigue', async (_caso, extra, role) => {
+    ['con fecha', { fechaExamen: '2099-02-12' }, 'ALUMNO', A.cambiarFecha],
+    ['en la vista previa del docente', {}, 'DOCENTE', A.ponerFecha],
+  ])('L13.4-c · %s no hay tarjeta y el enlace de la fecha sigue', async (_caso, extra, role, enlace) => {
     sesion.data = { user: { role } }
     await abrir({ ...materia, ...extra })
-    expect(screen.getByRole('button', { name: A.cambiarFecha })).toBeTruthy()
+    expect(screen.getByRole('button', { name: enlace })).toBeTruthy()
   })
 
   it('al guardar vuelve a leer la materia y aparecen «Para hoy» y «Agendar en mi calendario»', async () => {

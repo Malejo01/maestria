@@ -278,8 +278,13 @@ export function PaginaDelGrupo({
     </div>
   )
 
+  // C555 · Primero el nombre y las acciones; con alumnos adentro, la tarjeta del link va debajo de las pestañas. Se mueve en
+  // el DOM (no con CSS): lo que se ve y lo que lee el lector de pantalla van igual (LS453). Sin el informe todavía se supone
+  // que hay alumnos (lo común), así el link no salta. Con «Quién hizo» primero el orden es el suyo (EQB24.1).
+  const linkBajoLasPestanas = Boolean(planCargado && particular && !quienHizoPrimero && (informe ? alumnos.length + invitados > 0 : !error))
+
   const linkDelParticular = planCargado && particular && (
-    <div className="flex flex-col gap-2">
+    <div data-link-del-grupo="" className={cn('flex flex-col gap-2', linkBajoLasPestanas && 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6')}>
       <h2 className="titulo-m text-texto">{MIS_GRUPOS.particular.titulo}</h2>
       {filaDelLink}
       <p className="cuerpo-s max-w-prose text-texto-suave">{MIS_GRUPOS.particular.explicacion(grupo.codigo)}</p>
@@ -289,12 +294,14 @@ export function PaginaDelGrupo({
   const botonesDeLaCabecera = (
     <div className={cn('flex max-w-full shrink-0 flex-wrap gap-2', BOTONES_QUE_PARTEN)}>
       {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
-      {grupo.estado === 'open' && !diagnosticos && <div aria-hidden="true" className="min-h-11 w-40" />}
+      {grupo.estado === 'open' && !(diagnosticos && (informe || error)) && <div aria-hidden="true" className="min-h-11 w-40" />}
       {botonesDelGrupo({
         abierto: grupo.estado === 'open',
-        cargado: Boolean(diagnosticos),
+        // C561: el principal depende también de las tareas; sin el informe (y sin error) todavía no se sabe.
+        cargado: Boolean(diagnosticos && (informe || error)),
         puedeArmarDiagnostico: Boolean(diagnosticos?.disponible && diagnosticos.grupo),
         cantidadDeDiagnosticos: listaDeDiagnosticos.length,
+        cantidadDeTareas: tareasDelGrupo.length,
       }).map(({ accion, principal }) =>
         accion === 'armar' ? (
           // EQB26.1 · Con «Quién hizo» primero, armar un diagnóstico no es la acción del momento.
@@ -366,7 +373,6 @@ export function PaginaDelGrupo({
       <header className="flex scroll-mt-24 flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6">
         {/* Hasta saber la modalidad no se pinta ni el link de curso ni el del particular: sin parpadeo. */}
         {!planCargado && <div aria-hidden="true" className="min-h-11" />}
-        {!quienHizoPrimero && linkDelParticular}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             {/* EQB24.1 · Con el panel primero, no se repite la materia si es el nombre del grupo. */}
@@ -387,6 +393,8 @@ export function PaginaDelGrupo({
           </div>
           {!quienHizoPrimero && botonesDeLaCabecera}
         </div>
+
+        {!quienHizoPrimero && !linkBajoLasPestanas && linkDelParticular}
 
         {quienHizoPrimero && (
           <>
@@ -463,6 +471,8 @@ export function PaginaDelGrupo({
           ))}
         </nav>
       </Desplazable>
+
+      {linkBajoLasPestanas && linkDelParticular}
 
       {error && !informe ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
@@ -545,8 +555,9 @@ export function PaginaDelGrupo({
         }}
       />
 
-      {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
-      {planCargado && <PracticaDeInvitados grupoId={grupo.id} particular={particular} vocabulario={v} />}
+      {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. C561: en la pestaña «Práctica»; el grupo que no
+          la tiene (sin temas para elegir) la conserva al pie de todas, o no habría dónde cambiarla. */}
+      {planCargado && (mostrada === 'practica' || (temasDePractica.estado && !hayPractica)) && <PracticaDeInvitados grupoId={grupo.id} particular={particular} vocabulario={v} />}
 
       {diagnosticos?.grupo && armando && (
         <ArmarDiagnostico

@@ -257,6 +257,7 @@ export function MisGrupos({
               particular={modalidad === 'particular'}
               vocabulario={v}
               cursoQueRecibe={cursoQueRecibe(todosLosAbiertos)}
+              mostrarNombre={todosLosAbiertos.some((otro) => otro.id !== g.id && otro.teacher_program_id === g.teacher_program_id)}
             />
           ))}
         </ul>

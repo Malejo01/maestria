@@ -14,6 +14,7 @@ import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/to
 import { ERRORES_API } from '@/lib/textos'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { conIdsUnicos } from '@/lib/ids-de-preguntas'
+import { preguntaIncompletaEntre } from '@/lib/pregunta-completa'
 
 export async function GET(req: Request) {
   const { teacher, haySesion } = await leerDocente()
@@ -116,6 +117,10 @@ export async function POST(req: Request) {
     // LS273: topes de tamaño antes de tocar la base.
     const excedido = errorDeTopesDeCuestionario({ title, selectedTopics, questions })
     if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
+
+    // L47 · C587: solo un borrador se guarda con preguntas sin terminar.
+    const incompleta = body?.borrador === true ? null : preguntaIncompletaEntre(questions)
+    if (incompleta) return NextResponse.json({ error: incompleta }, { status: 400 })
 
     const programRows = await sql`
       SELECT id

@@ -35,6 +35,10 @@ export interface GeneracionEnVivo {
   avisos: string[]
   error: string | null
   codigo: string | null
+  /** L47 (C588): el mensaje del servidor; `null` si falló la red. */
+  mensajeDelServidor: string | null
+  /** L47 (C588): con 429, desde cuándo se puede volver a pedir. */
+  reintentarDesde: number | null
   /** El cuerpo de un 402 (plan), tal cual, para leerBloqueo(). */
   bloqueo: unknown | null
   /** POST /api/generate-quiz con Accept ndjson. */
@@ -96,14 +100,17 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
       // LS148: lo que no es 2xx no es un stream de preguntas aunque venga con ese tipo: va por el camino del error (un error antes de empezar es JSON).
       if (!respuesta.ok || !tipo.includes(TIPO_NDJSON)) {
         // Un status de error antes de empezar (400/402/403/409) o una respuesta de siempre: es JSON.
-        const json = (await respuesta.json().catch(() => null)) as { questions?: unknown; error?: unknown; codigo?: unknown; avisosDeTipos?: unknown } | null
+        const json = (await respuesta.json().catch(() => null)) as { questions?: unknown; error?: unknown; codigo?: unknown; avisosDeTipos?: unknown; retryAfterSeconds?: unknown } | null
         if (!vigente()) return
         if (respuesta.ok && json && Array.isArray(json.questions)) {
           for (const evento of eventosDeRespuestaJson(json)) despachar({ tipo: 'evento', evento })
           return
         }
-        const mensaje = typeof json?.error === 'string' && json.error ? json.error : ERROR_GENERICO_EN_VIVO
-        despachar({ tipo: 'fallo', mensaje, ...(typeof json?.codigo === 'string' ? { codigo: json.codigo } : {}), ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
+        // Sin `error` (un 504 en HTML) no explicó nada el servidor: en pantalla va el texto de la conexión.
+        const delServidor = typeof json?.error === 'string' && json.error !== ''
+        const mensaje = delServidor ? (json!.error as string) : ERROR_GENERICO_EN_VIVO
+        const espera = respuesta.status === 429 ? Number(respuesta.headers.get('retry-after') ?? json?.retryAfterSeconds) : 0
+        despachar({ tipo: 'fallo', mensaje, delServidor, ...(espera > 0 ? { reintentarDesde: Date.now() + espera * 1000 } : {}), ...(typeof json?.codigo === 'string' ? { codigo: json.codigo } : {}), ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
         return
       }
       if (!respuesta.body) {
@@ -161,6 +168,8 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
     avisos: estado.avisos,
     error: estado.error,
     codigo: estado.codigo,
+    mensajeDelServidor: estado.mensajeDelServidor,
+    reintentarDesde: estado.reintentarDesde,
     bloqueo: estado.bloqueo,
     generar,
     completarFaltantes,

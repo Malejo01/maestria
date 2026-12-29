@@ -7,11 +7,12 @@ import type { GeneracionEnVivo } from '@/hooks/use-generar-en-vivo'
 import type { PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
-const { hook } = vi.hoisted(() => ({ hook: { current: null as unknown as Record<string, unknown> } }))
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+const { hook, toast } = vi.hoisted(() => ({ hook: { current: null as unknown as Record<string, unknown> }, toast: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
 import { ESPERA_DE_DESHACER_MS, ESPERA_DEL_BORRADOR_MS, RevisionEnVivo, type RevisionEnVivoProps } from './revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
+import { registroDeCambios } from '@/lib/cambios-sin-guardar'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 
 const pregunta = (n: number): Question =>
@@ -209,7 +210,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     definirHook({ estado: 'error', total: 4, preguntas: [], error: 'x' })
     render(<RevisionEnVivo {...props()} />)
     await esperar(50)
-    expect(screen.getByRole('alert').textContent).toMatch(/Se cortó la conexión con la IA. Tocá Reintentar/)
+    expect(screen.getByRole('alert').textContent).toMatch(/Revisá tu conexión y tocá Reintentar/)
     expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(hook.current.reintentar).toHaveBeenCalled()
@@ -584,5 +585,34 @@ describe('EQB15.1 · ids de pregunta sin repetir', () => {
     await waitFor(() => expect(patches()).toHaveLength(1))
     const ids = (patches()[0].cuerpo.questions as Question[]).map((q) => q.id)
     expect(new Set(ids).size).toBe(2)
+  })
+})
+
+describe('L47 · C589, navegar mientras genera', () => {
+  it('mientras genera queda registrado (también con el borrador ya creado) y al terminar se suelta', async () => {
+    definirHook({ preguntas: [enVivo(1)] })
+    const { rerender, unmount } = render(<RevisionEnVivo {...props()} />)
+    await esperar(50)
+    expect(posts().length).toBe(1)
+    expect(registroDeCambios.motivo()).toBe('generando')
+
+    definirHook({ estado: 'listo', preguntas: [enVivo(1)] })
+    rerender(<RevisionEnVivo {...props()} />)
+    expect(registroDeCambios.motivo()).toBeNull()
+
+    definirHook({ estado: 'generando' })
+    rerender(<RevisionEnVivo {...props()} />)
+    unmount()
+    expect(registroDeCambios.motivo()).toBeNull()
+  })
+})
+
+describe('RevisionEnVivo · C587', () => {
+  it('si el server no deja guardar, el aviso dice por qué', async () => {
+    const quiz = { id: 77, title: 'G', mode: 'teorico', teacherProgramId: 3, subjectName: 'Física', selectedTopics: [], questionCount: 1, questions: [pregunta(1)], borrador: true } as unknown as TeacherQuiz
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz } })} />)
+    ;(globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ ok: false, status: 400, json: async () => ({ error: 'Pregunta 1: completá el enunciado.' }) }))
+    fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: T.noSePudoGuardar, description: 'Pregunta 1: completá el enunciado.' })))
   })
 })

@@ -12,7 +12,7 @@ import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { totalesDeLink, type TotalesDeLosLinks } from '@/lib/instituciones-totales-link-server'
 import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { docentesDeLaInstitucion, invitacionesPendientes, vistaDeCoordinacion } from '@/lib/instituciones-server'
-import { INSTITUCION as T, MI_CUENTA } from '@/lib/textos'
+import { INSTITUCION as T, NAVEGACION } from '@/lib/textos'
 import { fechaLargaAR, horaAR } from '@/lib/fecha-ar'
 import { captureRouteFailure } from '@/lib/observability'
 
@@ -68,8 +68,8 @@ export default async function InstitucionPage() {
   const sinOtrosDocentes = docentes.every((d) => d.userId === viewer.id)
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-6" data-coordinacion>
-      <Link href="/cuenta" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
-        {MI_CUENTA.titulo}
+      <Link href="/teacher" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+        {NAVEGACION.docente.hoy}
       </Link>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{c.titulo(vista.institucion.nombre)}</h1>

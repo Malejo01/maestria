@@ -41,7 +41,15 @@ function Fila({ d }: { d: DocenteEnElEmbudo }) {
     <li className="flex flex-col gap-0.5 border-b border-borde px-4 py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="min-w-0">
         <p className="cuerpo-s font-semibold text-texto">{d.nombre || T.sinNombre}</p>
-        {d.email && <p className="nota break-all text-texto-suave">{d.email}</p>}
+        {d.email &&
+          // L42 (C548): a los trabados se les escribe desde acá.
+          (d.trabado ? (
+            <a href={`mailto:${encodeURIComponent(d.email).replace(/%40/g, '@')}`} className="nota inline-flex min-h-11 items-center break-all text-accion underline underline-offset-2">
+              {d.email}
+            </a>
+          ) : (
+            <p className="nota break-all text-texto-suave">{d.email}</p>
+          ))}
       </div>
       <p className={cn('nota shrink-0', d.trabado ? 'font-semibold text-flojo' : d.terminado ? 'text-logrado' : 'text-texto-suave')}>
         {d.terminado ? T.terminado : T.enPaso(T.pasos[d.paso], d.dias)}
@@ -91,7 +99,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
   const total = docentes.length || 1
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>

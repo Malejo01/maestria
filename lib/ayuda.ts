@@ -43,6 +43,9 @@ export const GUIAS = [
 ] as const
 export type Guia = (typeof GUIAS)[number]
 
+/** L45 (C577) · Las que van bajo «Para alumnos» en el índice sin cuenta; el resto es para docentes. */
+export const GUIAS_DE_ALUMNOS: readonly Guia[] = ['practicar-y-mi-progreso']
+
 export const esGuia = (v: unknown): v is Guia => typeof v === 'string' && (GUIAS as readonly string[]).includes(v)
 
 export type ParteDeGuia = { tipo: 'texto'; markdown: string } | { tipo: 'imagen'; src: string; alt: string }

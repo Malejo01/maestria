@@ -3,7 +3,7 @@
 import { flushSync } from 'react-dom'
 import { avisarCambioDelPlan } from '@/components/docente/use-plan-docente'
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BuscadorDeAlumnos } from '@/components/docente/buscador-de-alumnos'
 import {
   agruparEnSecciones,
@@ -145,6 +145,22 @@ export function MisAlumnos({
     avisarCambioDelPlan()
   }, [leer, alCambiarAlumnos])
 
+  // C554 · El alta se abre controlada: el foco vuelve a quien la abrió; desde Hoy (por la URL) o si ese botón
+  // ya no está (el vacío, tras el primer alumno), a «Agregar otro alumno».
+  const disparadorDelAlta = useRef<HTMLElement | null>(null)
+  function abrirElAlta(disparador: HTMLElement) {
+    disparadorDelAlta.current = disparador
+    onAgregarCambia(true)
+  }
+  function volverElFoco(evento: Event) {
+    const guardado = disparadorDelAlta.current
+    disparadorDelAlta.current = null
+    const destino = guardado?.isConnected ? guardado : document.querySelector<HTMLElement>('[data-agregar-otro]')
+    if (!destino) return
+    evento.preventDefault()
+    destino.focus()
+  }
+
   // AG5: quitar a quien todavía no entró también mata su link, así que se pregunta antes.
   const [invitacionAQuitar, setInvitacionAQuitar] = useState<{ id: number; nombre: string } | null>(null)
   const [fallaAlQuitar, setFallaAlQuitar] = useState(false)
@@ -250,7 +266,7 @@ export function MisAlumnos({
         {alumnos.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             {puedeAgregar && (
-              <Boton variante="secundario" data-agregar-otro="" onClick={() => onAgregarCambia(true)}>
+              <Boton variante="secundario" data-agregar-otro="" onClick={(e) => abrirElAlta(e.currentTarget)}>
                 {T.agregarOtro}
               </Boton>
             )}
@@ -318,7 +334,7 @@ export function MisAlumnos({
       )}
 
       {alumnos.length === 0 ? (
-        <Vacio hayMateria={materias.length > 0} hayLa051={hayLa051} onAgregar={() => onAgregarCambia(true)} />
+        <Vacio hayMateria={materias.length > 0} hayLa051={hayLa051} onAgregar={abrirElAlta} />
       ) : vista === 'lista' ? (
         <div className="flex flex-col gap-5">
           {secciones.length === 0 && <p className="cuerpo-s text-texto-suave">{B.filtro.sinResultados}</p>}
@@ -500,6 +516,7 @@ export function MisAlumnos({
           hayLa051={hayLa051}
           cursos={particular ? undefined : datos?.cursos}
           alAgregar={releerTrasCambio}
+          alCerrarFoco={volverElFoco}
         />
       )}
     </div>
@@ -705,7 +722,7 @@ function AvisoDePrograma({
   )
 }
 
-function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa051: boolean; onAgregar: () => void }) {
+function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa051: boolean; onAgregar: (disparador: HTMLElement) => void }) {
   // Con la 051 un docente sin materias igual puede cargar a su primer alumno («Otra materia»).
   const puedeAgregar = hayMateria || hayLa051
   const textos = hayMateria ? T.vacio : hayLa051 ? T.primerAlumno : T.sinMateria
@@ -716,7 +733,7 @@ function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa
       detalle={textos.detalle}
       accion={
         puedeAgregar ? (
-          <Boton onClick={onAgregar} data-recorrido="alumno">
+          <Boton onClick={(e) => onAgregar(e.currentTarget)} data-recorrido="alumno">
             {T.agregar}
           </Boton>
         ) : (

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AceptarInvitacion } from './aceptar-invitacion'
-import { CUENTA, CURSOS_INSTITUTO, INSTITUCION as T } from '@/lib/textos'
+import { CUENTA, INSTITUCION as T } from '@/lib/textos'
 
 const m = vi.hoisted(() => ({ update: vi.fn() }))
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} data-next-link="">{children}</a> }))
@@ -63,7 +63,7 @@ describe('LS118c · AceptarInvitacion', () => {
     // Sin argumento, update() de Auth.js v5 hace un GET y el JWT queda viejo (hooks/use-refrescar-sesion.ts): tiene que llevar {}.
     expect(m.update).toHaveBeenCalledWith({})
     const enlaces = [...container.querySelectorAll('a')]
-    expect(enlaces[0].textContent).toBe(CURSOS_INSTITUTO.docente.enCuenta.titulo)
+    expect(enlaces[0].textContent).toBe(T.unirse.armarPrimerCurso)
     expect(enlaces[0].getAttribute('href')).toBe('/teacher/institucion/cursos')
     expect(enlaces[1].textContent).toBe(T.unirse.irAlPanel)
     expect(enlaces[1].getAttribute('href')).toBe('/teacher')
@@ -131,5 +131,17 @@ describe('LS118c · AceptarInvitacion', () => {
     const h1 = container.querySelector('h1') as HTMLElement
     expect(h1.getAttribute('tabindex')).toBe('-1')
     await waitFor(() => expect(document.activeElement).toBe(h1))
+  })
+})
+
+describe('L46 · C581 · después de «Sumarme»', () => {
+  it('dice «Listo, ya sos docente de …» y ofrece «Armar mi primer curso» como principal', async () => {
+    m.update.mockResolvedValue(null)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ institucion: 'Instituto Ejemplo', cursos: true })))
+    const { container } = render(<AceptarInvitacion token="t" />)
+    fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
+    await waitFor(() => expect(container.querySelector('h1')?.textContent).toBe('Listo, ya sos docente de Instituto Ejemplo.'))
+    const principal = screen.getByRole('link', { name: 'Armar mi primer curso' })
+    expect(principal.getAttribute('href')).toBe('/teacher/institucion/cursos')
   })
 })

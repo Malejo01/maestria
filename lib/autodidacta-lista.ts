@@ -38,6 +38,8 @@ export interface TarjetaDeMateria {
   puedePracticarHoy: boolean
   /** C457 · Hoy tocaba practicar y no queda cupo (la línea de hoy lo dice). */
   sinCupo?: boolean
+  /** C535 · Con pase, hoy toca el simulacro de la semana del final: «Hacer el simulacro». */
+  puedeHacerSimulacro?: boolean
   /** «Última práctica: hace 3 días» o «Todavía no practicaste». */
   ultima: string
   /** «Practicaste 12 de 103 temas» (+ «· 3 en Bien» con al menos el 25 % en Bien); null sin nada practicado. */
@@ -98,10 +100,13 @@ export function tarjetaDeMateria(datos: DatosDeLaTarjeta, ahora: Date = new Date
   const tocaPracticar = Boolean(conPlan && !listo && (!datos.hoy!.simulacro || datos.sinPase) && datos.hoy!.temas.length > 0)
   const sinCupo = tocaPracticar && Boolean(datos.sinCupo)
   const esElExamen = Boolean(datos.fechaExamen) && diasHastaElExamen(ahora, datos.fechaExamen!) === 0
+  // C535: `corto` es el plan de la semana del final.
+  const tocaElSimulacro = Boolean(conPlan && !listo && datos.hoy!.simulacro && datos.hoy!.corto && datos.sinPase === false)
   return {
     lineaDeHoy: esElExamen ? T.lista.muchaSuerte : sinCupo ? motivo : listo ? lineaListo : conPlan ? lineaDeHoy(datos.hoy, datos.sinPase) : null,
     puedePracticarHoy: tocaPracticar && !sinCupo,
     ...(sinCupo ? { sinCupo: true } : {}),
+    ...(tocaElSimulacro ? { puedeHacerSimulacro: true } : {}),
     ultima: datos.hayResultados && datos.ultimaPractica ? T.lista.ultimaPractica(T.lista.hace(diasDesde(datos.ultimaPractica, ahora))) : T.lista.todaviaNoPracticaste,
     progreso: datos.hayResultados ? progresoDeLaTarjeta(datos) : null,
   }

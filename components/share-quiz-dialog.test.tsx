@@ -1385,7 +1385,7 @@ describe('ShareQuizDialog · L28', () => {
   const GRUPO = { id: 4, name: 'M', join_code: 'ABC234', status: 'open', teacher_program_id: 3, member_count: 0 }
   const OTRO = { id: 8, name: '3.º A', join_code: 'XYZ789', status: 'open', teacher_program_id: 8, member_count: 3, student_count: 3, recibePorLink: true }
   const SIN_LINK = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
-  const AVISO = 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.'
+  const AVISO = 'No les llega a los alumnos de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.'
   const simular = ({ curso = false, existe = false, fallaAsignar = false, delGet = {} as object, fallaRelectura = false } = {}) => {
     olvidarLecturas()
     let creado = existe
@@ -1457,7 +1457,7 @@ describe('ShareQuizDialog · L28', () => {
     expect(screen.queryByText(/Va para/)).toBeNull()
   })
 
-  const AVISO_SIN_LINK = 'No les llega a las alumnas de tu curso del instituto. Podés exportarla a Moodle.'
+  const AVISO_SIN_LINK = 'No les llega a los alumnos de tu curso del instituto. Podés exportarla a Moodle.'
 
   it('L29 (C456) · curso del instituto y plan gratis: el aviso no ofrece otro link y debajo va el de siempre', async () => {
     simular({ curso: true, delGet: { recibePorLink: false } })

@@ -108,11 +108,12 @@ function ComoTeFueDeLaCuenta({
 }) {
   const router = useRouter()
   const [paso, setPaso] = useState<'preguntando' | 'fecha' | 'listo'>('preguntando')
-  const [archivando, setArchivando] = useState(false)
+  // C533 · Cuál se tocó: solo «Aprobé» archiva.
+  const [enCurso, setEnCurso] = useState<ResultadoDeExamen | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function guardar(resultado: ResultadoDeExamen) {
-    setArchivando(true)
+    setEnCurso(resultado)
     const res = await pedirJson<{ ok: boolean; guardada: boolean }>(`/api/autodidacta/${materiaId}/como-te-fue`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -126,12 +127,12 @@ function ComoTeFueDeLaCuenta({
   async function otraFecha(resultado: ResultadoDeExamen) {
     setError(null)
     await guardar(resultado)
-    setArchivando(false)
+    setEnCurso(null)
     setPaso('fecha')
   }
 
   async function aprobe() {
-    setArchivando(true)
+    setEnCurso('aprobe')
     setError(null)
     await guardar('aprobe')
     const res = await pedirJson<{ archivada: boolean }>(`/api/autodidacta/${materiaId}`, {
@@ -139,7 +140,7 @@ function ComoTeFueDeLaCuenta({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ archivar: true }),
     })
-    setArchivando(false)
+    setEnCurso(null)
     if ('error' in res) {
       setError(T.noSePudoArchivar)
       return
@@ -154,14 +155,14 @@ function ComoTeFueDeLaCuenta({
         <>
           <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
           <div className="flex flex-wrap gap-2">
-            <Boton variante="secundario" disabled={archivando} onClick={() => void aprobe()}>
-              {archivando ? T.archivando : T.aprobe}
+            <Boton variante="secundario" disabled={enCurso !== null} onClick={() => void aprobe()}>
+              {enCurso === 'aprobe' ? T.archivando : T.aprobe}
             </Boton>
-            <Boton variante="secundario" disabled={archivando} onClick={() => void otraFecha('no_aprobe')}>
-              {T.noAprobe}
+            <Boton variante="secundario" disabled={enCurso !== null} onClick={() => void otraFecha('no_aprobe')}>
+              {enCurso === 'no_aprobe' ? T.guardando : T.noAprobe}
             </Boton>
-            <Boton variante="secundario" disabled={archivando} onClick={() => void otraFecha('no_rendi')}>
-              {T.todaviaNoRendi}
+            <Boton variante="secundario" disabled={enCurso !== null} onClick={() => void otraFecha('no_rendi')}>
+              {enCurso === 'no_rendi' ? T.guardando : T.todaviaNoRendi}
             </Boton>
           </div>
         </>
