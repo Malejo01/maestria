@@ -16,7 +16,16 @@ import { urlDelSitio } from '@/lib/sitio'
  */
 export const CLAVE_DEL_AVISO_DEL_PILOTO = 'instituto-al-plan'
 
-export async function correrAvisoDelPilotoDelInstituto(ahora: Date, env: Record<string, string | undefined> = process.env): Promise<ResumenDeTipo> {
+/** Sin hora de corte del cron, lo que puede tardar esta parte. */
+const LIMITE_PROPIO_MS = 60_000
+
+export async function correrAvisoDelPilotoDelInstituto(
+  ahora: Date,
+  env: Record<string, string | undefined> = process.env,
+  opciones: { reloj?: () => number; hasta?: number } = {},
+): Promise<ResumenDeTipo> {
+  const reloj = opciones.reloj ?? Date.now
+  const hasta = opciones.hasta ?? reloj() + LIMITE_PROPIO_MS
   const resumen: ResumenDeTipo = { enviados: 0, omitidos: 0, errores: 0 }
   const aviso = avisoDelFinDelPiloto(env, ahora)
   if (!aviso || env.MAESTRIA_MAILS_ACTIVOS !== '1' || !cursosActivos(env)) return resumen
@@ -37,7 +46,7 @@ export async function correrAvisoDelPilotoDelInstituto(ahora: Date, env: Record<
     const fecha = (dia: string) => fechaLargaAR(`${dia}T12:00:00Z`)
     let intentos = 0
     for (const { docente_id } of filas) {
-      if (intentos >= tope) break
+      if (intentos >= tope || reloj() >= hasta) break
       const r = await enviarMailAlDocente(
         {
           userId: String(docente_id),
@@ -51,7 +60,8 @@ export async function correrAvisoDelPilotoDelInstituto(ahora: Date, env: Record<
         },
         { env, ahora },
       )
-      if (r.motivo !== 'ya_enviado') intentos++
+      // El tope es de lo que llega a Resend: un omitido (baja, email sin verificar) vuelve cada día y no puede gastarlo.
+      if (r.estado !== 'omitido') intentos++
       if (r.estado === 'enviado') resumen.enviados++
       else if (r.estado === 'error') resumen.errores++
       else resumen.omitidos++

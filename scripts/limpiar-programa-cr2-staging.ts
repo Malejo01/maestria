@@ -6,7 +6,8 @@
  *   npx tsx scripts/limpiar-programa-cr2-staging.ts --env=staging              (seco: muestra qué borraría)
  *   npx tsx scripts/limpiar-programa-cr2-staging.ts --env=staging --aplicar    (borra, todo en una transacción)
  *
- * Se niega si algo de lo que cuelga, o la cuenta, no es `stg-cr2-`.
+ * Se niega si algo de lo que cuelga (cursos, materias, grupos, miembros, resultados) o la cuenta no es `stg-cr2-`, si la
+ * cuenta tiene algo suyo fuera de lo que se borra, o si falla cualquier consulta de control.
  */
 import { resolveDbTarget } from './lib/db-target'
 
@@ -47,14 +48,27 @@ async function main() {
     SELECT (SELECT COUNT(*) FROM banco_programa_preguntas WHERE programa_id = ${programa.id})::int AS preguntas_del_banco,
            (SELECT COUNT(*) FROM classrooms WHERE teacher_program_id = ANY(${materiaIds}::int[]))::int AS grupos,
            (SELECT COUNT(*) FROM autodidacta_resultados WHERE program_id = ANY(${materiaIds}::int[]))::int AS resultados
-  `.catch(() => [null])) as ({ preguntas_del_banco: number; grupos: number; resultados: number } | null)[]
+  `) as { preguntas_del_banco: number; grupos: number; resultados: number }[]
 
   console.log(`\nPrograma a borrar: #${programa.id} «${programa.nombre}» (${programa.carrera}, ${programa.estado}), slug ${programa.slug}, creado por ${programa.creado_por ?? '(sin autor)'}`)
   console.log(`Cursos a borrar (${cursos.length}):`)
   for (const c of cursos) console.log(`  #${c.id} «${c.nombre}» · docente ${c.docente_id ?? '(sin docente)'}${c.cerrado_el ? ' · cerrado' : ''}`)
   console.log(`Materias a borrar (${materias.length}):`)
   for (const m of materias) console.log(`  #${m.id} «${m.subject_name}» · de ${m.user_id}${m.personal ? ' · personal' : ''} · curso ${m.curso_id ?? '-'}`)
-  console.log(otros ? `Cuelgan además: ${otros.preguntas_del_banco} preguntas del banco, ${otros.grupos} grupos, ${otros.resultados} resultados.` : 'No pude contar lo que cuelga en cascada.')
+  console.log(`Cuelgan además: ${otros.preguntas_del_banco} preguntas del banco, ${otros.grupos} grupos, ${otros.resultados} resultados.`)
+  // De quién es cada fila que se iría en cascada con las materias. Sin `catch`: si no se puede saber, no se borra.
+  const enCascada = (await sql`
+    WITH grupos AS (SELECT id, teacher_id FROM classrooms WHERE teacher_program_id = ANY(${materiaIds}::int[]))
+    SELECT teacher_id AS user_id FROM grupos
+    UNION SELECT user_id FROM classroom_members WHERE classroom_id IN (SELECT id FROM grupos)
+    UNION SELECT user_id FROM quiz_attempts WHERE classroom_id IN (SELECT id FROM grupos)
+    UNION SELECT user_id FROM teacher_quizzes WHERE teacher_program_id = ANY(${materiaIds}::int[])
+    UNION SELECT user_id FROM autodidacta_resultados WHERE program_id = ANY(${materiaIds}::int[])
+    UNION SELECT user_id FROM autodidacta_usos WHERE program_id = ANY(${materiaIds}::int[])
+    UNION SELECT user_id FROM trabajos_entregados WHERE program_id = ANY(${materiaIds}::int[])
+    UNION SELECT user_id FROM resultados_de_examen WHERE materia_id = ANY(${materiaIds}::int[])
+    UNION SELECT user_id FROM opiniones_materia WHERE materia_id = ANY(${materiaIds}::int[])
+  `) as { user_id: string }[]
 
   // Informativo: nada de esto se toca.
   const resto = (await sql`
@@ -65,19 +79,23 @@ async function main() {
   const membresias = (await sql`
     SELECT i.slug, m.rol FROM miembros_institucion m JOIN instituciones i ON i.id = m.institucion_id WHERE m.user_id = ${CUENTA}
   `) as { slug: string; rol: string }[]
-  // Lo propio de la cuenta, que se iría en cascada: tiene que ser cero.
+  // Lo propio de la cuenta por fuera de las materias que se borran: se iría en cascada con ella, así que tiene que ser cero.
   const [suyo] = (await sql`
-    SELECT (SELECT COUNT(*) FROM teacher_programs WHERE user_id = ${CUENTA})::int AS materias,
-           (SELECT COUNT(*) FROM classrooms WHERE teacher_id = ${CUENTA})::int AS grupos,
-           (SELECT COUNT(*) FROM teacher_quizzes WHERE user_id = ${CUENTA})::int AS tareas
+    SELECT (SELECT COUNT(*) FROM teacher_programs WHERE user_id = ${CUENTA} AND NOT (id = ANY(${materiaIds}::int[])))::int AS materias,
+           (SELECT COUNT(*) FROM classrooms WHERE teacher_id = ${CUENTA} AND NOT (teacher_program_id = ANY(${materiaIds}::int[])))::int AS grupos,
+           (SELECT COUNT(*) FROM teacher_quizzes WHERE user_id = ${CUENTA} AND NOT (teacher_program_id = ANY(${materiaIds}::int[])))::int AS tareas
   `) as { materias: number; grupos: number; tareas: number }[]
   console.log(`Cuentas a borrar (${cuentas.length}):`)
   for (const u of cuentas) console.log(`  ${u.id} · ${u.role} · suyo: ${suyo.materias} materias, ${suyo.grupos} grupos, ${suyo.tareas} tareas`)
   console.log(`Membresías a borrar (${membresias.length}):`)
   for (const m of membresias) console.log(`  ${CUENTA} en «${m.slug}» como ${m.rol}`)
 
-  const ajenos = [CUENTA, programa.creado_por, ...cursos.map((c) => c.docente_id), ...materias.map((m) => m.user_id)].filter((u): u is string => u !== null && !u.startsWith(PROPIO))
+  const ajenos = [CUENTA, programa.creado_por, ...cursos.map((c) => c.docente_id), ...materias.map((m) => m.user_id), ...enCascada.map((f) => f.user_id)].filter((u): u is string => u !== null && !u.startsWith(PROPIO))
   if (ajenos.length > 0) throw new Error(`Hay filas de cuentas que no son ${PROPIO}*: ${[...new Set(ajenos)].join(', ')}. No se borra nada.`)
+
+  if (suyo.materias + suyo.grupos + suyo.tareas > 0) {
+    throw new Error(`${CUENTA} tiene cosas suyas fuera de este programa (${suyo.materias} materias, ${suyo.grupos} grupos, ${suyo.tareas} tareas). No se borra nada.`)
+  }
 
   if (!aplicar) {
     console.log('\nEn seco: no se borró nada. Con --aplicar se borra.')

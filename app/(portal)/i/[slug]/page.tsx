@@ -10,7 +10,7 @@ import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { direccionEnMinusculas } from '@/lib/portal-institucion'
-import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, tieneMateriasDeAlgunInstituto, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
+import { leerPortal, materiasDelViewerEnElPortal, pedidasYaPublicadas, tieneAlgoGuardado, type MateriaEmpezadaEnElPortal } from '@/lib/portal-institucion-server'
 import { PORTAL_VUELTA, TITULOS as TIT } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -88,16 +88,17 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
           captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'repaso-por-materia' })
         }
       }
-      // C604 · Sin materias acá, una invitada puede tenerlas en otro instituto. Si no se puede saber, se pregunta igual.
+      // C604 · Sin materias acá, una invitada puede tenerlas en otro instituto o estar en un grupo. Si no se puede saber, se pregunta igual.
+      let enOtroLado = false
       if (viewer.isGuest && materias.length === 0) {
         try {
-          practicoEnOtro = await tieneMateriasDeAlgunInstituto(viewer.id)
+          enOtroLado = await tieneAlgoGuardado(viewer.id)
         } catch (error) {
-          practicoEnOtro = true
-          captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'materias-de-otro-instituto' })
+          enOtroLado = true
+          captureRouteFailure(error, { endpoint: '/i/[slug]', operation: 'algo-guardado' })
         }
       }
-      return { materias, repaso }
+      return { materias, repaso, enOtroLado }
     }
     const pedidasDelViewer = async () => {
       try {
@@ -110,6 +111,7 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
     const [propias, ya] = await Promise.all([materiasYRepaso(), pedidasDelViewer()])
     empezadas = propias.materias
     repasar = propias.repaso
+    practicoEnOtro = propias.enOtroLado
     pedidas = ya
   }
   const portada = <Portada portal={portal} quien={quien} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} practicoEnOtro={practicoEnOtro} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />

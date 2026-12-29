@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({
   leerPortal: vi.fn(),
   viewer: vi.fn(),
-  algunaMateria: vi.fn(),
+  algoGuardado: vi.fn(),
   programaDelPortal: vi.fn(),
   crear: vi.fn(),
   yaTiene: vi.fn(),
@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
   }),
 }))
 vi.mock('next/navigation', () => ({ permanentRedirect: m.redirect, notFound: m.notFound }))
-vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal, materiasDelViewerEnElPortal: async () => [], pedidasYaPublicadas: async () => [], tieneMateriasDeAlgunInstituto: m.algunaMateria, programaDelPortal: m.programaDelPortal }))
+vi.mock('@/lib/portal-institucion-server', () => ({ leerPortal: m.leerPortal, materiasDelViewerEnElPortal: async () => [], pedidasYaPublicadas: async () => [], tieneAlgoGuardado: m.algoGuardado, programaDelPortal: m.programaDelPortal }))
 vi.mock('@/lib/materia-del-programa-server', () => ({ crearMateriaDelPrograma: m.crear, materiaDelProgramaDe: m.yaTiene }))
 vi.mock('@/lib/autodidacta-server', () => ({ leerAutodidacta: async () => ({ disponible: true }) }))
 vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn() }))
@@ -29,6 +29,8 @@ vi.mock('@/lib/cursos-institucion-server', () => ({
   cursoAnteriorDe: vi.fn(),
   materiaEnElCurso: vi.fn(),
 }))
+const sqlMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import Portada from './page'
@@ -41,7 +43,7 @@ beforeEach(() => {
   m.leerPortal.mockReset().mockResolvedValue(null)
   m.redirect.mockClear()
   m.viewer.mockReset().mockResolvedValue(null)
-  m.algunaMateria.mockReset().mockResolvedValue(false)
+  m.algoGuardado.mockReset().mockResolvedValue(false)
   m.programaDelPortal.mockReset().mockResolvedValue({ programa: { id: 3 } })
   m.crear.mockReset().mockResolvedValue({ id: 9, creada: true })
   m.yaTiene.mockReset().mockResolvedValue(null)
@@ -106,16 +108,29 @@ describe('C604 · materias empezadas en cualquier instituto', () => {
   it('una invitada sin materias acá: se mira en los demás; si la lectura falla, se pregunta igual', async () => {
     m.viewer.mockResolvedValue(invitada)
     expect(await practico()).toBe(false)
-    m.algunaMateria.mockResolvedValueOnce(true)
+    m.algoGuardado.mockResolvedValueOnce(true)
     expect(await practico()).toBe(true)
-    expect(m.algunaMateria).toHaveBeenLastCalledWith('guest_1')
-    m.algunaMateria.mockRejectedValueOnce(new Error('x'))
+    expect(m.algoGuardado).toHaveBeenLastCalledWith('guest_1')
+    m.algoGuardado.mockRejectedValueOnce(new Error('x'))
     expect(await practico()).toBe(true)
   })
 
   it('con cuenta no se consulta', async () => {
     m.viewer.mockResolvedValue({ ...invitada, isGuest: false })
     expect(await practico()).toBe(false)
-    expect(m.algunaMateria).not.toHaveBeenCalled()
+    expect(m.algoGuardado).not.toHaveBeenCalled()
+  })
+})
+
+describe('C604 · qué cuenta como algo que se pierde', () => {
+  it('una materia de cualquier instituto o un grupo activo', async () => {
+    const real = await vi.importActual<typeof import('@/lib/portal-institucion-server')>('@/lib/portal-institucion-server')
+    sqlMock.mockResolvedValueOnce([{ si: 1 }]).mockResolvedValueOnce([])
+    expect(await real.tieneAlgoGuardado('guest_1')).toBe(true)
+    expect(await real.tieneAlgoGuardado('guest_1')).toBe(false)
+    const consulta = (sqlMock.mock.calls[0][0] as TemplateStringsArray).join('?')
+    expect(consulta).toContain("FROM classroom_members m WHERE m.user_id = ? AND m.status = 'active'")
+    expect(consulta).toContain('p.institucion_id IS NOT NULL')
+    expect(consulta).toContain('UNION ALL')
   })
 })

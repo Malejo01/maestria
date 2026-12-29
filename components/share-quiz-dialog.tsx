@@ -469,6 +469,17 @@ function ShareQuizDialogConEstado({
 
   const textoDeError = error && (modalidadDelDialogo === 'particular' ? errorParaLaParticular(error.texto, error.codigo) : error.texto)
 
+  // Un 402 vale para lo que se intentó: con otro grupo u otros destinatarios se vuelve a probar (decide el servidor).
+  function levantarElLimite() {
+    if (!limite) return
+    setLimite(null)
+    setError(null)
+  }
+  function cambiarQuien(nuevo: QuienRecibe) {
+    if (nuevo.todoElGrupo !== quien.todoElGrupo || JSON.stringify(nuevo.destinatarios) !== JSON.stringify(quien.destinatarios)) levantarElLimite()
+    setQuien(nuevo)
+  }
+
   // C597 · «Solo Particular» deja de frenar si la tarea va a todo el grupo.
   const frenadoPorElPlan = limite !== null && !(limite.bloqueo.plan.motivo === 'solo_particular' && quien.todoElGrupo)
 
@@ -653,7 +664,10 @@ function ShareQuizDialogConEstado({
                       variante="secundario"
                       aria-pressed={grupoId === opcion.id}
                       className="aria-pressed:border-texto"
-                      onClick={() => setGrupoId(opcion.id)}
+                      onClick={() => {
+                        if (opcion.id !== grupoId) levantarElLimite()
+                        setGrupoId(opcion.id)
+                      }}
                     >
                       {opcion.name}
                       <span className="nota font-normal text-texto-suave">{T.mandar.alumnos(opcion.student_count ?? opcion.member_count)}</span>
@@ -691,7 +705,7 @@ function ShareQuizDialogConEstado({
                 {grupo && <ElegirAlumnos
                   key={grupo.id}
                   grupoId={grupo.id}
-                  onCambio={setQuien}
+                  onCambio={cambiarQuien}
                   modalidad={modalidadDelDialogo}
                   preElegido={tareaParaAlumno && Number(tareaParaAlumno.materiaId) === Number(materiaId) ? tareaParaAlumno.userId : null}
                   temasDeLaTarea={temasDeLaTarea}

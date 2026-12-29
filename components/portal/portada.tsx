@@ -36,7 +36,7 @@ export function Portada({
   quien: { nombre: string; esInvitado: boolean; rol?: string | null } | null
   /** BY5 · Materias que esta persona ya empezó en este instituto (hasta 3). */
   empezadas?: { id: number; nombre: string; unidades?: number; temas?: number }[]
-  /** L50 (C604) · Un invitado sin materias acá pero con alguna en otro instituto: «Empezar de nuevo» también las borra. */
+  /** L50 (C604) · Un invitado sin materias acá pero con algo en otro lado (otro instituto o un grupo): «Empezar de nuevo» también lo borra. */
   practicoEnOtro?: boolean
   /** CW4 · Cuántas preguntas toca repasar hoy en cada materia empezada, por nombre. */
   repasar?: Record<string, number>

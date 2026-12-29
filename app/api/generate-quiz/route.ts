@@ -22,7 +22,7 @@ import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
-import { materiaDelPedidoParaElRegistro } from '@/lib/materia-del-registro-server'
+import { pedidoParaElRegistro } from '@/lib/materia-del-registro-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { getViewer } from '@/lib/auth-session'
 import { liberarPracticaExtra, marcarPracticaExtraGenerada, paramsDePracticaExtra } from '@/lib/practica-extra-server'
@@ -129,6 +129,8 @@ export async function POST(req: Request) {
     }
   }
 
+  // L48-5 (J2): la materia de la fila de uso de la docente.
+  let materiaDelRegistro: number | null = null
   if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {
     const bloqueo = await bloqueoParaGenerar(viewer.id, viewer.email, { questions: [] }, { cuestionario: true })
     if (bloqueo) {
@@ -137,6 +139,8 @@ export async function POST(req: Request) {
       if (!delCurso) return bloqueo
       params = delCurso
     }
+    // L48 (J2): lo que se anota a un curso del instituto se genera con el programa guardado, haya bloqueo o no.
+    ;({ params, materiaId: materiaDelRegistro } = await pedidoParaElRegistro(viewer.id, params, { conservarTextoPropio: !bloqueo }))
     // J3: si genera para una materia suya, lo pedagógico de las fichas de los
     // alumnos de ese grupo entra al prompt. Se carga acá, nunca del cuerpo.
     if (params.teacherProgramId) {
@@ -223,7 +227,7 @@ export async function POST(req: Request) {
     bucket: autodidacta ? 'autodidacta' : 'quiz_generation',
     uso: 'generar_cuestionario',
     nivel: params.nivel,
-    materiaId: !autodidacta && viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? await materiaDelPedidoParaElRegistro(viewer.id, params) : null,
+    materiaId: autodidacta ? null : materiaDelRegistro,
     errorBody: () => ({ questions: [] }),
   })
   if (!guard.ok) return guard.response

@@ -221,16 +221,19 @@ export async function materiasDelViewerEnElPortal(userId: string, institucionId:
 }
 
 /**
- * L50 (C604) · ¿Tiene alguna materia activa de un programa de CUALQUIER instituto? «Empezar de nuevo» borra la sesión entera, así que
- * se pregunta aunque lo practicado sea de otro. Sin la 074 (o la 073) es false.
+ * L50 (C604) · ¿«Empezar de nuevo» le haría perder algo? Borra la sesión entera: cuenta una materia activa de CUALQUIER instituto o
+ * estar en un grupo (aula). Sin la 074 (o la 073) es false (ahí tampoco hay portada).
  */
-export async function tieneMateriasDeAlgunInstituto(userId: string): Promise<boolean> {
+export async function tieneAlgoGuardado(userId: string): Promise<boolean> {
   if (!userId) return false
   try {
     const filas = (await sql`
-      SELECT 1 AS si FROM teacher_programs t
-      JOIN programas_compartidos p ON p.id = t.programa_compartido_id
-      WHERE t.user_id = ${userId} AND p.institucion_id IS NOT NULL AND t.personal = TRUE AND t.status = 'active'
+      (SELECT 1 AS si FROM teacher_programs t
+        JOIN programas_compartidos p ON p.id = t.programa_compartido_id
+        WHERE t.user_id = ${userId} AND p.institucion_id IS NOT NULL AND t.personal = TRUE AND t.status = 'active'
+        LIMIT 1)
+      UNION ALL
+      (SELECT 1 AS si FROM classroom_members m WHERE m.user_id = ${userId} AND m.status = 'active' LIMIT 1)
       LIMIT 1
     `) as unknown[]
     return filas.length > 0
