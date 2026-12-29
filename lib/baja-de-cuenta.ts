@@ -51,6 +51,8 @@ export interface LoQueSePierde {
   planVigente: { hasta: string | null } | null
   /** Con la 087: el consumo de IA queda, sin la persona. */
   consumoSeConserva?: boolean
+  /** EQE5.1 (J6) · La 088 está: los beneficios ya usados no vuelven con otra cuenta, y se dice. */
+  beneficiosSeConservan?: boolean
 }
 
 export const hayAlgo = (cuenta: Record<string, number>): boolean => Object.values(cuenta).some((n) => n > 0)

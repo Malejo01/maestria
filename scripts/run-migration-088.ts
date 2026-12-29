@@ -35,9 +35,10 @@ async function run() {
   const [columnas] = (await sql.query(
     `SELECT COUNT(*)::int AS n FROM information_schema.columns
      WHERE table_schema = 'public' AND ((table_name = 'users' AND column_name IN ('pago_antes', 'materias_de_antes'))
+       OR (table_name = 'codigos_descuento_usos' AND column_name = 'canjeado_antes')
        OR (table_name = 'cuentas_borradas' AND column_name = 'beneficios'))`,
   )) as { n: number }[]
-  if (columnas?.n !== 3) throw new Error('No quedaron las tres columnas de la 088')
+  if (columnas?.n !== 4) throw new Error('No quedaron las cuatro columnas de la 088')
 
   await recordMigration(sql, '088')
   console.log('✅ ¡Migración 088 ejecutada con éxito en PostgreSQL / Neon!')

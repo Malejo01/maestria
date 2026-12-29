@@ -7747,7 +7747,10 @@ export const BAJA_DE_CUENTA = {
   nada: 'Todavía no tenés materias, tareas ni resultados guardados. Se borran tu nombre, tu email y tu acceso.',
   planVigente: (hasta: string | null) =>
     `${hasta ? `Tenés un plan pago vigente hasta el ${hasta}.` : 'Tenés un plan pago vigente.'} Se pierde al borrar la cuenta y la plata no se devuelve automáticamente.`,
-  /** EQE4 (H6) · Lo único que queda, y para qué. */
+  /** EQE5.1 (J6) */
+  beneficiosSeConservan:
+    'Los descuentos y lo gratis que ya usaste no vuelven si te creás otra cuenta con el mismo email. Para eso guardamos solo qué usaste, sin tu nombre ni tu email.',
+  /** EQE4 (H6) · Lo que queda del uso de la IA, y para qué. */
   consumoSeConserva:
     'Queda un registro de cuánto usaste la IA, sin tu nombre ni tu email. Si volvés con el mismo email, no empezás de cero con la prueba ni con los límites diarios de la IA.',
   abrir: 'Borrar mi cuenta',
