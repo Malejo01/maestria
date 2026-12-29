@@ -14,4 +14,4 @@ Sale del recorrido ux56 sobre `fde1230f5`: una docente del Instituto Demo arma u
 
 Fuera de esta tanda: C660 (la respuesta corta en la práctica sin pase) sigue esperando a Mauro.
 
-**Textos:** el consejo aprueba C669, C671, C672 y C673b porque no son comerciales ni de privacidad. Quedan marcados «Aprobado por el consejo (L55)» en `lib/textos.ts`. C673a no.
+**Textos:** el consejo aprueba C669, C671, C672 y C673b porque no son comerciales ni de privacidad. Después de ux57 aprueba también «“Bien” aparece recién cuando hay varias respuestas correctas en un tema.» (reemplaza el de C671), «Armar un curso» (C670, con cursos cerrados), «Abriendo tu materia…» (C668) y «Abriendo la materia nueva…» (revisión de L54). Quedan marcados «Aprobado por el consejo (L55)» en `lib/textos.ts`. C673a no.
