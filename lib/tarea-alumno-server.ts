@@ -2,7 +2,7 @@ import { sql } from '@/lib/db'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
-import { conIntentosDeMas } from '@/lib/intentos-de-mas-server'
+import { conIntentosDeMasSiHaceFalta } from '@/lib/intentos-de-mas-server'
 import { conIdsUnicos } from '@/lib/ids-de-preguntas'
 import { normalizeQuestions } from '@/lib/normalize-questions'
 import type { Question } from '@/lib/types'
@@ -64,7 +64,8 @@ export async function abrirTareaParaCorregir(userId: string, assignmentId: numbe
 
   if (filas.length === 0) return { ok: false, status: 404, error: 'No encontramos ese cuestionario en tus aulas.' }
 
-  const [fila] = await conIntentosDeMas(await conDestinatarios([filas[0]]), userId)
+  const [leida] = await conDestinatarios([filas[0]])
+  const fila = await conIntentosDeMasSiHaceFalta(leida, userId, Number(leida.intentos_usados ?? 0))
   if (!visibleParaAlumno(destinatarioDeFila(fila), userId)) {
     return { ok: false, status: 403, error: 'Este cuestionario es para otro alumno.' }
   }

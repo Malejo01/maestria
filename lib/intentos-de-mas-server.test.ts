@@ -5,7 +5,7 @@ vi.mock('@/lib/db', () => ({ sql: (t: TemplateStringsArray, ...v: unknown[]) => 
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: vi.fn(async (f: unknown[]) => f) }))
 
-import { conIntentosDeMas, conLoDeMas, darOtroIntento, otroIntentoDeLaTarea, plazosPropiosVigentes, quitarPlazos } from './intentos-de-mas-server'
+import { conIntentosDeMas, conIntentosDeMasSiHaceFalta, conLoDeMas, darOtroIntento, otroIntentoDeLaTarea, plazosPropiosVigentes, quitarPlazos } from './intentos-de-mas-server'
 
 const AHORA = new Date('2026-12-29T12:00:00Z')
 const TAREA = { id: 9, opens_at: null, due_at: null, max_attempts: 1, classroom_status: 'open', tipo: null, solo_user_id: null, solo_invitacion_id: null }
@@ -43,6 +43,19 @@ describe('EQE6.1 · la ventana con lo que se le dio', () => {
     const filas = [{ id: 9, max_attempts: 1, due_at: null }]
     expect(await conIntentosDeMas(filas, 'u1')).toBe(filas)
     expect(m.sql).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('EQE6.1 · al abrir la tarea', () => {
+  const abierta = { id: 9, max_attempts: 1, due_at: null, opens_at: null, classroom_status: 'open' }
+  it('si ya la puede hacer, no consulta nada', async () => {
+    base()
+    expect(await conIntentosDeMasSiHaceFalta(abierta, 'u1', 0)).toBe(abierta)
+    expect(m.sql).not.toHaveBeenCalled()
+  })
+  it('si no le quedan intentos, suma los que le dieron', async () => {
+    base({ dados: [{ assignment_id: 9, cuantos: 1, hasta: null }] })
+    expect((await conIntentosDeMasSiHaceFalta(abierta, 'u1', 1)).max_attempts).toBe(2)
   })
 })
 

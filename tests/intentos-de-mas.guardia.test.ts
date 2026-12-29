@@ -24,6 +24,6 @@ describe('EQE6.1 · los intentos de más se cuentan en todos lados', () => {
       return lee(texto) && /\b(assignmentState|cuestionariosRindibles)\(/.test(texto)
     })
     expect(deciden.length).toBeGreaterThanOrEqual(5)
-    expect(deciden.filter((ruta) => !SIN_ALUMNO.includes(ruta.replace(/\\/g, '/')) && !/conIntentosDeMas\(/.test(readFileSync(ruta, 'utf8')))).toEqual([])
+    expect(deciden.filter((ruta) => !SIN_ALUMNO.includes(ruta.replace(/\\/g, '/')) && !/conIntentosDeMas(SiHaceFalta)?\(/.test(readFileSync(ruta, 'utf8')))).toEqual([])
   })
 })

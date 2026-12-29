@@ -148,6 +148,16 @@ export async function otroIntentoDeLaTarea(classroomId: number, assignmentId: nu
   }
 }
 
+/**
+ * La tarea que el alumno está abriendo, con lo suyo solo si sin eso no la puede hacer: una abierta (lo de siempre) no suma ninguna
+ * consulta. No sirve para mostrar cuántos intentos o qué fecha le tocan: para eso, `conIntentosDeMas`.
+ */
+export async function conIntentosDeMasSiHaceFalta<T extends Ventana & { opens_at?: unknown; classroom_status?: unknown }>(fila: T, userId: string, usados: number): Promise<T> {
+  if (canStartAssignment(estadoCon(fila as unknown as TareaParaOtroIntento, usados, new Date()))) return fila
+  const [suya] = await conIntentosDeMas([fila], userId)
+  return suya
+}
+
 export type ResultadoDeOtroIntento = 'ok' | 'sin-migracion' | 'no-encontrada' | 'no-corresponde' | 'falta-hasta' | 'no-hace-falta'
 
 /**
