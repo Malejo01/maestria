@@ -1,8 +1,7 @@
-import { Fragment } from 'react'
 import { LaTeXRenderer } from './latex-renderer'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { REGIONES } from '@/lib/textos'
-import { comaDecimal } from '@/lib/numeros'
+import { TextoDecimal } from '@/components/notacion-decimal'
 import {
   parsearMarkdown,
   type Bloque,
@@ -62,7 +61,7 @@ function EnLinea({ nodos }: { nodos: NodoEnLinea[] }) {
       {nodos.map((nodo, i) => {
         switch (nodo.tipo) {
           case 'texto':
-            return <Fragment key={i}>{comaDecimal(nodo.texto)}</Fragment>
+            return <TextoDecimal key={i}>{nodo.texto}</TextoDecimal>
           case 'formula':
             return <LaTeXRenderer key={i} content={nodo.crudo} />
           case 'codigo':

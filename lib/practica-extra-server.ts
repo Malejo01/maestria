@@ -40,7 +40,7 @@ interface FilaDeTarea {
   programa_id: number
   nivel: string | null
   grado: string | null
-  pedagogy_profile: { degree?: unknown } | null
+  pedagogy_profile: { degree?: unknown; area?: unknown } | null
   solo_user_id: string | null
   solo_invitacion_id: string | null
 }
@@ -89,6 +89,7 @@ async function planVencido(teacherId: string, email: string | null, materiaId: n
 
 function configDe(t: FilaDeTarea): ConfigDePracticaExtra {
   const carrera = typeof t.pedagogy_profile?.degree === 'string' ? t.pedagogy_profile.degree : null
+  const area = typeof t.pedagogy_profile?.area === 'string' ? t.pedagogy_profile.area : null
   return configDeLaTarea(
     {
       subjectName: t.subject_name,
@@ -98,13 +99,41 @@ function configDe(t: FilaDeTarea): ConfigDePracticaExtra {
       questions: t.questions,
       pedagogyContext: t.pedagogy_context,
     },
-    { id: Number(t.programa_id), nivel: t.nivel, grado: t.grado, carrera },
+    { id: Number(t.programa_id), nivel: t.nivel, grado: t.grado, carrera, area },
   )
+}
+
+/**
+ * EQE5.3 · La reserva que nunca llegó a pedir sus preguntas (se cortó la red,
+ * se cerró la pestaña o la generación falló antes del guard) no cuenta.
+ *
+ * Toda generación abre una fila en `ai_usage_log` a nombre del docente de la
+ * tarea ANTES de llamar a la IA. Si desde la reserva no hay ninguna, no se
+ * generó nada: se borra, y con eso ese id ya no puede generar. Ante la duda
+ * (el docente usó la IA después, por lo que sea) la reserva sigue contando.
+ * Los 2 minutos son para no borrarle la reserva al pedido que está en camino.
+ */
+async function soltarReservasQueNoGeneraron(userId: string): Promise<void> {
+  try {
+    await sql`
+      DELETE FROM practicas_extra pe
+      USING classroom_assignments a, classrooms c
+      WHERE pe.user_id = ${userId} AND a.id = pe.assignment_id AND c.id = a.classroom_id
+        AND pe.creada_el > NOW() - INTERVAL '30 days'
+        AND pe.creada_el < NOW() - INTERVAL '2 minutes'
+        AND NOT EXISTS (SELECT 1 FROM quiz_attempts t WHERE t.practica_extra_id = pe.id)
+        AND NOT EXISTS (SELECT 1 FROM ai_usage_log l WHERE l.user_id = c.teacher_id AND l.created_at >= pe.creada_el)
+    `
+  } catch (error) {
+    // Sin poder decidir, todo cuenta como antes.
+    if (!faltaLaMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/practica-extra-server', operation: 'soltarReservasQueNoGeneraron' })
+  }
 }
 
 /** Para el botón de la pantalla de resultados. */
 export async function leerEstadoDePracticaExtra(userId: string, asignacionId: number): Promise<EstadoDePracticaExtra> {
   const tarea = await tareaDelAlumno(userId, asignacionId)
+  if (tarea) await soltarReservasQueNoGeneraron(userId)
   let hechas = 0
   try {
     hechas = await hechasHoy(userId, asignacionId)

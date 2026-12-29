@@ -6,6 +6,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { LaTeXRenderer } from '@/components/latex-renderer'
+import { NotacionDeLaMateria } from '@/components/notacion-decimal'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -65,81 +66,83 @@ export function ImprimirDiagnostico({ quizId, consulta }: { quizId: number; cons
   if (!datos) return null
 
   return (
-    <div className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0">
-      <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
-        <Link
-          href={urlDeLaFicha(consulta)}
-          className="cuerpo-s inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-texto-suave hover:text-texto"
-        >
-          <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-          {new URLSearchParams(consulta).get('grupo') ? T.volverAGrupos : T.volver}
-        </Link>
-        <Boton onClick={() => window.print()}>
-          <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {T.imprimirAhora}
-        </Boton>
-      </div>
-      <p className="nota mb-6 text-texto-suave print:hidden">{T.ayudaImprimir}</p>
+    <NotacionDeLaMateria materia={datos.materia}>
+      <div className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0">
+        <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
+          <Link
+            href={urlDeLaFicha(consulta)}
+            className="cuerpo-s inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-texto-suave hover:text-texto"
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+            {new URLSearchParams(consulta).get('grupo') ? T.volverAGrupos : T.volver}
+          </Link>
+          <Boton onClick={() => window.print()}>
+            <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+            {T.imprimirAhora}
+          </Boton>
+        </div>
+        <p className="nota mb-6 text-texto-suave print:hidden">{T.ayudaImprimir}</p>
 
-      {/* Hoja del alumno: sin respuestas. */}
-      <article className="hoja-impresa text-texto">
-        <header className="border-b border-texto pb-3">
-          <p className="nota uppercase tracking-wider text-texto-suave">{datos.materia}</p>
-          <h1 className="titulo-m mt-1 break-after-avoid">{datos.titulo}</h1>
-          <div className="cuerpo-s mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-            <span className="font-semibold">{T.alumno}</span>
-            <span className="border-b border-borde-fuerte">{datos.alumno}</span>
-            <span className="font-semibold">{T.fecha}</span>
-            <span className="border-b border-borde-fuerte">&nbsp;</span>
-          </div>
-        </header>
-        <ol role="list" className="mt-4 flex flex-col">
-          {datos.preguntas.map((p) => (
-            <li key={p.indice} className="break-inside-avoid border-b border-borde py-4 last:border-b-0">
-              <div className="cuerpo flex gap-2">
-                <span className="font-bold">{p.indice + 1}.</span>
-                <LaTeXRenderer content={p.enunciado} className="min-w-0 flex-1" />
-              </div>
-              {p.tipo === 'multiple_choice' ? (
-                <ul role="list" className="cuerpo-s mt-3 flex flex-col gap-2 pl-6">
-                  {p.opciones.map((opcion, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span aria-hidden="true" className="mt-0.5 inline-block size-4 shrink-0 rounded-full border border-texto" />
-                      <span className="font-semibold">{letra(i)}.</span>
-                      <LaTeXRenderer content={opcion} className="min-w-0" />
-                    </li>
-                  ))}
-                </ul>
-              ) : p.tipo === 'true_false' ? (
-                <p className="cuerpo-s mt-3 pl-6">{T.verdaderoFalso}</p>
-              ) : (
-                <div className="mt-3 pl-6">
-                  <p className="nota text-texto-suave">{T.respuesta}</p>
-                  {/* Espacio para el desarrollo: en papel se resuelve a mano. */}
-                  <div aria-hidden="true" className="mt-1 h-24 rounded-sm border border-borde-fuerte" />
+        {/* Hoja del alumno: sin respuestas. */}
+        <article className="hoja-impresa text-texto">
+          <header className="border-b border-texto pb-3">
+            <p className="nota uppercase tracking-wider text-texto-suave">{datos.materia}</p>
+            <h1 className="titulo-m mt-1 break-after-avoid">{datos.titulo}</h1>
+            <div className="cuerpo-s mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
+              <span className="font-semibold">{T.alumno}</span>
+              <span className="border-b border-borde-fuerte">{datos.alumno}</span>
+              <span className="font-semibold">{T.fecha}</span>
+              <span className="border-b border-borde-fuerte">&nbsp;</span>
+            </div>
+          </header>
+          <ol role="list" className="mt-4 flex flex-col">
+            {datos.preguntas.map((p) => (
+              <li key={p.indice} className="break-inside-avoid border-b border-borde py-4 last:border-b-0">
+                <div className="cuerpo flex gap-2">
+                  <span className="font-bold">{p.indice + 1}.</span>
+                  <LaTeXRenderer content={p.enunciado} className="min-w-0 flex-1" />
                 </div>
-              )}
-            </li>
-          ))}
-        </ol>
-      </article>
+                {p.tipo === 'multiple_choice' ? (
+                  <ul role="list" className="cuerpo-s mt-3 flex flex-col gap-2 pl-6">
+                    {p.opciones.map((opcion, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span aria-hidden="true" className="mt-0.5 inline-block size-4 shrink-0 rounded-full border border-texto" />
+                        <span className="font-semibold">{letra(i)}.</span>
+                        <LaTeXRenderer content={opcion} className="min-w-0" />
+                      </li>
+                    ))}
+                  </ul>
+                ) : p.tipo === 'true_false' ? (
+                  <p className="cuerpo-s mt-3 pl-6">{T.verdaderoFalso}</p>
+                ) : (
+                  <div className="mt-3 pl-6">
+                    <p className="nota text-texto-suave">{T.respuesta}</p>
+                    {/* Espacio para el desarrollo: en papel se resuelve a mano. */}
+                    <div aria-hidden="true" className="mt-1 h-24 rounded-sm border border-borde-fuerte" />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        </article>
 
-      {/* Hoja del docente: en otra página, siempre. */}
-      <article className="hoja-impresa mt-10 break-before-page border-t-4 border-texto pt-6 text-texto print:mt-0 print:border-t-0 print:pt-0">
-        <h2 className="titulo-m break-after-avoid">{T.hojaDocente}</h2>
-        <p className="nota mt-1 text-texto-suave">
-          {datos.titulo} · {datos.alumno} · {T.noEntregar}
-        </p>
-        <ol role="list" className="mt-4 flex flex-col">
-          {datos.preguntas.map((p) => (
-            <li key={p.indice} className="cuerpo-s flex break-inside-avoid gap-2 border-b border-borde py-2 last:border-b-0">
-              <span className="font-bold">{p.indice + 1}.</span>
-              <LaTeXRenderer content={p.correcta} className="min-w-0 flex-1" />
-            </li>
-          ))}
-        </ol>
-      </article>
-    </div>
+        {/* Hoja del docente: en otra página, siempre. */}
+        <article className="hoja-impresa mt-10 break-before-page border-t-4 border-texto pt-6 text-texto print:mt-0 print:border-t-0 print:pt-0">
+          <h2 className="titulo-m break-after-avoid">{T.hojaDocente}</h2>
+          <p className="nota mt-1 text-texto-suave">
+            {datos.titulo} · {datos.alumno} · {T.noEntregar}
+          </p>
+          <ol role="list" className="mt-4 flex flex-col">
+            {datos.preguntas.map((p) => (
+              <li key={p.indice} className="cuerpo-s flex break-inside-avoid gap-2 border-b border-borde py-2 last:border-b-0">
+                <span className="font-bold">{p.indice + 1}.</span>
+                <LaTeXRenderer content={p.correcta} className="min-w-0 flex-1" />
+              </li>
+            ))}
+          </ol>
+        </article>
+      </div>
+    </NotacionDeLaMateria>
   )
 }
 
@@ -191,77 +194,79 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <Link
-        href={urlDeLaFicha(consulta)}
-        className="cuerpo-s inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-texto-suave hover:text-texto"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-        {T.volver}
-      </Link>
+    <NotacionDeLaMateria materia={datos.materia}>
+      <div className="flex flex-col gap-3">
+        <Link
+          href={urlDeLaFicha(consulta)}
+          className="cuerpo-s inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-texto-suave hover:text-texto"
+        >
+          <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+          {T.volver}
+        </Link>
 
-      <header className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6">
-        <h1 className="titulo-l text-texto break-after-avoid">{T.cargaTitulo}</h1>
-        <p className="cuerpo-s mt-1 text-texto">
-          {datos.titulo} · {datos.alumno}
+        <header className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6">
+          <h1 className="titulo-l text-texto break-after-avoid">{T.cargaTitulo}</h1>
+          <p className="cuerpo-s mt-1 text-texto">
+            {datos.titulo} · {datos.alumno}
+          </p>
+          <p className="nota mt-2 text-texto-suave">{T.cargaDetalle}</p>
+        </header>
+
+        <ol role="list" className="flex flex-col gap-3">
+          {datos.preguntas.map((p) => (
+            <li key={p.indice} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
+              <p className="nota font-semibold text-texto-suave">{T.pregunta(p.indice + 1)}</p>
+              <LaTeXRenderer content={p.enunciado} className="cuerpo-s mt-1 text-texto" />
+              <p className="nota mt-2 text-texto-suave">
+                <span className="font-semibold">{T.correcta}</span> <LaTeXRenderer content={p.correcta} className="inline" />
+              </p>
+              <div role="radiogroup" aria-label={T.pregunta(p.indice + 1)} className="mt-3 grid grid-cols-3 gap-2">
+                {MARCAS.map((m) => {
+                  const elegida = marca(p.indice) === m
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={elegida}
+                      onClick={() => {
+                        setMarcas((actual) => ({ ...actual, [p.indice]: m }))
+                        setEstado('quieto')
+                      }}
+                      className={cn(
+                        'cuerpo-s min-h-11 rounded-md border px-2 font-semibold',
+                        elegida
+                          ? m === 'bien'
+                            ? 'border-logrado bg-logrado text-texto-sobre-accion'
+                            : m === 'mal'
+                              ? 'border-flojo bg-flojo text-texto-sobre-accion'
+                              : 'border-texto bg-texto text-superficie-tarjeta'
+                          : 'border-borde-fuerte bg-superficie-tarjeta text-texto',
+                      )}
+                    >
+                      {T.marcas[m]}
+                    </button>
+                  )
+                })}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="sticky bottom-20 print:hidden flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:bottom-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="cuerpo-s text-texto" aria-live="polite">
+            {T.resumen(cuenta('bien'), cuenta('mal'), cuenta('sin_responder'))}
+          </p>
+          <Boton onClick={guardar} disabled={estado === 'guardando'}>
+            {estado === 'guardando' && <Cargando />}
+            {estado === 'guardando' ? T.guardando : T.guardar}
+          </Boton>
+        </div>
+        <p role="status" className={cn('nota empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+          {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : ''}
         </p>
-        <p className="nota mt-2 text-texto-suave">{T.cargaDetalle}</p>
-      </header>
-
-      <ol role="list" className="flex flex-col gap-3">
-        {datos.preguntas.map((p) => (
-          <li key={p.indice} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
-            <p className="nota font-semibold text-texto-suave">{T.pregunta(p.indice + 1)}</p>
-            <LaTeXRenderer content={p.enunciado} className="cuerpo-s mt-1 text-texto" />
-            <p className="nota mt-2 text-texto-suave">
-              <span className="font-semibold">{T.correcta}</span> <LaTeXRenderer content={p.correcta} className="inline" />
-            </p>
-            <div role="radiogroup" aria-label={T.pregunta(p.indice + 1)} className="mt-3 grid grid-cols-3 gap-2">
-              {MARCAS.map((m) => {
-                const elegida = marca(p.indice) === m
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={elegida}
-                    onClick={() => {
-                      setMarcas((actual) => ({ ...actual, [p.indice]: m }))
-                      setEstado('quieto')
-                    }}
-                    className={cn(
-                      'cuerpo-s min-h-11 rounded-md border px-2 font-semibold',
-                      elegida
-                        ? m === 'bien'
-                          ? 'border-logrado bg-logrado text-texto-sobre-accion'
-                          : m === 'mal'
-                            ? 'border-flojo bg-flojo text-texto-sobre-accion'
-                            : 'border-texto bg-texto text-superficie-tarjeta'
-                        : 'border-borde-fuerte bg-superficie-tarjeta text-texto',
-                    )}
-                  >
-                    {T.marcas[m]}
-                  </button>
-                )
-              })}
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <div className="sticky bottom-20 print:hidden flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:bottom-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="cuerpo-s text-texto" aria-live="polite">
-          {T.resumen(cuenta('bien'), cuenta('mal'), cuenta('sin_responder'))}
-        </p>
-        <Boton onClick={guardar} disabled={estado === 'guardando'}>
-          {estado === 'guardando' && <Cargando />}
-          {estado === 'guardando' ? T.guardando : T.guardar}
-        </Boton>
+        <p className="nota text-texto-suave">{T.cargaNota}</p>
       </div>
-      <p role="status" className={cn('nota empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
-        {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : ''}
-      </p>
-      <p className="nota text-texto-suave">{T.cargaNota}</p>
-    </div>
+    </NotacionDeLaMateria>
   )
 }

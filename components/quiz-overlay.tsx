@@ -8,6 +8,7 @@ import { useAppStore } from '@/lib/store'
 import { ReportarDesdeElCuestionario } from './reportar-desde-el-cuestionario'
 import { LoadingScreen } from './loading-screen'
 import { QuizEngine } from './quiz-engine'
+import { NotacionDeLaMateria } from '@/components/notacion-decimal'
 import { ResultsScreen } from './results-screen'
 import { countsAsCorrect } from '@/lib/answer-grading'
 import { cn } from '@/lib/utils'
@@ -104,9 +105,12 @@ export function QuizOverlay() {
   return (
     <div ref={capa} {...{ [ATRIBUTO_DE_LA_CAPA]: '' }} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
       {activeView === 'loading' && <LoadingScreen />}
-      {activeView === 'quiz' && <QuizEngine />}
-      {/* EQC15.4: desde unos resultados se puede retomar otra práctica ya respondida entera: esa pantalla arranca de cero. */}
-      {activeView === 'results' && <ResultsScreen key={currentQuiz.startedAt ?? ''} />}
+      {/* EQE5.5: la coma o el punto decimal, según la materia del cuestionario. */}
+      <NotacionDeLaMateria materia={currentQuiz.config?.subjectName} area={currentQuiz.config?.area}>
+        {activeView === 'quiz' && <QuizEngine />}
+        {/* EQC15.4: desde unos resultados se puede retomar otra práctica ya respondida entera: esa pantalla arranca de cero. */}
+        {activeView === 'results' && <ResultsScreen key={currentQuiz.startedAt ?? ''} />}
+      </NotacionDeLaMateria>
       {/* COM9f: en la espera y en los resultados, arriba a la derecha de la capa; en el cuestionario lo pone `QuizEngine` en cada uno de sus estados. */}
       {/* EQD3.4: en los resultados va con el contenido (como en el cuestionario, en el encabezado): fijo, al bajar tapaba la tarjeta de la nota. */}
       {activeView !== 'quiz' && <ReportarDesdeElCuestionario className={cn(activeView === 'results' ? 'absolute' : 'fixed', 'right-3 top-3 z-30')} />}

@@ -5,6 +5,7 @@ import { BookOpen } from 'lucide-react'
 import { fechaHoraCortaAR } from '@/lib/fecha-ar'
 import { MI_PROGRESO } from '@/lib/textos'
 import type { AttemptAnswer, QuizAttempt } from '@/lib/types'
+import { NotacionDeLaMateria } from '@/components/notacion-decimal'
 import { DetalleDelIntento } from './detalle-del-intento'
 import { IntentoDelHistorial } from './intento-del-historial'
 import { formatAttemptAnswerText } from './texto-de-respuesta'
@@ -44,7 +45,9 @@ export function IntentoDelInvitado({ attempt, answers }: { attempt: QuizAttempt;
   return (
     <ul role="list">
       <IntentoDelHistorial intento={attempt} Icono={BookOpen} fecha={fechaHoraCortaAR(attempt.completed_at)} abierto={abierto} alAlternar={() => setAbierto((a) => !a)}>
-        <DetalleDelIntento respuestas={answers} esPractica={attempt.assignment_id === null} cargando={false} explicaciones={explicaciones} explicando={explicando} alExplicar={explicar} />
+        <NotacionDeLaMateria materia={attempt.subject}>
+          <DetalleDelIntento respuestas={answers} esPractica={attempt.assignment_id === null} cargando={false} explicaciones={explicaciones} explicando={explicando} alExplicar={explicar} />
+        </NotacionDeLaMateria>
       </IntentoDelHistorial>
     </ul>
   )

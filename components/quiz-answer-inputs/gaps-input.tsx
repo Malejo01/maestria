@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from 'react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { conFormulas, conNombre, llevaFormula } from './con-formulas'
 import { textosLegibles } from '@/lib/formula-legible'
+import { useComaDecimal } from '@/components/notacion-decimal'
 import { barajarFijo, partesDelTexto } from '@/lib/tipos-moodle'
 import { cn } from '@/lib/utils'
 import type { GapsQuestion } from '@/lib/types'
@@ -39,7 +40,8 @@ export function GapsInput({
   const partes = useMemo(() => partesDelTexto(question.text), [question.text])
   const orden = useMemo(() => barajarFijo(question.choices.map((_, i) => i), question.id), [question])
   // EQD7.1: donde no se dibuja (la lista, los nombres, los anuncios), la palabra en texto.
-  const enTexto = useMemo(() => textosLegibles(question.choices), [question.choices])
+  const decimales = useComaDecimal()
+  const enTexto = useMemo(() => textosLegibles(question.choices, decimales), [question.choices, decimales])
   const [enMano, setEnMano] = useState<number | null>(null)
   const bloqueado = submitted || disabled
   const arrastrar = question.type === 'ddwtos'

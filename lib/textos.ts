@@ -3124,7 +3124,7 @@ export const MIS_TAREAS_ALUMNO = {
     queVe: (docente: string) =>
       `${docente} ve tu nombre, cómo te fue en lo que hacés en este grupo y los temas que te cuestan. Lo que practicás por tu cuenta es solo tuyo.`,
   },
-  sumarme: { etiqueta: 'Sumarme a otro grupo con un código', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
+  sumarme: { etiqueta: 'Sumarme con el código de otro profe', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
 } as const
 
 /** O4: la racha. AO4: ya no se muestra; solo lo usa lib/racha.ts, que queda (docs/deuda-tecnica.md). */
