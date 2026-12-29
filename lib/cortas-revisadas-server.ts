@@ -67,7 +67,8 @@ const DE_LA_DOCENTE = `
   JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active' AND m.user_id <> c.teacher_id
   LEFT JOIN users u ON u.id = att.user_id
   WHERE a.question_type = 'short_answer'
-    AND a.answer_payload ->> 'tipo' IS NULL`
+    AND a.answer_payload ->> 'tipo' IS NULL
+    AND a.answer_payload -> 'noCuenta' IS NULL`
 
 /**
  * BO3e · La marca de la docente cuenta solo si es válida, igual que `leerMarcaDelDocente`: un objeto con una valoración
@@ -199,7 +200,7 @@ export async function revisarCorta(
   const payload = payloadRevisado(actual.answer_payload, valoracion, nota, ahora, puntaje)
   const intento = await recalcularIntentoEnTransaccion(teacherId, corta.intentoId, () => [
     sql`
-      UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = ${JSON.stringify(payload)}::jsonb
+      UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = (${JSON.stringify(payload)}::jsonb - 'noCuenta') || jsonb_strip_nulls(jsonb_build_object('noCuenta', answer_payload -> 'noCuenta'))
       WHERE id = ${corta.respuestaId}
         AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId} WHERE att.id = quiz_answers.quiz_attempt_id)
     `,

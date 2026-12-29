@@ -48,7 +48,7 @@ describe('loteDeRecalculo', () => {
     expect(cambio.texto).toContain('x.is_correct IS NOT DISTINCT FROM t.antes')
     expect(cambio.texto).toContain('IS NOT DISTINCT FROM t.marca')
     expect(cuenta.texto).toContain('UPDATE quiz_attempts')
-    expect(cuenta.valores).toEqual([[8, 9], 6, 'doc'])
+    expect(cuenta.valores).toEqual([[8, 9], 0, 6, 'doc'])
   })
 
   it('cuenta las notas que cambiaron, no las respuestas', async () => {

@@ -289,6 +289,40 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
 
   const sucio = useMemo(() => stableStringify(questions) !== guardadoComo, [questions, guardadoComo])
 
+  // EQE5.2 (J10) · «No contar» es solo para una tarea ya rendida (también la de un grupo cerrado, que no figura en `mandadas`).
+  const [rendida, setRendida] = useState(false)
+  const [cambiandoCuenta, setCambiandoCuenta] = useState<string | null>(null)
+  useEffect(() => {
+    let vigente = true
+    void pedirJson<{ rendida: boolean }>(`/api/teacher/quizzes/${quiz.id}/no-contar`).then((r) => {
+      if (vigente && !('error' in r)) setRendida(r.data?.rendida === true)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [quiz.id])
+
+  async function cambiarSiCuenta(preguntaId: string, noContar: boolean) {
+    setCambiandoCuenta(preguntaId)
+    const r = await pedirJson<{ questions: Question[]; recalculo: ResumenDelRecalculo }>(`/api/teacher/quizzes/${quiz.id}/no-contar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ preguntaId, noContar }),
+    })
+    setCambiandoCuenta(null)
+    if ('error' in r) {
+      if (errorParaMostrar(r) !== null) toast({ variant: 'destructive', title: RC.noSePudoGuardar, description: r.error })
+      return
+    }
+    setQuestions(r.data.questions)
+    setGuardadoComo(stableStringify(r.data.questions))
+    borradorLocal.current?.limpiar()
+    onSaved({ ...quiz, questions: r.data.questions }, { copiado: false, reasignadas: 0 })
+    const aviso = `${noContar ? RC.noContar.ahoraNoCuenta : RC.noContar.ahoraCuenta} ${AVISOS_DE_EXITO.tareaGuardadaComoCopia.notas(r.data.recalculo)}`
+    setNotasRecalculadas(aviso)
+    toast({ duration: 15_000, title: aviso })
+  }
+
   const editadas = useMemo(
     () => questions.filter((q) => origenDe(q) !== 'ai').length,
     [questions],
@@ -806,12 +840,35 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
                   }}
                 />
 
+                {q.noCuenta && (
+                  <Badge variant="outline" className="border-borde text-texto" data-no-cuenta="">
+                    {RC.noContar.marca}
+                  </Badge>
+                )}
+
                 {enEdicion ? (
                   <div data-editor-de={index} tabIndex={-1} className="outline-none">
                     <EditorDePregunta question={q} onChange={(cambios) => actualizar(index, cambios)} />
                   </div>
                 ) : (
                   <VistaDePregunta question={q} />
+                )}
+
+                {(rendida || q.noCuenta) && (
+                  <div className="flex flex-col items-start gap-1" data-no-contar="">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="min-h-11 h-auto whitespace-normal"
+                      disabled={sucio || guardando || cambiandoCuenta !== null}
+                      aria-label={RC.noContar.conNumero(q.noCuenta ? RC.noContar.volver : RC.noContar.boton, index + 1)}
+                      onClick={() => void cambiarSiCuenta(String(q.id), !q.noCuenta)}
+                    >
+                      {cambiandoCuenta === String(q.id) && <Cargando className="mr-1 h-4 w-4" />}
+                      {q.noCuenta ? RC.noContar.volver : RC.noContar.boton}
+                    </Button>
+                    <p className="nota text-texto-suave">{sucio ? RC.noContar.guardaPrimero : RC.noContar.ayuda}</p>
+                  </div>
                 )}
 
                 <ValorarPregunta

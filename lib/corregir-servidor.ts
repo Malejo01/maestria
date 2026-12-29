@@ -16,6 +16,7 @@ import { gradeShortAnswerLocally, type ViaLocal } from '@/lib/short-answer-autog
 import { LARGO_MAXIMO_RESPUESTA_CORTA } from '@/lib/datos-del-pedido'
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
+import { idsSinContar } from '@/lib/no-contar'
 import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
 
 /** Lo más largo que se acepta de una respuesta escrita (el ensayo es el más largo). */
@@ -262,13 +263,18 @@ export function recalcularIntento(
     answers.push(construirRespuesta(pregunta, completa, correcta))
   }
 
-  const cuenta = tallyAnswers(answers)
-  const sinResponder = preguntas.length - answers.length
+  // EQE5.2: las que la docente marcó «No contar» se guardan con la marca, pero no entran en ninguna cifra.
+  const sinContar = new Set(idsSinContar(preguntas))
+  for (const [i, a] of answers.entries()) if (sinContar.has(a.questionId)) answers[i] = { ...a, noCuenta: true }
+  const queCuentan = preguntas.length - sinContar.size
+  const contadas = answers.filter((a) => !a.noCuenta)
+  const cuenta = tallyAnswers(contadas)
+  const sinResponder = queCuentan - contadas.length
   // Lo que no se respondió es un error, no algo que salga del denominador.
   const nota = scoreOutOfTen({ ...cuenta, graded: cuenta.graded + sinResponder }) ?? 0
   return {
     answers,
-    total: preguntas.length,
+    total: queCuentan,
     correctas: cuenta.correct,
     sinCalificar: cuenta.ungraded,
     nota,

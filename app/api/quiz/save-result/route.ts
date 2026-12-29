@@ -1,6 +1,8 @@
 import { tieneLa084 } from '@/lib/fue-diagnostico-server'
 import { sql } from '@/lib/db'
 import { esIdDeLaBase } from '@/lib/id-valido'
+import { idsSinContar } from '@/lib/no-contar'
+import { guardaDeMarcas } from '@/lib/no-contar-server'
 import { marcarPorEntregaDespues } from '@/lib/hitos-server'
 import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
@@ -42,6 +44,7 @@ function correccionPara(
   guardadas: ReadonlyMap<string, Quedo>,
   idsDeLaTarea: ReadonlySet<string>,
   cifras: Omit<CorreccionDelServidor, 'preguntas'>,
+  sinContar: readonly string[] = [],
 ): CorreccionDelServidor {
   const enviadas = new Map<string, Quedo>()
   for (const r of Array.isArray(delCliente) ? (delCliente as { questionId?: unknown; gradingStatus?: unknown; isCorrect?: unknown }[]) : []) {
@@ -53,6 +56,8 @@ function correccionPara(
     const quedo = guardadas.get(id) ?? (idsDeLaTarea.has(id) ? 'mal' : 'quitada')
     if (enviada === 'sin-calificar' || quedo !== enviada) preguntas[id] = quedo
   }
+  // EQE5.2: las que no cuentan se dicen todas, las haya respondido o no.
+  for (const id of sinContar) preguntas[id] = 'no-cuenta'
   return { ...cifras, preguntas }
 }
 
@@ -80,12 +85,13 @@ async function correccionGuardada(userId: string, intento: IntentoPrevio, delCli
     SELECT question_id, is_correct FROM quiz_answers WHERE quiz_attempt_id = ${intento.quizAttemptId}
   `) as { question_id: string; is_correct: boolean | null }[]
   const guardadas = new Map<string, Quedo>(respuestas.map((r) => [r.question_id, r.is_correct === null ? 'sin-calificar' : r.is_correct ? 'bien' : 'mal']))
-  return correccionPara(delCliente, guardadas, new Set(preguntasGuardadas(asignacion.questions).map((p) => p.id)), {
+  const deLaTarea = preguntasGuardadas(asignacion.questions)
+  return correccionPara(delCliente, guardadas, new Set(deLaTarea.map((p) => p.id)), {
     nota: Number(fila.score),
     correctas: Number(fila.correct_answers),
     total: Number(fila.total_questions),
     sinCalificar: Number(fila.ungraded_answers ?? 0),
-  })
+  }, idsSinContar(deLaTarea))
 }
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
@@ -309,6 +315,7 @@ export async function POST(req: Request) {
     // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
     // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
     let idsDeLaTarea: ReadonlySet<string> = new Set()
+    let sinContar: string[] = []
     if (assignmentId !== null) {
       // LS314 (P3a): las tres lecturas no dependen una de otra: van juntas, no una detrás de otra.
       const tarea = assignmentId
@@ -345,6 +352,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: ERRORES_API.noPudimosLeerTusRespuestasVolve }, { status: 400 })
       }
       idsDeLaTarea = new Set(preguntas.map((p) => p.id))
+      sinContar = idsSinContar(preguntas)
       answers = recalculado.answers
       totalQuestions = recalculado.total
       correctAnswers = recalculado.correctas
@@ -370,7 +378,7 @@ export async function POST(req: Request) {
     // `answers` porque este endpoint no puede confiar en que el número que le
     // llega sea coherente con el detalle que le llega al lado.
     const ungradedFromAnswers = Array.isArray(answers)
-      ? answers.filter((a: { gradingStatus?: string }) => a?.gradingStatus === 'ungraded').length
+      ? answers.filter((a: { gradingStatus?: string; noCuenta?: boolean }) => a?.gradingStatus === 'ungraded' && !(assignmentId !== null && a.noCuenta)).length
       : 0
     const ungradedAnswers = Number.isFinite(Number(rawUngradedAnswers))
       ? Math.max(Number(rawUngradedAnswers), ungradedFromAnswers)
@@ -502,6 +510,9 @@ export async function POST(req: Request) {
         })
       }
 
+      // EQE5.2: la marca solo la pone la corrección del servidor (en la práctica no hay «No contar»).
+      if (assignmentId !== null && answer.noCuenta === true) answerPayload = JSON.stringify({ ...(answerPayload ? JSON.parse(answerPayload) : {}), noCuenta: true })
+
       // NULL, no false: en SQL es "desconocido", que es exactamente el caso.
       // Un `WHERE NOT is_correct` futuro las excluye en vez de contarlas como
       // errores — ver el porqué en scripts/021-ungraded-answers.sql.
@@ -569,6 +580,8 @@ export async function POST(req: Request) {
         `,
       )
       consultas.unshift(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`tope-de-intentos:${assignmentId}:${userId}`}::text, 0))`)
+      // EQE5.2: si mientras se corregía cambió qué preguntas cuentan, no se guarda nada y el reintento corrige de nuevo.
+      consultas.push(guardaDeMarcas(assignmentId, sinContar))
       consultas.push(sql`
         SELECT CASE
                  WHEN a.max_attempts IS NOT NULL
@@ -633,7 +646,7 @@ export async function POST(req: Request) {
       assignmentId,
       attemptNumber,
       ...(devolverCorreccion
-        ? { correccion: correccionPara(respuestasDelCliente, new Map((answers as { questionId: string; isCorrect?: boolean; gradingStatus?: string }[]).map((a) => [a.questionId, a.gradingStatus === 'ungraded' ? 'sin-calificar' : a.isCorrect ? 'bien' : 'mal'])), idsDeLaTarea, { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }) }
+        ? { correccion: correccionPara(respuestasDelCliente, new Map((answers as { questionId: string; isCorrect?: boolean; gradingStatus?: string }[]).map((a) => [a.questionId, a.gradingStatus === 'ungraded' ? 'sin-calificar' : a.isCorrect ? 'bien' : 'mal'])), idsDeLaTarea, { nota: score, correctas: correctAnswers, total: totalQuestions, sinCalificar: ungradedAnswers }, sinContar) }
         : {}),
       message: 'Resultado guardado exitosamente'
     })

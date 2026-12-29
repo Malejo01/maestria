@@ -17,7 +17,7 @@ export async function leerIntentosDelAlumno(userId: string): Promise<(IntentoPar
            att.correct_answers, att.total_questions, att.ungraded_answers,
            to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
            (SELECT COALESCE(json_agg(json_build_object('t', g.t, 'c', g.c, 'n', g.n)), '[]'::json)
-                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
+                FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n FROM quiz_answers q WHERE q.quiz_attempt_id = att.id AND q.answer_payload -> 'noCuenta' IS NULL GROUP BY q.topic_name, q.is_correct) g) AS respuestas
     FROM quiz_attempts att
     LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id

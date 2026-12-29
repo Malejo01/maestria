@@ -6,13 +6,14 @@ import { leerMandadas } from '@/lib/mandadas-server'
 import { tituloDelOriginal } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
-import { BORRADOR, ERRORES_API, MIS_TAREAS } from '@/lib/textos'
+import { BORRADOR, ERRORES_API, MIS_TAREAS, REVISION_DEL_CUESTIONARIO } from '@/lib/textos'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDeCuestionario, TOPES_DOCENTE } from '@/lib/topes-docente'
 import { leerCampo, mensajeDeCampo } from '@/lib/texto-de-campo'
 import { tieneLa062 } from '@/lib/diagnostico-server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { conIdsUnicos } from '@/lib/ids-de-preguntas'
+import { conservarMarcas, idsSinContar, quedaAlgunaQueCuente, sinMarcas } from '@/lib/no-contar'
 import { clavesCambiadas, type ClavesCambiadas, type ResumenDelRecalculo } from '@/lib/clave-cambiada'
 import { loteDeRecalculo, SIN_RECALCULO, sumarResumenes } from '@/lib/recorregir-clave-server'
 import type { Question } from '@/lib/types'
@@ -173,7 +174,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const title = typeof body?.title === 'string' ? body.title.trim() : String(existing.title)
     const status = body?.status === 'pending_share' ? 'pending_share' : body?.status === 'saved' ? 'saved' : String(existing.status)
     // EQB16.1: lo que llega se guarda sin ids repetidos; lo que no viene no se toca.
-    const questions = Array.isArray(body?.questions) ? conIdsUnicos(body.questions as unknown[]) : existing.questions
+    // EQE5.2: «No contar» tiene su propia ruta (recalcula las notas): al editar, las marcas quedan como estaban.
+    const questions = Array.isArray(body?.questions)
+      ? conservarMarcas(conIdsUnicos(Array.isArray(existing.questions) ? (existing.questions as unknown[]) : []), conIdsUnicos(body.questions as unknown[]))
+      : existing.questions
+    if (Array.isArray(body?.questions) && !quedaAlgunaQueCuente(questions as unknown[])) {
+      return NextResponse.json({ error: REVISION_DEL_CUESTIONARIO.noContar.ningunaContaria }, { status: 400 })
+    }
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : existing.selected_topics
 
     // LS273b: cada campo se mide sólo si viene en el pedido, y lo que ya estaba pasado de un tope se puede
@@ -415,7 +422,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         ${source.status},
         ${source.selected_topics},
         ${source.question_count},
-        ${source.questions},
+        ${idsSinContar(Array.isArray(source.questions) ? source.questions : []).length > 0 ? JSON.stringify(sinMarcas(source.questions as unknown[])) : source.questions},
         ${source.pedagogy_context},
         NOW(),
         NOW()

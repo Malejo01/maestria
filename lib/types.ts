@@ -67,6 +67,8 @@ interface BaseQuestion {
   explanation: string
   /** Ver QuestionOrigin. Ausente significa 'ai'. */
   origin?: QuestionOrigin
+  /** EQE5.2: la docente la marcó «No contar esta pregunta»: no entra en la nota (lib/no-contar.ts). */
+  noCuenta?: boolean
   /**
    * Lo que el docente escribió al rechazar la pregunta anterior, cuando pidió
    * regenerarla. Viaja al prompt de esa regeneración para que la nueva no
@@ -303,6 +305,8 @@ export interface QuizConfig {
 
 interface BaseAnswer {
   questionId: string
+  /** EQE5.2: su pregunta no cuenta en la nota (lo pone la corrección del servidor). */
+  noCuenta?: boolean
   questionText: string
   isCorrect: boolean
   topic: string
@@ -445,13 +449,14 @@ export type Answer =
  * EQC1.10 · Lo que save-result guardó de una tarea (nunca de un diagnóstico), para que los resultados no digan otra cosa.
  * `preguntas`: cómo quedó cada una que el navegador mandó sin calificar o que quedó distinta. Nunca lleva la respuesta correcta.
  * `quitada`: el docente la sacó de la tarea mientras se rendía; no contó ni a favor ni en contra.
+ * `no-cuenta` (EQE5.2): la docente decidió que esa pregunta no cuenta en la nota.
  */
 export interface CorreccionDelServidor {
   nota: number
   correctas: number
   total: number
   sinCalificar: number
-  preguntas: Record<string, 'bien' | 'mal' | 'sin-calificar' | 'quitada'>
+  preguntas: Record<string, 'bien' | 'mal' | 'sin-calificar' | 'quitada' | 'no-cuenta'>
 }
 
 export interface QuizResult {

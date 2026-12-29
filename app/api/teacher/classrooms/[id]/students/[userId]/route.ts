@@ -108,6 +108,7 @@ export async function GET(
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         WHERE att.classroom_id = ${classroomId} AND att.user_id = ${studentId} AND ans.topic_name <> ''
+          AND ans.answer_payload -> 'noCuenta' IS NULL
         GROUP BY ans.topic_name
         HAVING COUNT(ans.is_correct) > 0
       `,

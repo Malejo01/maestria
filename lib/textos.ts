@@ -3142,6 +3142,9 @@ export const MI_PROGRESO = {
   conPuntosParciales: 'con puntos parciales',
   /** EQE3 (G4) · Su respuesta se volvió a corregir porque la correcta estaba mal cargada. */
   claveCorregida: 'Tu profe corrigió la respuesta correcta de esta pregunta y se volvió a calcular tu nota.',
+  /** EQE5.2 (J10) */
+  noCuenta: 'Tu profe decidió que esta pregunta no cuenta en la nota.',
+  noCuentanEnLaNota: (n: number) => (n === 1 ? 'Tu profe decidió que esta pregunta no cuenta en la nota:' : `Tu profe decidió que estas ${n} preguntas no cuentan en la nota:`),
   sobreCalificadas: (aciertos: number, calificadas: number) => `${aciertos}/${calificadas} ${calificadas === 1 ? 'calificada' : 'calificadas'}`,
   titulo: 'Mi progreso',
   /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
@@ -9387,6 +9390,19 @@ export const REVISION_DEL_CUESTIONARIO = {
   /** EQC12.3 · La particular no tiene grupos. */
   copiaDetalleParticular: 'Guardar como copia conserva la versión anterior, y hace que tus alumnos pasen a ver la versión corregida de acá en adelante.',
   yaFueRendido: 'Esta tarea ya fue rendida',
+  /** EQE5.2 (J10) · «No contar esta pregunta» en una tarea ya rendida. */
+  noContar: {
+    boton: 'No contar esta pregunta',
+    volver: 'Volver a contarla',
+    conNumero: (texto: string, n: number) => `${texto} (pregunta ${n})`,
+    ayuda: 'No suma ni resta en la nota de nadie, la hayan respondido o no. Podés volver a contarla cuando quieras.',
+    marca: 'No cuenta en la nota',
+    guardaPrimero: 'Guardá los cambios antes de cambiar qué preguntas cuentan.',
+    ahoraNoCuenta: 'Esta pregunta ya no cuenta.',
+    ahoraCuenta: 'La pregunta vuelve a contar.',
+    ningunaContaria: 'Tiene que quedar al menos una pregunta que cuente en la nota.',
+    noSePudo: 'No pudimos cambiarlo. Recargá la página y probá de nuevo.',
+  },
   usarLaNueva: 'Usar la nueva',
   pedirOtra: 'Pedir otra',
   descartar: 'Descartar y quedarme con la actual',

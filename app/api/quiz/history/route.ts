@@ -176,7 +176,7 @@ export async function GET(req: Request) {
                 FROM (SELECT q.topic_name AS t, q.is_correct AS c, COUNT(*) AS n,
                              -- EQE2.1: la nota del tema suma puntajes, como la del intento.
                              SUM(CASE WHEN jsonb_typeof(q.answer_payload->'puntaje') = 'number' THEN LEAST(GREATEST((q.answer_payload->>'puntaje')::numeric, 0), 1) ELSE q.is_correct::int END) AS p
-                        FROM quiz_answers q WHERE q.quiz_attempt_id = att.id GROUP BY q.topic_name, q.is_correct) g) AS respuestas
+                        FROM quiz_answers q WHERE q.quiz_attempt_id = att.id AND q.answer_payload -> 'noCuenta' IS NULL GROUP BY q.topic_name, q.is_correct) g) AS respuestas
       FROM quiz_attempts att
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
