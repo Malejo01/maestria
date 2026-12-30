@@ -297,7 +297,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(page.getByRole('heading', { name: AUTODIDACTA.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
     // BO2: ya no se declara la edad al entrar; la declaración se pide al pagar el pase.
     await expect(page.getByRole('checkbox')).toHaveCount(0)
-    expect(await page.evaluate(() => sessionStorage.getItem('maestria:codigo-del-link')), 'el código queda en la pestaña').toBe(CODIGO)
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('maestria:codigo-del-link')), { message: 'el código queda en la pestaña' }).toBe(CODIGO)
 
     // ── 3 · Sube el programa (PDF ficticio; la lectura, simulada) ───────────
     await expect(page.getByText(AUTODIDACTA.programa)).toBeVisible({ timeout: 30_000 })

@@ -115,7 +115,7 @@ for (const ancho of [390, 1280] as const) {
 
       // ── 2 · La planilla de la tarea y la del curso, con su CSV ──
       await page.goto(`/teacher/grupos/${grupo.id}?pestaña=tareas&tarea=${asignacion.id}`)
-      await expect(contenido(page).getByText(ALUMNAS[0].nombre).first()).toBeVisible({ timeout: 60_000 })
+      await expect(contenido(page).getByText(ALUMNAS[0].nombre).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 })
       await paso('03-planilla-de-la-tarea')
       const bajar = async (nombre: string) => {
         const [descarga] = await Promise.all([page.waitForEvent('download'), contenido(page).getByRole('button', { name: /CSV|Descargar/ }).first().click()])
@@ -126,7 +126,7 @@ for (const ancho of [390, 1280] as const) {
       }
       expect(await bajar('CSV de la tarea')).toContain('Camila Prueba')
       await page.goto(`/teacher/grupos/${grupo.id}`)
-      await expect(contenido(page).getByText(ALUMNAS[0].nombre).first()).toBeVisible({ timeout: 60_000 })
+      await expect(contenido(page).getByText(ALUMNAS[0].nombre).filter({ visible: true }).first()).toBeVisible({ timeout: 60_000 })
       await paso('04-curso')
       expect(await bajar('CSV del curso')).toContain('Valentina Prueba')
 
