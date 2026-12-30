@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { anotarRechazo, leerRechazos, motivoDelRechazo, olvidarRechazo, DIAS_DE_UN_AVISO_DE_ENTREGA, MAXIMO_DE_AVISOS_DE_ENTREGA } from './entregas-rechazadas'
 import { ColaDeGuardado, claveDePendiente, descartarPendientesDe, type Entorno } from './guardado-pendiente'
 import { ASSIGNMENT_STATE_LABEL } from './classrooms'
@@ -17,6 +17,9 @@ function almacen() {
   }
 }
 const ahora = new Date('2026-12-25T12:00:00Z')
+// `olvidarRechazo` lee con el reloj de verdad: sin fijarlo, los avisos vencían a los 30 días y el test se rompía el 24/1/2027.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: ahora }))
+afterAll(() => void vi.useRealTimers())
 const vaciar = () => new Promise<void>((r) => setTimeout(r, 0))
 const cola = (a: ReturnType<typeof almacen>, respuesta: () => Response) => {
   const entorno: Entorno = { almacen: a, fetch: vi.fn(async () => respuesta()), setTimeout: vi.fn(), clearTimeout: vi.fn(), ahora: () => ahora }
