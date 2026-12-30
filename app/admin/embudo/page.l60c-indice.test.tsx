@@ -45,7 +45,7 @@ describe('L60 · el índice de /admin/embudo', () => {
   it('con todo, un link por cuadro, en el orden de la página', async () => {
     const doc = await dibujar()
     expect(enlaces(doc)).toEqual(cuadros(doc))
-    expect(enlaces(doc)).toHaveLength(13)
+    expect(enlaces(doc)).toHaveLength(12)
     expect(doc.querySelector('[data-indice]')!.getAttribute('aria-label')).toBe(EMBUDO.indice.titulo)
   })
 

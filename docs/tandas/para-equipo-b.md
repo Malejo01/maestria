@@ -354,3 +354,12 @@ Ejemplo: `components/autodidacta/tope-del-basico.tsx`.
 
 En un grupo de un curso del instituto, quien trae solo `/aula/<código>` ya no entra (403). El diálogo de mandar de A ahora pone `/aulas?tarea=<asignación>` (`linkDeLaTarea`, lib/compartir-tarea.ts), con «Entrá con la cuenta con la que te sumaste al curso.».
 Los recordatorios por mail son de B y no los tocamos. lib/avisos-alumno ya usa `hrefDeTarea`; todavía arman `/aula/<código>` lib/mails-bienvenida-server.ts (cerca de la línea 193) y lib/avisos-ay.ts (cerca de la 61). Para estos grupos conviene `hrefDeTarea`. Para saber si el grupo es de un curso: `codigosDeGruposDelCurso(docenteId)` en lib/grupo-del-curso-server.ts.
+
+## §45 · 30/12 · ux66: el alumno que entra por el portal (hallazgos de B)
+
+ux-ui recorrió `/i/<slug>` del portal a 390 y a 1280 hasta terminar una práctica y volver (IA simulada, datos eqa- borrados). Lo del portal lo arregla A. Esto es de adentro de la app, de B:
+
+- **MEDIA · Google tres veces en un minuto.** Al terminar, se pide guardar con Google en los resultados, en el portal y en la materia. A deja el del portal como secundario («Seguir» pasa a ser el botón principal). Proponemos que el de resultados no aparezca si ya se mostró en el portal en la misma visita, o al revés: decidan ustedes cuál queda.
+- **BAJA · El orden de los resultados a 390.** El aviso de Google va arriba del puntaje, así que lo primero que se ve es el pedido y después cómo le fue. Propuesta: el puntaje primero (`components/results-screen.tsx`, `components/autodidacta/guardar-progreso.tsx`).
+
+Capturas: `ux66\` en el scratchpad del lead de A (fuera del repo); si las necesitan, avisen en `para-equipo-a.md`.

@@ -12,10 +12,11 @@ import { crearMateriaPendiente, materiaPendienteIgual } from '@/lib/materia-pend
 import { insertarInvitacion, mismoNombreEnElCurso, tieneLa051 } from '@/lib/preparacion-server'
 import type { Preparacion } from '@/lib/preparacion'
 import type { Nivel } from '@/lib/types'
-import { AGREGAR_ALUMNO as T, ERRORES_API } from '@/lib/textos'
+import { AGREGAR_ALUMNO as T, CURSO_DEL_INSTITUTO, ERRORES_API } from '@/lib/textos'
 import { asegurarGrupoDe, cursosAbiertosDelDocente, gruposAbiertosDe, type GrupoDeLaMateria } from '@/lib/onboarding-docente-server'
 import { bloqueoParaSumarAlumno } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
+import { gruposDelCursoDeLaDocente } from '@/lib/grupo-del-curso-server'
 
 const NIVELES = ['Primario', 'Secundario', 'Superior'] as const
 
@@ -118,6 +119,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: primero, errores: validado.errores }, { status: 400 })
     }
     const { datos } = validado
+
+    // L59 (K9): en una materia de un curso del instituto no se suma por nombre (esa invitación no abre sin el link del curso).
+    if (datos.materia.tipo === 'existente' && (await gruposDelCursoDeLaDocente(teacher.id)).materias.includes(datos.materia.id)) {
+      return NextResponse.json({ error: CURSO_DEL_INSTITUTO.mandarElLinkDelCurso, soloPorElInstituto: true }, { status: 409 })
+    }
 
     // EQB28.1: con dos o más cursos abiertos lo elige la docente; el id del cliente sólo vale si es un curso suyo, abierto y de esa materia.
     let elegido: GrupoDeLaMateria | null = null

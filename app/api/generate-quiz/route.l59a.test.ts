@@ -14,6 +14,7 @@ vi.mock('@/lib/cobro-del-diagnostico-server', () => ({ firmarCobro: vi.fn() }))
 vi.mock('@/lib/programas-compartidos-banco-server', () => ({ tieneLa080: vi.fn(async () => false), materiaParaElBanco: vi.fn(), preguntasDelTema: vi.fn(), servidasDe: vi.fn(), marcarServidas: vi.fn(), sumarAlBanco: vi.fn() }))
 vi.mock('@/lib/quiz-generation', async (original) => ({ ...(await original<typeof import('@/lib/quiz-generation')>()), generateQuiz: h.generateQuiz }))
 
+import { TIPOS_SIN_PASE } from '@/lib/autodidacta'
 import { AUTODIDACTA } from '@/lib/textos'
 import { POST } from './route'
 
@@ -48,6 +49,21 @@ describe('ux63-a · la revancha sin materia', () => {
     await pedir([{ id: 't1', name: 'Célula' }, { id: 't9', name: 'Otro' }])
     await pedir([{ id: 'curricular', name: 'Célula' }])
     expect(h.generateQuiz).toHaveBeenCalledTimes(3)
+  })
+
+  it('con cupo es una práctica de esa materia: sin respuesta corta, al tope de «Me preparo solo» y anotada', async () => {
+    h.accesoParaGenerar.mockResolvedValue(acceso(1))
+    expect((await pedir()).status).toBe(200)
+    expect(h.generateQuiz.mock.calls[0][0].soloTipos).toEqual(TIPOS_SIN_PASE)
+    expect(h.guardAiCall).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'autodidacta' }))
+    expect(h.registrarUso).toHaveBeenCalledWith('u1', 57, 'practica')
+  })
+
+  it('con pase se genera con todos los tipos, y también se anota', async () => {
+    h.accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: { pase: { hasta: '2027-03-01' }, quedan: { diagnostico: null, practica: null, simulacro: null } } })
+    await pedir()
+    expect(h.generateQuiz.mock.calls[0][0].soloTipos).toBeUndefined()
+    expect(h.registrarUso).toHaveBeenCalledWith('u1', 57, 'practica')
   })
 
   it('si la lectura falla, se genera', async () => {

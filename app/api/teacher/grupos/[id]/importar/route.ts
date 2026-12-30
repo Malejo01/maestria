@@ -7,7 +7,8 @@ import { borrarInvitaciones, crearInvitaciones, leerGrupoParaImportar } from '@/
 import { TOPE_POR_PEDIDO, normalizarNombreImportado, planearImportacion, lugarEnElCurso, ocupadosPorNombre, quienFrena } from '@/lib/importar-alumnos'
 import { lugaresParaImportar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
-import { IMPORTAR_ALUMNOS as T, ERRORES_API } from '@/lib/textos'
+import { gruposDelCursoDeLaDocente } from '@/lib/grupo-del-curso-server'
+import { IMPORTAR_ALUMNOS as T, CURSO_DEL_INSTITUTO, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -81,6 +82,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const grupo = await leerGrupoParaImportar(teacher.id, grupoId)
     if (!grupo) return NextResponse.json({ error: T.errores.noEsTuyo }, { status: 404 })
+    // L59 (K9): a un grupo de un curso del instituto no se le cargan nombres (esas invitaciones no abren sin el link del curso).
+    if ((await gruposDelCursoDeLaDocente(teacher.id)).grupos.includes(grupo.id)) {
+      return NextResponse.json({ error: CURSO_DEL_INSTITUTO.mandarElLinkDelCurso, soloPorElInstituto: true }, { status: 409 })
+    }
 
     const lugares = await lugaresParaImportar(teacher.id, teacher.email, grupo.id)
     const enElCurso = lugarEnElCurso(lugares.porCurso ?? null, lugares.ocupadosEnElCurso ?? ocupadosPorNombre(grupo.existentes))

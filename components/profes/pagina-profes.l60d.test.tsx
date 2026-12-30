@@ -24,6 +24,19 @@ describe.each([null, 'a1', 'a2', 'a3'] as const)('L60-5 · %s', (angulo) => {
   })
 })
 
+/** Medido a 390×844 y 1280×800: ninguna captura entra en la primera pantalla (el LCP es texto). Con prioridad le quitarían red. */
+describe.each([null, 'a1', 'a2', 'a3'] as const)('LCP · %s', (angulo) => {
+  it('las tres capturas van lazy y sin prioridad', () => {
+    const { container } = render(<PaginaProfes angulo={angulo} />)
+    const capturas = [...container.querySelectorAll('[data-captura-profes]')]
+    expect(capturas).toHaveLength(3)
+    for (const c of capturas) {
+      expect(c.getAttribute('loading')).toBe('lazy')
+      expect(c.getAttribute('fetchpriority')).not.toBe('high')
+    }
+  })
+})
+
 describe('L60-5 · lo que se comparte', () => {
   it('sin la promesa vieja', () => {
     for (const texto of [T.descripcion, COMPARTIR.profes.bajada]) {

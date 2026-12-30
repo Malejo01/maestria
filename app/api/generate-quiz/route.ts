@@ -194,14 +194,22 @@ export async function POST(req: Request) {
     }
   }
 
-  // ux63-a: la revancha pide sin materia. Si es de una materia propia de «Me preparo solo» sin cupo, no se genera.
+  // ux63-a: la revancha pide sin materia. Si es de una materia propia de «Me preparo solo», es una práctica de esa materia:
+  // sin cupo no se genera; con cupo vale lo mismo que arriba (tipos según el pase, su tope y el uso anotado).
   if (!params.teacherProgramId && viewer && !viewer.isGuest) {
     const propias = await materiasPropiasDelPedido(viewer.id, params.subject, params.topics)
     if (propias.length > 0) {
-      const accesos = await Promise.all(propias.map((id) => accesoParaGenerar(viewer.id, id)))
-      if (accesos.every((a) => a.personal && !a.ajena && !puedeGenerar(a.acceso, 'practica'))) {
-        const primero = accesos[0]
-        return rechazoSinCupo(primero.personal && !primero.ajena ? primero.acceso.basico : undefined, 'practica')
+      const accesos = await Promise.all(propias.map(async (id) => ({ id, a: await accesoParaGenerar(viewer.id, id) })))
+      const mias = accesos.flatMap(({ id, a }) => (a.personal && !a.ajena ? [{ id, acceso: a.acceso }] : []))
+      // Con dos materias iguales, primero la que tiene pase.
+      const conCupo = mias.filter((m) => puedeGenerar(m.acceso, 'practica'))
+      const elegida = conCupo.find((m) => m.acceso.pase !== null) ?? conCupo[0]
+      if (elegida) {
+        autodidacta = { userId: viewer.id, programId: elegida.id, tipo: 'practica' }
+        paseVigenteDeLaCuenta = elegida.acceso.pase !== null
+        if (!paseVigenteDeLaCuenta) params = { ...params, soloTipos: TIPOS_SIN_PASE }
+      } else if (mias.length === propias.length) {
+        return rechazoSinCupo(mias[0].acceso.basico, 'practica')
       }
     }
   }
@@ -244,13 +252,20 @@ export async function POST(req: Request) {
   // Recién acá, con el nivel ya resuelto, para que el mensaje de corte le hable
   // a un chico de primaria distinto que a un estudiante de terciario. Todo lo
   // anterior es parseo del body: no cuesta tokens.
-  const guard = await guardAiCall({
-    bucket: autodidacta ? 'autodidacta' : 'quiz_generation',
-    uso: 'generar_cuestionario',
-    nivel: params.nivel,
-    materiaId: autodidacta ? null : materiaDelRegistro,
-    errorBody: () => ({ questions: [] }),
-  })
+  let guard: Awaited<ReturnType<typeof guardAiCall>>
+  try {
+    guard = await guardAiCall({
+      bucket: autodidacta ? 'autodidacta' : 'quiz_generation',
+      uso: 'generar_cuestionario',
+      nivel: params.nivel,
+      materiaId: autodidacta ? null : materiaDelRegistro,
+      errorBody: () => ({ questions: [] }),
+    })
+  } catch (error) {
+    // L59 (K1): el simulacro ya está reservado; si el guard no contesta, el cupo vuelve.
+    await devolverCupo(autodidacta)
+    throw error
+  }
   if (!guard.ok) {
     await devolverCupo(autodidacta)
     return guard.response

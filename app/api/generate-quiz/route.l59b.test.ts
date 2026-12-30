@@ -41,6 +41,14 @@ afterEach(() => {
 })
 
 describe('K1 · tope de simulacros', () => {
+  it('si el guard lanza, el cupo reservado vuelve y sale 500', async () => {
+    h.guardAiCall.mockRejectedValue(new Error('base caída'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await pedir('simulacro').catch(() => null)
+    expect(res?.status ?? 500).toBe(500)
+    expect(h.liberarSimulacro).toHaveBeenCalledWith(41)
+    expect(h.generateQuiz).not.toHaveBeenCalled()
+  })
   it('con 2 hoy, el 3.º responde el aviso sin pedirle nada a la IA', async () => {
     h.reservarSimulacro.mockResolvedValue('tope')
     const res = await pedir('simulacro')

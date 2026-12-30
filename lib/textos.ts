@@ -5779,7 +5779,7 @@ export const PROFES = {
   bajada: 'Las tareas salen solo con tu OK.',
   puntos: [
     'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-    'Revisás las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
+    'Podés revisar las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
     'Cada lunes ves en MaestrIA quién practicó, quién no y qué les falta a quienes practicaron.',
   ],
   /** BU2: título y bajada por ángulo del kit de anuncios; entran por `utm_content` (`a1-…`) o `?a=1|2|3`. Lo demás de la página es igual. */
@@ -5794,7 +5794,7 @@ export const PROFES = {
       bajada: 'De cada alumno ves qué le sale y qué le cuesta.',
       pasos: [
         'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-        'Revisás las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
+        'Podés revisar las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
         'Cada lunes ves quién practicó y quién no, y llegás a clase sabiendo qué reforzar.',
       ],
     },
@@ -5812,7 +5812,7 @@ export const PROFES = {
       bajada: 'Y qué les falta a quienes practicaron, sin planillas.',
       pasos: [
         'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-        'Revisás las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
+        'Podés revisar las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
         'Mientras practican ves cómo van, en vivo: quién empezó, quién terminó y las respuestas a medida que llegan.',
       ],
     },
@@ -5851,7 +5851,7 @@ export const PROFES = {
     },
     revision: {
       titulo: 'Revisás cada pregunta',
-      detalle: 'Aprobás, editás o quitás antes de mandar la tarea.',
+      detalle: 'Podés aprobar, editar o quitar antes de mandar la tarea.',
       alt: 'La revisión de preguntas de MaestrIA: cada pregunta generada con su respuesta y los botones para aprobarla, editarla o quitarla.',
     },
     enVivo: {

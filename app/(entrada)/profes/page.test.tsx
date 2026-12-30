@@ -29,7 +29,7 @@ describe('/profes (AA3 + AB2)', () => {
     expect(screen.getByText('Las tareas salen solo con tu OK.')).toBeTruthy()
     expect(within(screen.getByRole('list', { name: 'Empezá gratis con 2 alumnos.' })).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.getByText(/Subís tu programa en PDF, Word o una foto desde tu cuenta/)).toBeTruthy()
-    expect(screen.getByText(/Revisás las preguntas antes de mandar la tarea/)).toBeTruthy()
+    expect(screen.getByText(/Podés revisar las preguntas antes de mandar la tarea/)).toBeTruthy()
     expect(screen.getByText(/Cada lunes ves en MaestrIA quién practicó/)).toBeTruthy()
   })
 

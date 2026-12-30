@@ -285,7 +285,7 @@ describe('EQD5.1 (2) · ya hay un alumno con ese nombre', () => {
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ codigo: 'yaEsta', error: 'x', grupo: { codigo: 'ABC123' }, materiaId: 7, materiaNueva: false, invitacionId: 41, vistos: [41] }) })
       .mockResolvedValue({ ok: true, status: 200, json: async () => ({ grupo: { codigo: 'ABC123' }, materiaId: 7 }) })
-    vi.stubGlobal('fetch', f)
+    vi.stubGlobal('fetch', conGruposDelCurso(f))
     return f
   }
   const preguntar = async () => {

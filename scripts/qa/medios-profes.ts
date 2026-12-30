@@ -201,19 +201,7 @@ async function mandarLaTarea(page, ritmo = 0) {
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.waitFor({ timeout: 30_000 })
   await pausa(ritmo)
-  // AC2: nada se manda sin aprobar. Si el diálogo lo pide, se revisa, se aprueba y se vuelve a mandar.
-  const faltaAprobar = page.locator('[data-falta-aprobar]')
-  const boton = page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' })
-  await faltaAprobar.or(boton).first().waitFor({ timeout: 30_000 })
-  if (await faltaAprobar.isVisible()) {
-    await faltaAprobar.getByRole('link').or(faltaAprobar.getByRole('button', { name: /aprob/i })).first().click()
-    await page.getByRole('button', { name: 'Aprobar y mandar', exact: true }).click({ timeout: 60_000 })
-    const igual = page.locator('[data-confirmar-sin-revisar]').getByRole('button', { name: /mandar/i })
-    if (await igual.isVisible({ timeout: 3_000 }).catch(() => false)) await igual.click()
-    await boton.waitFor({ timeout: 60_000 })
-  }
-  await pausa(ritmo)
-  await boton.click()
+  await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
   await page.getByText(/La tarea ya está (en|para) /).first().waitFor({ timeout: 60_000 })
   await pausa(ritmo)
 }

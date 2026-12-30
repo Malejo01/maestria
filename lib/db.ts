@@ -19,6 +19,7 @@ let soloLeer = false
 /**
  * L62-4 · Para los scripts de solo lectura: desde acá, toda consulta de este cliente (las propias y las de cualquier módulo que
  * lo use) va en una transacción READ ONLY, así la base rechaza una escritura aunque alguien la agregue. No se apaga.
+ * NUNCA se llama desde app/ ni desde lib/: un servidor quedaría en solo lectura para siempre (tests/solo-lectura.test.ts).
  */
 export function soloLectura(): void {
   soloLeer = true
