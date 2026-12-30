@@ -3996,6 +3996,8 @@ function T_SIN_DIAGNOSTICO_PARTES(practicados: number, total: number) {
 const SIN_CONEXION_L18 = 'No hay conexión. Revisá tu internet y probá de nuevo.'
 
 export const AUTODIDACTA = {
+  /** Borrador L70 · «No pudimos cargar tus materias.» (`CargaFallida` en /autodidacta). */
+  queCargamosLaLista: 'tus materias',
   /** Borrador L53 · C655. */
   ultimaPractica: (correctas: number, total: number, fecha: string | null) => `Última práctica: ${correctas} de ${total}${fecha ? ` · ${fecha}` : ''}`,
   /** CQ2 · El error del servidor al crear la materia 6 (409). */

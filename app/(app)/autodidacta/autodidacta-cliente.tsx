@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { CargaFallida } from '@/components/carga-fallida'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeMateria } from '@/components/autodidacta/tarjeta-de-materia'
 import { type DatosDeLaTarjeta } from '@/lib/autodidacta-lista'
@@ -120,7 +121,22 @@ export function AutodidactaCliente({ inicial }: { inicial?: AutodidactaInicial }
     }
   }, [vuelta, inicial])
 
-  if (error) return <p className="cuerpo-s text-flojo">{error}</p>
+  // L70-4: se dice que no cargó y se puede reintentar. El h1 queda para el lector de pantalla (CargaFallida no trae uno).
+  if (error)
+    return (
+      <>
+        <h1 className="sr-only">{T.titulo}</h1>
+        <CargaFallida
+          delAlumno
+          que={T.queCargamosLaLista}
+          detalle={error}
+          onReintentar={() => {
+            setError(null)
+            setVuelta((n) => n + 1)
+          }}
+        />
+      </>
+    )
   if (!estado)
     return (
       <p role="status" className="cuerpo-s flex items-center gap-2 text-texto-suave">
