@@ -19,4 +19,10 @@ Reglas:
 | L60-5 (H4) | `/profes` y `/profes/a1–a3`: un solo botón y nada que la app no haga | `app/(entrada)/profes/**`, `lib/textos.ts` | Cada página tiene un solo llamado a la acción, que conserva `origen`, `ref` y las UTM. Cada promesa está en la app de hoy (la misma lista de L60-3). ux-ui las revisa a 390 y 1280. | vitest + ux-ui (ux65) |
 | L60-6 | Roadmap: «Comercialización y publicidad» | `docs/roadmap.md` | Una sección nueva con el calendario de [publicidad-enero-2027.md](publicidad-enero-2027.md) y los hitos de N3 (H1–H4), con quién hace cada uno. | lectura |
 
+**L60-3, hecho (`669ece740`, ux65-a):** cuatro promesas corregidas en Borrador L60. L60-5 aplica las mismas en `/profes` (`lib/textos.ts`, cerca de las líneas 5720-5810):
+- «Nada le llega sin tu OK» pasa a «Las tareas salen solo con tu OK».
+- La pista va sin «nunca».
+- Lo del lunes dice «en los últimos 7 días; de quienes practicaron, qué tema les falta».
+- «Antes de que le llegue a nadie» pasa a «antes de mandarla».
+
 **Lo que sigue (L61):** H2 (el recorrido completo de un docente nuevo desde el anuncio hasta mandar una tarea, reproducido en staging sin IA), M2 `/alumnos` (va después de K1–K4, que entran con L59) y la vuelta de ux-ui de la §3.4. Después, K20 («Cargar a mano», M4.1) y, desde el 18/1, LTI 1.3 (M3), con su ADR primero.
