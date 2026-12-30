@@ -39,7 +39,7 @@ function red(quedan: number | null | 'falla', generar: () => Response = () => ne
   }))
 }
 const boton = (nombre: string = PR.revanchaDeTodo) => screen.queryByRole('button', { name: nombre })
-const asentar = () => act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+const asentar = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 
 beforeEach(() => { olvidarEnvios(); pedidos.length = 0; toast.mockClear() })
 afterEach(() => {

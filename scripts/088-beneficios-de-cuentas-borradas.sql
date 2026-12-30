@@ -6,7 +6,7 @@
 --   codigos_descuento_usos.canjeado_antes  ya canjeo ese codigo del 100 % por un pase con una cuenta que borro: no lo canjea otra vez.
 --   cuentas_borradas.beneficios  lo mismo, con los codigos de descuento usados, mientras la cuenta esta borrada:
 --                                {"codigos":[{"id":1,"el":"...","canje":true}],"pago":true,"materias":2}. Vacio ({}) si no habia nada.
---                                No tiene plazo: dura hasta que la persona vuelve, y ahi pasa a su cuenta nueva.
+--                                Si la persona vuelve, pasa a su cuenta nueva; si no, se borra al anio (O6, lo hace la app en los ingresos).
 --
 -- No guarda el nombre, el email, el id de la persona, el nombre de sus materias ni el monto de sus pagos. No cambia ninguna fila.
 -- Se puede volver a correr. Necesita la 087.

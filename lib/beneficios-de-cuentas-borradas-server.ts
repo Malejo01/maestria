@@ -8,7 +8,7 @@ import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
  * para el primer pago) y lo gratis de las materias de «Me preparo solo».
  *
  * Mientras la cuenta está borrada, queda en `cuentas_borradas.beneficios` con la misma marca de H6 y nada más: sin nombres de materias
- * ni montos. Al volver pasa a la cuenta nueva y la marca se olvida.
+ * ni montos. Al volver pasa a la cuenta nueva y la marca se olvida; si no vuelve, se olvida al año (O6).
  *
  * De las materias se guarda solo cuántas ya habían usado algo gratis: ocupan su lugar en el tope de 5, y así tampoco se repite lo gratis
  * de cada una. Una materia sin usar no gastó nada y no se cuenta.
@@ -19,6 +19,9 @@ export interface Beneficios {
   pago?: true
   materias?: number
 }
+
+/** O6: cuánto se guardan si la persona no vuelve, desde que borró la cuenta. */
+export const DIAS_CON_BENEFICIOS = 365
 
 async function leer<T>(operation: string, consulta: () => PromiseLike<unknown>, si: (filas: T[]) => void) {
   try {
@@ -88,7 +91,8 @@ export function consultasQueConservanLosBeneficios(email: string | null, b: Bene
     sql`
       INSERT INTO cuentas_borradas AS c (marca, beneficios) VALUES (${marcaDeCuentaBorrada(email)}, ${JSON.stringify(b)}::jsonb)
       ON CONFLICT (marca) DO UPDATE
-      SET beneficios = c.beneficios || EXCLUDED.beneficios
+      SET borrada_el = NOW(),
+          beneficios = c.beneficios || EXCLUDED.beneficios
             || CASE WHEN c.beneficios ? 'codigos' OR EXCLUDED.beneficios ? 'codigos'
                  THEN jsonb_build_object('codigos', COALESCE(c.beneficios -> 'codigos', '[]') || COALESCE(EXCLUDED.beneficios -> 'codigos', '[]')) ELSE '{}' END
             || CASE WHEN c.beneficios ? 'materias' OR EXCLUDED.beneficios ? 'materias'
@@ -124,6 +128,16 @@ export function consultasDeBeneficiosAlVolver(userId: string, marca: string) {
   ]
 }
 
+/** Olvida lo de cualquiera que lleve más de un año sin volver y dice si queda algo de esta marca. La fila vacía se va en la limpieza de H6, en el próximo ingreso. */
+export const consultaDeLoGuardado = (marca: string) => sql`
+  WITH vencidos AS (
+    UPDATE cuentas_borradas SET beneficios = '{}'::jsonb
+    WHERE beneficios <> '{}'::jsonb AND borrada_el <= NOW() - make_interval(days => ${DIAS_CON_BENEFICIOS})
+  )
+  SELECT 1 FROM cuentas_borradas
+  WHERE marca = ${marca} AND beneficios <> '{}'::jsonb AND borrada_el > NOW() - make_interval(days => ${DIAS_CON_BENEFICIOS})
+`
+
 /**
  * En cada ingreso, después de `recuperarConsumoAlVolver`: primero mira si hay algo (casi nunca) y no abre una transacción de más.
  * Nunca lanza: no puede impedir el ingreso, y el siguiente lo repara.
@@ -131,7 +145,7 @@ export function consultasDeBeneficiosAlVolver(userId: string, marca: string) {
 export async function recuperarBeneficiosAlVolver(userId: string, email: string): Promise<void> {
   try {
     const marca = marcaDeCuentaBorrada(email)
-    const hay = (await sql`SELECT 1 FROM cuentas_borradas WHERE marca = ${marca} AND beneficios <> '{}'::jsonb`) as unknown[]
+    const hay = (await consultaDeLoGuardado(marca)) as unknown[]
     if (hay.length > 0) await sql.transaction(consultasDeBeneficiosAlVolver(userId, marca))
   } catch (error) {
     if (esFaltaDeMigracion(error)) return
