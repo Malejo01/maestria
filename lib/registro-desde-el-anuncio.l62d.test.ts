@@ -32,7 +32,7 @@ vi.mock('@/lib/db', () => ({
       h.altas.push([texto, ...valores])
       return [{ hito: 'registro' }]
     }
-    if (texto.includes('information_schema')) return [{ columna: true }]
+    if (texto.includes('information_schema')) return [{ tabla: 'hitos_docente', columna: true }]
     if (texto.includes('FROM users')) return [{ email: 'eqa@staging.invalid', role: null, is_guest: false, ejemplo: false }]
     return []
   },
