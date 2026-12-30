@@ -62,6 +62,12 @@ export function PedirMateria({
   const enCurso = useRef(false)
   const formulario = useRef<HTMLFormElement>(null)
   const porEnfocar = useRef(false)
+  const enviado = useRef<HTMLParagraphElement>(null)
+
+  // L70-3: el botón de mandar desaparece con el formulario; el foco pasa al mensaje de enviado.
+  useEffect(() => {
+    if (listo) enviado.current?.focus()
+  }, [listo])
 
   // L20-d · Al mandar con errores, el foco va al primer campo que falla (ya dibujado con su aviso).
   useEffect(() => {
@@ -151,7 +157,7 @@ export function PedirMateria({
   if (listo) {
     return (
       <div className="flex flex-col gap-4">
-        <p role="status" className="cuerpo text-texto" data-pedido-enviado>
+        <p ref={enviado} tabIndex={-1} role="status" className="cuerpo text-texto" data-pedido-enviado>
           {T.gracias}
         </p>
         <Boton type="button" variante="secundario" onClick={otroPedido}>

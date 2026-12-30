@@ -191,7 +191,13 @@ export function SumarseAlCurso({
             />
           )}
           {error && <p role="alert" className="cuerpo-s text-flojo">{error}</p>}
-          <Boton variante="principal" disabled={sumando} onClick={() => void sumarse()}>
+          {/* L70-3: aria-disabled y no disabled, así el foco no se pierde mientras se suma. */}
+          <Boton
+            variante="principal"
+            aria-disabled={sumando || undefined}
+            className="aria-disabled:border aria-disabled:border-borde aria-disabled:bg-superficie-base aria-disabled:text-texto-suave aria-disabled:hover:bg-superficie-base"
+            onClick={() => !sumando && void sumarse()}
+          >
             {sumando ? T.sumarse.sumando : T.sumarse.boton}
           </Boton>
           <div role="status" className="empty:sr-only">
