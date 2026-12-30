@@ -50,11 +50,11 @@ describe('LS499 · GET /api/user/tips', () => {
     expect(consultas[0].texto).toContain('WHERE user_id =')
   })
 
-  it('la base falla: lista vacía, sin 500', async () => {
+  it('la base falla: un error, y no «no tenés consejos»', async () => {
     base.falla = true
     const res = await GET()
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ tips: [] })
+    expect(res.status).toBe(500)
+    expect(await res.json()).not.toHaveProperty('tips')
   })
 })
 

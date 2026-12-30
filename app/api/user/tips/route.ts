@@ -1,5 +1,6 @@
 import { ERRORES_DE_RUTA, ERRORES_API } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
+import { captureRouteFailure } from '@/lib/observability'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
@@ -39,7 +40,9 @@ export async function GET() {
     return NextResponse.json({ tips: rows })
   } catch (error) {
     console.error('[GET /api/user/tips] Error:', errorParaLog(error))
-    return NextResponse.json({ tips: [] })
+    captureRouteFailure(error, { endpoint: '/api/user/tips', operation: 'GET' })
+    // EQJ2: con una lista vacía, la pantalla decía «Todavía no tenés consejos» a quien sí tiene.
+    return NextResponse.json({ error: ERRORES_API.noPudimosCargarLosDatos }, { status: 500 })
   }
 }
 
@@ -117,6 +120,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ tip: rows[0] })
   } catch (error: unknown) {
     console.error('[POST /api/user/tips] Error:', errorParaLog(error))
+    captureRouteFailure(error, { endpoint: '/api/user/tips', operation: 'POST' })
     return NextResponse.json({ error: ERRORES_DE_RUTA.apunte }, { status: 500 })
   }
 }
