@@ -87,7 +87,7 @@ export function InformeParaImprimir({
       <p className="nota mb-6 text-texto-suave print:hidden">{T.ayuda}</p>
 
       {error && !informe ? (
-        <CargaFallida que={T.queCargamos} detalle={error} onReintentar={() => void leer()} />
+        <CargaFallida titular que={T.queCargamos} detalle={error} onReintentar={() => void leer()} />
       ) : !informe || !planilla ? (
         <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
           <Cargando /> {T.cargando}

@@ -23,6 +23,13 @@ describe('CargaFallida', () => {
     expect(screen.queryByText(CARGA_FALLIDA.detalle)).toBeNull()
   })
 
+  it('EQJ3 · es el título de la pantalla solo si la ocupa entera', () => {
+    const { rerender } = render(<CargaFallida que="la ficha" onReintentar={() => {}} />)
+    expect(screen.queryByRole('heading')).toBeNull()
+    rerender(<CargaFallida titular que="la ficha" onReintentar={() => {}} />)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('No pudimos cargar la ficha.')
+  })
+
   it('el botón «Reintentar» es type="button", de 44 px, y vuelve a pedir', () => {
     const onReintentar = vi.fn()
     render(<CargaFallida que="x" detalle="d" onReintentar={onReintentar} />)

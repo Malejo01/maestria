@@ -122,7 +122,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
     return (
       <div className="flex flex-col gap-3">
         {volver}
-        <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+        <CargaFallida titular que={T.queCargamos} detalle={error} onReintentar={leer} />
       </div>
     )
   }

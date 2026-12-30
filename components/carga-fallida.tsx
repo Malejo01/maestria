@@ -26,6 +26,7 @@ export function CargaFallida({
   compacta = false,
   delAlumno = false,
   aSalvo = T.sinDetalle,
+  titular = false,
 }: {
   que: string
   /** Detalle técnico. Sin él, el bloque dice solo que los datos están a salvo (un único mensaje). */
@@ -37,14 +38,17 @@ export function CargaFallida({
   delAlumno?: boolean
   /** C563 · Sin `detalle`, la línea que dice qué está a salvo. */
   aSalvo?: string
+  /** EQJ3 · Ocupa la pantalla entera: es su título (`h1`). */
+  titular?: boolean
 }) {
+  const Titulo = titular ? 'h1' : 'p'
   useEffect(() => {
     if (delAlumno && detalle && detalle !== ERRORES.sinConexion) console.error('[carga-fallida]', detalle)
   }, [delAlumno, detalle])
   return (
     <div className={`space-y-3 text-center ${compacta ? 'py-4' : 'py-12'}`}>
       <AlertTriangle className="mx-auto size-6 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-      <p className="cuerpo-s font-semibold text-texto">{T.titulo(que)}</p>
+      <Titulo className="cuerpo-s font-semibold text-texto">{T.titulo(que)}</Titulo>
       {delAlumno ? (
         <p className="nota mx-auto max-w-sm text-texto-suave">{detalle === ERRORES.sinConexion ? detalle : T.delAlumno}</p>
       ) : detalle ? (

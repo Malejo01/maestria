@@ -45,7 +45,7 @@ export function RevisarTarea({ quizId, volver, editarPregunta }: { quizId: numbe
   if (error) {
     return (
       <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-        <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+        <CargaFallida titular que={T.queCargamos} detalle={error} onReintentar={leer} />
       </div>
     )
   }

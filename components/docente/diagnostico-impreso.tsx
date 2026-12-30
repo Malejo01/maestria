@@ -62,7 +62,7 @@ export function ImprimirDiagnostico({ quizId, consulta }: { quizId: number; cons
   const { datos, error, noEncontrado, leer } = useCuestionario(quizId, consulta)
 
   if (noEncontrado && !datos) return <PaginaNoEncontrada inicio="/teacher" />
-  if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+  if (error && !datos) return <CargaFallida titular que={T.queCargamos} detalle={error} onReintentar={leer} />
   if (!datos) return null
 
   return (
@@ -166,7 +166,7 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
   }
 
   if (noEncontrado && !datos) return <PaginaNoEncontrada inicio="/teacher" />
-  if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+  if (error && !datos) return <CargaFallida titular que={T.queCargamos} detalle={error} onReintentar={leer} />
   if (!datos) return null
 
   const marca = (i: number): MarcaDePregunta => marcas[i] ?? 'sin_responder'
