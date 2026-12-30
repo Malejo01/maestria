@@ -1,6 +1,7 @@
 /**
  * L11-1 · La parte con base del banco del programa en Armar. Solo lee.
  */
+import { stockActivo } from '@/lib/programas-compartidos-banco-stock'
 import { sql } from '@/lib/db'
 import type { PreguntaDelBanco, PreviaConContenido } from '@/lib/programas-compartidos-banco-elegir'
 import { contenidoParaComparar } from '@/lib/question-dedup'
@@ -71,12 +72,5 @@ export async function enunciadosDeSusTareas(docenteId: string, materiaId: number
  * docente tiene que saber que no se pudo leer: ésta lanza. La aptitud la vuelve a mirar la elección.
  */
 export async function stockParaArmar(programaId: number, temaClaves: string[]): Promise<PreguntaDelBanco[]> {
-  if (temaClaves.length === 0) return []
-  const filas = (await sql`
-    SELECT id, tema_clave, tipo, pregunta, firma_numerica
-    FROM banco_programa_preguntas
-    WHERE programa_id = ${programaId} AND tema_clave = ANY(${temaClaves}::text[]) AND estado = 'activa'
-    ORDER BY id
-  `) as { id: number; tema_clave: string; tipo: string; pregunta: Record<string, unknown>; firma_numerica: string | null }[]
-  return filas.map((f) => ({ id: Number(f.id), temaClave: f.tema_clave, tipo: f.tipo, pregunta: f.pregunta, firmaNumerica: f.firma_numerica }))
+  return stockActivo(programaId, temaClaves)
 }

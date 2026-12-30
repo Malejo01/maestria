@@ -1,6 +1,6 @@
 import { tiposPorDefectoDeLaMateria } from '@/lib/autodidacta'
 import { captureRouteFailure } from '@/lib/observability'
-import { elegirConRepaso, elegirDelBanco, type PreguntaDelBanco } from '@/lib/programas-compartidos-banco-elegir'
+import { elegirConRepaso, elegirDelBanco } from '@/lib/programas-compartidos-banco-elegir'
 import {
   bancoDelProgramaPrendido,
   claveDeTema,
@@ -12,8 +12,8 @@ import {
 import { bancoEnArmarPrendido } from '@/lib/programas-compartidos-banco-armar'
 import {
   materiaParaElBanco,
-  preguntasDelTema,
   servidasDe,
+  stockDeLosTemas,
   sumarAlBanco,
   tieneLa080,
   type PreguntaParaSumar,
@@ -139,7 +139,7 @@ export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, para
   if (pedidos.some((t) => !mezcla.includes(t))) return { ok: false, previasExtra: [] }
 
   const claves = [...new Set(temas.map((t) => claveDeTema(t.name)))]
-  const stock: PreguntaDelBanco[] = (await Promise.all(claves.map((c) => preguntasDelTema(ctx.programaId, c)))).flat()
+  const stock = await stockDeLosTemas(ctx.programaId, claves)
   const servidas = await servidasDe(userId, ctx.programaId)
   const tipos = pedidos.length > 0 ? pedidos : mezcla
 

@@ -41,6 +41,8 @@ vi.mock('@/lib/programas-compartidos-banco-server', () => ({
   tieneLa080: h.tieneLa080,
   materiaParaElBanco: h.materiaParaElBanco,
   preguntasDelTema: h.preguntasDelTema,
+  // L69-7: la práctica pide todos los temas juntos; el doble sigue siendo por tema.
+  stockDeLosTemas: async (p: number, claves: string[]) => (await Promise.all(claves.map((c) => h.preguntasDelTema(p, c)))).flat(),
   servidasDe: h.servidasDe,
   marcarServidas: h.marcarServidas,
   sumarAlBanco: h.sumarAlBanco,
