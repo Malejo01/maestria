@@ -44,3 +44,22 @@ Reglas de la tanda:
 ## Decisiones del consejo (para revisar)
 
 - **O3, quiénes quedan afuera:** el código no lo definía en ningún lado (solo cuántos). Quedan adentro los primeros del cupo por fecha de llegada a la docente: la más vieja entre su ingreso a un grupo abierto y la creación de su invitación, con desempate por id. Se cuenta por persona, con el mismo criterio que el cupo. En Aula, el mismo orden dentro de cada curso. Una tarea al grupo con alguien afuera se guarda para la lista (052), así que quien entra después al grupo no la recibe solo. Sin la 052, se manda como hoy y no se muestra el aviso.
+
+## Revisión de L59 (sobre `3d921edec`)
+
+Sin bloqueantes. Las rutas tocadas no tienen fallas de acceso, la excepción de O1 queda limitada a su ruta y K3 no lee los tipos del cuerpo.
+
+**Se arreglan:**
+- **K14:** faltaba la función de servidor para B. La hace prog-l40b.
+- **ux63-a:** faltaba el freno en el servidor. Lo hace prog-l40a, o queda en manos de B.
+- **K9:** con el código suelto se podía elegir un nombre pendiente y entrar como otra persona. prog-l40a.
+- **K16:** sin precio, el pase no dejaba tipear un código del 100 %.
+- **K12 con K10:** el cierre respeta la modalidad.
+- **K11:** el 402 del diagnóstico decía un error genérico; ahora dice que el plan venció.
+- **O3:** el cambio de fechas de una tarea individual va después de que la creación sale bien.
+- **K7:** la línea de ayuda en la ficha del admin.
+
+**Para revisar (límites conocidos, anotados):**
+- **K1:** dos pedidos en paralelo pueden pasar el tope de 2 simulacros por día. Lo acota el tope diario de gasto.
+- **K2:** el diagnóstico se descuenta al responder la primera pregunta. Pedir varios sin responder no se frena (era así antes).
+- **O3:** una tarea mandada al grupo con alguien afuera queda para una lista fija. Volver a mandarla «al grupo», aun después de ampliar el plan, da «ya está mandada».
