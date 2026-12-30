@@ -302,7 +302,7 @@ export function Portada({
             {PORTAL.portada.seguiCon}
           </h2>
           <ul role="list" className="flex flex-col gap-2">
-            {empezadas.slice(0, 3).map((m) => (
+            {empezadas.slice(0, 3).map((m, i) => (
               <li key={m.id}>
                 <Link
                   href={`/autodidacta/${m.id}`}
@@ -314,7 +314,10 @@ export function Portada({
                     {aMedias.has(m.id) && <span className="nota font-semibold text-texto">{aMedias.get(m.id)}</span>}
                     {(repasar[m.nombre] ?? 0) > 0 && <span className="nota text-texto">{REPASO.aviso(repasar[m.nombre])}</span>}
                   </span>
-                  <span className="cuerpo-s font-semibold text-accion">{aMedias.has(m.id) ? CUESTIONARIO_EMPEZADO.seguir : PORTAL.portada.seguir}</span>
+                  {/* ux66: al volver, seguir es la acción principal (una sola: la de la última que tocó). */}
+                  <span data-principal={i === 0 || undefined} className={i === 0 ? 'inline-flex min-h-11 shrink-0 items-center rounded-md bg-accion px-4 cuerpo-s font-bold text-texto-sobre-accion' : 'shrink-0 cuerpo-s font-semibold text-accion'}>
+                    {aMedias.has(m.id) ? CUESTIONARIO_EMPEZADO.seguir : PORTAL.portada.seguir}
+                  </span>
                 </Link>
               </li>
             ))}

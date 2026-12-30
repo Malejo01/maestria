@@ -33,7 +33,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const preparar = () => localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+// ux67: con «alumno» ya elegido no se muestra la pantalla (se va directo); sin rol elegido, sí.
+const preparar = () => {
+  localStorage.removeItem('maestria-rol-elegido')
+  localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+}
 
 describe('C688 · la bienvenida de quien viene de /preparar', () => {
   it('con un programa del link, el temario ya está', async () => {

@@ -144,11 +144,13 @@ function Ingreso({
   const bajada = !rol && conEmail ? INGRESO.sinRol.bajadaConEmail : textos.bajada
   // L37 (C516): quien llega desde el link de un instituto sabe a qué vino y con qué cuenta entrar.
   const porInvitacion = esLinkDeInvitacionDeInstituto(callbackUrl)
+  // ux67: quien vuelve a /preparar se prepara solo: ni «tus tareas» ni el código de un profe.
+  const paraPreparar = rol === 'alumno' && esVueltaDePreparar(callbackUrl.split('?')[0])
 
   return (
     <TarjetaEntrada key={rol ?? 'sin-rol'}>
       <TituloEntrada>{textos.titulo}</TituloEntrada>
-      <BajadaEntrada>{porInvitacion ? INSTITUCION.unirse.sinSesion : callbackUrl === '/practicar' ? INGRESO.paraPracticar : bajada}</BajadaEntrada>
+      <BajadaEntrada>{porInvitacion ? INSTITUCION.unirse.sinSesion : callbackUrl === '/practicar' ? INGRESO.paraPracticar : paraPreparar ? INGRESO.alumno.bajadaParaPreparar : bajada}</BajadaEntrada>
 
       {errorDeAuth && (
         <p ref={avisoDeError} tabIndex={-1} role="alert" data-error-de-ingreso className="cuerpo-s mb-4 outline-none rounded-lg border border-flojo bg-flojo-fondo p-3 text-texto">
@@ -176,7 +178,7 @@ function Ingreso({
 
       <LegalNotice action="ingresar" className="mt-4" />
 
-      {rol === 'alumno' && (
+      {rol === 'alumno' && !paraPreparar && (
         <>
           <Separador>{ENTRADA.separador}</Separador>
           <Link href="/" className={CLASE_ENLACE_ENTRADA}>

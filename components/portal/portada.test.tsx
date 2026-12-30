@@ -182,7 +182,8 @@ describe('Portada · entrar sin cuenta', () => {
     await userEvent.click(screen.getByRole('button', { name: /Materia 2/ }))
     const dialogo = await screen.findByRole('dialog', { name: PORTAL.entrar.titulo })
     expect(within(dialogo).getByRole('button', { name: PORTAL.entrar.boton('Materia 2') })).toBeTruthy()
-    expect(within(dialogo).getByText(PORTAL.entrar.otroCelular)).toBeTruthy()
+    // ux66: lo de «otro celular» no va en el alta; lo dice la portada al volver.
+    expect(dialogo.textContent).not.toMatch(/otro celular/i)
     expect(llamadas).toHaveLength(0)
   })
 

@@ -131,9 +131,9 @@ describe('Bienvenida · CD1, el alumno sin profe', () => {
   })
 })
 
+// ux67: con «alumno» ya elegido se va directo (bienvenida.l62e); el botón queda para quien llega sin rol elegido.
 describe('Bienvenida · BI7c, quien viene de /preparar', () => {
   it('ve UNA pantalla, y «Seguir» guarda el rol y va al programa con el código', async () => {
-    localStorage.setItem('maestria-rol-elegido', 'alumno')
     localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
     sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
     render(<Bienvenida />)
@@ -148,7 +148,6 @@ describe('Bienvenida · BI7c, quien viene de /preparar', () => {
 
 describe('Bienvenida · BR2, quien viene del link de un programa', () => {
   it('«Seguir» lo devuelve a la página del programa (con el código), no a /autodidacta, y se olvida del programa', async () => {
-    localStorage.setItem('maestria-rol-elegido', 'alumno')
     localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
     localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'abcdefg', vence: Date.now() + 100000 }))
     sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
@@ -160,7 +159,6 @@ describe('Bienvenida · BR2, quien viene del link de un programa', () => {
   })
 
   it('sin programa recordado sigue yendo a /autodidacta con el código', async () => {
-    localStorage.setItem('maestria-rol-elegido', 'alumno')
     localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
     sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
     render(<Bienvenida />)
@@ -170,7 +168,6 @@ describe('Bienvenida · BR2, quien viene del link de un programa', () => {
   })
 
   it('un programa vencido (más de 2 horas) se ignora', async () => {
-    localStorage.setItem('maestria-rol-elegido', 'alumno')
     localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
     localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'abcdefg', vence: Date.now() - 1 }))
     render(<Bienvenida />)
@@ -200,7 +197,6 @@ describe('Bienvenida · LS168, la vuelta de Google a /preparar sin las marcas de
 
   it('con las marcas de siempre en otra ruta, sigue como antes (una pantalla)', async () => {
     window.history.pushState({}, '', '/aulas')
-    localStorage.setItem('maestria-rol-elegido', 'alumno')
     localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
     render(<Bienvenida />)
     expect(await screen.findByRole('heading', { name: 'Preparate para tu examen' })).toBeTruthy()

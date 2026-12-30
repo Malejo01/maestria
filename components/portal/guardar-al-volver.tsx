@@ -67,9 +67,9 @@ export function GuardarAlVolver({ slug, ingresoEnApp = null }: { slug: string; i
       {ingresoEnApp && <GoogleNoAbre conEmail={ingresoEnApp === 'con-email'} />}
       <div className="flex flex-wrap gap-2">
         {ingresoEnApp === 'con-email' ? (
-          <EntrarPorEmail href={linkAlIngreso(rutaDeVuelta(`/i/${slug}`))} />
+          <EntrarPorEmail variante="secundario" href={linkAlIngreso(rutaDeVuelta(`/i/${slug}`))} />
         ) : (
-          <Boton disabled={google.abriendo} onClick={google.entrar}>
+          <Boton variante="secundario" disabled={google.abriendo} onClick={google.entrar}>
             {google.abriendo ? INGRESO.abriendoGoogle : T.boton}
           </Boton>
         )}

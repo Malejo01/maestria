@@ -286,6 +286,8 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
   const campoTemas = useRef<HTMLTextAreaElement>(null)
   const idTemas = useId()
   const [error, setError] = useState<string | null>(null)
+  // ux67: el aviso de la lectura va junto a «Elegir el programa»; abajo de «Crear» a 390 queda fuera de la pantalla.
+  const [errorDeLectura, setErrorDeLectura] = useState<string | null>(null)
   // LS270b: el error de la fecha va junto al campo, con foco (patrón de LS154), no perdido abajo del formulario.
   const [errorDeFecha, setErrorDeFecha] = useState('')
   const campoFecha = useRef<HTMLInputElement>(null)
@@ -301,6 +303,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
   async function leer(archivo: File) {
     setLeyendo(true)
     setError(null)
+    setErrorDeLectura(null)
     const datos = new FormData()
     datos.append('file', archivo)
     try {
@@ -320,7 +323,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
       const titulo = (cuerpo.titulo ?? cuerpo.materia ?? '').trim()
       setNombre((previo) => previo || (!titulo && esNombreGenericoDePrograma(archivo.name) ? '' : nombrePropuestoDeMateria(archivo.name, titulo)))
     } catch (e) {
-      setError(textoDelError(e, T.noSePudoLeer))
+      setErrorDeLectura(textoDelError(e, T.noSePudoLeer))
     } finally {
       setLeyendo(false)
     }
@@ -352,6 +355,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
     }
     setErrorDeTemas('')
     setError(null)
+    setErrorDeLectura(null)
     setRecortadoPor(pasados)
     setDescartados(sobran)
     if (unSoloTemaLargo) setAvisoDeTemas(T.escribirTemas.unSoloTema)
@@ -438,7 +442,12 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
         <span id="programa-titulo" className="cuerpo-s block font-semibold text-texto">
           {T.programa}
         </span>
-        <ArchivoDelPrograma key={vueltaDelArchivo} onElegido={leer} onAviso={setError} describedBy="programa-titulo" deshabilitado={leyendo || creando} />
+        <ArchivoDelPrograma key={vueltaDelArchivo} onElegido={leer} onAviso={setErrorDeLectura} describedBy="programa-titulo" deshabilitado={leyendo || creando} />
+        {errorDeLectura && (
+          <p role="alert" className="cuerpo-s text-flojo">
+            {errorDeLectura}
+          </p>
+        )}
       </div>
       <div className="space-y-2">
         <Boton type="button" variante="secundario" aria-expanded={escribiendo} aria-controls={`${idTemas}-zona`} disabled={leyendo || creando} onClick={() => {

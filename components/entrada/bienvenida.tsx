@@ -223,6 +223,12 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     [actualizarSesion, onComplete, router],
   )
 
+  /** BI7c · A dónde va quien viene de /preparar (el programa del link o su formulario), con su código. */
+  const entrarAPrepararse = useCallback(() => {
+    const codigo = leerCodigo(almacenSesion(), almacenLocal()) ?? codigoDelLink(new URLSearchParams(window.location.search).get('codigo'))
+    void guardar('alumno', destinoDeLaBienvenida(programaRecordado(almacenLocal()), codigo, destinoDelPrograma(codigo)))
+  }, [guardar])
+
   const elegirRol = useCallback(
     (rol: RolElegido) => {
       if (rol === 'docente') {
@@ -264,6 +270,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
       if (delAlumno) setPaso(delAlumno)
       // Sin saber si ya tiene rol no se guarda solo: con la modalidad recordada, se pregunta y se espera el toque.
       else if (elegido === 'docente' && sinRespuesta) setPaso('modalidad')
+      // ux67: ya eligió «alumno» y viene de /preparar: no hay nada que preguntarle, va directo al formulario.
+      else if (elegido === 'alumno' && !sinRespuesta && vieneDePrepararAhora()) entrarAPrepararse()
       else if (elegido) elegirRol(elegido)
       else if (vieneDePrepararAhora()) setPaso('alumno-preparar')
       else if (enUrl === 'modalidad') setPaso('modalidad')
@@ -297,7 +305,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         if (onComplete) onComplete()
         else router.replace(inicioDe({ rol, esInvitado: false }) ?? '/')
       })
-  }, [actualizarSesion, elegirRol, onComplete, router])
+  }, [actualizarSesion, elegirRol, entrarAPrepararse, onComplete, router])
 
   // Los pasos que sobreviven a una recarga quedan en la URL; al salir de ellos se sacan.
   useEffect(() => {
@@ -466,7 +474,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         <Aparecer key="alumno-preparar">
           <TituloEntrada>{PREPARAR.bienvenida.titulo}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{programaRecordado(almacenLocal()) ? PREPARAR.bienvenida.detalleConPrograma : PREPARAR.bienvenida.detalle}</BajadaEntrada>
-          <Boton ancho onClick={() => { const codigo = leerCodigo(almacenSesion(), almacenLocal()) ?? codigoDelLink(new URLSearchParams(window.location.search).get('codigo')); guardar('alumno', destinoDeLaBienvenida(programaRecordado(almacenLocal()), codigo, destinoDelPrograma(codigo))) }}>
+          <Boton ancho onClick={entrarAPrepararse}>
             {PREPARAR.bienvenida.boton}
           </Boton>
           {error && (

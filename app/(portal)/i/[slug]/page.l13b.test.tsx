@@ -26,8 +26,6 @@ import { PORTAL_VUELTA, TITULOS } from '@/lib/textos'
 
 const portal = { id: 1, slug: 'instituto-demo', nombre: 'Instituto Demo', descripcion: '', carreras: [], materias: 0 }
 const props = { params: Promise.resolve({ slug: 'instituto-demo' }), searchParams: Promise.resolve({}) }
-const imagenes = [{ url: '/opengraph-image' }]
-const padre = Promise.resolve({ openGraph: { images: imagenes }, twitter: { images: imagenes } }) as never
 
 beforeEach(() => {
   m.memo.clear()
@@ -36,35 +34,38 @@ beforeEach(() => {
 })
 
 describe('/i/[slug] · metadatos (C338)', () => {
-  it('lleva el instituto en title, og:title y las descripciones, con la imagen de siempre', async () => {
-    const md = await generateMetadata(props, padre)
+  it('lleva el instituto en title y og:title; la vista previa le habla al alumno y la imagen es la de la carpeta', async () => {
+    const md = await generateMetadata(props)
     const titulo = PORTAL_VUELTA.metaTitulo('Instituto Demo')
     const descripcion = PORTAL_VUELTA.metaDescripcion('Instituto Demo')
     expect(md.title).toBe(titulo)
     expect(md.description).toBe(descripcion)
-    expect(md.openGraph).toMatchObject({ title: titulo, description: descripcion, url: '/i/instituto-demo', images: imagenes })
-    expect(md.twitter).toMatchObject({ title: titulo, description: descripcion, images: imagenes })
+    expect(md.openGraph).toMatchObject({ title: titulo, description: PORTAL_VUELTA.ogBajada, url: '/i/instituto-demo' })
+    expect(md.twitter).toMatchObject({ title: titulo, description: PORTAL_VUELTA.ogBajada })
+    // Sin `images` propias: las ponen opengraph-image.tsx y twitter-image.tsx de i/[slug].
+    expect(md.openGraph).not.toHaveProperty('images')
+    expect(md.twitter).not.toHaveProperty('images')
     expect(JSON.stringify(md)).not.toMatch(/gratis/i)
     expect(md.robots).toBeUndefined()
   })
 
   it('con descripción propia del instituto, usa esa', async () => {
     m.leerPortal.mockResolvedValue({ ...portal, descripcion: '  Profesorados de ejemplo.  ' })
-    const md = await generateMetadata(props, padre)
+    const md = await generateMetadata(props)
     expect(md.description).toBe('Profesorados de ejemplo.')
-    expect(md.openGraph?.description).toBe('Profesorados de ejemplo.')
+    expect(md.openGraph?.description).toBe(PORTAL_VUELTA.ogBajada)
   })
 
   it('404, portal apagado o lectura caída: el título de siempre y nada más', async () => {
     m.leerPortal.mockResolvedValue(null)
-    expect(await generateMetadata(props, padre)).toEqual({ title: TITULOS.portal })
+    expect(await generateMetadata(props)).toEqual({ title: TITULOS.portal })
     m.memo.clear()
     m.leerPortal.mockRejectedValue(new Error('caída'))
-    expect(await generateMetadata(props, padre)).toEqual({ title: TITULOS.portal })
+    expect(await generateMetadata(props)).toEqual({ title: TITULOS.portal })
   })
 
   it('metadatos y página leen el portal una sola vez por pedido', async () => {
-    await generateMetadata(props, padre)
+    await generateMetadata(props)
     await Pagina(props)
     expect(m.leerPortal).toHaveBeenCalledTimes(1)
   })

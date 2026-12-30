@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import type { Metadata, ResolvingMetadata } from 'next'
+import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { Portada } from '@/components/portal/portada'
@@ -22,22 +22,22 @@ export const dynamic = 'force-dynamic'
 const portalDelPedido = cache(leerPortal)
 
 /**
- * C338 · El link que se comparte lleva el nombre del instituto. Un `openGraph` propio reemplaza entero al del layout raíz, así que
- * la imagen de siempre se toma del padre. Sin portal (404, apagado o lectura caída), el título de siempre.
+ * C338 · El link que se comparte lleva el nombre del instituto. La imagen es la de `opengraph-image.tsx` y `twitter-image.tsx` de esta
+ * carpeta (Next la suma sola). ux66: la vista previa le habla al alumno. Sin portal (404, apagado o lectura caída), el título de siempre.
  */
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }, padre: ResolvingMetadata): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   // Si la lectura falla, la página reporta el error: acá alcanza con el título de siempre.
   const portal = await portalDelPedido(slug).catch(() => null)
   if (!portal) return { title: TIT.portal }
   const title = PORTAL_VUELTA.metaTitulo(portal.nombre)
   const description = portal.descripcion.trim() || PORTAL_VUELTA.metaDescripcion(portal.nombre)
-  const { openGraph, twitter } = await padre
+  const vistaPrevia = PORTAL_VUELTA.ogBajada
   return {
     title,
     description,
-    openGraph: { type: 'website', locale: 'es_AR', siteName: 'MaestrIA', url: `/i/${portal.slug}`, title, description, images: openGraph?.images },
-    twitter: { card: 'summary_large_image', title, description, images: twitter?.images },
+    openGraph: { type: 'website', locale: 'es_AR', siteName: 'MaestrIA', url: `/i/${portal.slug}`, title, description: vistaPrevia },
+    twitter: { card: 'summary_large_image', title, description: vistaPrevia },
   }
 }
 

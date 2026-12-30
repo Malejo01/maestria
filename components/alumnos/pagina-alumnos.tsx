@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import { Logo } from '@/components/sistema/logo'
 import { EmpezarAlumnos } from '@/components/alumnos/empezar-alumnos'
 import { GRATIS } from '@/lib/autodidacta'
@@ -29,7 +30,22 @@ export function PaginaAlumnos() {
         <p className="nota text-center text-texto">{T.gratis(GRATIS.diagnostico, GRATIS.practica)}</p>
       </div>
 
-      {/* Acá va la captura de la app (la saca ux-ui): una <figure> con next/image, como en /profes. */}
+      {/* ux67 · La de la portada: mide 608 de ancho, así que no hay versiones de 640 y 960 como en /profes. */}
+      <figure className="flex flex-col gap-2">
+        <Image
+          src="/portada/examen.png"
+          alt={T.captura.alt}
+          width={608}
+          height={592}
+          className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
+          loading="lazy"
+          data-captura-alumnos
+        />
+        <figcaption className="cuerpo-s text-texto">
+          <span className="font-semibold">{T.captura.titulo}.</span> {T.captura.detalle}
+        </figcaption>
+        <p className="nota text-center text-texto-suave">{T.captura.datosDeEjemplo}</p>
+      </figure>
 
       <div className="flex flex-col gap-1 text-center">
         <p className="nota text-texto-suave">{T.pase}</p>

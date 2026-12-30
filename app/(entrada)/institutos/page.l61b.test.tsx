@@ -3,15 +3,12 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 
-const { busqueda } = vi.hoisted(() => ({ busqueda: { valor: '' } }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(busqueda.valor) }))
-
 import InstitutosPage, { dynamic, metadata, revalidate } from './page'
 import { INSTITUTOS_LANDING as T } from '@/lib/textos'
 import { esRutaPublica } from '@/lib/rutas-publicas'
 import { pixelPermitido } from '@/lib/pixel-guardia'
 import sitemap from '@/app/sitemap'
-import { origenDeLaUrl } from '@/lib/origen'
+import { LEGAL_CONTACT_EMAIL } from '@/lib/legal-config'
 
 /** L61-3 (M2) · /institutos: la página para directivos. */
 beforeEach(() => {
@@ -22,7 +19,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
-  busqueda.valor = ''
   vi.unstubAllEnvs()
   vi.useRealTimers()
 })
@@ -54,24 +50,14 @@ describe('/institutos (M2)', () => {
     expect(container.textContent).not.toContain('15/3')
   })
 
-  it('sin la variable del número, el botón va al alta de docente con origen=institutos', () => {
+  it('sin la variable del número, el botón escribe al mail de contacto y no manda al alta de docente (ux68)', () => {
     vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '')
     const { container } = render(<InstitutosPage />)
     expect(container.querySelectorAll('a')).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'Probalo con tu equipo' })).toBeTruthy()
-    const link = new URL(container.querySelector('a')!.getAttribute('href')!, 'https://x.test')
-    expect(link.pathname).toBe('/sign-in')
-    expect(Object.fromEntries(link.searchParams)).toEqual({ rol: 'docente', callbackUrl: '/teacher', origen: 'institutos' })
-  })
-
-  it('ese botón lleva las UTM, y origen=institutos no cuenta como canal', () => {
-    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '')
-    busqueda.valor = 'utm_source=instagram&utm_campaign=directivos&otra=no'
-    const { container } = render(<InstitutosPage />)
-    const q = new URL(container.querySelector('a')!.getAttribute('href')!, 'https://x.test').searchParams
-    expect([q.get('origen'), q.get('utm_source'), q.get('utm_campaign'), q.has('otra')]).toEqual(['institutos', 'instagram', 'directivos', false])
-    expect(origenDeLaUrl(q)?.origen).toBe('meta')
-    expect(origenDeLaUrl(new URLSearchParams('origen=institutos'))).toBeNull()
+    const link = screen.getByRole('link', { name: 'Escribinos por email' })
+    expect(link.getAttribute('href')).toBe(`mailto:${LEGAL_CONTACT_EMAIL}?subject=${encodeURIComponent(T.asuntoDelEmail)}`)
+    expect(container.innerHTML).not.toContain('/sign-in')
+    expect(screen.getByText(LEGAL_CONTACT_EMAIL)).toBeTruthy()
   })
 
   it('metadata y Open Graph', () => {
@@ -85,7 +71,7 @@ describe('/institutos (M2)', () => {
   })
 
   it('ni la página ni su componente importan el píxel, ni traen un número escrito', () => {
-    for (const f of ['app/(entrada)/institutos/page.tsx', 'components/institutos/pagina-institutos.tsx', 'components/institutos/empezar-institutos.tsx']) {
+    for (const f of ['app/(entrada)/institutos/page.tsx', 'components/institutos/pagina-institutos.tsx']) {
       const fuente = readFileSync(f, 'utf8')
       expect(fuente, f).not.toMatch(/pixel-de-meta|aviso-de-cookies|META_PIXEL/)
       expect(fuente, f).not.toMatch(/wa\.me|\d{8,}/)

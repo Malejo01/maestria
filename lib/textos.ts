@@ -83,6 +83,8 @@ export const INGRESO = {
   alumno: {
     titulo: 'Entrá como alumno',
     bajada: 'Con tu cuenta guardamos tus tareas y tu progreso.',
+    /** Borrador L62 · Con vuelta a /preparar: quien se prepara solo no tiene tareas ni profe. */
+    bajadaParaPreparar: 'Con tu cuenta guardamos tu materia y tu avance.',
     volver: 'No soy alumno: volver',
     tengoCodigo: 'Tengo un código de mi profe: entrar sin cuenta',
   },
@@ -4435,6 +4437,11 @@ export const PEDIDO_LISTO = {
 } as const
 
 /** BV3 y BV4 · El portal del instituto (`/i/<slug>`): la portada y la entrada sin cuenta. Voseo, para adultos. */
+/** «1.er año», «2.º año», «3.er año»: igual en la portada del portal y en «Pedí tu materia». */
+function anioDeCursada(n: number): string {
+  return n === 1 || n === 3 ? `${n}.er año` : `${n}.º año`
+}
+
 export const PORTAL = {
   portada: {
     /** Aprobado por Mauro (K19). */
@@ -4456,7 +4463,7 @@ export const PORTAL = {
     verSinSumarte: 'Ver las materias sin sumarte',
     otrasMaterias: 'Otras materias',
     materias: (n: number) => (n === 1 ? '1 materia' : `${n} materias`),
-    anio: (n: number) => (n === 1 || n === 3 ? `${n}.er año` : `${n}.º año`),
+    anio: (n: number) => anioDeCursada(n),
     nota: (unidades: number, temas: number) =>
       `${unidades === 1 ? '1 unidad' : `${unidades} unidades`} · ${temas === 1 ? '1 tema' : `${temas} temas`}`,
     hola: (nombre: string) => `Hola, ${nombre}`,
@@ -4494,8 +4501,6 @@ export const PORTAL = {
   entrar: {
     titulo: '¿Cómo te llamás?',
     ayuda: 'Solo para que veas tu progreso. No hace falta cuenta.',
-    /** CD6 · Aviso del alta del invitado. */
-    otroCelular: 'Si entrás desde otro celular, vas a empezar de cero.',
     campo: 'Tu nombre',
     boton: (materia: string) => `Entrar a ${materia}`,
     entrando: 'Entrando…',
@@ -4529,7 +4534,7 @@ export const PEDIR_MATERIA = {
   nombre: 'Nombre de la materia',
   anio: 'Año',
   anioSinElegir: 'Elegí el año',
-  anioDe: (n: number) => `${n}.º año`,
+  anioDe: (n: number) => anioDeCursada(n),
   carrera: 'Carrera',
   carreraSinElegir: 'Elegí la carrera',
   programa: 'Programa de la materia',
@@ -5872,6 +5877,13 @@ export const PROFES = {
  * cupo gratis llega desde `GRATIS` y no hay precios (salen de las variables, como en /precios).
  */
 export const ALUMNOS_LANDING = {
+  /** Borrador L62 (ux67) · La pantalla de «Me preparo solo»; la imagen es la de la portada. */
+  captura: {
+    alt: 'Lo que ya sabés, lo que tenés que reforzar y el plan hasta el examen, con la práctica de hoy',
+    titulo: 'Qué te falta',
+    detalle: 'Después del diagnóstico ves qué sabés, qué reforzar y qué practicar hoy.',
+    datosDeEjemplo: 'La materia y los datos de la captura son de ejemplo.',
+  },
   titulo: 'Subí el programa de tu materia y preparate tema por tema',
   bajada: 'MaestrIA arma las preguntas solo con los temas de tu programa.',
   pasos: [
@@ -5898,8 +5910,9 @@ export const INSTITUTOS_LANDING = {
     'La coordinación ve los totales de los cursos, sin nombres de alumnos.',
   ],
   escribinos: 'Escribinos por WhatsApp',
-  /** Borrador L61: el botón cuando no hay número de WhatsApp (va al alta de docente). */
-  probar: 'Probalo con tu equipo',
+  /** Borrador L62 (ux68): el botón cuando no hay número de WhatsApp (va al mail de contacto: un instituto lo da de alta un admin). */
+  escribinosPorEmail: 'Escribinos por email',
+  asuntoDelEmail: 'Quiero sumar mi instituto a MaestrIA',
   mensajeWhatsApp: 'Hola, quiero saber cómo sumar mi instituto a MaestrIA.',
   piloto: (hasta: string) => `El piloto es gratis hasta el ${hasta}.`,
   descripcion: 'Los programas de tu instituto en una página propia, con práctica para cada materia y totales para la coordinación.',
@@ -9121,6 +9134,8 @@ export const AUTODIDACTA_PROGRESO = {
   /** Borrador (L25) · C436: practicó y ningún tema tiene nivel todavía. */
   sinNivelTodavia: 'Quedó anotado. Con otra práctica te decimos cómo vas en tus temas.',
   /** Borrador (L18) · C397: todo lo que cambió salía de «Sin datos». */
+  /** Borrador L62 · Al volver otro día, sin una práctica recién hecha. */
+  paraReforzar: (temas: string) => `Para reforzar: ${temas}.`,
   cambioParaReforzar: (temas: string) => `Con tu práctica, para reforzar: ${temas}.`,
   /** Borrador (L18) */
   practicarEstos: 'Practicar estos temas',
@@ -10773,6 +10788,11 @@ export const PORTAL_VUELTA = {
   copiaEsteLink: 'Copiá este link:',
   metaTitulo: (instituto: string) => `Practicá con ${instituto}`,
   metaDescripcion: (instituto: string) => `Practicá con los programas de las materias de ${instituto}. No hace falta cuenta.`,
+  /** Borrador L62 · La vista previa del link en WhatsApp: la imagen y la descripción que acompaña (le habla al alumno). */
+  // Espacio duro: en la imagen, «cuenta.» no queda sola en el último renglón.
+  ogBajada: 'Preguntas del programa de tu materia, con explicación. Sin\u00a0cuenta.',
+  /** Borrador L62 · La imagen cuando no se sabe de qué instituto es. */
+  ogSinInstituto: 'Practicá con tu instituto',
 } as const
 
 const DIAS_DE_LA_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
@@ -10878,7 +10898,7 @@ export const PORTAL_DE_LA_COORDINACION = {
  */
 export const CURSOS_LANDING = {
   titulo: 'Armá la práctica de tu curso con el programa',
-  bajada: 'Cargás el programa de tu materia y MaestrIA arma las tareas. Vos las revisás antes de mandarlas.',
+  bajada: 'Cargás el programa de tu materia y MaestrIA arma las tareas. Podés revisarlas antes de mandarlas.',
   descripcion: 'Tareas armadas con el programa de tu materia para todo tu curso, y los totales del curso tema por tema.',
   pasos: [
     'Cargá el programa de tu materia y elegí los temas.',

@@ -41,6 +41,9 @@ import { PasesDelInstituto } from '@/components/alumno/pases-del-instituto'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { TopeDelBasico } from '@/components/autodidacta/tope-del-basico'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
+import { paraReforzarDeLaPractica } from '@/lib/que-cambio'
+import { listaEnFrase } from '@/lib/elegir-alumnos'
+import { AUTODIDACTA_PROGRESO } from '@/lib/textos'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
 import { ofrecidosPorElCambio } from '@/lib/que-cambio'
 import { borrarFotoDeCookie, cambiosDeLaPractica, escribirFotoEnCookie, fotoDeNiveles, guardarFoto, leerFoto, progresoPorUnidad, type FotoGuardada, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
@@ -427,6 +430,7 @@ export default function MateriaAutodidactaPage() {
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
+  const flojosVigentes = flojos.filter((t) => todos.some((x) => x.name === t))
   const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados)
   const ocultas = filasDelPlan(materia.plan.slice(1)).ocultas
   const { visibles: filasDelResto } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
@@ -693,6 +697,8 @@ export default function MateriaAutodidactaPage() {
           cuentaComoGratis={!conTodo && acceso.quedan.practica !== null}
           sinNivelTodavia={progresoPorUnidad(materia.unidades, materia.estados).every((u) => u.resumen.sinDatos === u.resumen.total)}
         />
+        {/* ux67: al volver otro día no hay «Qué cambió»: lo que queda a reforzar se dice igual, arriba de «Listo por hoy». */}
+        {flojosVigentes.length > 0 && !(cambios && paraReforzarDeLaPractica(cambios)) && <p className="cuerpo-s break-words text-texto" data-para-reforzar="">{AUTODIDACTA_PROGRESO.paraReforzar(listaEnFrase(flojosVigentes.slice(0, 3)))}</p>}
         {espera === 'cambio' && <EsperaDePreguntas id="autodidacta-generando" />}
         {errorJuntoAlBoton?.donde === 'cambio' && !generando && <ErrorDeGeneracion texto={errorJuntoAlBoton.texto} />}
         {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
