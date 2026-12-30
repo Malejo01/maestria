@@ -193,3 +193,7 @@ No es de B por archivo: la lista «Mis materias» y la materia están en `app/(a
 ## 30. Sin coma decimal en programación: falta el banco de preguntas (29/12)
 
 J10 pide que en las materias de programación el punto quede como punto. EQE5.5 lo hace con `NotacionDeLaMateria` (`components/notacion-decimal.tsx`). No tocamos `components/docente/banco-de-preguntas.tsx`: alcanza con envolver cada `<li>` en `<NotacionDeLaMateria materia={p.materia}>`.
+
+## 31. «Tu pago está en revisión» y los cupones en efectivo (30/12)
+
+`procesarNotificacion` guarda `mp_payment_id` en cuanto Mercado Pago avisa, también si el pago es un cupón en efectivo que todavía no se pagó. Con lo que hay en la fila no se distingue «falta pagar» de «Mercado Pago lo está mirando», así que «en revisión» puede salirle hasta 7 días a quien sacó un cupón y no lo pagó. Es así en Mi cuenta (`lib/tu-plan-server.ts`), y le va a pasar a `PAGAR.enRevision` si usa la misma señal. Si les sirve: guardar el `status_detail` del aviso en `detalle` alcanza para separarlos. No es urgente.

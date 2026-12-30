@@ -41,6 +41,9 @@ describe('tuPlan', () => {
     expect(p.titulo).toBeTruthy()
     expect(p.accion?.href).toBe('/precios')
   })
+  it('la prueba también dice la fecha', () => {
+    expect(tuPlan(resumen({ estado: 'prueba', diasRestantes: 4 }))!.lineas.filter((l) => /^Vence el /.test(l))).toHaveLength(1)
+  })
   it('la cuenta de admin no tiene plan que contar', () => {
     expect(tuPlan(resumen({ estado: 'exento' }))).toBeNull()
   })
@@ -59,6 +62,16 @@ describe('leerTuPlan · el pago en revisión', () => {
   ])('%s → %s', async (_, extra, esperado) => {
     m.sql.mockResolvedValue([pago(extra)])
     expect((await leerTuPlan('d1', null, ahora)).enRevision).toBe(esperado)
+  })
+  it('un intento viejo no cuenta si después se acreditó otro; uno cobrado y sin acreditar, sí', async () => {
+    m.sql.mockResolvedValue([])
+    await leerTuPlan('d1', null, ahora)
+    expect((m.sql.mock.calls[0][0] as string[]).join('?')).toMatch(/'revisar' IS NOT NULL OR NOT EXISTS \(\s*SELECT 1 FROM pagos q .*estado = 'aprobado'.*acreditado_el > p\.creado_el/)
+  })
+  it('sin plan que contar (admin) tampoco dice que hay un pago en revisión', async () => {
+    m.panel.mockResolvedValue({ plan: resumen({ estado: 'exento' }), renovar: null })
+    m.sql.mockResolvedValue([pago()])
+    expect(await leerTuPlan('d1', null, ahora)).toEqual({ plan: null, enRevision: false })
   })
   it('si no se pueden leer los pagos, el plan se ve igual', async () => {
     m.sql.mockRejectedValue(new Error('base caída'))

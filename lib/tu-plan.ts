@@ -15,7 +15,8 @@ const conMayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 export function tuPlan(resumen: ResumenDelPlan): TuPlan | null {
   const e = estadoEnElAvatar(resumen)
   if (!e.titulo) return null
-  // A días de vencer, el menú dice cuántos faltan y se guarda la fecha: acá van las dos.
-  const fecha = resumen.estado === 'activo' && e.punto && resumen.venceEl ? T.venceEl(fechaCortaAR(resumen.venceEl)) : null
+  // A días de vencer y en la prueba, el menú dice cuántos faltan y se guarda la fecha: acá van las dos.
+  const soloDias = (resumen.estado === 'activo' && e.punto) || resumen.estado === 'prueba'
+  const fecha = soloDias && resumen.venceEl ? T.venceEl(fechaCortaAR(resumen.venceEl)) : null
   return { titulo: e.titulo, lineas: [e.cupo?.texto, e.detalle, fecha].filter((l): l is string => Boolean(l)).map(conMayuscula), accion: e.accion }
 }
