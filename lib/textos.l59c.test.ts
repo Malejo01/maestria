@@ -31,8 +31,8 @@ describe('K12 · los que quedan fuera del cupo', () => {
 
 describe('K18 · qué es un bloque', () => {
   it('con el número real del plan', () => {
-    expect(PLAN.limite.detalleCuestionarios(10, 1, 5)).toBe('El plan gratis arma hasta 10 tareas cada 30 días. Con 1 bloque (el plan pago para hasta 5 alumnos en total) armás sin ese tope.')
-    expect(PLAN.limite.detalleCuestionarios(10, null)).toBe('El plan gratis arma hasta 10 tareas cada 30 días.')
+    expect(PLAN.limite.detalleCuestionarios(10, 1, 5)).toBe('MaestrIA arma hasta 10 tareas cada 30 días. Con 1 bloque (el plan pago para hasta 5 alumnos en total) armás sin ese tope.')
+    expect(PLAN.limite.detalleCuestionarios(10, null)).toBe('MaestrIA arma hasta 10 tareas cada 30 días.')
   })
 })
 

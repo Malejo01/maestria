@@ -36,7 +36,7 @@ describe('el link del curso, sin cuenta', () => {
   it('con práctica de invitado, dice que puede pasar a su cuenta y que ante la duda se pregunta', async () => {
     await pintar()
     expect(frase()).toBeTruthy()
-    expect(T.sumarse.practicaDeInvitado).toBe('Al sumarte, lo que practicaste en este navegador puede pasar a tu cuenta. Si el nombre no coincide, primero te preguntamos.')
+    expect(T.sumarse.practicaDeInvitado).toBe('Al sumarte, lo que practicaste en este navegador puede pasar a tu cuenta. Si tu nombre en Google es otro, primero te preguntamos.')
     expect(m.sql.mock.calls[0].slice(1)).toContain('guest_1')
   })
 

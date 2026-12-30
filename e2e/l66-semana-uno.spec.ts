@@ -1,5 +1,5 @@
 import { expect, test, type ConsoleMessage, type Page } from '@playwright/test'
-import { contenido, elegirYGenerar, entrarConId, guardarYSeguir, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { contenido, elegirYGenerar, entrarConId, guardarYSeguir, marca, preguntasSimuladas, sqlDeStaging, esDeVercel } from './ayudas'
 import { borrarTodo, simularGeneracionConStream } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
 import { PLAN } from '../lib/textos'
@@ -87,7 +87,7 @@ for (const ancho of [390, 1280] as const) {
       const errores: string[] = []
       page.on('pageerror', (e) => errores.push(`[excepción] ${page.url()} ${e.message}`))
       page.on('console', (m: ConsoleMessage) => {
-        if (m.type() === 'error') errores.push(`[consola] ${page.url()} ${m.text()} ${m.location().url}`)
+        if (m.type() === 'error' && !esDeVercel(m)) errores.push(`[consola] ${page.url()} ${m.text()} ${m.location().url}`)
       })
       async function paso(nombre: string, pagina: Page = page) {
         await pagina.waitForTimeout(1_200)
@@ -177,7 +177,7 @@ for (const ancho of [390, 1280] as const) {
       await contenido(page).getByRole('button', { name: 'Crear tarea' }).first().click({ timeout: 60_000 })
       const limite = page.getByRole('dialog')
       await expect(limite.getByText(PLAN.limite.tituloCuestionarios(TOPE, TOPE))).toBeVisible({ timeout: 60_000 })
-      await expect(limite.getByText(/^Podés armar otra desde el /)).toBeVisible()
+      await expect(limite.getByText(/^Desde el .+, MaestrIA vuelve a armarte tareas/)).toBeVisible()
       await expect(limite.getByText(PLAN.limite.mientrasTantoConBanco)).toBeVisible()
       await expect(limite.getByRole('link', { name: PLAN.limite.armarConMiBanco })).toBeVisible()
       await paso('11-tope')

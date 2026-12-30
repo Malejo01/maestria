@@ -1658,7 +1658,7 @@ export const COMPARTIR_TAREA = {
     abrirWhatsApp: 'Abrir WhatsApp',
     recordatorio: 'Tu alumno entra con su nombre. No necesita cuenta.',
     /** Borrador L66 · Todos a quienes se mandó ya entraron: no hace falta decirles cómo entrar. */
-    yaAdentro: (n: number) => (n === 1 ? 'Ya está adentro: la ve en Mis tareas.' : 'Ya están adentro: la ven en Mis tareas.'),
+    yaAdentro: (n: number) => (n === 1 ? 'Ya está adentro: le aparece cuando entra.' : 'Ya están adentro: les aparece cuando entran.'),
     /** EQB27.1 (H12) · En curso son muchos. */
     recordatorioEnCurso: 'Cada alumno entra con su nombre. No necesita cuenta.',
     noSeCopio: 'No pudimos copiarlo. Seleccioná el texto y copialo a mano.',
@@ -3501,9 +3501,9 @@ export const PLAN = {
     tituloCuestionarios: (generados: number, tope: number) => `Armaste ${generados} de ${contar(tope, 'tarea', 'tareas')}`,
     /** Borrador L59 (K18): qué es un bloque, con el número del plan. */
     detalleCuestionarios: (tope: number, nivel: number | null, cupoDelNivel = 0) =>
-      `El plan gratis arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} (el plan pago para hasta ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total) armás sin ese tope.`}`,
+      `MaestrIA arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} (el plan pago para hasta ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total) armás sin ese tope.`}`,
     /** Borrador L66 · Cuando ya se sabe en qué momento se libera un lugar de la ventana de 30 días. */
-    vuelveEl: (dia: string, hora: string) => `Podés armar otra desde el ${dia} a las ${hora}.`,
+    vuelveEl: (dia: string, hora: string) => `Desde el ${dia} a las ${hora}, MaestrIA vuelve a armarte tareas.`,
     /** Borrador L66 · Lo que el tope no frena. */
     mientrasTanto: 'Mientras tanto podés seguir mandando las tareas que ya armaste y ver cómo les fue.',
     /** Borrador L66 · El mismo, solo si tiene 5 o más preguntas en el banco de la materia. */
@@ -4263,7 +4263,8 @@ export const AUTODIDACTA = {
         ...(practicas > 0 ? [practicas === 1 ? '1 práctica gratis' : `${practicas} prácticas gratis`] : []),
         ...(diagnosticos > 0 ? [diagnosticos === 1 ? '1 diagnóstico' : `${diagnosticos} diagnósticos`] : []),
       ]
-      return partes.length > 0 ? `Este mes te quedan ${partes.join(' y ')}. El ${renueva} se renuevan.` : `El ${renueva} se renuevan tus prácticas gratis.`
+      const una = practicas + diagnosticos === 1
+      return partes.length > 0 ? `Este mes te ${una ? 'queda' : 'quedan'} ${partes.join(' y ')}. El ${renueva} se ${una ? 'renueva' : 'renuevan'}.` : `El ${renueva} se renuevan tus prácticas gratis.`
     },
     entrar: 'Entrar con Google',
     regionDelTope: 'Tope del mes',
@@ -5023,7 +5024,9 @@ export const PAGAR = {
   /** BI4: el código cubre todo el pase, sin pasar por Mercado Pago. */
   canje: { regalado: 'Tu código cubre todo el pase: no hay nada que pagar.', activar: 'Activar mi pase', activando: 'Activando…', otraMateria: 'Ya usaste este código para otra materia. Con el pase seguís en esta.', noSePuedeCanjear: 'Por ahora no podemos activar el pase con este código. Escribinos y lo resolvemos.',
     /** Borrador L63: lo canjeó con una cuenta que borró; no tiene ningún pase. */
-    yaUsadoAntes: 'Ya usaste este código antes. Si querés seguir, podés sacar el pase.' },
+    yaUsadoAntes: 'Ya usaste este código antes. Si querés seguir, podés sacar el pase.',
+    /** Borrador L66 · Lo mismo sin cómo cobrar el pase. */
+    yaUsadoAntesSinCobro: 'Ya usaste este código antes.' },
   // /precios/gracias
   gracias: {
     aprobado: 'Listo, tu pago se acreditó',
@@ -5529,7 +5532,7 @@ export const DISTINTIVO_DEL_PLAN = {
   /** Borrador L51 (C640). */
   teQuedan: (quedan: number, total: number) => `${quedan === 1 ? 'Te queda' : 'Te quedan'} ${quedan} de ${contar(total, 'tarea', 'tareas')} (cada 30 días)`,
   /** Borrador L66 · En «Hoy», con las tareas agotadas. */
-  volvesAArmar: (dia: string) => `volvés a armar el ${dia}`,
+  volvesAArmar: (dia: string) => `MaestrIA vuelve a armar el ${dia}`,
   estadoVencido: 'el plan venció',
   vencioTitulo: 'Tu plan venció',
   /** Borrador L52 (C623). */
@@ -10103,7 +10106,7 @@ export const CURSOS_INSTITUTO = {
     /** Borrador (L28), C451 */
     invitadoDetalle: 'Entrá con Google para sumarte. Tu docente ve tu avance solo si después vos querés.',
     /** Borrador L66 · Solo si este navegador ya practicó sin cuenta. «Puede»: con otro nombre se pregunta antes (C203). */
-    practicaDeInvitado: 'Al sumarte, lo que practicaste en este navegador puede pasar a tu cuenta. Si el nombre no coincide, primero te preguntamos.',
+    practicaDeInvitado: 'Al sumarte, lo que practicaste en este navegador puede pasar a tu cuenta. Si tu nombre en Google es otro, primero te preguntamos.',
     entrar: 'Entrar con Google',
     sumarte: (curso: string, docente: string) => `Sumarte a ${curso} con ${docente}`,
     detalle: 'Al sumarte no compartís nada: vas a poder elegir después, desde tu materia, si tu docente ve tu avance. Podés salir del curso cuando quieras.',

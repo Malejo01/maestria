@@ -694,7 +694,8 @@ function ShareQuizDialogConEstado({
                 </p>
               )}
 
-              {linkDelCurso === null && (
+              {/* L66: con la tarea programada todavía no le aparece a nadie: a quien ya está adentro no se le dice nada. */}
+              {linkDelCurso === null && !(yaAdentro > 0 && abreDespues) && (
                 <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
                   {yaAdentro > 0 ? T.lista.yaAdentro(yaAdentro) : modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
                 </p>

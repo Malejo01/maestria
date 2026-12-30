@@ -168,9 +168,9 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
     const anteriores = await canjesAnteriores(userId, resultado.codigo.id)
     if (anteriores.some((c) => c.materia !== pedido.materia)) {
       canje = false
-      codigo = { texto: resultado.codigo.codigo, ok: false, motivo: motivoDeYaCanjeado(anteriores) }
       // L63-5: el precio sin el código, para poder sacar el pase (con el descuento quedaba en $0 y el botón apagado).
       cobro = conMateria(cobroDelPedido(pedido, null, descuentoInstituto, contexto.turno, contexto.fechaExamen), materia)
+      codigo = { texto: resultado.codigo.codigo, ok: false, motivo: motivoDeYaCanjeado(anteriores, seCobraElPase(Boolean(cobro && cobro.montoLista > 0), conCheckout)) }
     }
   }
   // BI7b: un código del 100 % para el pase que no se puede canjear no puede decir que «cubre todo».
@@ -317,7 +317,11 @@ async function canjesAnteriores(userId: string, codigoId: number): Promise<{ pag
 }
 
 /** L63-5 · «Con el pase seguís en esta» solo si hay un canje con su pago; el de una cuenta borrada no dejó ninguno. */
-const motivoDeYaCanjeado = (anteriores: { pagoId: number }[]) => (anteriores.some((c) => c.pagoId > 0) ? T.canje.otraMateria : T.canje.yaUsadoAntes)
+const motivoDeYaCanjeado = (anteriores: { pagoId: number }[], seCobra: boolean) =>
+  anteriores.some((c) => c.pagoId > 0) ? T.canje.otraMateria : seCobra ? T.canje.yaUsadoAntes : T.canje.yaUsadoAntesSinCobro
+
+/** L66 · Si el pase se puede sacar de alguna forma: con precio, y por Mercado Pago o escribiendo. */
+const seCobraElPase = (conPrecio: boolean, conCheckout: boolean) => conPrecio && (conCheckout || linkDeWhatsApp('') !== null)
 
 async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuento): Promise<{ ok: true; url: string; pagoId: number; canje: true } | { ok: false; error: string }> {
   // Sin la tabla de pagos no hay dónde dejar el rastro: queda como antes (escribirle a Mauro).
@@ -330,7 +334,7 @@ async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuen
     const anteriores = await canjesAnteriores(userId, codigo.id)
     const mismo = anteriores.find((c) => c.materia === cobro.pedido.materia)
     if (mismo) return { ok: true, url, pagoId: mismo.pagoId, canje: true }
-    if (anteriores.length > 0) return { ok: false, error: motivoDeYaCanjeado(anteriores) }
+    if (anteriores.length > 0) return { ok: false, error: motivoDeYaCanjeado(anteriores, seCobraElPase(cobro.montoLista > 0, Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()))) }
   }
   let pagoId: number | null = null
   try {

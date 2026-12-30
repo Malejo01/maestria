@@ -214,9 +214,9 @@ describe('ContadorDelPlan · con las tareas agotadas', () => {
     render(<ContadorDelPlan datos={{ plan: { ...agotado, vuelveEl }, renovar: null }} conTareas />).container.textContent
 
   it('dice cuándo vuelve a armar, en día de Argentina', () => {
-    expect(linea('2027-01-03T02:00:00Z')).toContain('Te quedan 0 de 10 tareas (cada 30 días) · volvés a armar el 2/1')
+    expect(linea('2027-01-03T02:00:00Z')).toContain('Te quedan 0 de 10 tareas (cada 30 días) · MaestrIA vuelve a armar el 2/1')
   })
   it('sin la fecha, no promete ninguna', () => {
-    expect(linea(null)).not.toMatch(/volvés a armar/)
+    expect(linea(null)).not.toMatch(/vuelve a armar/)
   })
 })

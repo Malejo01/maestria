@@ -80,7 +80,9 @@ describe('COM5 · errorDeGeneracion con el tope del básico', () => {
 import { AUTODIDACTA } from './textos'
 describe('COM5 · textos del tope', () => {
   it('quedan no nombra lo que está en 0 y usa siempre cifra', () => {
-    expect(AUTODIDACTA.topeDelBasico.quedan(0, 1, '1 de febrero')).toBe('Este mes te quedan 1 diagnóstico. El 1 de febrero se renuevan.')
+    expect(AUTODIDACTA.topeDelBasico.quedan(0, 1, '1 de febrero')).toBe('Este mes te queda 1 diagnóstico. El 1 de febrero se renueva.')
+    expect(AUTODIDACTA.topeDelBasico.quedan(1, 0, '1 de febrero')).toBe('Este mes te queda 1 práctica gratis. El 1 de febrero se renueva.')
+    expect(AUTODIDACTA.topeDelBasico.quedan(1, 1, '1 de febrero')).toBe('Este mes te quedan 1 práctica gratis y 1 diagnóstico. El 1 de febrero se renuevan.')
     expect(AUTODIDACTA.topeDelBasico.quedan(2, 0, '1 de febrero')).not.toMatch(/0 /)
     expect(AUTODIDACTA.topeDelBasico.practica(1, '1 de febrero')).toContain('1 práctica gratis')
   })

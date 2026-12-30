@@ -35,6 +35,8 @@ beforeEach(() => {
   marcado = null
   lecturas = []
   vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
+  // Con cómo cobrar: se puede escribir para sacar el pase.
+  vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '5493511234567')
   buscarCodigo.mockResolvedValue({ codigo: CODIGO, primerUsoDeLaPersona: null })
   // La cuenta nueva ya tiene la fila del uso (la repone la 088 al volver), o la crea acá.
   reservarUso.mockImplementation(async () => (marcado ? 'ya_estaba' : 'nuevo'))
@@ -59,6 +61,14 @@ describe('L63-5 · el código del 100 % ya canjeado con una cuenta borrada', () 
     expect(r.codigo).toEqual({ texto: 'INSTITUTO-27', ok: false, motivo: 'Ya usaste este código antes. Si querés seguir, podés sacar el pase.' })
     // Sin el descuento del código: si no, el total quedaría en $0 con el botón de pagar apagado.
     expect(r.cobro?.monto).toBe(6000)
+  })
+
+  it('sin cómo cobrar, no invita a sacar el pase', async () => {
+    marcado = true
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', '')
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '')
+    expect((await resumenDelPago('volvio', PEDIDO, 'INSTITUTO-27', 'Didáctica')).codigo).toMatchObject({ motivo: 'Ya usaste este código antes.' })
+    expect(await pedir()).toEqual({ ok: false, error: 'Ya usaste este código antes.' })
   })
 
   it('canjear tampoco: ni fila de pago ni pase', async () => {

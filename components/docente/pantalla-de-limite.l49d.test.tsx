@@ -61,7 +61,7 @@ describe('C602 · «tareas», no «cuestionarios»', () => {
     render(<DialogoDeLimite bloqueo={TOPE} onCerrar={() => {}} />)
     const texto = screen.getByRole('dialog').textContent ?? ''
     expect(texto).toContain('Armaste 10 de 10 tareas')
-    expect(texto).toContain('El plan gratis arma hasta 10 tareas cada 30 días.')
+    expect(texto).toContain('MaestrIA arma hasta 10 tareas cada 30 días.')
     expect(texto).not.toContain('cuestionario')
     expect(mensajeTopeCuestionarios(10)).toBe('El plan gratis arma hasta 10 tareas cada 30 días, y ya llegaste.')
     expect(mensajeTopeCuestionariosAula(60)).toBe('El plan Aula arma hasta 60 tareas cada 30 días, y ya llegaste.')
