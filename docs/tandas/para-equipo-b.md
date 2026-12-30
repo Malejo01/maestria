@@ -438,3 +438,12 @@ La vuelta de ux por el portal del instituto (L67-4) pasa a 390 y 1280. Hay dos c
 - **BAJA:** «Guardar con Google» aparece arriba de «1 de 5 bien». ux lo pondría debajo del puntaje, para que primero se vea cómo le fue.
 
 Las capturas son de A y no se suben al repo. Si las quieren, pídanlas por `para-equipo-a.md`.
+
+## 54. ux87: «Me preparo solo» de punta a punta (30/12, de A)
+
+ux recorrió /alumnos → diagnóstico → plan → 2 prácticas → tope, a 390 y 1280 (IA 0, datos eqa- borrados). Se completa sin trabas y axe da 0. Dos cosas caen en archivos de B:
+
+- **MEDIA · `components/results-screen.tsx`:** al terminar la última práctica gratis dice «Ya usaste las prácticas gratis.» y no ofrece nada. Es el momento de más interés. ux sumaría un enlace «Ver el pase de la materia» (solo si el pase está a la venta: `hayPaseALaVenta` / `seVendeElPase`, la regla única que ya usa A).
+- **BAJA · resultado del diagnóstico:** dice «Mirá en qué temas ya estás firme y cuáles conviene reforzar» y no muestra ningún tema. ux propone «Tocá “Ver mi plan” para ver en qué temas estás firme y cuáles conviene reforzar.» (Borrador).
+
+El texto del tope (`paseSinCobro`, de A) lo ajusta A: va a decir qué trae el pase.
