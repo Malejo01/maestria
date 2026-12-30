@@ -4,6 +4,9 @@
 
 Lo hace quien administra el Moodle y, del otro lado, un admin de MaestrIA.
 
+Lo marcado con `[P1]` a `[P6]` depende de una decisión pendiente (la tabla está en [privacidad-borrador](privacidad-borrador.md));
+está escrito con lo recomendado. La versión de Moodle del instituto del piloto puede cambiar los nombres de los menús `[P6]`.
+
 ## 1. En Moodle
 
 Administración del sitio, Extensiones, Módulos de actividad, Herramienta externa, Gestionar herramientas, configurar una herramienta manualmente.
@@ -17,11 +20,11 @@ Administración del sitio, Extensiones, Módulos de actividad, Herramienta exter
 | Conjunto de claves pública | `https://<app>/api/lti/jwks` |
 | URL de inicio de sesión | `https://<app>/api/lti/login` |
 | URI de redirección | `https://<app>/api/lti/launch` |
-| Contenedor de inicio por defecto | Ventana nueva |
+| Contenedor de inicio por defecto | Ventana nueva `[P1]` |
 | Deep Linking | Activado |
-| Servicios de calificaciones (AGS) | Usar solo para sincronizar notas |
+| Servicios de calificaciones (AGS) | Usar solo para sincronizar notas (llega la mejor `[P4]`) |
 | Compartir el nombre | Siempre |
-| Compartir el email | Nunca |
+| Compartir el email | Nunca `[P2]` |
 | Lista del curso (NRPS) | No usar |
 
 ## 2. Lo que Moodle devuelve
@@ -37,6 +40,9 @@ En «Ver detalles de configuración» de la herramienta. Se le pasan a un admin 
 
 Ninguno es secreto: MaestrIA no pide claves ni contraseñas de Moodle.
 
+Cada alumno que entra desde Moodle ocupa un lugar del plan de su docente `[P3]`: conviene mirar el plan antes de poner la primera
+actividad. Antes del primer instituto van el texto de privacidad y el [acuerdo](acuerdo-borrador.md) `[P5]`.
+
 ## 3. Dar de baja
 
-En Moodle, borrar la herramienta. En MaestrIA, un admin quita la plataforma. Las cuentas y los intentos quedan; quien haya vinculado su cuenta sigue entrando como siempre.
+En Moodle, borrar la herramienta. En MaestrIA, un admin quita la plataforma. Las cuentas y los intentos quedan; quien haya vinculado su cuenta sigue entrando como siempre `[P2]`.
