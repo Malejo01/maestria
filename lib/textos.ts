@@ -3501,7 +3501,13 @@ export const PLAN = {
     /** Borrador L66 · Cuando ya se sabe en qué momento se libera un lugar de la ventana de 30 días. */
     vuelveEl: (dia: string, hora: string) => `Podés armar otra desde el ${dia} a las ${hora}.`,
     /** Borrador L66 · Lo que el tope no frena. */
-    mientrasTanto: 'Mientras tanto podés seguir mandando las tareas que ya armaste, ver cómo les fue y armar otra eligiendo 5 o más preguntas de tu banco.',
+    mientrasTanto: 'Mientras tanto podés seguir mandando las tareas que ya armaste y ver cómo les fue.',
+    /** Borrador L66 · El mismo, solo si tiene 5 o más preguntas en el banco de la materia. */
+    mientrasTantoConBanco: 'Mientras tanto podés seguir mandando las tareas que ya armaste, ver cómo les fue y armar otra eligiendo 5 o más preguntas de tu banco.',
+    /** Borrador L66 */
+    armarConMiBanco: 'Armar con mi banco',
+    /** Borrador L66 · `n` son las que ya tildó (5 o más). */
+    armarConElegidas: (n: number) => `Armar con las ${n} que elegiste`,
     vencido: (cupoGratis: number) =>
       /* Borrador L52 (C623). */
       `Tu plan venció, así que por ahora no se puede generar, crear materias o grupos, ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
@@ -4291,8 +4297,9 @@ export const AUTODIDACTA = {
   tengoUnCodigo: 'Tengo un código',
   /** Borrador L63: sin cupo y con el pase sin venderse. */
   sinCupoSinPase: 'Ya usaste lo gratis de esta materia.',
-  /** Borrador L63 (ux81): en el tope, hay precio pero ninguna forma de pagar. */
-  paseSinCobro: (precio: string) => `Con el pase de la materia (${precio}) podés seguir. Todavía no se puede pagar desde acá.`,
+  /** Borrador L63 (ux81, ux87): en el tope, hay precio pero ninguna forma de pagar. La vigencia es la de `paseHastaPara`. */
+  paseSinCobro: (precio: string, conExamenPorVenir: boolean) =>
+    `Con el pase de la materia (${precio}) tenés simulacros y seguís practicando ${conExamenPorVenir ? 'hasta 7 días después de tu examen' : 'por 7 días'}. Todavía no se puede pagar desde acá.`,
   conPaseSimulacros: 'Los simulacros vienen con el pase.',
   /** BK3 · La semana del final. */
   semanaDelFinal: {
@@ -4989,6 +4996,8 @@ export const PAGAR = {
   sinPrecioSinContacto: 'Este plan todavía no está a la venta.',
   /** Borrador L63 (ux77): hay precio pero ninguna forma de pagar. */
   todaviaNoSePuede: 'Todavía no se puede pagar desde acá.',
+  /** Borrador L63 (ux87): bajo el resumen del pase del alumno, qué trae. */
+  paseIncluye: (hasta: string) => `Con el pase tenés simulacros y seguís practicando hasta el ${hasta}.`,
   /** Borrador L59 (K15) */
   enRevision: 'Tu pago está en revisión. Si en 5 días no se acredita, escribinos y lo resolvemos.',
   montoCero: 'Con ese código no hay nada que pagar: escribile a Mauro y te lo acredita.',
@@ -5515,6 +5524,8 @@ export const DISTINTIVO_DEL_PLAN = {
   gratisTitulo: 'Plan gratis',
   /** Borrador L51 (C640). */
   teQuedan: (quedan: number, total: number) => `${quedan === 1 ? 'Te queda' : 'Te quedan'} ${quedan} de ${contar(total, 'tarea', 'tareas')} (cada 30 días)`,
+  /** Borrador L66 · En «Hoy», con las tareas agotadas. */
+  volvesAArmar: (dia: string) => `volvés a armar el ${dia}`,
   estadoVencido: 'el plan venció',
   vencioTitulo: 'Tu plan venció',
   /** Borrador L52 (C623). */
@@ -6059,6 +6070,10 @@ export const BANCO = {
   sumarCon: (n: number) => (n === 0 ? 'Sumar del banco' : n === 1 ? 'Del banco: 1 pregunta' : `Del banco: ${n} preguntas`),
   elegirTitulo: 'Elegí preguntas del banco',
   elegirDetalle: 'Las que elijas van en la tarea tal cual; MaestrIA arma las que faltan para llegar a la cantidad, sin repetir.',
+  /** Borrador L66 · Con el tope de tareas la IA no completa. */
+  elegirDetalleConTope: (minimo: number) => `Hoy se arma solo con las que elijas: tildá ${minimo} o más.`,
+  /** Borrador L66 · Lo mismo cuando la materia tiene preguntas en el banco del programa. */
+  elegirDetalleConTopeYBancoDelPrograma: 'Hoy se arma sin IA: con las que elijas y las del banco del programa.',
   soloTemas: 'Solo de los temas elegidos',
   listo: 'Listo',
   quitarTodas: 'Quitar todas',

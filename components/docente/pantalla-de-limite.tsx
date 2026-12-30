@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import Link from 'next/link'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
 import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
@@ -10,6 +11,8 @@ import { cupoDeNivel, MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/li
 import { PLAN } from '@/lib/textos'
 
 const T = PLAN.limite
+
+type ArmarConElegidas = { n: number; onArmar: () => void }
 
 /** Título y bajada de la pantalla según por qué se frenó. */
 export function textosDelLimite(bloqueo: CuerpoDeBloqueo): { titulo: string; detalle: string } {
@@ -51,6 +54,8 @@ export function PantallaDeLimite({
   materiaDelAlta,
   alIr,
   bajoSeguirGratis,
+  conBanco,
+  armarConElegidas,
   onVolver,
 }: {
   bloqueo: CuerpoDeBloqueo
@@ -61,6 +66,10 @@ export function PantallaDeLimite({
   alIr?: () => void
   /** L66 · Para el muro del tercer alumno: lo que va debajo de «Podés seguir gratis…». */
   bajoSeguirGratis?: React.ReactNode
+  /** L66 · Con el tope de tareas: hay preguntas de sobra en su banco. Sin saberlo, no se promete. */
+  conBanco?: boolean
+  /** L66 · Con el tope y las suficientes tildadas: armar con ellas, sin IA. */
+  armarConElegidas?: ArmarConElegidas
   onVolver: () => void
 }) {
   const { plan } = bloqueo
@@ -83,7 +92,7 @@ export function PantallaDeLimite({
       {plan.motivo === 'tope_cuestionarios' && (
         <div className="cuerpo-s space-y-1 text-texto">
           {plan.vuelveEl && <p>{T.vuelveEl(fechaLargaAR(plan.vuelveEl), horaAR(plan.vuelveEl))}</p>}
-          <p>{T.mientrasTanto}</p>
+          <p>{conBanco || armarConElegidas ? T.mientrasTantoConBanco : T.mientrasTanto}</p>
         </div>
       )}
 
@@ -95,6 +104,17 @@ export function PantallaDeLimite({
 
       {/* Las opciones son bloques de alumnos: no abren otro curso. */}
       {plan.motivo !== 'sin_cursos' && plan.siguiente && <OpcionesDePago opcion={plan.siguiente} />}
+
+      {plan.motivo === 'tope_cuestionarios' &&
+        (armarConElegidas ? (
+          <Boton variante="principal" onClick={armarConElegidas.onArmar}>
+            {T.armarConElegidas(armarConElegidas.n)}
+          </Boton>
+        ) : conBanco ? (
+          <Boton variante="principal" asChild>
+            <Link href="/teacher/banco">{T.armarConMiBanco}</Link>
+          </Boton>
+        ) : null)}
 
       <Boton variante="secundario" onClick={onVolver}>
         {T.volver}
@@ -134,11 +154,15 @@ function devolverElFoco(evento: Event) {
  */
 export function DialogoDeLimite({
   bloqueo,
+  conBanco,
+  armarConElegidas,
   onCerrar,
   onCloseAutoFocus = devolverElFoco,
   abierto = bloqueo !== null,
 }: {
   bloqueo: CuerpoDeBloqueo | null
+  conBanco?: boolean
+  armarConElegidas?: ArmarConElegidas
   /** Para cerrarlo sin vaciarlo: el contenido se queda mientras sale. */
   abierto?: boolean
   onCerrar: () => void
@@ -153,7 +177,7 @@ export function DialogoDeLimite({
   return (
     <Dialog open={abierto} onOpenChange={(sigue) => !sigue && onCerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[560px]" onCloseAutoFocus={onCloseAutoFocus}>
-        {bloqueo && <PantallaDeLimite bloqueo={bloqueo} onVolver={onCerrar} />}
+        {bloqueo && <PantallaDeLimite bloqueo={bloqueo} conBanco={conBanco} armarConElegidas={armarConElegidas} onVolver={onCerrar} />}
       </DialogContent>
     </Dialog>
   )

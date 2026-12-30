@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { CONTADOR_DE_CURSO, DISTINTIVO_DEL_PLAN, EMPEZAR_CON_UN_CURSO, PLAN } from '@/lib/textos'
-import { fechaConCeroYAnioAR, fechaCortaConCeroAR } from '@/lib/fecha-ar'
+import { fechaConCeroYAnioAR, fechaCortaConCeroAR, fechaCortaAR } from '@/lib/fecha-ar'
 
 const T = PLAN.contador
 
@@ -94,6 +94,7 @@ export function ContadorDelPlan({ datos, conTareas = false }: { datos: PlanDelPa
     <p className={`nota ${lleno ? 'font-semibold text-flojo' : 'text-texto-suave'}`} aria-live="polite" data-lleno={lleno ? 'si' : 'no'}>
       {contador.texto}
       {agotadas && ` · ${agotadas}`}
+      {agotadas && plan?.vuelveEl && ` · ${DISTINTIVO_DEL_PLAN.volvesAArmar(fechaCortaAR(plan.vuelveEl))}`}
       {verPlanes && (
         <>
           {' · '}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { formatearPesos } from '@/lib/numeros'
+import { fechaCompletaDeDiaAR } from '@/lib/fecha-ar'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { useAlVolverDelCache } from '@/hooks/use-al-volver-del-cache'
@@ -161,6 +162,7 @@ export function ResumenDePago({
           </div>
         </dl>
       )}
+      {pedido.plan === 'pase_alumno' && cobro?.paseHasta && <p className="cuerpo-s text-texto">{T.paseIncluye(fechaCompletaDeDiaAR(cobro.paseHasta))}</p>}
       {/* L63 (ux83): «Escribinos» solo si hay a dónde. */}
       {resumen && !cobro && resumen.manual?.whatsapp && <p className="cuerpo-s text-flojo">{T.sinPrecio}</p>}
       {resumen && !cobro && !resumen.manual?.whatsapp && (

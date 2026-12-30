@@ -5,7 +5,7 @@ import type { Subject } from '@/lib/types'
 import { dejarPasar } from '@/tests/lib/turnos'
 import { olvidarLecturas } from '@/lib/pedir-json'
 
-const { revision, url } = vi.hoisted(() => ({ revision: vi.fn(), url: { busqueda: '' } }))
+const { revision, url, banco } = vi.hoisted(() => ({ revision: vi.fn(), url: { busqueda: '' }, banco: { elegir: 5, conTope: [] as unknown[], delPrograma: [] as unknown[] } }))
 
 vi.mock('@/lib/store', () => {
   const estado = {
@@ -38,12 +38,13 @@ vi.mock('@/components/docente/revision-en-vivo', () => ({
   },
 }))
 vi.mock('@/components/docente/banco-de-preguntas', () => ({
-  ElegirDelBanco: ({ onCambiar }: { onCambiar: (m: Map<string, unknown>) => void }) => (
-    <button onClick={() => onCambiar(new Map(Array.from({ length: 5 }, (_, i) => [`b${i}`, { tema: 'Tema 1', pregunta: { id: `b${i}`, type: 'multiple_choice', question: `¿${i}?`, options: ['a', 'b'], correctAnswer: 0 } }])))}>elegir 5 del banco</button>
+  ElegirDelBanco: ({ onCambiar, conTope, conBancoDelPrograma }: { onCambiar: (m: Map<string, unknown>) => void; conTope?: boolean; conBancoDelPrograma?: boolean }) => (
+    banco.conTope.push(conTope), banco.delPrograma.push(conBancoDelPrograma),
+    <button onClick={() => onCambiar(new Map(Array.from({ length: banco.elegir }, (_, i) => [`b${i}`, { tema: 'Tema 1', pregunta: { id: `b${i}`, type: 'multiple_choice', question: `¿${i}?`, options: ['a', 'b'], correctAnswer: 0 } }])))}>elegir del banco</button>
   ),
 }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.busqueda) }))
-vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: ({ bloqueo, onCerrar }: { bloqueo: { plan: { motivo: string } } | null; onCerrar: () => void }) => (bloqueo ? <><p>límite {bloqueo.plan.motivo}</p><button onClick={onCerrar}>cerrar límite</button></> : null) }))
+vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: ({ bloqueo, onCerrar, conBanco, armarConElegidas }: { bloqueo: { plan: { motivo: string } } | null; onCerrar: () => void; conBanco?: boolean; armarConElegidas?: { n: number; onArmar: () => void } }) => (bloqueo ? <><p>límite {bloqueo.plan.motivo}</p>{conBanco && <p>ofrece su banco</p>}{armarConElegidas && <button onClick={armarConElegidas.onArmar}>armar con {armarConElegidas.n}</button>}<button onClick={onCerrar}>cerrar límite</button></> : null) }))
 
 /** L52 (C624) · Con el plan vencido, «Generar» muestra el límite sin pedir cantidad ni enfoque. Datos ficticios. */
 import { SubjectContent } from './subject-content'
@@ -105,7 +106,7 @@ describe('SubjectContent · el tope de tareas del gratis', () => {
   it('con preguntas del banco elegidas, «Generar» abre el diálogo: armar con ellas no gasta el tope', async () => {
     await entrar(10)
     fireEvent.click(screen.getByRole('button', { name: 'cerrar límite' }))
-    fireEvent.click(screen.getByRole('button', { name: 'elegir 5 del banco' }))
+    fireEvent.click(screen.getByRole('button', { name: 'elegir del banco' }))
     fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
     expect(screen.getByRole('button', { name: 'modo teórico' })).toBeTruthy()
     expect(screen.queryByText(/^límite/)).toBeNull()
@@ -124,5 +125,76 @@ describe('SubjectContent · el tope de tareas del gratis', () => {
   ])('%s, no sale', async (_caso, cuestionarios, sinPlan) => {
     await entrar(cuestionarios, sinPlan)
     expect(screen.queryByText(/^límite/)).toBeNull()
+  })
+})
+
+describe('SubjectContent · el camino del banco con el tope', () => {
+  const entrar = async (total: number | 'falla') => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(async (u: string) =>
+      u.startsWith('/api/teacher/banco?')
+        ? total === 'falla' ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ total }))
+        : new Response(JSON.stringify(u === '/api/teacher/plan' ? { plan: { estado: 'gratis', nivel: 0, cupo: 2, alumnos: 2, cupoGratis: 2, tipo: 'particular', cuestionarios: 10, topeCuestionarios: 10 }, renovar: null } : {}))))
+    render(<SubjectContent subject={materia} />)
+    await dejarPasar(30)
+  }
+
+  it.each([[5, true], [4, false], ['falla', false]] as const)('con %s en su banco, ¿se ofrece? %s', async (total, ofrece) => {
+    await entrar(total)
+    expect(screen.getByText('límite tope_cuestionarios')).toBeTruthy()
+    expect(Boolean(screen.queryByText('ofrece su banco'))).toBe(ofrece)
+  })
+
+  it.each([[5, true], [4, false]] as const)('con %i tildadas, el muro ofrece armar con ellas: %s', async (tildadas, ofrece) => {
+    banco.elegir = tildadas
+    await entrar(20)
+    expect(banco.conTope.at(-1)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar límite' }))
+    fireEvent.click(screen.getByRole('button', { name: 'elegir del banco' }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    expect(screen.getByText('límite tope_cuestionarios')).toBeTruthy()
+    const armar = screen.queryByRole('button', { name: `armar con ${tildadas}` })
+    expect(Boolean(armar)).toBe(ofrece)
+    if (armar) {
+      fireEvent.click(armar)
+      expect(await screen.findByText('revisión abierta')).toBeTruthy()
+      expect(screen.queryByText(/^límite/)).toBeNull()
+    }
+    banco.elegir = 5
+  })
+})
+
+describe('SubjectContent · qué se promete con el tope, según haya banco del programa', () => {
+  const sinIa = 'Hoy se arma sin IA: con las que elijas y las del banco del programa.'
+  const conLoTuyo = 'Hoy se arma solo con las que elijas: tildá 5 o más.'
+  const entrar = async (delPrograma: object) => {
+    olvidarLecturas()
+    url.busqueda = 'banco=1&preguntas=1:0&preguntas=g:5'
+    vi.stubGlobal('fetch', vi.fn(async (u: string) =>
+      new Response(JSON.stringify(
+        u === '/api/teacher/banco-del-programa' ? delPrograma
+          : u.includes('claves=') ? { preguntas: [{ clave: '1:0', tema: 'Tema 1', pregunta: { type: 'multiple_choice', question: 'P', options: ['a', 'b'], correctAnswer: 0 } }] }
+            : u === '/api/teacher/plan' ? { plan: { estado: 'gratis', nivel: 0, cupo: 2, alumnos: 2, cupoGratis: 2, tipo: 'particular', cuestionarios: 10, topeCuestionarios: 10 }, renovar: null }
+              : { total: 8 },
+      ))))
+    render(<SubjectContent subject={materia} />)
+    return await screen.findByText(/^Cargamos 1 de las 2/, {}, { timeout: 4000 })
+  }
+  afterEach(() => {
+    url.busqueda = ''
+  })
+
+  it.each([
+    ['con preguntas en el banco del programa', { disponible: true, preguntas: [{ id: 'q1', type: 'multiple_choice', question: 'D', options: ['a', 'b'], correctAnswer: 0 }] }, true, sinIa],
+    ['sin banco del programa', { disponible: false }, false, conLoTuyo],
+    ['con un banco sin preguntas de estos temas', { disponible: true, preguntas: [] }, false, conLoTuyo],
+  ])('%s', async (_caso, delPrograma, hay, frase) => {
+    const aviso = await entrar(delPrograma)
+    await vi.waitFor(() => expect(aviso.textContent).toContain(frase), { timeout: 4000 })
+    await dejarPasar(500)
+    expect(aviso.textContent).toContain(frase)
+    expect(aviso.textContent).not.toMatch(/arma las que faltan/)
+    expect(banco.delPrograma.at(-1)).toBe(hay)
   })
 })

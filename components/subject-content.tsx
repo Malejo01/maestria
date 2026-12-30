@@ -186,6 +186,20 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   const [vioElTope, setVioElTope] = useState(false)
   const frenoPorVencido =
     vencido && !vencido.sinPlan.materias.includes(Number(subject.programId)) && !vencido.sinPlan.grupos.includes(Number(classroomId)) ? vencido.bloqueo : null
+  // L66 · El muro del tope ofrece el banco solo si la materia tiene de dónde armar; si el conteo falla, no se promete.
+  const [enSuBanco, setEnSuBanco] = useState(0)
+  const hayTope = frenoPorVencido?.plan.motivo === 'tope_cuestionarios'
+  const materiaDelBanco = subject.source === 'teacher' ? Number(subject.programId) || 0 : 0
+  useEffect(() => {
+    if (!hayTope || !materiaDelBanco) return
+    let vigente = true
+    void pedirJson<{ total?: unknown }>(`/api/teacher/banco?materia=${materiaDelBanco}&solo=conteo`).then((res) => {
+      if (vigente) setEnSuBanco('error' in res ? 0 : Number(res.data?.total) || 0)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [hayTope, materiaDelBanco])
   // BM2k: `?banco=1` (del enlace del banco) muestra «Sumar del banco» arriba, sin pedir un tema antes.
   const parametrosDeLaUrl = useSearchParams()
   const sumarDesdeElBanco = parametrosDeLaUrl?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
@@ -324,7 +338,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     : undefined
 
   // L14-a: el repaso guarda además cuántas llegaron y la segunda línea: el nombre del alumno puede validarse DESPUÉS de que llegan las preguntas.
-  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; textoParticular?: string; falla: boolean; enDosLineas?: boolean; repaso?: { n: number; segundaLinea: string } } | null>(null)
+  const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; textoParticular?: string; falla: boolean; faltan?: boolean; enDosLineas?: boolean; repaso?: { n: number; segundaLinea: string } } | null>(null)
   const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
   const clavesYaCargadas = useRef('')
   useEffect(() => {
@@ -360,19 +374,26 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       const segundaLinea = [pocas ? masErradas.puedenSumarMasPocas : masErradas.puedenSumarMas, ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : [])].join(' ')
       const partes = delRepaso ? [`${primeraLinea}\n${segundaLinea}`] : [
         llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : BANCO_T.cargamosEnteras(llegaron.length),
-        ...(llegaron.length < MIN_QUESTION_COUNT && !delBancoEntero ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
         ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
       ]
       // EQB19.1b · El repaso del grupo lleva además la versión de la particular.
       const textoParticular = delRepaso ? `${pocas ? masErradas.cargadasPocasParticular(llegaron.length) : masErradas.cargadasParticular(llegaron.length)}\n${segundaLinea}` : undefined
-      setAvisoDelBanco({ texto: partes.join(' '), textoParticular, falla: false, enDosLineas: delRepaso, ...(delRepaso ? { repaso: { n: llegaron.length, segundaLinea } } : {}) })
+      // Qué pasa con las que faltan se dice al dibujar: con el tope no las arma la IA.
+      const faltan = !delRepaso && llegaron.length < MIN_QUESTION_COUNT && !delBancoEntero
+      setAvisoDelBanco({ texto: partes.join(' '), textoParticular, faltan, falla: false, enDosLineas: delRepaso, ...(delRepaso ? { repaso: { n: llegaron.length, segundaLinea } } : {}) })
     })
   }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, vieneDelBanco])
+  // L66 · La misma señal que usa el diálogo: solo con preguntas leídas. Sin saberlo, no se promete el banco del programa.
+  const conBancoDelPrograma = (banco.estado === 'listo' || banco.estado === 'cargando') && banco.cuantas > 0
   // CO6b / L14-a · Con un alumno elegido (CE2), el aviso del repaso nombra a ese alumno y no al grupo. Mientras el `alumno=` de la URL
   // no esté validado, una frase que no nombra a nadie.
   const alumnoDelRepaso = tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre.trim() : ''
   const avisoALaVista = (() => {
     const repaso = avisoDelBanco?.repaso
+    if (avisoDelBanco?.faltan) {
+      const queFalta = !hayTope ? BANCO_T.faltanIA(MIN_QUESTION_COUNT) : conBancoDelPrograma ? BANCO_T.elegirDetalleConTopeYBancoDelPrograma : BANCO_T.elegirDetalleConTope(MIN_QUESTION_COUNT)
+      return { ...avisoDelBanco, texto: `${avisoDelBanco.texto} ${queFalta}` }
+    }
     if (!avisoDelBanco || !repaso) return avisoDelBanco
     const masErradas = PAGINA_DEL_GRUPO.tareas.masErradas
     if (alumnoDelRepaso) {
@@ -805,14 +826,31 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     })
   }
 
+  const muro = bloqueoPlan ?? (!vioElTope && !revision && !sumarDesdeElBanco && clavesPedidas.length === 0 && hayTope ? frenoPorVencido : null)
+  const cerrarElMuro = () => {
+    setBloqueoPlan(null)
+    setVioElTope(true)
+  }
+  // Con la revisión abierta, ni armar de nuevo ni irse al Banco: se perdería.
+  const muroDelTope = muro?.plan.motivo === 'tope_cuestionarios' && !revision
+
   const dialogosDelDocente = esDocente && (
     <>
       <DialogoDeLimite
-        bloqueo={bloqueoPlan ?? (!vioElTope && !revision && !sumarDesdeElBanco && clavesPedidas.length === 0 && frenoPorVencido?.plan.motivo === 'tope_cuestionarios' ? frenoPorVencido : null)}
-        onCerrar={() => {
-          setBloqueoPlan(null)
-          setVioElTope(true)
-        }}
+        bloqueo={muro}
+        conBanco={muroDelTope && enSuBanco >= MIN_QUESTION_COUNT}
+        armarConElegidas={
+          muroDelTope && bancoElegidas.size >= minQuestionCount
+            ? {
+                n: Math.min(MAX_QUESTION_COUNT, bancoElegidas.size),
+                onArmar: () => {
+                  cerrarElMuro()
+                  armarConLoDelBanco()
+                },
+              }
+            : undefined
+        }
+        onCerrar={cerrarElMuro}
       />
       <ShareQuizDialog
         open={showShareDialog}
@@ -948,7 +986,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       {sumarDesdeElBanco && (
         <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-3" data-armar-con-banco>
           {!yaCargadas && <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>}
-          <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
+          <ElegirDelBanco conTope={hayTope} conBancoDelPrograma={conBancoDelPrograma} materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
           {avisoALaVista && (
             <p className={cn('cuerpo-s basis-full', avisoALaVista.enDosLineas && 'whitespace-pre-line', avisoALaVista.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoALaVista.falla ? 'alert' : 'status'} data-aviso-del-banco>
               {avisoALaVista.textoParticular ? <TextoDelRepaso texto={avisoALaVista.texto} particular={avisoALaVista.textoParticular} /> : avisoALaVista.texto}
@@ -1147,7 +1185,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       {/* W1 · BD8: sumar preguntas del banco (sólo el docente, con su materia), en el flujo de la página y no flotando sobre la lista. */}
       {esDocente && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && !sumarDesdeElBanco && (
         <div className="max-w-4xl mx-auto">
-          <ElegirDelBanco
+          <ElegirDelBanco conTope={hayTope} conBancoDelPrograma={conBancoDelPrograma}
             materiaId={Number(subject.programId)}
             temas={selectedTopics.map((t) => t.name)}
             elegidas={bancoElegidas}

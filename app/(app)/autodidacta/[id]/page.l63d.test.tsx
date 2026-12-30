@@ -83,7 +83,7 @@ describe('ux81 · en el tope del gratis', () => {
     await screen.findByRole('heading', { level: 1 })
     return r.container
   }
-  const NO_SE_PUEDE = 'Con el pase de la materia ($ 6.000) podés seguir. Todavía no se puede pagar desde acá.'
+  const NO_SE_PUEDE = 'Con el pase de la materia ($ 6.000) tenés simulacros y seguís practicando por 7 días. Todavía no se puede pagar desde acá.'
   const normal = (t: string | null) => (t ?? '').replace(/\u00a0/g, ' ')
 
   it('con precio y sin forma de pagar, lo dice con el precio', async () => {

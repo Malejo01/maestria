@@ -207,3 +207,16 @@ describe('L43 · C557: «Ver planes» al pasarse del tope', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 })
+
+describe('ContadorDelPlan · con las tareas agotadas', () => {
+  const agotado = { ...plan, estado: 'gratis' as const, nivel: 0, cupo: 2, alumnos: 1, venceEl: null, cuestionarios: 10, topeCuestionarios: 10 }
+  const linea = (vuelveEl: string | null) =>
+    render(<ContadorDelPlan datos={{ plan: { ...agotado, vuelveEl }, renovar: null }} conTareas />).container.textContent
+
+  it('dice cuándo vuelve a armar, en día de Argentina', () => {
+    expect(linea('2027-01-03T02:00:00Z')).toContain('Te quedan 0 de 10 tareas (cada 30 días) · volvés a armar el 2/1')
+  })
+  it('sin la fecha, no promete ninguna', () => {
+    expect(linea(null)).not.toMatch(/volvés a armar/)
+  })
+})

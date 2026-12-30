@@ -498,7 +498,7 @@ export default function MateriaAutodidactaPage() {
   const paraHoyALaVista = !portal && conResultados && Boolean(hoy) && !juntoAlAviso && !paraHoyVacio
   const motivoEnParaHoy = paraHoyALaVista && sinCupo && !conElTope
   // ux81: en el tope, con precio y sin forma de pagar, se dice cuánto sale y que todavía no se puede.
-  const sinCobro = !acceso.pase && acceso.quedan.practica === 0 && materia.precioPaseSinCobro ? T.paseSinCobro(formatearPesos(materia.precioPaseSinCobro)) : undefined
+  const sinCobro = !acceso.pase && acceso.quedan.practica === 0 && materia.precioPaseSinCobro ? T.paseSinCobro(formatearPesos(materia.precioPaseSinCobro), dias !== null && dias > 0) : undefined
   const bloqueDelPase = portal ? (
     // COM4d: el invitado del portal ve las ofertas y el botón de entrar (nunca un enlace de pago).
     !conElTope && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} invitado volverA={`/i/${portal.slug}`} />

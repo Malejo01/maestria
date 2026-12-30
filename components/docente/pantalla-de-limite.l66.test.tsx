@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { PantallaDeLimite } from './pantalla-de-limite'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { cuerpoDeBloqueo } from '@/lib/planes'
 import { PLAN } from '@/lib/textos'
 
 /** L66 · El muro del tope de tareas dice cuándo vuelve a poder y qué sigue pudiendo hacer. Datos ficticios. */
-const pintar = (vuelveEl: string | null) =>
+const pintar = (vuelveEl: string | null, extra: Partial<Parameters<typeof PantallaDeLimite>[0]> = {}) =>
   render(
     <Dialog open>
       <DialogContent>
-        <PantallaDeLimite bloqueo={cuerpoDeBloqueo({ estado: 'gratis', tipo: 'particular', nivel: 0, alumnos: 2, cupo: 2, cupoGratis: 2, cuestionarios: 10, topeCuestionarios: 10, vuelveEl } as never, 'tope_cuestionarios', {})} onVolver={() => {}} />
+        <PantallaDeLimite bloqueo={cuerpoDeBloqueo({ estado: 'gratis', tipo: 'particular', nivel: 0, alumnos: 2, cupo: 2, cupoGratis: 2, cuestionarios: 10, topeCuestionarios: 10, vuelveEl } as never, 'tope_cuestionarios', {})} onVolver={() => {}} {...extra} />
       </DialogContent>
     </Dialog>,
   )
@@ -29,5 +29,30 @@ describe('PantallaDeLimite · tope de tareas', () => {
     pintar(null)
     expect(screen.queryByText(/Podés armar otra desde/)).toBeNull()
     expect(screen.getByText(PLAN.limite.mientrasTanto)).toBeTruthy()
+  })
+})
+
+describe('PantallaDeLimite · el camino del banco con el tope', () => {
+  const botonDelBanco = () => screen.queryByRole('link', { name: PLAN.limite.armarConMiBanco })
+
+  it('sin saber que hay preguntas en su banco, ni lo promete ni lo ofrece', () => {
+    pintar(null)
+    expect(screen.getByText(PLAN.limite.mientrasTanto).textContent).not.toMatch(/banco/)
+    expect(botonDelBanco()).toBeNull()
+  })
+
+  it('con banco: la frase lo dice, el botón principal lleva a él y «Volver» queda', () => {
+    pintar(null, { conBanco: true })
+    expect(screen.getByText(PLAN.limite.mientrasTantoConBanco)).toBeTruthy()
+    expect(botonDelBanco()?.getAttribute('href')).toBe('/teacher/banco')
+    expect(screen.getByRole('button', { name: PLAN.limite.volver })).toBeTruthy()
+  })
+
+  it('con las suficientes elegidas, arma con ellas en lugar de mandar al banco', () => {
+    const onArmar = vi.fn()
+    pintar(null, { conBanco: true, armarConElegidas: { n: 7, onArmar } })
+    fireEvent.click(screen.getByRole('button', { name: 'Armar con las 7 que elegiste' }))
+    expect(onArmar).toHaveBeenCalled()
+    expect(botonDelBanco()).toBeNull()
   })
 })

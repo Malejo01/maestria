@@ -178,7 +178,8 @@ for (const ancho of [390, 1280] as const) {
       const limite = page.getByRole('dialog')
       await expect(limite.getByText(PLAN.limite.tituloCuestionarios(TOPE, TOPE))).toBeVisible({ timeout: 60_000 })
       await expect(limite.getByText(/^Podés armar otra desde el /)).toBeVisible()
-      await expect(limite.getByText(PLAN.limite.mientrasTanto)).toBeVisible()
+      await expect(limite.getByText(PLAN.limite.mientrasTantoConBanco)).toBeVisible()
+      await expect(limite.getByRole('link', { name: PLAN.limite.armarConMiBanco })).toBeVisible()
       await paso('11-tope')
 
       // Los errores de consola de todo el camino.

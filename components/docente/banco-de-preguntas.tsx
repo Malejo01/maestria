@@ -19,6 +19,7 @@ import type { QuestionType } from '@/lib/types'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AvisoDeClave } from '@/components/docente/aviso-de-clave'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
+import { MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { BANCO as T, BANCO_GUARDADAS as G, ENSAYO, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -427,9 +428,15 @@ export function ElegirDelBanco({
   temas,
   elegidas,
   onCambiar,
+  conTope,
+  conBancoDelPrograma,
 }: {
   materiaId: number
   temas: string[]
+  /** L66: con el tope de tareas del gratis, la IA no completa. */
+  conTope?: boolean
+  /** L66: hay preguntas del banco del programa para lo que se está armando. */
+  conBancoDelPrograma?: boolean
   elegidas: Map<string, PreguntaDelBanco>
   onCambiar: (m: Map<string, PreguntaDelBanco>) => void
 }) {
@@ -458,7 +465,7 @@ export function ElegirDelBanco({
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogTitle className="text-texto">{T.elegirTitulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{T.elegirDetalle}</DialogDescription>
+          <DialogDescription className="text-texto-suave">{!conTope ? T.elegirDetalle : conBancoDelPrograma ? T.elegirDetalleConTopeYBancoDelPrograma : T.elegirDetalleConTope(MIN_PREGUNTAS_POR_TAREA)}</DialogDescription>
           <label className="cuerpo-s flex min-h-11 items-center gap-2 text-texto">
             <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={soloTemas} onChange={(e) => setSoloTemas(e.target.checked)} />
             {T.soloTemas}
