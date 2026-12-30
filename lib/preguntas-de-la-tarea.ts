@@ -49,6 +49,7 @@ export interface PreguntaMasErrada {
 export interface CuestionarioDeLaTarea {
   quizId: number
   materiaId: number
+  /** Solo con `question`: es lo único que se compara y lo único que se trae de la base. */
   preguntas: readonly unknown[]
 }
 

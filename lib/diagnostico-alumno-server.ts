@@ -38,7 +38,10 @@ export async function leerResultadoParaElAlumno(userId: string, asignacionId: nu
 
   // Todas las asignaciones de ese diagnóstico en ese grupo: el diagnóstico está cerrado según ellas.
   const hermanas = (await sql`
-    SELECT a.id AS assignment_id, a.due_at, q.id, q.questions, q.selected_topics
+    SELECT a.id AS assignment_id, a.due_at, q.id,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p -> 'id', 'topic', p -> 'topic', 'topicName', p -> 'topicName') ORDER BY n)
+             FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) WITH ORDINALITY AS e(p, n)), '[]'::jsonb) AS questions,
+           q.selected_topics
     FROM classroom_assignments a
     JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
     WHERE a.classroom_id = ${Number(tarea.classroom_id)} AND q.diagnostico_id = ${Number(tarea.diagnostico_id)}

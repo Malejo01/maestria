@@ -46,6 +46,7 @@ export function temaDePregunta(
   return { id: `sin-tema:${nombre}`, nombre }
 }
 
+/** De cada pregunta usa solo `id`, `topic` y `topicName`: es lo único que traen de la base las tres lecturas. Si usa otro campo, sumarlo ahí. */
 export function preguntasDelCuestionario(
   preguntas: unknown[],
   temas: { id: string; name: string }[],

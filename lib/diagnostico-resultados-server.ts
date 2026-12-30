@@ -97,7 +97,10 @@ export async function leerResultados(
   const ids = diagnosticos.map((d) => Number(d.id))
 
   const cuestionarios = (await sql`
-    SELECT q.id, q.title, q.unidad_id, q.questions, q.selected_topics, q.diagnostico_id, a.id AS assignment_id
+    SELECT q.id, q.title, q.unidad_id,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('id', p -> 'id', 'topic', p -> 'topic', 'topicName', p -> 'topicName') ORDER BY n)
+             FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) WITH ORDINALITY AS e(p, n)), '[]'::jsonb) AS questions,
+           q.selected_topics, q.diagnostico_id, a.id AS assignment_id
     FROM teacher_quizzes q
     LEFT JOIN classroom_assignments a ON a.teacher_quiz_id = q.id AND a.classroom_id = ${grupo.classroomId}
     WHERE q.diagnostico_id = ANY(${ids}) AND q.user_id = ${teacherId}
