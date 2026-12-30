@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
-import { diasHastaElExamen, puedeGenerar } from '@/lib/autodidacta'
+import { diasHastaElExamen, hayPaseALaVenta, puedeGenerar, seOfreceElPase } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import { destinoDelPaso, fotoDeNiveles, mensajeDeProgreso, verFoto, type MensajeDeProgreso as Mensaje } from '@/lib/autodidacta-progreso'
 import { AUTODIDACTA, AUTODIDACTA_PROGRESO as P, MENSAJE_DE_PROGRESO as T } from '@/lib/textos'
@@ -21,6 +21,7 @@ export function MensajeDeProgreso({
   alElegir,
   sinPlan = false,
   sinCupo = null,
+  alVerElPase,
 }: {
   mensaje: Mensaje
   alElegir: (paso: Mensaje['paso']) => void
@@ -28,6 +29,8 @@ export function MensajeDeProgreso({
   sinPlan?: boolean
   /** C693 · El aviso de cupo, cuando no quedan prácticas: va en el lugar de «Practicar <tema>». */
   sinCupo?: string | null
+  /** L69-8 · Con el pase a la venta, debajo del aviso de cupo va «Ver el pase de la materia». */
+  alVerElPase?: () => void
 }) {
   const { paso } = mensaje
   const boton = paso.tipo === 'practicar' ? T.practicar(paso.tema) : paso.tipo === 'simulacro' ? T.simulacro : T.plan
@@ -62,7 +65,10 @@ export function MensajeDeProgreso({
         </li>
       </ul>
       {sinCupo && paso.tipo === 'practicar' ? (
-        <p className="cuerpo-s pt-1 text-texto">{sinCupo}</p>
+        <div className="space-y-1 pt-1">
+          <p className="cuerpo-s text-texto">{sinCupo}</p>
+          {alVerElPase && <Boton variante="secundario" onClick={alVerElPase} className="h-auto min-h-11 whitespace-normal">{T.verElPase}</Boton>}
+        </div>
       ) : !(sinPlan && paso.tipo === 'plan') && (
         <div className="space-y-1 pt-1">
           <p className="nota text-texto-suave">{paso.tipo === 'simulacro' ? T.poco : T.queConviene}</p>
@@ -89,6 +95,7 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
   const [mensaje, setMensaje] = useState<Mensaje | null>(null)
   const [enPortal, setEnPortal] = useState(false)
   const [sinCupo, setSinCupo] = useState<string | null>(null)
+  const [hayPase, setHayPase] = useState(false)
 
   useEffect(() => {
     if (esperar === null) return
@@ -109,6 +116,9 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
       setEnPortal(Boolean(res.data.portal))
       const { acceso } = res.data
       setSinCupo(!acceso || puedeGenerar(acceso, 'practica') ? null : acceso.basico ? AUTODIDACTA.lista.sinCupoDelMes : AUTODIDACTA.lista.sinCupo)
+      // L69-8: la misma regla de la materia (el servidor ya deja sin precio y sin ofertas lo que no se puede pagar). El portal no lo ofrece.
+      const ofrece = Boolean(acceso) && seOfreceElPase({ acceso, fechaExamen: res.data.fechaExamen, hoy: new Date() })
+      setHayPase(!res.data.portal && hayPaseALaVenta(ofrece ? res.data.precioPase : null, res.data.ofertas))
       // ux84: los mismos temas que «Para reforzar» de la materia: los del programa de hoy.
       const delPrograma = res.data.unidades ? new Set(res.data.unidades.flatMap((u) => u.topics.map((t) => t.name))) : null
       const estados = delPrograma ? res.data.estados.filter((e) => delPrograma.has(e.tema)) : res.data.estados
@@ -121,7 +131,7 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
 
   return (
     <div role="status" aria-live="polite" data-progreso-tras-practica="">
-      {mensaje && <MensajeDeProgreso mensaje={mensaje} sinPlan={enPortal} sinCupo={sinCupo} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />}
+      {mensaje && <MensajeDeProgreso mensaje={mensaje} sinPlan={enPortal} sinCupo={sinCupo} alVerElPase={hayPase ? () => irA(`/autodidacta/${materiaId}`) : undefined} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />}
     </div>
   )
 }

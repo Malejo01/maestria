@@ -9207,6 +9207,8 @@ export const EMBUDO_FILTRO = {
 /** BK4 · Después de practicar: qué se movió, qué sigue costando y qué conviene hacer ahora. Sin racha, sin porcentaje, sin nota. */
 export const MENSAJE_DE_PROGRESO = {
   titulo: 'Lo que se movió con tu práctica',
+  /** Borrador L69 · Sin prácticas gratis y con el pase a la venta. */
+  verElPase: 'Ver el pase de la materia',
   primera: 'Es tu primera práctica de esta materia, así que todavía no hay con qué comparar. Con las próximas vas a ver qué se mueve.',
   subio: (tema: string, nivel: string) => `${tema} subió a ${nivel}.`,
   bajo: (tema: string) => `${tema} bajó un nivel. Pasa cuando un tema todavía no está firme: con otra práctica se recupera.`,
