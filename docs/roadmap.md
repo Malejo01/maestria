@@ -2,6 +2,35 @@
 
 Documento vivo. Última actualización: **28 de diciembre de 2026, noche** (estado arriba; el resto del bloque es del 22/12) (loop del 19/12, de BV a COM, con `loop5`, el hotfix #584, BW, `loop6` y `loop7/pre`: arriba; el cierre del loop del 10, 11 y 12/12, con BO, BR7–BR15 y LS170–LS505, debajo; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
+## 📣 Comercialización y publicidad (enero 2027)
+
+Fuente: [publicidad-enero-2027.md](tandas/publicidad-enero-2027.md) (N1–N10, decidido por Mauro el 29/12) y [despues-de-l48-2026-12-29.md](tandas/despues-de-l48-2026-12-29.md) (M1–M4). La regla de trabajo es [trabajo-continuo.md](tandas/trabajo-continuo.md).
+
+**Prioridad de desarrollo en enero (N6):** lo que venden los anuncios. Hasta el 15/1, N3 (H1, H2 y H4), K1–K4 y `/alumnos`. Desde el 18/1, LTI 1.3 para Moodle.
+
+**Hitos de N3:** MaestrIA no se prende si falta alguno. Se revisan el sábado 9/1.
+
+| Hito | Qué | Quién |
+|---|---|---|
+| H1 | El píxel y el embudo de docentes midiendo en producción | A (L60-1, L60-4); Mauro crea el píxel |
+| H2 | El recorrido completo en producción de un docente nuevo que llega del anuncio, hasta mandar una tarea, sin errores. En producción solo se lee; los agentes lo reproducen en staging | A (L61) |
+| H3 | Banco suficiente en las materias del anuncio (Matemática de secundaria) | Claude |
+| H4 | `/profes` y `/profes/a1–a3` con un solo botón y nada que la app no haga | A (L60-5) |
+
+**Calendario:**
+
+| Cuándo | Qué |
+|---|---|
+| 29–31/12 | Merges de la #601 y la #603 (Mauro); migraciones 085, 087, 091, 092 y 093, y `MAESTRIA_COORDINACION_TOTALES_LINK` (Claude). Mauro crea el píxel. |
+| 2–8/1 | Hitos H1–H4. Claude arma las campañas en pausa; Mauro sube los videos y habla con los directivos del instituto del piloto. |
+| Sábado 9/1 | Revisión de N3. Si falta algo, MaestrIA espera. |
+| Lunes 11/1 | Mauro prende las campañas (N2: $3.000 por día para MaestrIA, en 3 conjuntos de $1.000 por ángulo). El link del portal llega a los alumnos del instituto del piloto. Sin anuncios pagos para alumnos (C16). |
+| Lunes 18/1 | Primer informe con la regla N5 (costo por docente registrado: el ángulo que pase de $3.000 se pausa) y la decisión de N4 (autodidactas). Empieza LTI. |
+| 15/2 | Docentes de curso (plan Aula), con `/cursos`. |
+| 28/2 y 15/3 | Aviso y fin del piloto del instituto. |
+
+**Cola de A:** L60 (M1: medición por público, H1, H4) → L61 (H2, M2 `/alumnos`, vuelta de ux-ui) → M2 (`/cursos`, `/institutos`) → K20 («Cargar a mano») → M3 (LTI 1.3, con su ADR primero) → BS5 (Sentry y CSP).
+
 ## 👉 Lo que deja el loop del 19 al 22/12 (BV → COM) — leer primero
 
 > **Estado al 28/12 (noche):**
