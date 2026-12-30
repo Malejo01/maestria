@@ -24,6 +24,17 @@ const ANUNCIO = '/profes/a1?utm_source=meta&utm_content=a1'
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-A145M Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/128.0.6613.127 Mobile Safari/537.36'
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 
+/**
+ * En lugar de fbevents.js: manda a /tr lo que la app pide con `fbq('track', …)`, que con `autoConfig` apagado y
+ * `disablePushState` es lo único que el de verdad manda como PageView. `en` (la ruta) es para saber de dónde salió.
+ */
+const FBEVENTS_DE_PRUEBA = `(function () {
+  var f = window.fbq
+  function mandar(a) { if (a[0] === 'track') new Image().src = 'https://www.facebook.com/tr?ev=' + a[1] + '&en=' + encodeURIComponent(location.pathname) + '&n=' + Math.random() }
+  f.callMethod = function () { mandar(arguments) }
+  f.queue.splice(0).forEach(mandar)
+})()`
+
 const CELULARES = [
   { app: 'instagram-android', ua: `${ANDROID} Instagram 350.0.0.0.0 Android` },
   { app: 'instagram-iphone', ua: `${IPHONE} Instagram 350.0.0.0.0 (iPhone14,5; iOS 18_0)` },
@@ -37,22 +48,24 @@ for (const celular of CELULARES) {
     const context = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, userAgent: celular.ua, isMobile: true, hasTouch: true, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
     try {
       const aMeta: string[] = []
+      /** Los pedidos a facebook.com/tr con ev=PageView, con la ruta desde la que salieron. */
+      const vistas: string[] = []
       await context.route(A_META, (route) => {
-        aMeta.push(route.request().url())
-        return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* stub: nada llega a Meta */' })
+        const url = new URL(route.request().url())
+        aMeta.push(url.href)
+        if (url.pathname === '/tr' && url.searchParams.get('ev') === 'PageView') vistas.push(url.searchParams.get('en') ?? '')
+        return route.fulfill({ status: 200, contentType: 'application/javascript', body: url.pathname.endsWith('fbevents.js') ? FBEVENTS_DE_PRUEBA : '' })
       })
       await sinPrimeraVez(context)
       const page = await context.newPage()
       page.setDefaultTimeout(60_000)
-      const pageViews = () =>
-        page.evaluate(() => ((window as unknown as { fbq?: { queue?: unknown[][] } }).fbq?.queue ?? []).filter((a) => a[0] === 'track' && a[1] === 'PageView').length)
       const pideElPixel = () => aMeta.some((u) => u.includes('connect.facebook.net/en_US/fbevents.js'))
 
       // 1 · El anuncio: acepta las cookies y el píxel carga.
       await page.goto(ANUNCIO, { timeout: 120_000 })
       await contenido(page).getByRole('button', { name: 'Aceptar', exact: true }).click()
       await expect.poll(pideElPixel, { message: '/profes pide el píxel' }).toBe(true)
-      await expect.poll(pageViews).toBeGreaterThan(0)
+      await expect.poll(() => vistas).toEqual(['/profes/a1'])
 
       // 2 · «Empezar gratis» → el ingreso, con el origen y el ángulo.
       const empezar = contenido(page).locator('[data-empezar-profes]').first()
@@ -61,11 +74,19 @@ for (const celular of CELULARES) {
       await page.waitForURL(/\/sign-in\?/, { timeout: 120_000 })
       expect(Object.fromEntries(new URL(page.url()).searchParams)).toMatchObject({ rol: 'docente', callbackUrl: '/teacher', utm_source: 'meta', utm_content: 'a1' })
 
-      // Recargado, como si hubiera abierto el ingreso en frío: el píxel también carga acá.
+      // Llegando por el botón, sin recargar: el ingreso también cuenta su vista, una sola.
+      await expect.poll(() => vistas, { message: 'PageView del ingreso al llegar por el botón' }).toEqual(['/profes/a1', '/sign-in'])
+      await page.waitForTimeout(1500)
+      expect(vistas).toEqual(['/profes/a1', '/sign-in'])
+
+      // Recargado, como si hubiera abierto el ingreso en frío: el píxel también carga acá, y tampoco cuenta dos veces.
       aMeta.length = 0
+      vistas.length = 0
       await page.reload()
       await expect.poll(pideElPixel, { message: 'el ingreso pide el píxel' }).toBe(true)
-      await expect.poll(pageViews).toBeGreaterThan(0)
+      await expect.poll(() => vistas).toEqual(['/sign-in'])
+      await page.waitForTimeout(1500)
+      expect(vistas).toEqual(['/sign-in'])
 
       const google = contenido(page).getByRole('button', { name: INGRESO.conGoogle, exact: true })
       await expect(google).toBeVisible()

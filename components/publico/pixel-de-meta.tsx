@@ -1,7 +1,7 @@
 'use client'
 
 import Script from 'next/script'
-import { useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { useConsentimiento } from '@/lib/consentimiento-hook'
 import { hayMarcaSinPixel } from '@/lib/pixel-guardia'
 import { AvisoDeCookies } from './aviso-de-cookies'
@@ -24,11 +24,26 @@ function useMarcaSinPixel(): boolean {
  * `verContenido`, ViewContent. Incluye el aviso de cookies.
  * L60-1: el script queda vivo al navegar dentro de la app, así que no sigue los cambios de URL ni captura clics solo:
  * sin eso, quien entra por email desde el ingreso mandaba eventos desde las pantallas de alumno.
+ * L62: por lo mismo, al llegar sin recargar a otra pantalla que sí lo lleva («Empezar gratis» → el ingreso), la vista la
+ * cuenta este componente al montarse.
  */
 export function PixelDeMeta({ pixelId, verContenido = false }: { pixelId?: string | null; verContenido?: boolean }) {
   const consentimiento = useConsentimiento()
   const marcado = useMarcaSinPixel()
   const activo = pixelIdValido(pixelId) && !marcado
+  const aceptado = activo && consentimiento === 'si'
+  const contado = useRef(false)
+
+  // De layout: corre antes que el efecto de <Script>. Si `fbq` ya existe, lo dejó otra pantalla y el script no vuelve a
+  // correr; si no existe, la primera vista la manda el script.
+  useLayoutEffect(() => {
+    if (!aceptado || contado.current) return
+    contado.current = true
+    const { fbq } = window as unknown as { fbq?: (...args: string[]) => void }
+    if (!fbq) return
+    fbq('track', 'PageView')
+    if (verContenido) fbq('track', 'ViewContent')
+  }, [aceptado, verContenido])
 
   if (!activo) return null
   const id = pixelId.trim()
