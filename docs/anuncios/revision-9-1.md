@@ -65,6 +65,26 @@ correr solo e2e/l61-autodidacta-desde-alumnos.spec.ts e2e/l65-h3-banco-matematic
 - Las variables van también en el build: los encabezados de seguridad del píxel se fijan ahí.
 - El spec `eqh2-el-diagnostico-no-se-pierde` (de B) no está en este árbol: entra al bloque 4 cuando la #606 esté.
 
+## Ensayo sobre el build (30/12, L67-1), sobre e6e953025
+
+Build de producción en `:3200` contra staging, sin claves de IA; specs corridos desde `loop10/pre` (`l9pre`). **Incompleto: hay que repetirlo entero.** Se cortó por memoria y después staging dejó de responder (cuota de Neon, 402); no se reintentó.
+
+| Paso | Resultado |
+|---|---|
+| 0 · `chequeo-de-anuncios` (con `/i/instituto-demo`) | 10 páginas, sin fallas |
+| 1 · píxel y páginas de anuncio | 24 verdes, **4 rojos** |
+| 2 · docente nueva | 15 verdes, **3 rojos** |
+| 3 · semana y link del curso | **Cortado** al bajar la memoria libre a 4028 MB. `br2` 7 de 7 verdes; `l66-semana-uno` sin terminar |
+| 4 · «Me preparo solo» y banco (H3) | **Sin correr** |
+
+Los rojos (ninguno fue por la base):
+
+- **`l61-landings`, `/cursos` e `/institutos` a 390 y 1280:** el `href` del botón quedó sin las UTM. En el build las páginas salen con el botón ya dibujado sin ellas, y la hipótesis es que React no corrige el atributo al hidratar. El clic sí las lleva desde `/profes/a1` (`l62-anuncio-en-instagram`, verde); en `/cursos`, `/institutos` y `/alumnos` **no se probó el clic**. Copiar el link o abrirlo en otra pestaña las perdería; la cookie de origen igual queda. **Sin arreglar.**
+- **`l61-h2-docente-nueva` a 390 y 1280:** error de consola por `/_vercel/insights/script.js` (404), que solo existe en Vercel. Frena en el primer paso, así que **el recorrido de H2 no quedó probado**. El spec tiene que ignorar esa dirección.
+- **`k20-cargar-a-mano`:** `/admin/programas` dio 404. `ADMIN_EMAILS` está en `.env.local` y no en `.env.staging.local`, y el server con `--sin-ia` no lee el primero: hay que exportarla al levantarlo.
+
+Quedaron en staging los datos de `l66-semana-uno` que se cortó (`eqa-l66-mya2d9y8-390`, sus dos alumnas, su materia y su curso): borrarlos cuando vuelva la base.
+
 ## Chequeo de lo publicado (L66-1)
 
 Solo GET, sin cookies y sin tocar ninguna base. Revisa estado, canónica, imagen de vista previa, botón, píxel (C16), política de contenido y la cookie de origen. **Todavía no se corrió contra ningún servidor.**
