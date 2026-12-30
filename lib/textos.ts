@@ -911,6 +911,8 @@ export const FICHA_ALUMNO = {
     verSinDatos: (n: number) => (n === 1 ? 'Ver el tema sin datos' : `Ver los ${n} temas sin datos`),
     ocultarSinDatos: (n: number) => (n === 1 ? 'Ocultar el tema sin datos' : `Ocultar los ${n} temas sin datos`),
     sinDatosTodos: 'Todavía ningún tema tiene datos suficientes.',
+    /** Borrador (EQI5) · Respondió algo, pero no alcanza: «Sin datos» al lado de «Tareas 3 de 3» se contradecía. */
+    pocosDatos: 'Pocos datos',
   },
   errores: {
     titulo: 'Errores que se le repiten',
@@ -3190,6 +3192,8 @@ export const RESULTADOS = {
       insignia: 'Diagnóstico terminado',
       titulo: 'Ya armamos tu plan',
       subtitulo: 'Mirá en qué temas ya estás firme y cuáles conviene reforzar.',
+      /** Borrador L63 (ux84): para cuando no hay ningún tema firme. */
+      subtituloSinFirmes: 'Mirá cómo te fue en cada tema y cuáles conviene reforzar.',
     },
     /** Borrador (EQG1) · Mientras se guarda: el plan sale de ese avance. */
     diagnosticoGuardando: {

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
-import { CARGA_FALLIDA, GUARDADO_DEL_RESULTADO, MI_PROGRESO } from '@/lib/textos'
+import { CARGA_FALLIDA, GUARDADO_DEL_RESULTADO, MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { dejarPasar } from '@/tests/lib/turnos'
@@ -180,6 +180,14 @@ describe('/history — los filtros (AF4)', () => {
 })
 
 describe('/history — un intento se abre y se cierra (AF4)', () => {
+  it('EQI2 · «Explicame el error» manda la materia del intento (sin ella, la IA explicaba para «General»)', async () => {
+    await dibujar()
+    await userEvent.click(await esperarBotonDe('Álgebra de Prueba'))
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(RESULTADOS.explicarError) }))
+    const pedido = vi.mocked(fetch).mock.calls.find(([url]) => url === '/api/explain-error')
+    expect(JSON.parse(String(pedido?.[1]?.body))).toMatchObject({ topic: 'Tema', subject: 'Álgebra de Prueba' })
+  })
+
   it('es un botón real con aria-expanded; abrir lee el detalle de ESE intento una sola vez', async () => {
     await dibujar()
     const boton = await esperarBotonDe('Álgebra de Prueba')

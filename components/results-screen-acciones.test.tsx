@@ -45,8 +45,9 @@ describe('LS118a3 · ResultsScreen · estructura de las acciones con una región
       useAppStore.setState({ currentQuiz: { config: simulacro, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } })
     })
     render(<ResultsScreen />)
-    const acciones = screen.getByRole('region', { name: RESULTADOS.acciones })
-    const apilado = acciones.firstElementChild as HTMLElement
+    // EQI3: también en «Me preparo solo» va en el contenido y no en la barra fija.
+    expect(screen.getByRole('region', { name: RESULTADOS.acciones }).querySelector('[data-anuncio]')).toBeNull()
+    const apilado = document.querySelector('main [data-mas-practica]') as HTMLElement
     const region = apilado.querySelector('[data-anuncio]') as HTMLElement
     expect(region, 'PracticaExtra está en las acciones').not.toBeNull()
     // El caso que daba el margen: la región viva es el último hijo (no hay revancha ni la fila de botones).

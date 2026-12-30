@@ -481,7 +481,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     nodo.focus()
   }, [attempts, cuantosIntentos])
 
-  const handleExplainError = async (answer: AttemptAnswer) => {
+  const handleExplainError = async (answer: AttemptAnswer, materia: string) => {
     if (answer.question_type === 'short_answer') return
     const key = `${answer.id}`
     if (explanations[key]) return
@@ -496,7 +496,9 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
           questionType: answer.question_type,
           selectedText: formatAttemptAnswerText(answer, 'selected'),
           correctText: formatAttemptAnswerText(answer, 'correct'),
-          topic: answer.topic_name
+          topic: answer.topic_name,
+          // EQI2: sin la materia, la explicación salía para «General».
+          subject: materia,
         })
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -659,7 +661,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                             alReintentar={() => void cargarDetalle(attempt.id)}
                             explicaciones={explanations}
                             explicando={loadingExplanation}
-                            alExplicar={handleExplainError}
+                            alExplicar={(respuesta) => void handleExplainError(respuesta, attempt.subject)}
                           />
                         </NotacionDeLaMateria>
                       </IntentoDelHistorial>

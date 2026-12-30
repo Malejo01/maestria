@@ -3,7 +3,7 @@
 import { destinoParaVolverAEntrar, esRespuestaDeSesionVencida } from '@/lib/sesion-vencida'
 import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
-import { puedeGenerar, resultadoPorTema, type Acceso } from '@/lib/autodidacta'
+import { estadoPorTema, puedeGenerar, resultadoPorTema, type Acceso } from '@/lib/autodidacta'
 import Link from 'next/link'
 import { SESION_VENCIDA, MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERANDO, GUARDADO_DEL_RESULTADO, PANTALLA_DE_RESULTADOS as PR, PORTAL_MATERIA, RESULTADOS, TEXTOS_SUELTOS, VENTANA_DE_EXPLICACION as VE } from '@/lib/textos'
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
@@ -537,6 +537,8 @@ export function ResultsScreen() {
           difficulty: config.difficulty,
           topics: config.topics,
           mode,
+          // EQI2: las preferencias de la docente valen también para lo que se arma de nuevo.
+          ...(config.pedagogyContext ? { pedagogyContext: config.pedagogyContext } : {}),
           questionCount: config.questionCount,
           // EQE5.11: en «Me preparo solo» (y en el portal) sale por la materia: cuenta en su cupo y usa su banco, como una práctica más.
           ...(config.autodidacta ? { teacherProgramId: config.autodidacta.programId, autodidactaTipo: config.autodidacta.tipo } : {}),
@@ -700,7 +702,10 @@ export function ResultsScreen() {
     if (config?.autodidacta && (esDiagnosticoAutodidacta || esSimulacroAutodidacta)) {
       // EQG1 · El plan se arma con el avance: si no se guardó, no se dice que está armado.
       const t = !esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.simulacro : falloAutodidacta ? RESULTADOS.autodidacta.diagnosticoSinGuardar : estadoDelEnvio === 'enviando' ? RESULTADOS.autodidacta.diagnosticoGuardando : RESULTADOS.autodidacta.diagnostico
-      return { badgeText: t.insignia, title: t.titulo, subtitle: t.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+      const porTema = resultadoPorTema(answers.filter(isGraded))
+      const hayFirmes = estadoPorTema(porTema.map((p) => p.tema), [{ por_tema: porTema }]).some((p) => p.estado === 'sabido')
+      const subtitulo = t === RESULTADOS.autodidacta.diagnostico && !hayFirmes ? RESULTADOS.autodidacta.diagnostico.subtituloSinFirmes : t.subtitulo
+      return { badgeText: t.insignia, title: t.titulo, subtitle: subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
     }
     if (esPrueba) return { title: RESULTADOS.prueba.titulo, subtitle: RESULTADOS.prueba.subtitulo }
     // BV10: el invitado del portal que acertó menos de la mitad lee un tono amable (la cuenta sigue con el de siempre).
@@ -773,7 +778,7 @@ export function ResultsScreen() {
   }
 
   // EQC14.3 · Fijas abajo quedan solo las salidas: practicar y rehacer van en el contenido, después de la nota (el pie fijo ocupaba casi
-  // media pantalla a 320 px). En «Me preparo solo» siguen en el pie, junto a «Volver a mi plan».
+  // media pantalla a 320 px). EQI3: también en «Me preparo solo» y el portal: abajo queda solo la vuelta a la materia.
   const practicaExtra = !config?.previewOnly && (config?.assignmentId || config?.practicaDeTarea) && (
     <PracticaExtra asignacionId={Number(config.assignmentId ?? config.practicaDeTarea)} />
   )
@@ -1013,11 +1018,13 @@ export function ResultsScreen() {
             </Button>
           </div>
         )}
-        {!config?.autodidacta && (practicaExtra || revancha || volverAIntentar) && (
+        {(practicaExtra || revancha || volverAIntentar || enlaceElegirOtra) && (
           <div className="mx-auto flex w-full max-w-md flex-col gap-2.5" data-mas-practica>
             {practicaExtra}
             {revancha}
             {volverAIntentar}
+            {/* BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */}
+            {enlaceElegirOtra}
           </div>
         )}
 
@@ -1233,24 +1240,10 @@ export function ResultsScreen() {
               </a>
             </Button>
           )}
-          {/* BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */}
-          {/* DD5 (DC3.4): si «Volver a intentar» también sale, los dos van en el mismo contenedor (abajo) para que `gap-x-6` actúe. */}
-          {config?.autodidacta?.portal && !(results.passed && conRevancha) && (
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1" data-pie-elegir-otra>
-              {enlaceElegirOtra}
-            </div>
-          )}
-          {/* P4: otra práctica igual a la tarea, con preguntas nuevas (no cuenta como intento). */}
-          {config?.autodidacta && practicaExtra}
-          {config?.autodidacta && revancha}
-
-          {!sinRevanchaAutodidacta && (
-          <div className={cn('relative z-10 flex flex-wrap', config?.autodidacta ? (config.autodidacta.portal ? 'items-center justify-center gap-x-6 gap-y-1' : 'justify-center gap-x-6 gap-y-2.5') : 'gap-2.5')} data-pie-resultados>
-            {config?.autodidacta?.portal && results.passed && conRevancha && enlaceElegirOtra}
-            {config?.autodidacta && volverAIntentar}
-
-            {/* BK7: en «Me preparo solo» las salidas son «Volver a mi plan» y «Volver a intentar»: «Historial» y «Continuar» duplican. */}
-            {isAlumno && !config?.autodidacta && (
+          {/* BK7: en «Me preparo solo» la salida es la vuelta a la materia: «Historial» y «Continuar» duplican. */}
+          {!config?.autodidacta && (
+          <div className="relative z-10 flex flex-wrap gap-2.5" data-pie-resultados>
+            {isAlumno && (
               <Button
                 variant="outline"
                 onClick={handleGoToHistory}
@@ -1263,7 +1256,6 @@ export function ResultsScreen() {
               </Button>
             )}
 
-            {!config?.autodidacta && (
             <Button
               onClick={handleGoHome}
               className={cn(
@@ -1276,7 +1268,6 @@ export function ResultsScreen() {
               <Home className="w-4 h-4" />
               <span>{PR.continuar}</span>
             </Button>
-            )}
           </div>
           )}
         </div>

@@ -13,7 +13,7 @@ vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => <p>P
 
 import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
-import { AUTODIDACTA, DIAGNOSTICO_TERMINADO } from '@/lib/textos'
+import { AUTODIDACTA, DIAGNOSTICO_TERMINADO, RESULTADOS } from '@/lib/textos'
 import type { Answer, QuizConfig, Question } from '@/lib/types'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 import { dejarPasar } from '@/tests/lib/turnos'
@@ -187,6 +187,18 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     await waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('Ya armamos tu plan'))
     expect(document.body.textContent).not.toContain('Práctica terminada')
     expect(document.body.textContent).not.toMatch(/Seguí practicando/)
+  })
+
+  it('EQI1: sin ningún tema firme no promete temas firmes; con uno, sí', async () => {
+    const { diagnostico: T } = RESULTADOS.autodidacta
+    mostrar(autodidacta('diagnostico'), mal)
+    await waitFor(() => expect(document.body.textContent).toContain(T.subtituloSinFirmes))
+    cleanup()
+    act(() => {
+      useAppStore.setState({ currentQuiz: { config: autodidacta('diagnostico'), questions: [pregunta, { ...pregunta, id: 'q2' }], currentIndex: 1, answers: [bien, { ...bien, questionId: 'q2' }], startedAt: null } })
+    })
+    render(<ResultsScreen />)
+    await waitFor(() => expect(document.body.textContent).toContain(T.subtitulo))
   })
 
   it('BK5a: el simulacro dice «Simulacro terminado · Así venís», sin revancha ni «Volver a intentar», y un solo botón', () => {

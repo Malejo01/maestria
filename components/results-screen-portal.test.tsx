@@ -93,37 +93,16 @@ describe('EQD2.5 · guardar con Google desde el resultado', () => {
   })
 })
 
-describe('DC3.4 · el pie de resultados: áreas táctiles', () => {
-  it('«Elegir otra materia» mide min-h-11 y va en una fila flex-wrap centrada con gap-x-6', () => {
+describe('EQI3 · abajo queda solo «Volver a la materia»', () => {
+  it('«Elegir otra materia» y «Volver a intentar» van en el contenido, fuera de la barra fija, y miden min-h-11', () => {
     montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
-    const enlace = screen.getByRole('link', { name: PORTAL_MATERIA.elegirOtra })
-    expect(enlace.className).toContain('min-h-11')
-    const fila = enlace.closest('[data-pie-resultados]') as HTMLElement
-    expect(fila.className).toContain('flex flex-wrap')
-    expect(fila.className).toContain('justify-center')
-    expect(fila.className).toContain('gap-x-6')
-  })
-
-  it('«Volver a intentar» mide min-h-11 y su fila es flex-wrap, centrada y con gap-x-6', () => {
-    montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
-    const boton = screen.getByRole('button', { name: PANTALLA_DE_RESULTADOS.volverAIntentar })
-    expect(boton.className).toContain('min-h-11')
-    const fila = boton.closest('[data-pie-resultados]') as HTMLElement
-    expect(fila.className).toContain('flex-wrap')
-    expect(fila.className).toContain('justify-center')
-    expect(fila.className).toContain('gap-x-6')
-  })
-
-  it('DD5: con «Volver a intentar», «Elegir otra materia» y «Volver a intentar» comparten el mismo contenedor flex y el segundo pierde flex-1', () => {
-    montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
-    const enlace = screen.getByRole('link', { name: PORTAL_MATERIA.elegirOtra })
-    const boton = screen.getByRole('button', { name: PANTALLA_DE_RESULTADOS.volverAIntentar })
-    const fila = boton.closest('[data-pie-resultados]') as HTMLElement
-    expect(fila.contains(enlace)).toBe(true)
-    expect(fila.className).toContain('gap-x-6')
-    expect(fila.className).toContain('gap-y-1')
-    expect(fila.className).toContain('items-center')
-    expect(boton.className).not.toContain('flex-1')
-    expect(boton.className).not.toContain('min-w-36')
+    const barra = document.querySelector('[data-quiz-action-bar]') as HTMLElement
+    expect(barra.querySelectorAll('a, button')).toHaveLength(1)
+    expect(barra.textContent).toContain(PORTAL_MATERIA.volverALaMateria)
+    const enContenido = document.querySelector('main [data-mas-practica]') as HTMLElement
+    for (const control of [screen.getByRole('link', { name: PORTAL_MATERIA.elegirOtra }), screen.getByRole('button', { name: PANTALLA_DE_RESULTADOS.volverAIntentar })]) {
+      expect(enContenido.contains(control)).toBe(true)
+      expect(control.className).toContain('min-h-11')
+    }
   })
 })

@@ -29,6 +29,7 @@ export function IntentoDelInvitado({ attempt, answers }: { attempt: QuizAttempt;
           selectedText: formatAttemptAnswerText(respuesta, 'selected'),
           correctText: formatAttemptAnswerText(respuesta, 'correct'),
           topic: respuesta.topic_name,
+          subject: attempt.subject,
         }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)

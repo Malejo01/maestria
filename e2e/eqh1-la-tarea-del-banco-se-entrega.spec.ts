@@ -7,7 +7,7 @@
  *   E2E_BASE=http://localhost:3410 npx playwright test e2e/eqh1-la-tarea-del-banco-se-entrega.spec.ts
  */
 import { expect, test } from '@playwright/test'
-import { sqlDeStaging } from './ayudas'
+import { contenido, sqlDeStaging } from './ayudas'
 import { BASE, crearGrupoConTarea, esperarHidratacion, HAY_STAGING, invitadoEnElGrupo, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, type Grupo } from './az-ayudas'
 
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
@@ -76,7 +76,7 @@ for (const ancho of [390, 1280]) {
     const page = await grupo.docente.newPage()
     await page.setViewportSize({ width: ancho, height: 844 })
     await page.goto('/teacher')
-    const semana = page.locator('[data-fila-semana]').filter({ hasText: 'Lucía Prueba AZ' })
+    const semana = contenido(page).locator('[data-fila-semana]').filter({ hasText: 'Lucía Prueba AZ' })
     await expect(semana).toBeAttached({ timeout: 60_000 })
     if (ancho === 390) {
       await esperarHidratacion(page)
@@ -87,7 +87,7 @@ for (const ancho of [390, 1280]) {
     await semana.getByRole('link', { name: 'Lucía Prueba AZ', exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/teacher/alumnos/${alumno.id}`), { timeout: 60_000 })
     // Tres respuestas no alcanzan para decir cómo viene: el tema se ve igual, sin tener que abrirlo.
-    await expect(page.locator('[data-temas-sin-datos] > li').first()).toBeVisible({ timeout: 60_000 })
+    await expect(contenido(page).locator('[data-temas-sin-datos] > li').first()).toBeVisible({ timeout: 60_000 })
     await page.screenshot({ path: info.outputPath(`ficha-${ancho}.png`), fullPage: true })
 
     const creado = await page.request.post(`/api/teacher/alumnos/${alumno.id}/informes`, { data: { proximosPasos: '' } })
@@ -97,7 +97,7 @@ for (const ancho of [390, 1280]) {
     const familia = await browser.newContext({ baseURL: BASE, viewport: { width: ancho, height: 844 } })
     const otra = await familia.newPage()
     await otra.goto(`/informe/${token}`)
-    const informe = otra.locator('[data-informe-familia]')
+    const informe = contenido(otra).locator('[data-informe-familia]')
     await expect(informe.getByRole('heading', { name: 'Lo que está trabajando' })).toBeVisible({ timeout: 60_000 })
     await expect(informe).not.toContainText('Todavía sin datos')
     await otra.screenshot({ path: info.outputPath(`informe-${ancho}.png`), fullPage: true })

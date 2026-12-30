@@ -49,6 +49,8 @@ describe('BM2e · la ficha sin muro', () => {
     const pocos = { ...inicial, ficha: { ...inicial.ficha, temas: [tema('Energía', 2, 4, 'sin_datos'), tema('Calor', 3, 4, 'sin_datos')] } } as unknown as FichaInicial
     render(<FichaAlumno userId="alu-1" inicial={pocos} />)
     expect(document.querySelectorAll('[data-temas-sin-datos] > li')).toHaveLength(2)
+    // EQI5: respondieron algo: «Pocos datos», no «Sin datos».
+    expect(screen.getAllByText(FICHA_ALUMNO.temas.pocosDatos).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar los 2 temas sin datos' }))
     expect(document.querySelector('[data-temas-sin-datos]')).toBeNull()
   })

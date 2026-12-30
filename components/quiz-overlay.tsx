@@ -103,7 +103,11 @@ export function QuizOverlay() {
   // visible way out.
   // COM9b: `aria-describedby={undefined}` va explícito: la capa es la pantalla entera, no hay un texto que la describa, y tests/dialogos-con-nombre.test.ts lo exige.
   return (
-    <div ref={capa} {...{ [ATRIBUTO_DE_LA_CAPA]: '' }} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className="fixed inset-0 z-40 bg-background overflow-y-auto outline-none">
+    <div ref={capa} {...{ [ATRIBUTO_DE_LA_CAPA]: '' }} role="dialog" aria-modal="true" aria-label={CUESTIONARIO_A_PANTALLA.etiqueta} aria-describedby={undefined} tabIndex={-1} className={cn(
+        'fixed inset-0 z-40 bg-background overflow-y-auto outline-none',
+        // EQI4: en los resultados, lo que toma el foco con el teclado queda arriba de la barra fija y no debajo.
+        activeView === 'results' && 'scroll-pb-[calc(var(--alto-barra-de-accion,0px)+1rem)]',
+      )}>
       {activeView === 'loading' && <LoadingScreen />}
       {/* EQE5.5: la coma o el punto decimal, según la materia del cuestionario. */}
       <NotacionDeLaMateria materia={currentQuiz.config?.subjectName} area={currentQuiz.config?.area}>

@@ -711,6 +711,7 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
   const empiezaFlojo = tema.estado === 'sin_datos' && esEmpiezaFlojo(tema.correctas, tema.calificadas)
   const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO && !empiezaFlojo
+  const chip = tema.estado === 'sin_datos' && tema.calificadas > 0 ? T.temas.pocosDatos : CHIP_TEMA[tema.estado]
   const fuentes = (['diagnostico', 'tareas', 'practica'] as const)
     .map((id) => ({ nombre: T.temas.fuente[id], correctas: tema.fuentes?.[id].correctas ?? 0, calificadas: tema.fuentes?.[id].calificadas ?? 0 }))
     .filter((f) => f.calificadas > 0)
@@ -725,11 +726,11 @@ function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
             {TEMA_CON_MATERIA(tema.tema, tema.materia)}
           </span>
           {/* El nombre del botón empieza por lo que dice el chip (WCAG 2.5.3): con «Empieza flojo», ese texto. */}
-          <OrigenDelTema origen={tema.origen} estado={empiezaFlojo ? T.temas.empiezaFlojo(tema.correctas, tema.calificadas) : CHIP_TEMA[tema.estado]} className="shrink-0">
+          <OrigenDelTema origen={tema.origen} estado={empiezaFlojo ? T.temas.empiezaFlojo(tema.correctas, tema.calificadas) : chip} className="shrink-0">
             {empiezaFlojo ? (
               <ChipTema tema={T.temas.empiezaFlojo(tema.correctas, tema.calificadas)} estado="flojo" anuncio={null} />
             ) : (
-              <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+              <ChipTema tema={chip} estado={tema.estado} anuncio={null} />
             )}
           </OrigenDelTema>
         </span>
