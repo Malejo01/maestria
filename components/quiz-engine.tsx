@@ -1494,6 +1494,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
             {!alFinal && answerState.isCorrect !== null && (
               <p aria-hidden="true" data-resultado-en-la-barra="" className={cn('cuerpo-s font-bold text-center', answerState.isCorrect ? 'text-logrado' : 'text-flojo')}>
                 {answerState.isCorrect ? VEREDICTO.correcto : VEREDICTO.incorrecto}
+                {/* La letra es la de la opción en pantalla. Nunca se nombra la correcta. */}
+                {!answerState.isCorrect && answerState.selection.type === 'multiple_choice' && answerState.selection.value !== null && `. ${ME.marcaste(String.fromCharCode(65 + answerState.selection.value))}`}
               </p>
             )}
             <Button

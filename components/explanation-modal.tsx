@@ -174,6 +174,9 @@ export function ExplanationModal({
         body: JSON.stringify({
           question,
           options: [userAnswer, correctAnswer],
+          // La ruta toma de `options` la que eligió y la correcta por estos índices: sin ellos le llegan vacías a la IA.
+          selectedAnswer: 0,
+          correctAnswer: 1,
           topic,
           topicName,
           subject,

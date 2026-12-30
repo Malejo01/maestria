@@ -46,7 +46,7 @@ describe('EQD3.2 · fórmula más ancha que la pantalla', () => {
   it('si entra, ni aviso ni foco ni difuminado', async () => {
     const { container, queryByText } = await dibujar()
     expect(queryByText(FORMULA_ANCHA.desliza)).toBeNull()
-    expect(formula(container).hasAttribute('tabindex')).toBe(false)
+    expect(formula(container).getAttribute('tabindex')).toBe('-1')
     expect(formula(container).className).not.toContain('mask')
   })
 
@@ -85,7 +85,7 @@ describe('EQD3.2 · fórmula más ancha que la pantalla', () => {
       </button>,
     )
     expect(getByText(FORMULA_ANCHA.desliza)).toBeTruthy()
-    expect(formula(container).hasAttribute('tabindex')).toBe(false)
+    expect(formula(container).getAttribute('tabindex')).toBe('-1')
   })
 })
 
@@ -124,6 +124,30 @@ describe('EQD3.2 (revisión) · el difuminado y la barra no estorban', () => {
         <LaTeXRenderer content="$x^7 + 1$" />
       </p>,
     )
-    expect(formula(container).hasAttribute('tabindex')).toBe(false)
+    expect(formula(container).getAttribute('tabindex')).toBe('-1')
+  })
+})
+
+/**
+ * L66 (ux84b) · Los trazos de KaTeX se pasan unos píxeles de alto, así que el <span> con overflow tiene desplazamiento aunque
+ * la fórmula «entre», y Chrome lo suma solo al orden de Tab: con la barra de abajo, el foco quedaba detrás.
+ */
+describe('L66 · una fórmula que entra no es una parada de Tab', () => {
+  it('suelta en el texto lleva tabindex -1, sin rol ni nombre', async () => {
+    const { container } = await dibujar()
+    expect(formula(container).getAttribute('tabindex')).toBe('-1')
+    expect(formula(container).hasAttribute('role')).toBe(false)
+  })
+
+  it('si el clic le da el foco dentro de una opción, el foco pasa a la opción', async () => {
+    const { container, getByRole } = await dibujar(
+      <button type="button" role="radio" aria-checked="false">
+        <span aria-hidden="true">
+          <LaTeXRenderer content="$x^7 + 1$" />
+        </span>
+      </button>,
+    )
+    act(() => formula(container).focus())
+    expect(document.activeElement).toBe(getByRole('radio'))
   })
 })

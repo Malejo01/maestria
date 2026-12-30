@@ -1,12 +1,12 @@
 # Kit de anuncios · docentes de curso, febrero 2027 (L66-5) · Borrador
 
-> **Borrador L66.** Nada de esto está publicado ni gastó plata, y los textos los aprueba Mauro. Se revisó cada frase contra el código de `loop10/pre`, sin levantar la app: **faltan las capturas** y la corrida de `e2e/l66-cursos.spec.ts`. La campaña sale antes del 15/2 y depende de dos decisiones de «Para Mauro».
+> **Borrador L66.** Nada de esto está publicado ni gastó plata, y los textos los aprueba Mauro. Se revisó cada frase contra el código de `loop10/pre`, sin levantar la app: **faltan las capturas**. El recorrido de `/cursos` al primer alumno pasa en la app local (`e2e/l66-cursos.spec.ts`, con la generación simulada). La campaña sale antes del 15/2 y depende de dos decisiones de «Para Mauro».
 
 ## Lo que se puede decir (y lo que no)
 
 Se puede:
 - Las preguntas de la tarea salen del programa y los temas que carga la docente [^1].
-- La docente las revisa antes de mandar [^2].
+- La docente puede revisarlas antes de mandarlas [^2].
 - El curso entra con un link o un código; cada alumno pone su nombre y no necesita cuenta [^3].
 - Si el alumno se traba, puede pedir una pista [^4]. (No: «nunca la respuesta». Tampoco hay pista en diagnósticos, ni con tiempo límite, ni con devolución al final.)
 - Totales del curso tema por tema [^5].
@@ -27,9 +27,9 @@ No se puede:
 
 ## Ángulo 1 · «La práctica de tu curso, con tu programa»
 
-- **Texto principal (Borrador L66):** Cargás el programa de tu materia, elegís los temas y MaestrIA arma las preguntas de la tarea. Las revisás antes de mandarla a tu curso.
+- **Texto principal (Borrador L66):** Cargás el programa de tu materia, elegís los temas y MaestrIA arma las preguntas de la tarea. Podés revisarlas antes de mandarla a tu curso.
 - **Título (≤ 40):** `La práctica de tu curso, con tu programa` (40)
-- **Descripción (≤ 30):** `Vos las revisás` (15)
+- **Descripción (≤ 30):** `Vos podés revisarlas` (20)
 - **Captura:** pendiente. La pantalla «Revisá y aprobá» de una tarea, con sus botones por pregunta [^2].
 - **UTM:** filas 1 a 4.
 
@@ -81,9 +81,8 @@ Dominio: `https://maestria-edu.vercel.app` (el de `lib/sitio.ts`). Ruta: `/curso
 ## Falta antes de publicar
 
 1. Capturas 1080 × 1350 y 1080 × 1920 de la app local con staging.
-2. Correr `e2e/l66-cursos.spec.ts`.
-3. LCP de `/cursos` a 390 con red lenta: `node scripts/qa/medir-lcp.mjs --rutas=/cursos` sobre el build.
-4. La respuesta de Mauro a O4 y al punto 8.
+2. LCP de `/cursos` a 390 con red lenta: `node scripts/qa/medir-lcp.mjs --rutas=/cursos` sobre el build.
+3. La respuesta de Mauro a O4 y al punto 8.
 
 ## Notas al pie: de dónde sale cada afirmación
 

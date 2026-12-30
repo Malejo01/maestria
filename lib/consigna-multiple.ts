@@ -93,11 +93,16 @@ const PEDIR = `(?<![\\wáéíóúñ])(?:${PEDIDO}|expres[\\wáéíóú]*|escrib[
 const OTRA_FORMA =
   '(?:su\\s+(?:valor(?!\\s+(?:absoluto|posicional|opuesto|inverso))|(?:expresi[oó]n|forma)\\s+(?:decimal|fraccionaria)|porcentaje|decimal)' +
   '|(?:como|en(?:\\s+forma\\s+de)?)\\s+(?:(?:un|una)\\s+)?(?:n[uú]mero\\s+)?(?:decimal|fracci[oó]n|porcentaje|notaci[oó]n))'
+/** «la suma entre X y su porcentaje»: con el «entre» todavía abierto, «su…» es el segundo término, no otra respuesta. */
+const ENTRE_ABIERTO =
+  '(?<![\\wáéíóúñ])(?:suma|diferencia|producto|cociente|raz[oó]n)(?![\\wáéíóúñ])[^.?!]*?\\sentre\\s+(?:(?!\\s(?:y|e|como)\\s)[^.?!])*'
 const DOS_RESULTADOS: readonly RegExp[] = [
-  new RegExp(`${PEDIR}[^.?!]*?\\s(?:y|e)\\s+(?:tambi[eé]n\\s+)?${OTRA_FORMA}`, 'i'),
+  new RegExp(`${PEDIR}[^.?!]*?(?<!${ENTRE_ABIERTO})\\s(?:y|e)\\s+(?:tambi[eé]n\\s+)?${OTRA_FORMA}`, 'i'),
   new RegExp(`${PEDIR}[^.?!]*?\\s(?:y|e)\\s+tambi[eé]n\\s+(?:sus?\\s|cu[aá]nt|${PEDIR})`, 'i'),
   // «escribí ambas», «indicá ambos valores»; no «la suma de ambos».
-  new RegExp(`${PEDIR}\\s+(?:con\\s+)?amb[oa]s(?![\\wáéíóúñ])`, 'i'),
+  new RegExp(`${PEDIR}\\s+amb[oa]s(?![\\wáéíóúñ])`, 'i'),
+  // «respondé con ambos resultados»; «calculá con ambos dados» son datos del problema.
+  new RegExp(`${PEDIR}\\s+con\\s+amb[oa]s(?=\\s*(?:[.,;:?!)]|$)|\\s+(?:resultados|valores|soluciones|respuestas|ra[ií]ces)(?![\\wáéíóúñ]))`, 'i'),
 ]
 
 export type MotivoMultiple = 'dos_medidas' | 'dos_preguntas' | 'enumeracion' | 'dos_resultados'

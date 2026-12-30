@@ -9755,6 +9755,8 @@ export const FICHA_DEL_ALUMNO_EN_EL_GRUPO = {
 export const MOTOR_DEL_CUESTIONARIO = {
   /** Borrador L63 · En la barra, cuando la devolución quedó debajo: baja hasta ella. */
   verLaExplicacion: 'Ver la explicación',
+  /** Borrador L63 (ux, BAJA 1) · En la barra, tras errar una de opción múltiple: cuál marcó (su opción queda tapada). */
+  marcaste: (letra: string) => `Marcaste la ${letra}.`,
   si: 'Si',
   no: 'No',
   cambiosNoGuardados: 'Los cambios de esta pregunta no fueron guardados. ¿Continuar?',

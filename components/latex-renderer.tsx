@@ -48,6 +48,9 @@ const TOLERANCIA = 2
 /** Adentro de un control no se mete otro: ahí la fórmula se desliza con el dedo, sin foco propio. Ni en lo que el lector no ve. */
 const CONTROLES = 'button, a, label, summary, [role=button], [role=radio], [role=checkbox], [role=option], [aria-hidden=true]'
 
+/** Los de CONTROLES que pueden recibir el foco (sin lo oculto al lector). */
+const ENFOCABLES = 'button, a, summary, [role=button], [role=radio], [role=checkbox], [role=option]'
+
 /**
  * EQD3.2 · Una fórmula. Si entra, es el `<span>` de siempre. Si no entra, se difumina el borde que falta ver, se dice
  * que se puede deslizar y toma foco para deslizarla con las flechas. Se mide antes de pintar (sin parpadeo) y de nuevo
@@ -94,7 +97,11 @@ function Formula({ html, className }: { html: string; className: string }) {
           desborda && 'pointer-fine:[scrollbar-width:thin] pointer-fine:[-ms-overflow-style:auto] pointer-fine:[&::-webkit-scrollbar]:block',
           conFoco && 'focus-visible:outline-2 focus-visible:outline-foco',
         )}
-        tabIndex={conFoco ? 0 : undefined}
+        // L66: siempre explícito. Los trazos de KaTeX se pasan unos píxeles de alto y Chrome suma solo al Tab a lo que tiene
+        // desplazamiento, aunque la fórmula «entre»: dentro de una opción, el foco quedaba detrás de la barra de abajo.
+        tabIndex={conFoco ? 0 : -1}
+        // Con -1 el clic puede dejarle el foco: dentro de un control, el foco es del control (teclado y atajos).
+        onFocus={conFoco ? undefined : (e) => e.currentTarget.parentElement?.closest<HTMLElement>(ENFOCABLES)?.focus({ preventScroll: true })}
         role={conFoco ? 'group' : undefined}
         aria-label={conFoco ? FORMULA_ANCHA.etiqueta : undefined}
         data-formula-deslizable={desborda ? '' : undefined}

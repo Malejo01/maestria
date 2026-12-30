@@ -190,11 +190,11 @@ const linea = () => document.querySelector<HTMLElement>('[data-resultado-en-la-b
 /** ux84-5b · Con la devolución abajo, a 390 la opción marcada también queda tapada: la barra dice cómo le fue. */
 describe('QuizEngine · L63 · el resultado en la barra', () => {
   it('dice si acertó o no, encima de «Ver la explicación», sin revelar la respuesta', async () => {
-    for (const [opcion, texto] of [[0, VEREDICTO.correcto], [1, VEREDICTO.incorrecto]] as const) {
+    for (const [opcion, texto] of [[0, VEREDICTO.correcto], [1, `${VEREDICTO.incorrecto}. ${T.marcaste('B')}`]] as const) {
       await responder({}, opcion)
       const l = linea()!
       expect(l, texto).not.toBeNull()
-      // Solo el veredicto: con la revancha disponible, la barra no nombra la correcta.
+      // El veredicto y, si erró, lo que marcó (queda bajo la barra y solo se ve la correcta en verde). La correcta no se nombra nunca.
       expect(l.textContent).toBe(texto)
       expect(l.closest('[data-quiz-action-bar]')).not.toBeNull()
       expect(l.compareDocumentPosition(boton()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -207,6 +207,16 @@ describe('QuizEngine · L63 · el resultado en la barra', () => {
     await responder()
     expect(linea()!.getAttribute('aria-hidden')).toBe('true')
     expect(document.querySelector('[data-veredicto]')!.textContent).toBe(VEREDICTO.correcto)
+  })
+
+  it('«Marcaste la …» es solo de la opción múltiple errada', async () => {
+    const vf = { id: 'v', type: 'true_false', topic: 't1', topicName: 'T', question: '¿Sí?', explanation: 'x', correctAnswer: true } as unknown as Question
+    act(() => store().startQuiz(config(), [vf]))
+    render(<QuizEngine />)
+    act(() => void screen.getByRole('radio', { name: /Falso/ }).click())
+    act(() => void screen.getByRole('button', { name: 'Verificar' }).click())
+    await quieto()
+    expect(linea()!.textContent).toBe(VEREDICTO.incorrecto)
   })
 
   it('con la devolución a la vista no está', async () => {

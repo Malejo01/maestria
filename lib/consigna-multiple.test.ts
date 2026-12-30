@@ -56,6 +56,10 @@ describe('ux84-4 · dos resultados en un casillero', () => {
     'Hallá las raíces de la función e indicá ambos valores.',
     '¿Cuáles son ambas soluciones de la ecuación?',
     'Calculá la velocidad en los dos tramos y respondé con ambos resultados.',
+    'Resolvé el sistema y respondé con ambas.',
+    // «entre» ya cerrado antes del «y su…»: son dos respuestas.
+    'Calculá la razón entre varones y mujeres como fracción irreducible y su valor decimal.',
+    'Calculá la diferencia entre 3/4 y 1/8 como fracción y su porcentaje.',
   ]
   const PASAN = [
     '¿Cuál es el MCD de ambos números?',
@@ -68,6 +72,16 @@ describe('ux84-4 · dos resultados en un casillero', () => {
     'La base mide 3 cm y también la altura. Calculá el área.',
     'Si la fracción 1/2 y su porcentaje representan lo mismo, ¿qué porcentaje es?',
     'Escribí en notación científica el número 45.000.',
+    // L66 · «su…» es el segundo término de la cuenta, no una segunda respuesta.
+    'Calculá la diferencia entre el precio de lista y su porcentaje de descuento.',
+    'Calculá la suma entre 0,4 y su expresión fraccionaria reducida.',
+    '¿Cuál es la suma entre un número, 40, y su porcentaje del 10 %?',
+    'Hallá el producto entre 0,25 y su forma fraccionaria.',
+    'Determiná el cociente entre un número y su decimal periódico.',
+    'Calculá la razón entre el sueldo y su porcentaje de aumento.',
+    // L66 · «con ambos» datos del problema.
+    'Calculá con ambos dados la probabilidad de sumar 7.',
+    'Calculá con ambas monedas la probabilidad de sacar dos caras.',
   ]
 
   it('no pasan', () => {
