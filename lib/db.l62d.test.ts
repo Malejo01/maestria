@@ -23,7 +23,7 @@ const h = vi.hoisted(() => {
 })
 vi.mock('@neondatabase/serverless', () => ({ neon: () => h.conexion }))
 
-import { soloLectura, sql } from './db'
+import { prenderSoloLectura, sql } from './db'
 
 beforeAll(() => {
   process.env.DATABASE_URL ??= 'postgres://u:p@localhost/x'
@@ -34,14 +34,14 @@ beforeEach(() => {
 })
 
 // El orden importa: el modo no se apaga.
-describe('soloLectura', () => {
+describe('prenderSoloLectura', () => {
   it('sin pedirlo, todo sale como siempre', async () => {
     await sql`SELECT 1`
     expect(h.sueltas).toEqual(['SELECT 1'])
     expect(h.lotes).toEqual([])
   })
   it('pedido, cada consulta va sola en una transacción READ ONLY', async () => {
-    soloLectura()
+    prenderSoloLectura()
     expect(await sql`SELECT 2`).toEqual(['SELECT 2'])
     expect(await sql.query('SELECT 3')).toEqual(['SELECT 3'])
     await sql`SELECT 4`.catch(() => {})
@@ -57,8 +57,8 @@ describe('soloLectura', () => {
 describe('el resumen de los lunes', () => {
   const script = readFileSync('scripts/qa/resumen-del-lunes.ts', 'utf8')
   it('prende el modo antes de la primera consulta y no usa otro cliente', () => {
-    expect(script).toContain('soloLectura()')
-    expect(script.indexOf('soloLectura()')).toBeLessThan(script.indexOf('docentesConHitos()'))
+    expect(script).toContain('prenderSoloLectura()')
+    expect(script.indexOf('prenderSoloLectura()')).toBeLessThan(script.indexOf('docentesConHitos()'))
     expect(script).not.toMatch(/target\.sql|neon\(/)
   })
 })

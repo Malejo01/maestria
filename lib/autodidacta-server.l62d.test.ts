@@ -48,7 +48,9 @@ vi.mock('@/lib/db', () => ({ sql: h.sql }))
 
 import { liberarSimulacro, reservarSimulacro } from './autodidacta-server'
 
+const transaccion = h.sql.transaction
 beforeEach(() => {
+  h.sql.transaction = transaccion
   h.filas.length = 0
   h.transacciones.length = 0
   h.borrados.length = 0
@@ -66,6 +68,14 @@ describe('K1 · reservarSimulacro', () => {
     const [candado, alta] = h.transacciones[0]
     expect(candado.texto).toContain('pg_advisory_xact_lock')
     expect(alta.valores).toEqual(['u1', 57, 'u1', '2026-12-29T00:00:00-03:00', 2])
+  })
+  it('sin la 041 (no hay tabla) no lanza ni pone tope', async () => {
+    h.sql.transaction = vi.fn().mockRejectedValueOnce(Object.assign(new Error('relation does not exist'), { code: '42P01' })) as never
+    await expect(reservarSimulacro('u1', 57, 2)).resolves.toBeUndefined()
+  })
+  it('otro error de la base sí sale', async () => {
+    h.sql.transaction = vi.fn().mockRejectedValueOnce(new Error('sin conexión')) as never
+    await expect(reservarSimulacro('u1', 57, 2)).rejects.toThrow('sin conexión')
   })
   it('liberar borra esa fila y no otra', async () => {
     await liberarSimulacro(7)

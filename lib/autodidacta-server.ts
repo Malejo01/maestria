@@ -623,9 +623,9 @@ async function tiposConservadosDelMes(userId: string, programId: number, ahora: 
 /**
  * L59 (K1) · Toma uno de los simulacros del día (día argentino, en todas las materias de la cuenta) ANTES de generar: cuenta y
  * anota en una sola transacción, con candado por cuenta, así dos pedidos en paralelo no pasan el tope. Devuelve el id del uso
- * anotado, o 'tope'. Si después no se entrega nada, se devuelve con `liberarSimulacro`.
+ * anotado, o 'tope'. Si después no se entrega nada, se devuelve con `liberarSimulacro`. Sin la 041, undefined: sin tope ni reserva.
  */
-export async function reservarSimulacro(userId: string, programId: number, tope: number, ahora: Date = new Date()): Promise<number | 'tope'> {
+export async function reservarSimulacro(userId: string, programId: number, tope: number, ahora: Date = new Date()): Promise<number | 'tope' | undefined> {
   const desde = `${diaArgentino(ahora)}T00:00:00-03:00`
   const candado = sql`SELECT pg_advisory_xact_lock(hashtextextended(${`simulacro:${userId}`}::text, 0))`
   const alta = sql`
@@ -634,9 +634,14 @@ export async function reservarSimulacro(userId: string, programId: number, tope:
     WHERE (SELECT COUNT(*)::int FROM autodidacta_usos WHERE user_id = ${userId} AND tipo = 'simulacro' AND creado_el >= ${desde}) < ${tope}::int
     RETURNING id
   `
-  const resultados = (await sql.transaction([candado, alta])) as { id: number }[][]
-  const fila = resultados[1]?.[0]
-  return fila ? Number(fila.id) : 'tope'
+  try {
+    const resultados = (await sql.transaction([candado, alta])) as { id: number }[][]
+    const fila = resultados[1]?.[0]
+    return fila ? Number(fila.id) : 'tope'
+  } catch (error) {
+    if (faltaLaMigracion(error)) return undefined
+    throw error
+  }
 }
 
 export async function liberarSimulacro(usoId: number): Promise<void> {

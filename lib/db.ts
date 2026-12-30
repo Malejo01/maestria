@@ -21,7 +21,7 @@ let soloLeer = false
  * lo use) va en una transacción READ ONLY, así la base rechaza una escritura aunque alguien la agregue. No se apaga.
  * NUNCA se llama desde app/ ni desde lib/: un servidor quedaría en solo lectura para siempre (tests/solo-lectura.test.ts).
  */
-export function soloLectura(): void {
+export function prenderSoloLectura(): void {
   soloLeer = true
 }
 

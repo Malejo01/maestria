@@ -1,5 +1,5 @@
 import { resolveDbTarget } from '../lib/db-target'
-import { soloLectura, sql } from '../../lib/db'
+import { prenderSoloLectura, sql } from '../../lib/db'
 import { isAdminEmail } from '../../lib/ai-rate-limit'
 import { diaArgentino } from '../../lib/autodidacta'
 import { cohortesPorSemanaYCanal } from '../../lib/embudo-hitos'
@@ -43,7 +43,7 @@ async function run() {
   if (!Number.isInteger(semanas) || semanas < 1 || semanas > 52) throw new Error('--semanas va de 1 a 52.')
 
   await resolveDbTarget({ action: 'resumen de los lunes (solo lectura)', destructive: true })
-  soloLectura() // Todo lo que sigue, embudos incluidos, va en transacciones READ ONLY.
+  prenderSoloLectura() // Todo lo que sigue, embudos incluidos, va en transacciones READ ONLY.
   const desdeSemana = lunesDe(new Date(ahora.getTime() - (semanas - 1) * 7 * 86_400_000))
 
   const docentes = await docentesConHitos()
