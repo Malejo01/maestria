@@ -277,6 +277,16 @@ export default function MateriaAutodidactaPage() {
     document.getElementById('simulacro')?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
+  // L70-2: «Ver el pase de la materia» llega con #pase. Trae además `?ver=pase` para que `assign` recargue la materia aunque ya se
+  // esté en ella (con solo el `#` no recarga); se saca acá, así la próxima vez vuelve a recargar.
+  const yaFueAlPase = useRef(false)
+  useEffect(() => {
+    if (!materia || yaFueAlPase.current || window.location.hash !== '#pase') return
+    yaFueAlPase.current = true
+    document.getElementById('pase')?.scrollIntoView?.({ block: 'start' })
+    if (new URLSearchParams(window.location.search).get('ver') === 'pase') window.history.replaceState(null, '', `${window.location.pathname}#pase`)
+  }, [materia])
+
   // CD3: «Practicar hoy» de la lista llega con #para-hoy; la sección existe recién cuando la materia cargó (mismo patrón que #simulacro).
   // L24-b (C432): sin «Para hoy», va a la acción del día: la caja de la semana del final o «Para empezar»; con el examen pasado, «¿Cómo te fue?»; si no, la práctica a medida.
   const yaFueAParaHoy = useRef(false)
@@ -504,7 +514,7 @@ export default function MateriaAutodidactaPage() {
     !conElTope && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} invitado volverA={`/i/${portal.slug}`} />
   ) : (
     hayCajaDelPase && !conElTope && (
-          <div className="space-y-3">
+          <div id="pase" className="scroll-mt-24 space-y-3">
           {/* C461: con el motivo en «Para hoy» y los pases del instituto, la caja de siempre quedaría vacía. */}
           {!(motivoEnParaHoy && sinPaseDeSiempre && !acceso.pase) && (
           <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
@@ -727,18 +737,20 @@ export default function MateriaAutodidactaPage() {
       {/* COM5 · El tope mensual del básico: el texto (si el 402 no lo puso ya junto al botón), cómo seguir ahora y, sin cuenta, entrar con Google.
           La caja de los pases es el punto de enganche: COM4d la reemplaza por la del instituto. */}
       {(errorDeGen?.topeBasico || topeAgotado) && !generando && (portal || textoDelTope || hayPaseEnElTope) && (
-        <TopeDelBasico
-          invitado={Boolean(portal)}
-          volverA={portal ? `/i/${portal.slug}` : undefined}
-          texto={textoDelTope}
-          cajaDePases={
-            ofertas.length > 0 ? (
-              <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
-            ) : (
-              ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} sinCobro={sinCobro} dias={dias} />
-            )
-          }
-        />
+        <div id="pase" className="scroll-mt-24">
+          <TopeDelBasico
+            invitado={Boolean(portal)}
+            volverA={portal ? `/i/${portal.slug}` : undefined}
+            texto={textoDelTope}
+            cajaDePases={
+              ofertas.length > 0 ? (
+                <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
+              ) : (
+                ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} sinCobro={sinCobro} dias={dias} />
+              )
+            }
+          />
+        </div>
       )}
 
       {/* CD4: sin resultados, lo primero es el diagnóstico (único botón primario); «Practicá lo que quieras» queda plegado más abajo. */}

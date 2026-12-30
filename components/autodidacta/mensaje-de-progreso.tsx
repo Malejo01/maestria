@@ -131,7 +131,7 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
 
   return (
     <div role="status" aria-live="polite" data-progreso-tras-practica="">
-      {mensaje && <MensajeDeProgreso mensaje={mensaje} sinPlan={enPortal} sinCupo={sinCupo} alVerElPase={hayPase ? () => irA(`/autodidacta/${materiaId}`) : undefined} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />}
+      {mensaje && <MensajeDeProgreso mensaje={mensaje} sinPlan={enPortal} sinCupo={sinCupo} alVerElPase={hayPase ? () => irA(`/autodidacta/${materiaId}?ver=pase#pase`) : undefined} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />}
     </div>
   )
 }

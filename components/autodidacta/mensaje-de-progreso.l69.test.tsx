@@ -40,7 +40,8 @@ describe('L69-8 · «Ver el pase de la materia» después de la última práctic
     const irA = await montar()
     expect(screen.getByText(T.lista.sinCupo)).toBeTruthy()
     fireEvent.click(verPase()!)
-    expect(irA).toHaveBeenCalledWith('/autodidacta/7')
+    // L70-2: con la consulta, `assign` recarga la materia aunque ya se esté en ella (solo con el `#` no recargaría).
+    expect(irA).toHaveBeenCalledWith('/autodidacta/7?ver=pase#pase')
   })
 
   it('sin precio de lista pero con pases del instituto, también', async () => {
