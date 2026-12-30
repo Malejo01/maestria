@@ -11,6 +11,7 @@ import { resolveDbTarget } from '../lib/db-target'
 import { prenderSoloLectura, sql } from '../../lib/db'
 import { leerBanco } from '../../lib/banco-server'
 import { leerTareasDelDocente } from '../../lib/tareas-del-docente-server'
+import { depsDelLoteDeLaRuta, stockDeLosTemas } from '../../lib/programas-compartidos-banco-server'
 import { anotando, consultaDeMedida, nombreDeConsulta, type Pedido } from './lib/medir-consultas'
 
 async function run() {
@@ -92,6 +93,22 @@ async function run() {
   else console.log('\nSin guardadas en esta docente: no se prueban las claves g:.')
   await probar('Lista de tareas del panel (resumen y mandadas)', () => leerTareasDelDocente(docente, { resumen: true, conMandadas: true }))
   await probar('Lista de tareas, solo resumen', () => leerTareasDelDocente(docente, { resumen: true }))
+
+  // L69-7: lo que lee un lote del banco del programa antes de armar un tema (el tema con más preguntas). No escribe nada.
+  const [tema] = (await sql`
+    SELECT programa_id, tema_clave FROM banco_programa_preguntas WHERE estado = 'activa'
+    GROUP BY 1, 2 ORDER BY COUNT(*) DESC LIMIT 1
+  `) as { programa_id: number; tema_clave: string }[]
+  if (tema) {
+    const { stockDeTema } = depsDelLoteDeLaRuta({ modeloPara: () => ({ proveedor: 'google', id: 'sin-uso' }), generarTema: () => Promise.reject(new Error('sin IA')) })
+    const r = await probar('Lote del banco del programa, stock de un tema', () => stockDeTema(Number(tema.programa_id), tema.tema_clave))
+    if (r) console.log(`aptas: ${r.activas} · activas: ${r.previas.length}`)
+    // Servir y armar: la segunda vez no tiene que volver a traer el JSON.
+    const temas = (await sql`SELECT DISTINCT tema_clave FROM banco_programa_preguntas WHERE programa_id = ${tema.programa_id} AND estado = 'activa'`) as { tema_clave: string }[]
+    const claves = temas.map((t) => t.tema_clave)
+    await probar('Banco del programa, todos los temas (memoria vacía)', () => stockDeLosTemas(Number(tema.programa_id), claves))
+    await probar('Banco del programa, todos los temas (ya en memoria)', () => stockDeLosTemas(Number(tema.programa_id), claves))
+  } else console.log('\nSin banco del programa en esta base.')
 
   console.log(fallas === 0 ? '\nTodas corrieron.' : `\n${fallas} falla(s).`)
   if (fallas > 0) process.exitCode = 1

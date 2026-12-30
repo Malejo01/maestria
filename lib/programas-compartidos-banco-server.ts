@@ -6,6 +6,8 @@ import { normalizeUnits } from '@/lib/teacher-programs'
 import type { ProgramUnit, Question } from '@/lib/types'
 import { avisarFalloDeValvula, esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 export { bancoDelProgramaPrendido } from '@/lib/programas-compartidos-banco'
+import type { PreguntaDelBanco } from '@/lib/programas-compartidos-banco-elegir'
+import { stockActivo } from '@/lib/programas-compartidos-banco-stock'
 import { estimateCostUsd } from '@/lib/ai-usage'
 import { formatearUsd } from '@/lib/gasto-ia'
 import {
@@ -167,6 +169,17 @@ export function preguntasDelTema(programaId: number, temaClave: string, opciones
         firmaNumerica: f.firma_numerica,
         verificacion: f.verificacion,
       }))
+  })
+}
+
+/**
+ * L69-7 · Para servir: las activas y aptas de esos temas, en el orden en que se piden y por id (el mismo que daba pedir tema por
+ * tema con `preguntasDelTema`, del que depende la elección). El JSON sale de la memoria cuando ya se leyó (`stockActivo`).
+ */
+export function stockDeLosTemas(programaId: number, temaClaves: string[]): Promise<PreguntaDelBanco[]> {
+  return conValvula('stockDeLosTemas', [], async () => {
+    const stock = (await stockActivo(programaId, temaClaves)).filter((p) => aptaParaElBanco(p.pregunta))
+    return stock.sort((a, b) => temaClaves.indexOf(a.temaClave) - temaClaves.indexOf(b.temaClave))
   })
 }
 
@@ -948,10 +961,14 @@ export function depsDelLoteDeLaRuta(params: {
 }): DepsDelLote {
   return {
     modeloPara: params.modeloPara,
+    // L69-7: solo las del tema. Antes, por cada tema se releían las activas de TODO el programa para contar las de uno.
     stockDeTema: async (programaId, temaClave) => {
-      const stock = (await stockDelPrograma(programaId)).find((s) => s.temaClave === temaClave)
-      const previas = await previasDelTema(programaId, temaClave)
-      return { activas: stock?.activas ?? 0, previas }
+      const delTema = await preguntasDelTema(programaId, temaClave, { tambienNoAptas: true })
+      return {
+        // C469: cuentan como stock las que siguen siendo aptas; las previas son todas (contra esas deduplica `sumarAlBanco`).
+        activas: delTema.filter((p) => aptaParaElBanco(p.pregunta)).length,
+        previas: delTema.map((p) => String(p.pregunta.question ?? '')).filter(Boolean),
+      }
     },
     abrirLote: async (l) => {
       try {
