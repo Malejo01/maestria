@@ -73,6 +73,10 @@ export function GuardarProgreso({ volverA }: { volverA?: string } = {}) {
         onClick={() => {
           cancelar()
           setCerrado(true)
+          // L70-3: el botón apretado desaparece: el foco va al título de la página.
+          const h1 = document.querySelector<HTMLElement>('h1')
+          h1?.setAttribute('tabindex', '-1')
+          h1?.focus()
         }}
         aria-label={T.guardarCerrar}
         className="absolute right-1 top-1 inline-flex size-11 items-center justify-center rounded-md text-texto-suave hover:text-texto"

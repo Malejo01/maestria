@@ -331,10 +331,10 @@ export function PracticarAMedida({
               aria-required="true"
               aria-describedby={cantidadMala ? `${base}-pista-cantidad` : undefined}
               onChange={(e) => setCantidadTexto(e.target.value)}
-              className="h-11 w-28 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto"
+              className="h-11 w-28 rounded-md border border-borde-control bg-superficie-tarjeta px-3 cuerpo-s text-texto aria-[invalid=true]:border-flojo"
             />
             {cantidadMala && (
-              <p id={`${base}-pista-cantidad`} className="nota text-texto-suave">
+              <p id={`${base}-pista-cantidad`} role="alert" className="nota text-flojo">
                 {T.cantidadFuera}
               </p>
             )}

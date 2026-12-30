@@ -76,7 +76,7 @@ export function PaseConCodigo({ materiaId, textoDelPase, sinCobro, dias }: { mat
   const linkSinCodigo = `/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=${materiaId}`
 
   // Por qué no sirvió el código del link: se dice con o sin el pase a la venta.
-  const porQueNo = cubre && 'motivo' in cubre && <p className="nota text-texto-suave">{cubre.motivo === MOTIVO_DEL_RECHAZO.no_existe ? C.codigoDelLinkNoValido : cubre.motivo}</p>
+  const porQueNo = cubre && 'motivo' in cubre && <p className="nota text-texto">{cubre.motivo === MOTIVO_DEL_RECHAZO.no_existe ? C.codigoDelLinkNoValido : cubre.motivo}</p>
 
   if (textoDelPase === null && !(cubre && 'porcentaje' in cubre && cubre.canje)) {
     // El pase no está a la venta, pero un código escrito (no por link) tiene que poder canjearse.

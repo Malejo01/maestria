@@ -506,14 +506,17 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
           </div>
         )}
       </div>
-      {leyendo && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
-          <Cargando /> {T.leyendo}
-        </p>
-      )}
-      {leido && (
-        <p className="nota text-logrado">{leido.extractionMethod === 'manual' ? T.escribirTemas.anotamos(leido.units.length, temas) : T.temasLeidos(leido.units.length, temas)}</p>
-      )}
+      {/* L70-3: la región está siempre montada; si apareciera junto con su texto, no se anunciaría. */}
+      <div role="status" className="empty:sr-only" data-estado-de-lectura="">
+        {leyendo && (
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
+            <Cargando /> {T.leyendo}
+          </p>
+        )}
+        {leido && (
+          <p className="nota text-logrado">{leido.extractionMethod === 'manual' ? T.escribirTemas.anotamos(leido.units.length, temas) : T.temasLeidos(leido.units.length, temas)}</p>
+        )}
+      </div>
       {leido?.extractionMethod === 'manual' && recortadoPor.length > 0 && (
         <p role="note" className="nota text-texto-suave">
           {T.escribirTemas.recortado(Object.fromEntries(recortadoPor.map((t) => [t, TOPES_DEL_TEMARIO_ESCRITO[t]])))}
