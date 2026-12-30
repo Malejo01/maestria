@@ -210,3 +210,8 @@ J10 pide que en las materias de programación el punto quede como punto. EQE5.5 
 
 - **La primera pantalla, sin materias:** el título es «Todavía no subiste ninguna materia», no hay un botón principal claro y «Crear mi materia» está apagado abajo. Propuesta: título «Contanos qué rendís» y «Elegir el programa» como principal.
 - **Hecho de nuestro lado:** `/sign-in?…&callbackUrl=/autodidacta` («Armar mi plan» de la portada) marca `recordarVieneDePreparar`, así que la bienvenida es la corta. No tocamos `components/entrada/bienvenida.tsx`.
+
+## 34. Dos tests que se rompían en enero (30/12)
+
+- `components/results-screen-sin-senal.test.tsx` vencía el 10/1 y `lib/entregas-rechazadas.test.ts` el 24/1. Los dos están en `main`, así que también habrían puesto en rojo sus PRs. El arreglo va en la PR de EQE5.
+- Con el reloj 100 días adelante corrimos los 410 archivos de tests con fechas próximas y sin reloj fijo (de nuestra rama, sin la #603): no se rompe ninguno más.
