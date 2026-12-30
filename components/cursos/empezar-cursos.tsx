@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { useParametrosTrasHidratar } from '@/hooks/use-parametros-tras-hidratar'
 import { linkParaElCurso } from '@/lib/cursos-landing'
 
 /** L61-4 (M2) · El botón de /cursos. La página es estática: las UTM de la URL se suman acá, en el navegador. */
@@ -16,8 +16,7 @@ export function EmpezarCursos({ texto }: { texto: string }) {
 }
 
 function ConLaUrl({ texto }: { texto: string }) {
-  const params = useSearchParams()
-  return <BotonEmpezar texto={texto} href={linkParaElCurso(params ? new URLSearchParams(params.toString()) : null)} />
+  return <BotonEmpezar texto={texto} href={linkParaElCurso(useParametrosTrasHidratar())} />
 }
 
 function BotonEmpezar({ texto, href }: { texto: string; href: string }) {
