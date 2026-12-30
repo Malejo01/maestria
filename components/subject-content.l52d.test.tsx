@@ -5,11 +5,13 @@ import type { Subject } from '@/lib/types'
 import { dejarPasar } from '@/tests/lib/turnos'
 import { olvidarLecturas } from '@/lib/pedir-json'
 
-const { revision, url, banco } = vi.hoisted(() => ({ revision: vi.fn(), url: { busqueda: '' }, banco: { elegir: 5, conTope: [] as unknown[], delPrograma: [] as unknown[] } }))
+const { revision, url, banco, temas } = vi.hoisted(() => ({ temas: { lista: [{ id: 't1', name: 'Tema 1' }] as { id: string; name: string }[] }, revision: vi.fn(), url: { busqueda: '' }, banco: { elegir: 5, conTope: [] as unknown[], delPrograma: [] as unknown[] } }))
 
 vi.mock('@/lib/store', () => {
   const estado = {
-    selectedTopics: [{ id: 't1', name: 'Tema 1' }],
+    get selectedTopics() {
+      return temas.lista
+    },
     toggleTopic: vi.fn(),
     setActiveView: vi.fn(),
     startQuiz: vi.fn(),
@@ -145,6 +147,19 @@ describe('SubjectContent · el camino del banco con el tope', () => {
     expect(Boolean(screen.queryByText('ofrece su banco'))).toBe(ofrece)
   })
 
+  it('sin temas elegidos no hay «Armar con las n»', async () => {
+    await entrar(20)
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar límite' }))
+    fireEvent.click(screen.getByRole('button', { name: 'elegir del banco' }))
+    fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    expect(screen.getByRole('button', { name: 'armar con 5' })).toBeTruthy()
+    temas.lista = []
+    fireEvent.click(screen.getByRole('button', { name: 'elegir del banco', hidden: true }))
+    expect(screen.queryByRole('button', { name: 'armar con 5' })).toBeNull()
+    temas.lista = [{ id: 't1', name: 'Tema 1' }]
+  })
+
   it.each([[5, true], [4, false]] as const)('con %i tildadas, el muro ofrece armar con ellas: %s', async (tildadas, ofrece) => {
     banco.elegir = tildadas
     await entrar(20)
@@ -166,8 +181,9 @@ describe('SubjectContent · el camino del banco con el tope', () => {
 })
 
 describe('SubjectContent · qué se promete con el tope, según haya banco del programa', () => {
-  const sinIa = 'Hoy se arma sin IA: con las que elijas y las del banco del programa.'
-  const conLoTuyo = 'Hoy se arma solo con las que elijas: tildá 5 o más.'
+  const delBancoDelPrograma = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `q${i}`, type: 'multiple_choice', question: `D${i}`, options: ['a', 'b'], correctAnswer: 0 }))
+  const sinIa = 'Por ahora se arma sin IA: con las que elijas y las del banco del programa.'
+  const conLoTuyo = 'Por ahora se arma solo con las que elijas: tildá 5 o más.'
   const entrar = async (delPrograma: object) => {
     olvidarLecturas()
     url.busqueda = 'banco=1&preguntas=1:0&preguntas=g:5'
@@ -186,7 +202,8 @@ describe('SubjectContent · qué se promete con el tope, según haya banco del p
   })
 
   it.each([
-    ['con preguntas en el banco del programa', { disponible: true, preguntas: [{ id: 'q1', type: 'multiple_choice', question: 'D', options: ['a', 'b'], correctAnswer: 0 }] }, true, sinIa],
+    ['con banco del programa que completa las 5', { disponible: true, preguntas: delBancoDelPrograma(4) }, true, sinIa],
+    ['con banco del programa que no llega a 5', { disponible: true, preguntas: delBancoDelPrograma(3) }, false, conLoTuyo],
     ['sin banco del programa', { disponible: false }, false, conLoTuyo],
     ['con un banco sin preguntas de estos temas', { disponible: true, preguntas: [] }, false, conLoTuyo],
   ])('%s', async (_caso, delPrograma, hay, frase) => {

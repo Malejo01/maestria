@@ -18,12 +18,12 @@ const abrir = async (conTope?: boolean, conBancoDelPrograma?: boolean) => {
 describe('ElegirDelBanco', () => {
   it('con el tope, dice que se arma solo con las elegidas', async () => {
     await abrir(true)
-    expect(screen.getByText('Hoy se arma solo con las que elijas: tildá 5 o más.')).toBeTruthy()
+    expect(screen.getByText('Por ahora se arma solo con las que elijas: tildá 5 o más.')).toBeTruthy()
     expect(screen.queryByText(T.elegirDetalle)).toBeNull()
   })
   it('con el tope y banco del programa, no dice «solo con las que elijas»', async () => {
     await abrir(true, true)
-    expect(screen.getByText('Hoy se arma sin IA: con las que elijas y las del banco del programa.')).toBeTruthy()
+    expect(screen.getByText('Por ahora se arma sin IA: con las que elijas y las del banco del programa.')).toBeTruthy()
     expect(screen.queryByText(/tildá/)).toBeNull()
   })
   it('sin el tope, como siempre', async () => {

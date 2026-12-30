@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import Link from 'next/link'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
-import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
+import { hayComoPagar, OpcionesDePago } from '@/components/docente/opciones-de-pago'
 import { MuroDelTercerAlumno } from '@/components/docente/muro-del-tercer-alumno'
 import { fechaLargaAR, horaAR } from '@/lib/fecha-ar'
 import { cupoDeNivel, MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -80,6 +80,8 @@ export function PantallaDeLimite({
     return <MuroDelTercerAlumno cupoGratis={plan.cupoGratis} alumnos={plan.alumnos} precioBloque={bloque} modalidad={plan.modalidad} alumnosPorCurso={plan.alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} bajoSeguirGratis={bajoSeguirGratis} onVolver={onVolver} />
   }
   const { titulo, detalle } = textosDelLimite(bloqueo)
+  // L66: con cómo pagar, el pago es el botón principal y el camino del banco queda al lado.
+  const delBanco = plan.siguiente && hayComoPagar(plan.siguiente) ? 'secundario' : 'principal'
   const conBarra = plan.motivo === 'tope_cuestionarios' || (plan.motivo === 'sin_cupo' && plan.cupo !== null)
 
   return (
@@ -103,15 +105,15 @@ export function PantallaDeLimite({
       )}
 
       {/* Las opciones son bloques de alumnos: no abren otro curso. */}
-      {plan.motivo !== 'sin_cursos' && plan.siguiente && <OpcionesDePago opcion={plan.siguiente} />}
+      {plan.motivo !== 'sin_cursos' && plan.siguiente && <OpcionesDePago opcion={plan.siguiente} destacarLaUnica={plan.motivo === 'tope_cuestionarios'} />}
 
       {plan.motivo === 'tope_cuestionarios' &&
         (armarConElegidas ? (
-          <Boton variante="principal" onClick={armarConElegidas.onArmar}>
+          <Boton variante={delBanco} onClick={armarConElegidas.onArmar}>
             {T.armarConElegidas(armarConElegidas.n)}
           </Boton>
         ) : conBanco ? (
-          <Boton variante="principal" asChild>
+          <Boton variante={delBanco} asChild>
             <Link href="/teacher/banco">{T.armarConMiBanco}</Link>
           </Boton>
         ) : null)}

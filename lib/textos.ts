@@ -2750,6 +2750,8 @@ export const PAGINA_DEL_GRUPO = {
       cargadasPocasDelAlumno: (n: number, nombre: string) => n === 1 ? `Cargamos la pregunta que erró ${nombre}. Se puede mandar así.` : `Cargamos las ${contar(n, 'pregunta', 'preguntas')} que erró ${nombre}. Se pueden mandar así.`,
       cargadasPocasParticular: (n: number) => n === 1 ? 'Cargamos la pregunta que más erraron tus alumnos. Se puede mandar así.' : `Cargamos las ${n} preguntas que más erraron tus alumnos. Se pueden mandar así.`,
       puedenSumarMasPocas: 'Si querés más, sumá del Banco o subí la cantidad para que MaestrIA arme las que falten.',
+      /** Borrador L66 · Lo mismo con el tope de tareas: la IA no completa. */
+      puedenSumarMasPocasConTope: 'Si querés más, sumá del Banco.',
       /** CQ7b · (P2-3) El diálogo de cantidad del repaso: con lo que llegó no se usa IA; con más, arma solo la diferencia. */
       dialogoSoloCargadas: 'Son las preguntas que ya cargamos: no se usa IA.',
       dialogoArmaMas: (mas: number, cargadas: number) => (cargadas === 1 ? `MaestrIA arma ${mas} más y se mantiene la pregunta cargada.` : `MaestrIA arma ${mas} más y se mantienen las ${cargadas} cargadas.`),
@@ -6071,9 +6073,9 @@ export const BANCO = {
   elegirTitulo: 'Elegí preguntas del banco',
   elegirDetalle: 'Las que elijas van en la tarea tal cual; MaestrIA arma las que faltan para llegar a la cantidad, sin repetir.',
   /** Borrador L66 · Con el tope de tareas la IA no completa. */
-  elegirDetalleConTope: (minimo: number) => `Hoy se arma solo con las que elijas: tildá ${minimo} o más.`,
+  elegirDetalleConTope: (minimo: number) => `Por ahora se arma solo con las que elijas: tildá ${minimo} o más.`,
   /** Borrador L66 · Lo mismo cuando la materia tiene preguntas en el banco del programa. */
-  elegirDetalleConTopeYBancoDelPrograma: 'Hoy se arma sin IA: con las que elijas y las del banco del programa.',
+  elegirDetalleConTopeYBancoDelPrograma: 'Por ahora se arma sin IA: con las que elijas y las del banco del programa.',
   soloTemas: 'Solo de los temas elegidos',
   listo: 'Listo',
   quitarTodas: 'Quitar todas',

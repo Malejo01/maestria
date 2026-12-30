@@ -76,10 +76,11 @@ vi.mock('@/components/docente/banco-de-preguntas', () => ({
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(tienda.query) }))
 vi.mock('./share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
 vi.mock('@/components/docente/pantalla-de-limite', () => ({
-  DialogoDeLimite: ({ bloqueo, onCerrar }: { bloqueo: { plan: { motivo: string } } | null; onCerrar: () => void }) =>
+  DialogoDeLimite: ({ bloqueo, onCerrar, armarConElegidas }: { bloqueo: { plan: { motivo: string } } | null; onCerrar: () => void; armarConElegidas?: { n: number } }) =>
     bloqueo ? (
       <>
         <p>límite {bloqueo.plan.motivo}</p>
+        {armarConElegidas && <p>ofrece armar con {armarConElegidas.n}</p>}
         <button onClick={onCerrar}>cerrar límite</button>
       </>
     ) : null,
@@ -497,6 +498,44 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     render(<SubjectContent subject={subject} />)
     expect(await screen.findByText(/^Cargamos la pregunta que erró Bruno\. Se puede mandar así\./)).toBeTruthy()
   })
+  /** L66 · Con el tope de tareas la IA no completa: ni se promete, ni se ofrece «armar con las 2». */
+  describe('del repaso con menos de 5 y el tope de tareas', () => {
+    const llegar = async () => {
+      olvidarLectura('/api/teacher/plan')
+      tienda.query = 'armar=1&banco=1&origen=repaso&preguntas=1:0&preguntas=g:5'
+      fetchMock.mockImplementation(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          String(url) === '/api/teacher/plan'
+            ? { plan: { estado: 'gratis', nivel: 0, cupo: 2, alumnos: 1, cupoGratis: 2, tipo: 'particular', cuestionarios: 10, topeCuestionarios: 10 }, renovar: null }
+            : { preguntas: [delBanco('1:0', 'Una'), delBanco('g:5', 'Otra')] },
+      }))
+      render(<SubjectContent subject={subject} />)
+    }
+    afterEach(() => {
+      olvidarLectura('/api/teacher/plan')
+      fetchMock.mockReset()
+    })
+
+    it('la segunda línea no promete la IA', async () => {
+      await llegar()
+      const aviso = await screen.findByText((_, el) => el?.tagName === 'P' && Boolean(el.textContent?.endsWith('Si querés más, sumá del Banco.')))
+      expect(aviso.textContent).toContain('Se pueden mandar así.')
+      expect(aviso.textContent).not.toMatch(/MaestrIA arme/)
+    })
+
+    it('al pedir más de las que llegaron, el límite no ofrece armar con 2', async () => {
+      await llegar()
+      await screen.findByText((_, el) => el?.tagName === 'P' && Boolean(el.textContent?.endsWith('Si querés más, sumá del Banco.')))
+      fireEvent.click(screen.getByRole('button', { name: /(Armar|Generar) la tarea/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'cantidad 6' }))
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+      expect(screen.getByText('límite tope_cuestionarios')).toBeTruthy()
+      expect(screen.queryByText(/^ofrece armar con/)).toBeNull()
+    })
+  })
+
   it('CM6a · del repaso con 5 o más: no dice que falte nada, dice que se puede sumar más', async () => {
     const claves = ['1:0', '1:1', '1:2', '1:3', '1:4']
     tienda.query = `armar=1&banco=1&origen=repaso&${claves.map((c) => `preguntas=${c}`).join('&')}`

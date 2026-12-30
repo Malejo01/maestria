@@ -56,3 +56,27 @@ describe('PantallaDeLimite · el camino del banco con el tope', () => {
     expect(botonDelBanco()).toBeNull()
   })
 })
+
+describe('PantallaDeLimite · cuál es el botón principal', () => {
+  const conPago = (formas: object) => {
+    const bloqueo = cuerpoDeBloqueo({ estado: 'gratis', tipo: 'particular', nivel: 0, alumnos: 2, cupo: 2, cupoGratis: 2, cuestionarios: 10, topeCuestionarios: 10 } as never, 'tope_cuestionarios', {})
+    bloqueo.plan.siguiente = { nivel: 1, cupo: 5, mensual: null, pase: null, ...formas } as never
+    return bloqueo
+  }
+  const clase = (el: Element) => el.getAttribute('class') ?? ''
+  const mensual = { nivel: 1, monto: 6000, link: 'https://pagos.example/mes' }
+
+  it.each([
+    ['el del banco', { conBanco: true }, () => screen.getByRole('link', { name: PLAN.limite.armarConMiBanco })],
+    ['el de las elegidas', { armarConElegidas: { n: 5, onArmar: () => {} } }, () => screen.getByRole('button', { name: 'Armar con las 5 que elegiste' })],
+  ])('con cómo pagar, %s es secundario y el pago es el principal', (_caso, extra, boton) => {
+    pintar(null, { bloqueo: conPago({ mensual }), ...extra })
+    expect(clase(boton())).not.toContain('bg-accion ')
+    expect(clase(screen.getByRole('link', { name: new RegExp(`^${PLAN.opciones.pagarMensual}`) }))).toContain('bg-accion ')
+  })
+
+  it('sin cómo pagar, el del banco es el principal', () => {
+    pintar(null, { bloqueo: conPago({}), conBanco: true })
+    expect(clase(screen.getByRole('link', { name: PLAN.limite.armarConMiBanco }))).toContain('bg-accion ')
+  })
+})

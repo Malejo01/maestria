@@ -384,11 +384,11 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     })
   }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length, vieneDelRepaso, vieneDelBanco])
   // L66 · La misma señal que usa el diálogo: solo con preguntas leídas. Sin saberlo, no se promete el banco del programa.
-  const conBancoDelPrograma = (banco.estado === 'listo' || banco.estado === 'cargando') && banco.cuantas > 0
+  const conBancoDelPrograma = (banco.estado === 'listo' || banco.estado === 'cargando') && banco.cuantas > 0 && bancoElegidas.size + banco.cuantas >= MIN_QUESTION_COUNT
   // CO6b / L14-a · Con un alumno elegido (CE2), el aviso del repaso nombra a ese alumno y no al grupo. Mientras el `alumno=` de la URL
   // no esté validado, una frase que no nombra a nadie.
   const alumnoDelRepaso = tareaParaAlumno && Number(subject.programId) === tareaParaAlumno.materiaId ? tareaParaAlumno.nombre.trim() : ''
-  const avisoALaVista = (() => {
+  const avisoSinTope = (() => {
     const repaso = avisoDelBanco?.repaso
     if (avisoDelBanco?.faltan) {
       const queFalta = !hayTope ? BANCO_T.faltanIA(MIN_QUESTION_COUNT) : conBancoDelPrograma ? BANCO_T.elegirDetalleConTopeYBancoDelPrograma : BANCO_T.elegirDetalleConTope(MIN_QUESTION_COUNT)
@@ -403,6 +403,12 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     if (parametrosDeLaUrl?.get('alumno')) return { ...avisoDelBanco, texto: `${BANCO_T.cargamosEnteras(repaso.n)}\n${repaso.segundaLinea}`, textoParticular: undefined }
     return avisoDelBanco
   })()
+  // L66 · En el repaso corto la segunda línea promete la IA: con el tope se cambia al dibujar.
+  const conLaSegundaLineaDelTope = (texto: string) => texto.replace(PAGINA_DEL_GRUPO.tareas.masErradas.puedenSumarMasPocas, PAGINA_DEL_GRUPO.tareas.masErradas.puedenSumarMasPocasConTope)
+  const avisoALaVista =
+    !hayTope || !avisoSinTope?.repaso
+      ? avisoSinTope
+      : { ...avisoSinTope, texto: conLaSegundaLineaDelTope(avisoSinTope.texto), textoParticular: avisoSinTope.textoParticular && conLaSegundaLineaDelTope(avisoSinTope.textoParticular) }
   // L14-a · Lo que llegó del Banco ya cubre la cantidad pedida: se puede mandar sin elegir tema.
   const temasDelBanco = (cantidad: number) => [...new Set([...bancoElegidas.values()].slice(0, cantidad).map((p) => p.tema).filter((t) => t?.trim()))]
   // La tarea necesita al menos un tema: si las cargadas no traen ninguno, se sigue pidiendo.
@@ -840,7 +846,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         bloqueo={muro}
         conBanco={muroDelTope && enSuBanco >= MIN_QUESTION_COUNT}
         armarConElegidas={
-          muroDelTope && bancoElegidas.size >= minQuestionCount
+          muroDelTope && bancoElegidas.size >= MIN_QUESTION_COUNT && selectedTopics.length > 0
             ? {
                 n: Math.min(MAX_QUESTION_COUNT, bancoElegidas.size),
                 onArmar: () => {

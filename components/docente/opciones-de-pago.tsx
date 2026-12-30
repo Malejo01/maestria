@@ -18,7 +18,12 @@ const T = PLAN.opciones
  * cuántos alumnos entran y lleva directo al pago. Nada de "contactá al
  * administrador".
  */
-export function OpcionesDePago({ opcion, className }: { opcion: OpcionDePago | null; className?: string }) {
+/** Si de las opciones sale un botón con el que se puede pagar (o ir a pagar). */
+export function hayComoPagar(opcion: OpcionDePago | null | undefined): boolean {
+  return Boolean(opcion && (opcion.mensual?.link || opcion.pase?.link || (opcion.checkout && (opcion.mensual || opcion.pase))))
+}
+
+export function OpcionesDePago({ opcion, className, destacarLaUnica }: { opcion: OpcionDePago | null; className?: string; /** L66: sin pase, el pago por mes es el botón principal. */ destacarLaUnica?: boolean }) {
   const mensual = opcion?.mensual?.link ? opcion.mensual : null
   const pase = opcion?.pase?.link ? opcion.pase : null
 
@@ -55,7 +60,7 @@ export function OpcionesDePago({ opcion, className }: { opcion: OpcionDePago | n
             detalle={T.mensualDetalle}
             link={mensual.link!}
             boton={T.pagarMensual}
-            variante="secundario"
+            variante={destacarLaUnica && !pase ? 'principal' : 'secundario'}
           />
         )}
         {pase && (
