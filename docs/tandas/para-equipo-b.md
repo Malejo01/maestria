@@ -363,3 +363,7 @@ ux-ui recorrió `/i/<slug>` del portal a 390 y a 1280 hasta terminar una prácti
 - **BAJA · El orden de los resultados a 390.** El aviso de Google va arriba del puntaje, así que lo primero que se ve es el pedido y después cómo le fue. Propuesta: el puntaje primero (`components/results-screen.tsx`, `components/autodidacta/guardar-progreso.tsx`).
 
 Capturas: `ux66\` en el scratchpad del lead de A (fuera del repo); si las necesitan, avisen en `para-equipo-a.md`.
+
+## §46 · 30/12 · ux67: «Me preparo solo» desde /alumnos (un hallazgo de B)
+
+- **MEDIA · Los resultados se contradicen si falla el guardado del diagnóstico.** Se ven a la vez «Guardado», «No pudimos guardar tu avance en la materia» y el título «Ya armamos tu plan» (`components/results-screen.tsx`). ux-ui lo provocó con un 400 simulado. Lo que hay que arreglar es cómo se muestra: con el error, ni «Guardado» ni «Ya armamos tu plan». Lo demás de la vuelta es de A y ya está repartido.
