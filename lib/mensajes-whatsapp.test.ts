@@ -85,6 +85,10 @@ describe('EQB9.6 · una sola base con y sin temas flojos', () => {
       'Hola Martina, hiciste la tarea «Tarea 2 · Función lineal»: tu mejor nota fue 6,0 de 10. Para reforzar: Pendiente.',
     )
   })
+  it('EQH5 · aprobada sin llegar a 8: no felicita ni inventa un tema', () => {
+    expect(mensajeComoLeFue({ nombre: 'Ana', tarea: 'X', mejor: 6.9, reforzar: [] })).toBe('Hola Ana, hiciste la tarea «X»: tu mejor nota fue 6,9 de 10. Seguimos practicando.')
+    expect(mensajeComoLeFue({ nombre: 'Ana', tarea: 'X', mejor: 8, reforzar: [] })).toContain('Muy bien, seguí así.')
+  })
   it('sin temas flojos: la misma base (la tarea, no la materia, y la nota de la planilla) y «Muy bien, seguí así.»', () => {
     const m = mensajeComoLeFue({ nombre: 'Julieta Roca', tarea: 'Tarea 2 · Función lineal', mejor: 8, reforzar: [] })
     expect(m).toBe('Hola Julieta, hiciste la tarea «Tarea 2 · Función lineal»: tu mejor nota fue 8,0 de 10. Muy bien, seguí así.')

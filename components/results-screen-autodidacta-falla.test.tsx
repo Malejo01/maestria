@@ -68,6 +68,8 @@ describe('EQH2 · «Ver mi plan» con el avance sin guardar', () => {
     await screen.findByRole('alert')
     irAlPlan()
     await waitFor(() => expect(document.activeElement?.textContent).toBe(T.reintentar))
+    // Con `keepalive`, el envío sobrevive a una recarga o a cerrar la pestaña.
+    for (const [url, pedido] of vi.mocked(fetch).mock.calls) if (String(url).includes('/resultados')) expect(pedido?.keepalive).toBe(true)
     expect(envios()).toBe(2)
     expect(sigueAca()).toBe(true)
   })

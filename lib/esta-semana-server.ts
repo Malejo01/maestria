@@ -266,6 +266,7 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
       return {
         nombre: fila.nombre,
         alumnoClave: fila.clave,
+        userId: fila.userId ?? null,
         intentos: Number(s?.intentos ?? 0),
         ejercicios: Number(s?.ejercicios ?? 0),
         correctas: Number(s?.correctas ?? 0),

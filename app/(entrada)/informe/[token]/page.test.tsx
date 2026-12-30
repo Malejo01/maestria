@@ -17,6 +17,19 @@ const dibujar = async (extra: Record<string, unknown>) => {
   return renderToString(await InformePage({ params: Promise.resolve({ token: 't' }) }))
 }
 
+describe('EQH4 · las listas de temas', () => {
+  it('con un tema en camino no dice «Todavía sin datos» ni nombra las listas vacías', async () => {
+    const html = await dibujar({ enCamino: ['Resta de fracciones'] })
+    expect(html).toContain('Lo que está trabajando')
+    expect(html).not.toContain('Todavía sin datos.')
+    expect(html).not.toContain('Lo que tiene que reforzar')
+  })
+
+  it('sin ningún tema, lo dice', async () => {
+    expect(await dibujar({})).toContain('Todavía sin datos.')
+  })
+})
+
 describe('EQB37.1b · informe a la familia', () => {
   it('con una tarea por corregir lo dice, en lugar de «sin tareas»', async () => {
     const html = await dibujar({ porCorregir: 1 })

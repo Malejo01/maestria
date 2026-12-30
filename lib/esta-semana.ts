@@ -23,6 +23,8 @@ export interface AlumnoDeLaSemana {
   nombre: string
   /** AY1 · Identificador estable del alumno (la clave de la ficha): sirve para cruzar con sus exámenes sin depender del nombre. */
   alumnoClave?: string
+  /** EQH6 · Para ir a su ficha. Sin él (todavía no entró), el nombre va sin link. */
+  userId?: string | null
   /** Intentos en los últimos 7 días (tareas y práctica en sus grupos): decide si «practicó». */
   intentos: number
   /**

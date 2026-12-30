@@ -32,3 +32,15 @@ describe('EstaSemana · LS104 · «Subir programa» se baja al abrirlo', () => {
     expect(fuente).not.toMatch(/^import \{ SubirPrograma \} from/m)
   })
 })
+
+describe('EQH6 · del que no practicó se llega a su ficha', () => {
+  it('el nombre lleva a la ficha; quien todavía no entró, sin link', async () => {
+    const base = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null }
+    const filas = [{ ...base, nombre: 'Luis Paz', userId: 'alu 1' }, { ...base, nombre: 'Eva Sol', userId: null, todaviaNoEntro: true }]
+    const datos = { resumen: { total: 2, practicaron: 0, filas, frase: 'Frase', nadie: true }, ultimaTarea: null, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    render(<EstaSemana />)
+    expect((await screen.findByRole('link', { name: 'Luis Paz' })).getAttribute('href')).toBe('/teacher/alumnos/alu%201')
+    expect(screen.queryByRole('link', { name: 'Eva Sol' })).toBeNull()
+  })
+})

@@ -227,3 +227,10 @@ Recorrido de ux-ui a 390 y 1280, de `/profes` a la primera tarea mandada: 23 toq
 - **El muro de `lib/planes.ts` («Tu profe no tiene lugar…»)** habla de «grupo» a la alumna de una particular.
 - **En staging faltan los `MAESTRIA_PRECIO_*`**, así que el muro y `/precios` salen sin precio. En producción están bien.
 - **De sus §45 a §47:** hechos (EQG8, EQG1 y EQG7). «Entrar al grupo» sigue igual cuando no se sabe la modalidad; con particular dice «Entrar».
+
+## 36. El tercer alumno y el límite gratuito (EQH, 30/12)
+
+- «Agregar alumno» deja escribir el nombre y recién después muestra el límite: decirlo antes.
+- El muro no dice qué se puede hacer sin pagar. Propuesta: «Podés seguir gratis con tus 2 alumnos.»
+- «Tu alumno hizo 8 ejercicios» habla de uno solo cuando hay dos.
+- El precio y el botón de pago no se miraron: la prueba tenía los pagos cortados.

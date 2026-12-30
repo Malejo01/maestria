@@ -78,6 +78,9 @@ export function mensajeRecordatorioAlGrupo({ nombres, tarea, hasta, link }: { no
 /** «5,5 de 10»: la nota con coma, un decimal y su escala (BD3). */
 export const notaParaMensaje = (nota: number) => notaConEscala(nota)
 
+/** EQH5 · Desde acá «Muy bien, seguí así»: con 6,9 y errores sin nombrar sonaba a que no había nada para mirar. */
+const NOTA_PARA_FELICITAR = 8
+
 /** EQB9.6 · Una sola base, con o sin temas flojos: «Hola Lu, hiciste la tarea «X»: tu mejor nota fue 8,5 de 10. Para reforzar: a y b.» (o «Muy bien, seguí así.»). */
 export function mensajeComoLeFue({
   nombre,
@@ -101,7 +104,7 @@ export function mensajeComoLeFue({
   const hayFlojos = [...reforzar, ...flojos].some(temaCorto)
   // Una nota que no aprueba no va a secas a la familia: se dice que hay temas para repasar.
   const sinNumero = mejor !== null && mejor < NOTA_DE_APROBACION
-  const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : (!hayFlojos && mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos)
+  const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : (!hayFlojos && mejor !== null && mejor >= NOTA_PARA_FELICITAR ? M.seguiAsi : M.seguimos)
   return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.comoLeFue(paraElAlumno(tarea), mejor === null || sinNumero ? null : notaParaMensaje(mejor), sinNumero)} ${cierre}`
 }
 

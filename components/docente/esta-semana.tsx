@@ -306,7 +306,14 @@ function FilaAlumno({ fila }: { fila: FilaDeLaSemana }) {
   return (
     <li className="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3" data-fila-semana>
       <div className="min-w-0">
-        <p className="cuerpo-s font-semibold text-texto">{fila.nombre}</p>
+        {/* EQH6 · En la ficha está «Recordarle»: sin el link, «No practicó» no llevaba a ningún lado. */}
+        {fila.userId ? (
+          <Link href={`/teacher/alumnos/${encodeURIComponent(fila.userId)}`} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+            {fila.nombre}
+          </Link>
+        ) : (
+          <p className="cuerpo-s font-semibold text-texto">{fila.nombre}</p>
+        )}
         {partesDelAlumno(fila).length > 0 ? (
           partesDelAlumno(fila).map((linea) => (
             <p key={linea} className="nota text-texto-suave">

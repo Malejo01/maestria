@@ -71,7 +71,8 @@ describe('PlanillaDeTarea · EQB8.1 · el mensaje nombra lo flojo', () => {
     planilla({ mejor: 7 })
     const texto = await abrir()
     expect(texto).toContain('hiciste la tarea «Matemática · tarea del 10/12»: tu mejor nota fue 7,0 de 10.')
-    expect(texto).toContain('seguí así')
+    // EQH5: por debajo de 8 no se felicita.
+    expect(texto).toContain('Seguimos practicando.')
   })
 })
 

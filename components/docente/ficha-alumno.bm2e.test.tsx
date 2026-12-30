@@ -45,6 +45,14 @@ describe('BM2e · la ficha sin muro', () => {
     expect(screen.getByRole('button', { name: 'Ocultar los 3 temas sin datos' })).toBeTruthy()
   })
 
+  it('EQH3 · si ninguno tiene datos suficientes, la lista arranca abierta y se puede plegar', () => {
+    const pocos = { ...inicial, ficha: { ...inicial.ficha, temas: [tema('Energía', 2, 4, 'sin_datos'), tema('Calor', 3, 4, 'sin_datos')] } } as unknown as FichaInicial
+    render(<FichaAlumno userId="alu-1" inicial={pocos} />)
+    expect(document.querySelectorAll('[data-temas-sin-datos] > li')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar los 2 temas sin datos' }))
+    expect(document.querySelector('[data-temas-sin-datos]')).toBeNull()
+  })
+
   it('LS171 · «Ver los 3 temas sin datos» va antes de la lista de temas con datos, pegado al título', () => {
     render(<FichaAlumno userId="alu-1" inicial={inicial} />)
     const boton = screen.getByRole('button', { name: 'Ver los 3 temas sin datos' })

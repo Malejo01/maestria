@@ -636,7 +636,6 @@ const TEMAS_A_LA_VISTA_EN_CELULAR = 4
 
 function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   const [verTodos, setVerTodos] = useState(false)
-  const [verSinDatos, setVerSinDatos] = useState(false)
   const listaId = useId()
   const sinDatosId = useId()
   const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
@@ -647,6 +646,10 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   // BM2e · Los temas sin datos no aportan nada a primera vista: van plegados debajo.
   const conDatos = ordenados.filter((t) => t.estado !== 'sin_datos' || empiezaFlojo(t))
   const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos' && !empiezaFlojo(t))
+
+  // EQH3 · Si todos tienen pocas respuestas, plegarlos deja la sección vacía: arrancan a la vista.
+  const [eleccion, setEleccion] = useState<boolean | null>(null)
+  const verSinDatos = eleccion ?? conDatos.length === 0
 
   const plegable = conDatos.length > TEMAS_A_LA_VISTA_EN_CELULAR
   const plegada = plegable && !verTodos
@@ -677,7 +680,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
           type="button"
           aria-expanded={verSinDatos}
           aria-controls={sinDatosId}
-          onClick={() => setVerSinDatos((v) => !v)}
+          onClick={() => setEleccion(!verSinDatos)}
           className="cuerpo-s -mb-1 mt-2 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
         >
           {verSinDatos ? T.temas.ocultarSinDatos(sinDatos.length) : T.temas.verSinDatos(sinDatos.length)}

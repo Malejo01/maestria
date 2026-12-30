@@ -61,11 +61,13 @@ function Lista({ titulo, temas, clase, maximo, nivel = 2 }: { titulo: string; te
 }
 
 function Listas({ dominados, aReforzar, enCamino, nivel }: { dominados: string[]; aReforzar: string[]; enCamino: string[]; nivel?: 2 | 3 }) {
+  const sinNada = dominados.length + aReforzar.length + enCamino.length === 0
   return (
     <>
       {enCamino.length > 0 && <Lista nivel={nivel} titulo={T.enCamino} temas={enCamino} clase="border-borde-fuerte text-texto" />}
-      <Lista nivel={nivel} titulo={T.dominados} temas={dominados} clase="border-logrado text-logrado" />
-      <Lista nivel={nivel} titulo={T.aReforzar} temas={aReforzar} clase="border-flojo bg-flojo-fondo text-flojo print:bg-superficie-tarjeta" maximo={5} />
+      {/* EQH4 · Con algo para mostrar, una lista vacía no se nombra: «Todavía sin datos» al lado del tema que está trabajando confundía. */}
+      {(dominados.length > 0 || sinNada) && <Lista nivel={nivel} titulo={T.dominados} temas={dominados} clase="border-logrado text-logrado" />}
+      {(aReforzar.length > 0 || sinNada) && <Lista nivel={nivel} titulo={T.aReforzar} temas={aReforzar} clase="border-flojo bg-flojo-fondo text-flojo print:bg-superficie-tarjeta" maximo={5} />}
     </>
   )
 }
