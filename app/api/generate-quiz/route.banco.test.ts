@@ -617,6 +617,9 @@ describe('COM5 · el tope mensual del básico', () => {
   const INVITADO = { id: 'g1', role: 'ALUMNO', isGuest: true, displayName: 'Invitada', email: null }
 
   it('1 · la quinta práctica da 402 con motivo y renuevaEl; no llama al guard, ni a generateQuiz, ni al banco', async () => {
+    // ux77: el 402 solo nombra el pase si está a la venta.
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'TEST-token')
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
     h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 1, practica: 0 }))
     const respuesta = await POST(request({ autodidactaTipo: 'practica' }))
     expect(respuesta.status).toBe(402)
@@ -648,6 +651,18 @@ describe('COM5 · el tope mensual del básico', () => {
     expect(respuesta.status).toBe(402)
     expect(await respuesta.json()).toMatchObject({ motivo: 'tope_basico', error: expect.stringContaining('diagnóstico gratis de este mes') })
     expect(h.guardAiCall).not.toHaveBeenCalled()
+  })
+
+  it('con el pase sin venderse, el 402 del diagnóstico no lo nombra', async () => {
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', '')
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '')
+    h.accesoParaGenerar.mockResolvedValue(accesoDelBasico({ diagnostico: 0, practica: 4 }))
+    const respuesta = await POST(request({ autodidactaTipo: 'diagnostico' }, null))
+    expect(await respuesta.json()).toMatchObject({
+      motivo: 'tope_basico',
+      error: 'Ya hiciste 1 diagnóstico gratis de este mes en esta materia. Se renueva el 1 de febrero.',
+    })
+    vi.unstubAllEnvs()
   })
 
   it('el diagnóstico de uno que no se terminó (el cupo sigue) no da 402', async () => {

@@ -7,6 +7,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { cursosCerradosDeLaDocente, cursosDeLaDocente, cursosDisponibles, programasParaCurso, sugerenciasDeMisCursos } from '@/lib/cursos-institucion-server'
 import { institucionDeLaQueSalio } from '@/lib/institucion-anterior-server'
+import { programasSoloImprimir } from '@/lib/solo-imprimir-server'
 import { programasConPuenteAArmar } from '@/lib/materia-del-programa-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { puedeDarCursos } from '@/lib/instituciones'
@@ -47,6 +48,7 @@ export default async function CursosDelInstitutoPage() {
     // L11-3: sobre qué programas se ofrece armar una tarea (nunca lanza).
     programasConPuenteAArmar(viewer.id),
   ])
+  const soloImprimir = await programasSoloImprimir(viewer.id, cursos.map((c) => c.programaId))
   // L21-b: una sola hora, la del servidor, para el aviso del link (como en /teacher, EQB9.1b).
   const ahoraDelServidor = new Date().toISOString()
   return (
@@ -60,7 +62,7 @@ export default async function CursosDelInstitutoPage() {
         <p className="cuerpo-s text-texto-suave">{T.docente.detalle}</p>
         <p className="nota text-texto-suave">{T.docente.nota}</p>
       </header>
-      <CursosDocente cursosIniciales={cursos} cerradosIniciales={cerrados} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} ahoraDelServidor={ahoraDelServidor} coordinacionVeTotales={totalesDeLinkActivos()} />
+      <CursosDocente cursosIniciales={cursos} cerradosIniciales={cerrados} programas={programas} sugerencias={Object.fromEntries(sugerencias)} programasParaArmar={programasParaArmar} programasSoloImprimir={soloImprimir} ahoraDelServidor={ahoraDelServidor} coordinacionVeTotales={totalesDeLinkActivos()} />
     </div>
   )
 }

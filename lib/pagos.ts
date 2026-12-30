@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { DIAS_MENSUAL, DIAS_PASE, normalizarNivel, precioMensual, precioPase, sumarDias, type NivelPlan } from './planes'
+import { DIAS_MENSUAL, DIAS_PASE, linkDePago, normalizarNivel, precioMensual, precioPase, sumarDias, type NivelPlan } from './planes'
 import { esIdDeLaBase } from './id-valido'
-import { precioAula } from './precios'
+import { linkDeWhatsApp, precioAula } from './precios'
 import { precioConDescuento, type QueSePaga, type ResultadoDelCodigo } from './codigos-descuento'
 import { fechaCompletaDeDiaAR } from './fecha-ar'
 import { paseHastaPara } from './autodidacta'
@@ -47,6 +47,22 @@ export interface Cobro {
   hasta?: string
   /** El último día del pase del alumno (AAAA-MM-DD): el que se lee antes de pagar y el que se acredita. */
   paseHasta?: string
+}
+
+/**
+ * ux77 · La única regla de «se puede pagar»: con checkout, con el link fijo (solo el plan particular) o escribiendo por
+ * WhatsApp. Sin ninguno no se ofrece «Sacar el pase» ni «Pagar un curso».
+ */
+export function sePuedePagar(pedido: Pick<PedidoDePago, 'plan' | 'forma' | 'cantidad'>, env: Entorno = process.env): boolean {
+  if (env.MERCADOPAGO_ACCESS_TOKEN?.trim()) return true
+  if (pedido.plan === 'particular' && linkDePago(pedido.forma, pedido.cantidad as NivelPlan, env)) return true
+  return linkDeWhatsApp('', env) !== null
+}
+
+/** ¿El pase de «Me preparo solo» está a la venta? Con precio y con alguna forma de pagarlo. */
+export function seVendeElPase(env: Entorno = process.env): boolean {
+  const pedido: PedidoDePago = { plan: 'pase_alumno', forma: 'pase', cantidad: 1 }
+  return sePuedePagar(pedido, env) && precioDeLista(pedido, env) !== null
 }
 
 const nombreDelPedido = (p: PedidoDePago) => {

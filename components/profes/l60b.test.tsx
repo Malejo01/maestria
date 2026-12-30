@@ -42,7 +42,7 @@ describe('L60-2 · póster', () => {
 describe('L60-2 · capturas', () => {
   it('cada una ofrece 640, 960 y la de 1280, con los archivos puestos y más livianos', () => {
     const { container } = render(<PaginaProfes />)
-    const fuentes = [...container.querySelectorAll('picture > source')]
+    const fuentes = [...container.querySelectorAll('picture > source:not([media])')]
     expect(fuentes).toHaveLength(3)
     for (const fuente of fuentes) {
       expect(fuente.getAttribute('sizes')).toBeTruthy()

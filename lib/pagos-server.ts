@@ -185,7 +185,8 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
     : {
         link: pedido.plan === 'particular' ? linkDePago(pedido.forma, pedido.cantidad as NivelPlan) : null,
         whatsapp:
-          codigo?.ok || pedido.plan !== 'particular' || !cobro
+          // ux77: sin link fijo, el particular también escribe (si no, quedaba sin ningún botón).
+          codigo?.ok || pedido.plan !== 'particular' || !cobro || !linkDePago(pedido.forma, pedido.cantidad as NivelPlan)
             ? linkDeWhatsApp(T.mensajeWhatsApp(cobro?.descripcion ?? '', codigo?.ok ? codigo.texto : null))
             : null,
       }

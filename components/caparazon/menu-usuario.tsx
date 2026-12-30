@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { borrarBorradoresDelNavegador } from '@/lib/borrador-tp'
 import { borrarTodosDe } from '@/lib/borrador-local'
+import { almacenDeLaPestana, borrarArmados } from '@/lib/armado-recordado'
 import { descartarPendientesDe } from '@/lib/guardado-pendiente'
 import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
 
@@ -31,6 +32,7 @@ async function cerrarSesion() {
     // Sin almacén no hay nada que descartar.
   }
   borrarBorradoresDelNavegador() // DA2: el borrador del TP no lleva id de persona
+  borrarArmados(almacenDeLaPestana()) // L63: lo elegido al armar, de esta pestaña
   await signOut({ callbackUrl: '/' })
 }
 import { ArrowLeftRight, ChevronRight, CircleHelp, ExternalLink, ListChecks, LogOut, Undo2, Wallet } from 'lucide-react'

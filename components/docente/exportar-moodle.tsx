@@ -47,7 +47,7 @@ export function ExportarMoodle({
           <button
             type="button"
             disabled={exportando}
-            className="cuerpo-s inline-flex min-h-11 items-center gap-2 rounded-sm text-texto-suave hover:text-texto disabled:opacity-60"
+            className="cuerpo-s inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-accion hover:text-accion-hover disabled:opacity-60"
           >
             {contenido}
           </button>

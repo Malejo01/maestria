@@ -397,3 +397,14 @@ No es urgente: los accesos de «Hoy» ya la llevan bien. Viene en la PR de `loop
 - pasarlo en `caparazon.tsx`.
 
 Para esa cuenta tampoco va la acción de arriba «+ Alumno»/«+ Curso». Capturas: `ux74\` en el scratchpad del lead de A (fuera del repo).
+
+## §49 · 30/12 · El diagnóstico de «Me preparo solo» se pierde si falla el guardado (pérdida de datos, pedido a B)
+
+Confirmado con un e2e de A: `e2e/l65-diagnostico-no-se-pierde.spec.ts` (contra un dev server, generación simulada, borra lo suyo). Su caso DG1 queda en rojo hasta el arreglo.
+
+- **Qué pasa:** si el POST a `/api/autodidacta/<id>/resultados` falla, «Ver mi plan» navega igual. El resultado se descarta y la materia vuelve a ofrecer el diagnóstico.
+- **Causa:** en `components/results-screen.tsx` (archivo de B), el `onClick` del botón principal (~1158) hace `await autodidactaGuardadoRef.current`. Esa promesa nunca se rechaza (`lib/envio-autodidacta.ts`), así que no distingue fallo de éxito y sigue con `resetQuiz` y la navegación. El «atrás» (`volverAlPlanPorAtras`, ~589) sí mira el estado: con `'fallo'` se queda y enfoca «Reintentar».
+- **Arreglo mínimo propuesto:** en ese `onClick`, después del `await`, `if (envioRef.current?.estado === 'fallo') { reintentarRef.current?.focus(); return }`. El aviso con «Reintentar» ya existe, así que no hace falta texto nuevo. `'fallo_definitivo'` (400) sigue dejando salir. Vale también para práctica y simulacro, que usan el mismo botón. Primero un test unitario en rojo.
+- **Lo que no cubre:** cerrar la pestaña o recargar con el envío ya fallado, porque el resultado vive solo en memoria. Taparlo requiere guardarlo en `localStorage` y reintentar al volver: es más grande y puede ir en otro ítem.
+
+Si lo hacés en una PR tuya, avisame el número: A no toca ese archivo. El spec de A viaja con la PR de `loop10/pre`.

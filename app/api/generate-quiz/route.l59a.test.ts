@@ -35,11 +35,22 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('ux63-a · la revancha sin materia', () => {
   it('de una materia propia sin cupo: 402 y nada a la IA', async () => {
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'TEST-token')
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
     const res = await pedir()
     expect(res.status).toBe(402)
     expect(await res.json()).toMatchObject({ error: AUTODIDACTA.paseNecesario, pase: true })
+    vi.unstubAllEnvs()
     expect(h.accesoParaGenerar).toHaveBeenCalledWith('u1', 57)
     expect(h.guardAiCall).not.toHaveBeenCalled()
+  })
+
+  it('con el pase sin venderse, el 402 no lo nombra', async () => {
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', '')
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '')
+    const res = await pedir()
+    expect(await res.json()).toMatchObject({ error: 'Ya usaste lo gratis de esta materia.', pase: true })
+    vi.unstubAllEnvs()
   })
 
   it('con cupo, o con temas que no son de su materia, se genera como siempre', async () => {

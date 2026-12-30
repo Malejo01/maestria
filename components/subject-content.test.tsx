@@ -32,6 +32,8 @@ vi.mock('@/lib/store', () => ({
     },
   }),
 }))
+// L63: el id para recordar lo elegido no cuenta como pedido de la generación.
+vi.mock('@/lib/viewer-cliente', () => ({ viewerIdConocido: () => 'ana', obtenerViewerId: () => Promise.resolve('ana') }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 vi.mock('./quiz-mode-dialog-perezoso', () => ({
@@ -91,6 +93,7 @@ const fetchMock = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.sessionStorage.clear()
   tienda.rol = 'DOCENTE'
   tienda.para = null
   fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [] }) })

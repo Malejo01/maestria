@@ -1,6 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { costoPorAngulo, decisionN4, leerGasto, pagosPorDiaYPlan, registrosPorUtm, ventanaDelResumen, TOPE_POR_DOCENTE } from '@/lib/resumen-del-lunes'
+import {
+  costoPorAngulo,
+  decisionN4,
+  faltaElGasto,
+  leerGasto,
+  pagosPorDiaYPlan,
+  paraMirar,
+  registradosEnLaVentana,
+  registrosPorUtm,
+  ventanaDelResumen,
+  TOPE_POR_DOCENTE,
+} from '@/lib/resumen-del-lunes'
 
 /** L63-4 · La cuenta de N4: ¿MaestrIA ya se paga la mitad de su anuncio? */
 describe('decisionN4', () => {
@@ -96,6 +107,71 @@ describe('costoPorAngulo (N5)', () => {
   })
 })
 
+/** L65-5 · El ensayo del primer informe (18/1): N10 pide avisar si un anuncio gasta sin traer registros. */
+describe('paraMirar', () => {
+  const lineas = (gasto: Record<string, number>, ...utm: string[]) => paraMirar(costoPorAngulo(gasto, utm.map((utmContent) => ({ utmContent }))))
+
+  it('gastó y no trajo registros, debajo del tope: mirar, y N5 no lo pausa', () => {
+    expect(lineas({ a1: 2999, a2: 3000 }, 'a2-x')).toEqual(['Mirar a1: gastó $2999 y no trajo ningún registro.'])
+    expect(costoPorAngulo({ a1: 2999 }, [])[0].accion).toBe('sigue')
+  })
+  it('cero registros en los tres: se avisa cada uno que gastó, también el que además se pausa', () => {
+    expect(lineas({ a1: 7000, a2: 500, a3: 0 })).toEqual([
+      'Mirar a1: gastó $7000 y no trajo ningún registro.',
+      'Mirar a2: gastó $500 y no trajo ningún registro.',
+    ])
+  })
+  it('sin gasto cargado no hay nada que mirar ni que pausar o subir', () => {
+    expect(lineas({}, 'a3-x')).toEqual([])
+    const sinA3 = costoPorAngulo({ a1: 1000, a2: 2000 }, [{ utmContent: 'a1' }, { utmContent: 'a3' }])
+    expect(sinA3.find((f) => f.angulo === 'a3')!.accion).toBe('sin-gasto')
+    expect(paraMirar(sinA3)).toEqual(['Mirar a2: gastó $2000 y no trajo ningún registro.'])
+  })
+})
+
+describe('con un gasto sin cargar no se le sube a nadie', () => {
+  const docentes = [{ utmContent: 'a1' }, { utmContent: 'a2' }]
+
+  it('falta a3: nadie recibe «mas-plata»; pausar y «Mirar» siguen', () => {
+    const filas = costoPorAngulo({ a1: 1000, a2: 7000 }, docentes)
+    expect(filas.map((f) => f.accion)).toEqual(['sigue', 'pausar'])
+    expect(faltaElGasto({ a1: 1000, a2: 7000 })).toBe('Falta cargar el gasto de a3: sin eso no se puede decir a cuál subirle.')
+    expect(paraMirar(costoPorAngulo({ a1: 1000, a2: 500 }, [{ utmContent: 'a1' }]))).toEqual(['Mirar a2: gastó $500 y no trajo ningún registro.'])
+  })
+  it('faltan varios, se nombran todos', () => {
+    expect(faltaElGasto({ a2: 1 })).toBe('Falta cargar el gasto de a1 y a3: sin eso no se puede decir a cuál subirle.')
+    expect(faltaElGasto({})).toBe('Falta cargar el gasto de a1, a2 y a3: sin eso no se puede decir a cuál subirle.')
+  })
+  it('con los tres cargados (aunque alguno sea cero) no hay línea y el más barato recibe más', () => {
+    const gasto = { a1: 1000, a2: 2000, a3: 0 }
+    expect(faltaElGasto(gasto)).toBeNull()
+    expect(costoPorAngulo(gasto, docentes)[0].accion).toBe('mas-plata')
+  })
+})
+
+describe('a «mas-plata» solo va un ángulo que gastó', () => {
+  it('a3 pausado (gasto 0) con un registro tardío: gana el más barato de los que gastaron', () => {
+    const filas = costoPorAngulo({ a1: 7000, a2: 7000, a3: 0 }, ['a1', 'a1', 'a1', 'a2', 'a2', 'a2', 'a3'].map((utmContent) => ({ utmContent })))
+    expect(filas.map((f) => [f.angulo, f.accion])).toEqual([['a1', 'mas-plata'], ['a2', 'sigue'], ['a3', 'sigue']])
+  })
+  it('si ninguno de los que se sostienen gastó, nadie recibe', () => {
+    expect(costoPorAngulo({ a1: 0, a2: 0, a3: 0 }, [{ utmContent: 'a1' }]).map((f) => f.accion)).not.toContain('mas-plata')
+  })
+})
+
+describe('registradosEnLaVentana · el borde del domingo, hora de Argentina', () => {
+  const semana = { desde: '2027-01-11', hasta: '2027-01-17' }
+  it.each([
+    ['domingo 10, 23:59', '2027-01-11T02:59:00Z', false],
+    ['lunes 11, 00:00', '2027-01-11T03:00:00Z', true],
+    ['domingo 17, 23:59', '2027-01-18T02:59:00Z', true],
+    ['lunes 18, 00:00', '2027-01-18T03:00:00Z', false],
+  ])('%s', (_, registro, entra) => {
+    expect(registradosEnLaVentana([{ registro }], semana)).toHaveLength(entra ? 1 : 0)
+    expect(registradosEnLaVentana([{ registro: new Date(registro) }], semana)).toHaveLength(entra ? 1 : 0)
+  })
+})
+
 describe('registros y pagos', () => {
   it('por utm_content, con los que no traen', () => {
     expect(registrosPorUtm([{ utmContent: 'a1-x' }, { utmContent: null }, { utmContent: 'a1-x' }, {}])).toEqual([
@@ -118,8 +194,13 @@ describe('scripts/qa/resumen-del-lunes.ts', () => {
   const s = () => readFileSync('scripts/qa/resumen-del-lunes.ts', 'utf8')
   it('no escribe y va a staging si no se pide otra cosa', () => {
     expect(s()).not.toMatch(/\b(INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\b/)
-    expect(s()).toContain("'--env=staging'")
+    // Sin --env va a staging y un DB_TARGET olvidado en la terminal no cuenta.
+    expect(s()).toContain('argumentosConEntorno(process.argv.slice(2), process.env)')
+    expect(s()).not.toContain('process.env.DB_TARGET')
     expect(s()).toContain('resolveDbTarget(')
     expect(s()).not.toContain('--aplicar')
+    expect(s()).toContain('registradosEnLaVentana(')
+    expect(s()).toContain('paraMirar(')
+    expect(s()).toContain('faltaElGasto(')
   })
 })

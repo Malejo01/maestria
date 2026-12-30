@@ -11,6 +11,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
 import { firmar, verificar } from '@/lib/firma'
 import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente, VIGENCIA_SIN_REVOCAR_MS } from '@/lib/trabajo-practico'
+import { seVendeElPase } from '@/lib/pagos'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { liberarEntrega, marcarCorregida, reservarEntrega } from '@/lib/trabajos-entregados-server'
 import { sinTildesYEspacios } from '@/lib/texto-comparable'
@@ -55,9 +56,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       // COM5 · Con el tope prendido el TP no es parte del básico del invitado del portal: pide el pase, antes del guard.
       // Una cuenta sigue como hoy (hace el TP con su cupo). PARA REVISAR CON MAURO: si el TP entra o no al básico de la cuenta.
       if (esInvitado && materia.acceso.basico) {
-        return NextResponse.json({ error: AUTODIDACTA.topeDelBasico.trabajoPractico, codigo: 'pase', pase: true, motivo: 'tope_basico', renuevaEl: materia.acceso.basico.renuevaEl }, { status: 402 })
+        return NextResponse.json({ error: seVendeElPase() ? AUTODIDACTA.topeDelBasico.trabajoPractico : AUTODIDACTA.topeDelBasico.trabajoPracticoSinPase, codigo: 'pase', pase: true, motivo: 'tope_basico', renuevaEl: materia.acceso.basico.renuevaEl }, { status: 402 })
       }
-      if (!esInvitado && !puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: AUTODIDACTA.paseNecesario, codigo: 'pase', pase: true }, { status: 402 })
+      if (!esInvitado && !puedeGenerar(materia.acceso, 'practica')) return NextResponse.json({ error: seVendeElPase() ? AUTODIDACTA.paseNecesario : AUTODIDACTA.sinCupoSinPase, codigo: 'pase', pase: true }, { status: 402 })
       const guard = await guardAiCall({ bucket: 'autodidacta', uso: 'rubrica_ensayo', nivel: 'Superior' })
       if (!guard.ok) return guard.response
       const usos: (AiSdkUsage | undefined)[] = []

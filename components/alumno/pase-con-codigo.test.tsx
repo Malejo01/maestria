@@ -122,3 +122,30 @@ describe('C534 · el pase dice hasta cuándo vale', () => {
     expect(screen.queryByText(/todo hasta tu examen/)).toBeNull()
   })
 })
+
+describe('PaseConCodigo · ux76, el pase sin venderse', () => {
+  it('no ofrece sacarlo ni lo explica: queda el camino para un código escrito', () => {
+    const { container } = render(<PaseConCodigo materiaId={57} textoDelPase={null} dias={5} />)
+    expect(container.textContent).toBe('Tengo un código')
+    expect(screen.getByRole('link', { name: 'Tengo un código' }).getAttribute('href')).toBe('/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=57')
+  })
+  it('con el texto de que no se puede pagar, lo muestra', () => {
+    render(<PaseConCodigo materiaId={57} textoDelPase={null} sinCobro="Todavía no se puede pagar desde acá." dias={5} />)
+    expect(screen.getByText('Todavía no se puede pagar desde acá.')).toBeTruthy()
+  })
+  it('con un código del link que no sirve, dice el motivo', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'VIEJO-1')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: false, texto: 'VIEJO-1', motivo: 'Ese código venció.' }))
+    render(<PaseConCodigo materiaId={57} textoDelPase={null} dias={5} />)
+    expect(await screen.findByText('Ese código venció.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Tengo un código' })).toBeTruthy()
+  })
+  it('con un código del 100 % no dice que no se puede pagar', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, true))
+    render(<PaseConCodigo materiaId={57} textoDelPase={null} sinCobro="Todavía no se puede pagar desde acá." dias={5} />)
+    await screen.findByRole('button')
+    expect(screen.queryByText('Todavía no se puede pagar desde acá.')).toBeNull()
+    expect(screen.queryByText('Tengo un código')).toBeNull()
+  })
+})

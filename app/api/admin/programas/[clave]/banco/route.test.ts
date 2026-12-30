@@ -149,6 +149,8 @@ describe('POST /api/admin/programas/[clave]/banco (COM2g)', () => {
     modelo.proveedor = 'google'
     const res = await post({ unidad: 1, estimadoVisto: 1000 })
     expect(res.status).toBe(503)
+    // Borrador L63: no hubo llamada a ninguna IA, así que no dice que «rechazó».
+    expect((await res.clone().json()).error).toBe('No se armó el banco y no se gastó nada: con la configuración actual no se usaría Claude. Revisá la clave y los modelos de IA.')
     expect(iaLlamada()).toBe(false)
     expect(escrituras.some((e) => e.sql.includes('INSERT INTO banco_programa_lotes'))).toBe(false)
   })

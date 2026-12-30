@@ -1240,7 +1240,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
                     <LaTeXRenderer content={currentQuestion.question} />
                   </h2>
                   {/* X3: el gráfico de la función, si la pregunta lo trae. */}
-                  {currentQuestion.grafico && <GraficoFuncion grafico={currentQuestion.grafico} className="mx-auto mt-4" />}
+                  {currentQuestion.grafico && <GraficoFuncion grafico={currentQuestion.grafico} className="mx-auto mt-4 [@media(max-height:860px)]:max-w-[max(16rem,40dvh)]" />}
                 </>
               ) : (
                 <div className="space-y-3">

@@ -1,5 +1,9 @@
+'use client'
+
+import { useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { LaTeXRenderer } from '@/components/latex-renderer'
-import { armarGrafico, descripcionDelGrafico, expresionALatex, formatear, limpiarGrafico, TRAZOS, type Grafico } from '@/lib/grafico'
+import { armarGrafico, descripcionDelGrafico, expresionALatex, formatear, letraDeLosEjes, limpiarGrafico, TRAZOS, type Grafico } from '@/lib/grafico'
 import { cn } from '@/lib/utils'
 
 /**
@@ -18,37 +22,58 @@ function Ecuacion({ expresion }: { expresion: string }) {
 }
 
 export function GraficoFuncion({ grafico, className, alto = 240 }: { grafico: Grafico; className?: string; alto?: number }) {
+  // El ancho en pantalla decide la letra de los ejes (y con ella el margen izquierdo).
+  const figura = useRef<HTMLElement>(null)
+  const [enPantalla, setEnPantalla] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const nodo = figura.current
+    if (!nodo) return
+    // Antes del primer cuadro: la letra no cambia a la vista. La caja no depende de ella (viewBox fijo).
+    const medir = () => setEnPantalla(nodo.getBoundingClientRect().width || null)
+    medir()
+    // En papel el ancho no es el de la pantalla: vale la letra de siempre.
+    const alImprimir = () => flushSync(() => setEnPantalla(null))
+    window.addEventListener('beforeprint', alImprimir)
+    window.addEventListener('afterprint', medir)
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(([entrada]) => setEnPantalla(entrada.contentRect.width || null))
+    observador?.observe(nodo)
+    return () => {
+      observador?.disconnect()
+      window.removeEventListener('beforeprint', alImprimir)
+      window.removeEventListener('afterprint', medir)
+    }
+  }, [])
   const g = limpiarGrafico(grafico)
   if (!g) return null
   const ancho = Math.round((alto * 4) / 3)
-  const geo = armarGrafico(g, ancho, alto)
+  const letra = letraDeLosEjes(enPantalla, ancho)
+  const geo = armarGrafico(g, ancho, alto, letra)
   const descripcion = descripcionDelGrafico(g)
   const margen = 28
   return (
-    <figure className={cn('w-full max-w-md', className)} data-grafico>
+    <figure ref={figura} className={cn('w-full max-w-md', className)} data-grafico>
       <svg viewBox={`0 0 ${ancho} ${alto}`} className="h-auto w-full text-texto" role="img" aria-label={descripcion}>
-        <title>{descripcion}</title>
         <rect width={ancho} height={alto} className="fill-superficie-tarjeta" />
         <g className="stroke-borde" strokeWidth={1}>
           {geo.marcasX.map((m) => (
             <line key={`vx${m.valor}`} x1={m.px} y1={margen} x2={m.px} y2={alto - margen} />
           ))}
           {geo.marcasY.map((m) => (
-            <line key={`hy${m.valor}`} x1={margen} y1={m.px} x2={ancho - margen} y2={m.px} />
+            <line key={`hy${m.valor}`} x1={geo.izquierda} y1={m.px} x2={ancho - margen} y2={m.px} />
           ))}
         </g>
         <g className="stroke-texto-suave" strokeWidth={1.25}>
-          {geo.ejeX !== null && <line x1={margen} y1={geo.ejeX} x2={ancho - margen} y2={geo.ejeX} />}
+          {geo.ejeX !== null && <line x1={geo.izquierda} y1={geo.ejeX} x2={ancho - margen} y2={geo.ejeX} />}
           {geo.ejeY !== null && <line x1={geo.ejeY} y1={margen} x2={geo.ejeY} y2={alto - margen} />}
         </g>
-        <g className="fill-texto-suave" fontSize={10} aria-hidden="true">
+        <g className="fill-texto-suave" fontSize={letra} aria-hidden="true">
           {geo.marcasX.map((m) => (
             <text key={`tx${m.valor}`} x={m.px} y={alto - margen + 13} textAnchor="middle">
               {formatear(m.valor)}
             </text>
           ))}
           {geo.marcasY.map((m) => (
-            <text key={`ty${m.valor}`} x={margen - 4} y={m.px + 3} textAnchor="end">
+            <text key={`ty${m.valor}`} x={geo.izquierda - 4} y={m.px + 3} textAnchor="end">
               {formatear(m.valor)}
             </text>
           ))}
@@ -56,10 +81,10 @@ export function GraficoFuncion({ grafico, className, alto = 240 }: { grafico: Gr
         {geo.caminos.map((d, i) => (
           <path key={i} d={d} fill="none" strokeWidth={2.25} strokeLinecap="round" className={COLOR_DE_CURVA[i]} strokeDasharray={TRAZOS[i] || undefined} />
         ))}
-        <g className="fill-texto" fontSize={11}>
+        <g className="fill-texto" fontSize={Math.max(11, letra)}>
           {geo.puntos.map((p, i) => (
             <g key={i}>
-              <circle cx={p.cx} cy={p.cy} r={4} />
+              <circle cx={p.cx} cy={p.cy} r={4} className={p.hueco ? 'fill-superficie-tarjeta stroke-texto' : undefined} strokeWidth={p.hueco ? 2 : undefined} />
               <text x={p.cx + 6} y={p.cy - 6}>
                 {p.etiqueta}
               </text>

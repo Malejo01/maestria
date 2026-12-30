@@ -26,7 +26,7 @@ import { BANCO_EN_ARMAR, CURSOS_INSTITUTO as T, INSTITUCION, SEGUIMIENTO_CURSO a
  */
 type LinkNuevo = { url: string; vence: string }
 
-export function CursosDocente({ cursosIniciales, cerradosIniciales = [], programas, sugerencias = {}, programasParaArmar = [], ahoraDelServidor, coordinacionVeTotales = false }: { cursosIniciales: CursoDeLaDocente[]; /** L37-a (C510). */ cerradosIniciales?: CursoCerrado[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** L54 (C663): la coordinación ve totales de los cursos con link (lo decide el servidor). */ coordinacionVeTotales?: boolean }) {
+export function CursosDocente({ cursosIniciales, cerradosIniciales = [], programas, sugerencias = {}, programasParaArmar = [], programasSoloImprimir = [], ahoraDelServidor, coordinacionVeTotales = false }: { cursosIniciales: CursoDeLaDocente[]; /** L37-a (C510). */ cerradosIniciales?: CursoCerrado[]; programas: ProgramaParaCurso[]; /** CR2: el estado de la sugerencia de temas por id de curso (solo los que tienen). */ sugerencias?: Record<number, EstadoDeLaSugerencia>; /** L11-3: los programas cuyos cursos llevan el botón hacia Armar; lo decide el servidor. */ programasParaArmar?: readonly number[]; /** ux79: los programas sin un grupo con miembros al que mandarle. */ programasSoloImprimir?: readonly number[]; /** L21-b: la hora del servidor (ISO) para el aviso del link, igual en el HTML y en la hidratación. */ ahoraDelServidor?: string; /** L54 (C663): la coordinación ve totales de los cursos con link (lo decide el servidor). */ coordinacionVeTotales?: boolean }) {
   const router = useRouter()
   const [cursos, setCursos] = useState(cursosIniciales)
   const [cerrados, setCerrados] = useState(cerradosIniciales)
@@ -368,6 +368,7 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
                     void leerAlPlan(curso.id)
                   }}>{T.docente.cerrar.boton}</Boton>
                 </div>
+                {programasSoloImprimir.includes(curso.programaId) && <p className="nota text-texto-suave">{BANCO_EN_ARMAR.curso.seImprimen}</p>}
               </li>
             )
           })}

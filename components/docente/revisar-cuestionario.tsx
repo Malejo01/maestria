@@ -21,7 +21,7 @@ import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision
 import { AvisoDeClave, enfocarEditor } from '@/components/docente/aviso-de-clave'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { HREF_DEL_BANCO } from '@/lib/ia-no-disponible-error'
-import { REVISA_Y_APROBA, REVISAR_CUESTIONARIO as T } from '@/lib/textos'
+import { REVISA_Y_APROBA, REVISAR_CUESTIONARIO as T, MIS_TAREAS } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
 /** Cuánto se espera sin preguntas nuevas para anunciar cuántas llegaron. */
@@ -77,7 +77,7 @@ export interface RevisarCuestionarioProps {
   /** L47 (C588): antes de este momento (429) no se ofrece volver a pedir. */
   reintentarDesde?: number | null
   /** AS5: «Mandar la tarea» (principal) y «Probarlo yo». */
-  despuesDeGuardar?: { onMandar: () => void; onProbar: () => void }
+  despuesDeGuardar?: { onMandar: () => void; onProbar: () => void; /** ux79: el botón principal dice «Imprimir o exportar». */ soloImprimir?: boolean }
   /** BM2f · El nombre de la tarea (opcional): con el sugerido de placeholder; vacío = se usa el sugerido. */
   nombreDeLaTarea?: { valor: string; sugerido: string; onCambiar: (valor: string) => void }
 }
@@ -557,7 +557,7 @@ export function RevisarCuestionario({
                       despuesDeGuardar!.onMandar()
                     }}
                   >
-                    {T.despues.mandar}
+                    {despuesDeGuardar!.soloImprimir ? MIS_TAREAS.imprimirOExportar : T.despues.mandar}
                   </Boton>
                   <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
                     {T.despues.probar}

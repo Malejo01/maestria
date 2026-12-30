@@ -17,6 +17,7 @@ const HOY = new Date('2027-02-20T15:00:00Z')
 beforeEach(() => {
   process.env.MAESTRIA_PILOTO_GRATIS_HASTA = '2027-01-01'
   process.env.MAESTRIA_PRECIO_PASE_MESA_TODAS = '2222'
+  process.env.MERCADOPAGO_ACCESS_TOKEN = 'token-de-prueba' // ux77: sin forma de pagar no hay ofertas
   m.sql.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
     if (q.includes('pases_del_instituto')) return []
@@ -28,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   delete process.env.MAESTRIA_PILOTO_GRATIS_HASTA
   delete process.env.MAESTRIA_PRECIO_PASE_MESA_TODAS
+  delete process.env.MERCADOPAGO_ACCESS_TOKEN
 })
 
 describe('L48-1 · las ofertas de la materia según su fecha de examen', () => {

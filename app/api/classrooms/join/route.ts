@@ -25,6 +25,7 @@ import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
 import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR, alumnosMaximosPorCurso } from '@/lib/planes'
 import { lugaresDelDocente } from '@/lib/alumnos-docente-server'
+import { leerModalidad } from '@/lib/modalidad-server'
 import { nombreDePersonaLimpio } from '@/lib/texto-de-campo'
 import {
   invitacionPorNombre,
@@ -33,11 +34,16 @@ import {
 } from '@/lib/invitacion-al-entrar-server'
 import { hayInvitadoConEseNombre } from '@/lib/links-personales-server'
 import { soloEntraPorElInstituto } from '@/lib/grupo-del-curso-server'
-import { CURSO_DEL_INSTITUTO, CURSO_POR_LINK, ERRORES_API, NOMBRE_REPETIDO } from '@/lib/textos'
+import { CURSO_DEL_INSTITUTO, CURSO_POR_LINK, ERRORES_API, NOMBRE_REPETIDO, MURO_PARTICULAR } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
 /** EQB28.2 · «Completo» solo si el curso llegó al tope; si no, es que hoy no recibe por link (el gratis ya usa otro). */
+/** L63 (§35) · Con una docente particular el muro no habla de «grupo». Sin saber la modalidad, el de siempre. */
+async function mensajeSinLugar(teacherId: string): Promise<string> {
+  return (await leerModalidad(teacherId)) === 'particular' ? MURO_PARTICULAR.sinLugar : MENSAJE_GRUPO_SIN_LUGAR
+}
+
 async function mensajeDeCurso(teacherId: string, classroomId: number): Promise<string> {
   try {
     const { porGrupo } = await lugaresDelDocente(teacherId)
@@ -161,7 +167,7 @@ export async function POST(req: Request) {
       })
       if (sinLugar) {
         // B1 / EQB28.2: el curso llegó a 35, o el gratis ya usa su curso en otro (mensajeDeCurso).
-        const error = sinLugar === 'curso_completo' ? await mensajeDeCurso(String(classroom.teacher_id), Number(classroom.id)) : MENSAJE_GRUPO_SIN_LUGAR
+        const error = sinLugar === 'curso_completo' ? await mensajeDeCurso(String(classroom.teacher_id), Number(classroom.id)) : await mensajeSinLugar(String(classroom.teacher_id))
         return NextResponse.json({ error, grupoSinLugar: true }, { status: 402 })
       }
 
@@ -226,7 +232,7 @@ export async function POST(req: Request) {
       nombre: nombreDelInvitado,
     })
     if (sinLugarInvitado) {
-      const error = sinLugarInvitado === 'curso_completo' ? await mensajeDeCurso(String(classroom.teacher_id), Number(classroom.id)) : MENSAJE_GRUPO_SIN_LUGAR
+      const error = sinLugarInvitado === 'curso_completo' ? await mensajeDeCurso(String(classroom.teacher_id), Number(classroom.id)) : await mensajeSinLugar(String(classroom.teacher_id))
       return NextResponse.json({ error, grupoSinLugar: true }, { status: 402 })
     }
 

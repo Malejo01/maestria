@@ -12,7 +12,6 @@ import {
   NIVELES,
   cupoDeNivel,
   cupoGratis,
-  linkDePago,
   precioMensual,
   precioPase,
   type NivelPlan,
@@ -31,6 +30,7 @@ import {
   precioPaseAlumno,
   type Camino,
 } from '@/lib/precios'
+import { sePuedePagar } from '@/lib/pagos'
 import { getViewer } from '@/lib/auth-session'
 import { resumenDelPlan } from '@/lib/planes-server'
 import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
@@ -84,6 +84,8 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
   const [{ conSesion, plan: miPlan }, pixelId] = await Promise.all([planDelDocente(), pixelParaPagina('precios', params)])
   const camino: Camino | null = pedido ?? caminoDelDocente(miPlan)
   const porCurso = alumnosMaximosPorCurso()
+  // L63 (ux77) · Quien da clases en curso y no paga otra cosa ve primero el Aula, que es su plan.
+  const aulaPrimero = esDeCurso(miPlan) && pedido !== 'particular'
   const filas = NIVELES_PAGOS.map((nivel) => ({
     nivel,
     nombre: T.nombreNivel(nivel),
@@ -92,8 +94,12 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
     pase: precioPase(nivel),
   }))
 
+  // Sin ningún precio de bloque, la tabla sería toda rayas.
+  const hayBloques = filas.some((f) => f.mensual !== null || f.pase !== null)
+  const porQue = precioAulaCurso() !== null && precioMensual(1) !== null
+
   return (
-    <div className="w-full max-w-3xl space-y-8">
+    <div className="mx-auto w-full max-w-3xl space-y-8">
       <PixelDeMeta pixelId={pixelId} verContenido />
       <header className="space-y-4 text-center">
         <Logo className="mx-auto [[data-con-barra]_&]:hidden" />
@@ -102,11 +108,13 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
         <ComoFunciona guia="planes-y-pagos" />
       </header>
 
+      {aulaPrimero && <CaminoAula porCurso={porCurso} esMiPlan />}
+
       {/* AB3: una sola oferta adelante, el plan Particular. */}
-      <OfertaParticular gratis={gratis} miPlan={miPlan} conSesion={conSesion} />
+      <OfertaParticular gratis={gratis} miPlan={aulaPrimero ? null : miPlan} conSesion={conSesion} />
 
       {/* Los bloques de más de 5 alumnos, el pase de temporada y la letra chica, plegados. */}
-      <details className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-todos-los-bloques>
+      {hayBloques && <details className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-todos-los-bloques>
         <summary className="cuerpo-s min-h-11 cursor-pointer font-semibold text-texto">{O.masBloques}</summary>
         <div className="mt-4 space-y-6">
           <section className="space-y-3" aria-labelledby="precios-planes">
@@ -178,16 +186,18 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
             ))}
           </ul>
         </div>
-      </details>
+      </details>}
 
       {/* AB3: Aula, Institución y Autodidacta, detrás de un botón. No se borró nada. */}
-      <OtrosPlanes etiqueta={O.otros} etiquetaCerrar={O.otrosCerrar} abiertoDeEntrada={camino === 'aula'}>
-        <CaminoAula porCurso={porCurso} miPlan={miPlan} />
+      <OtrosPlanes etiqueta={O.otros} etiquetaCerrar={O.otrosCerrar} abiertoDeEntrada={camino === 'aula' && !aulaPrimero}>
+        {!aulaPrimero && <CaminoAula porCurso={porCurso} esMiPlan={miPlan?.tipo === 'aula' && miPlan.estado === 'activo'} />}
         <Autodidacta />
-        <details className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
-          <summary className="cuerpo-s min-h-11 cursor-pointer font-semibold text-texto">{T.porQueTitulo}</summary>
-          <p className="cuerpo-s mt-2 text-texto">{T.porQueTexto}</p>
-        </details>
+        {porQue && (
+          <details className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
+            <summary className="cuerpo-s min-h-11 cursor-pointer font-semibold text-texto">{T.porQueTitulo}</summary>
+            <p className="cuerpo-s mt-2 text-texto">{T.porQueTexto}</p>
+          </details>
+        )}
       </OtrosPlanes>
     </div>
   )
@@ -201,8 +211,8 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
   const mensual = precioMensual(1)
   const pase = precioPase(1)
   const esMiPlan = miPlan !== null && miPlan.tipo !== 'aula' && (miPlan.estado === 'activo' || miPlan.estado === 'gratis')
-  const cobra = hayCobro()
-  const sePuedePagarElMes = mensual !== null && (cobra || linkDePago('mensual', 1) !== null)
+  const sePuedePagarElMes = mensual !== null && sePuedePagar({ plan: 'particular', forma: 'mensual', cantidad: 1 })
+  // Con WhatsApp y sin precio mensual no hay botón de pago: queda el de escribirnos.
   const contacto = linkDeWhatsApp(O.escribinosMensaje)
   return (
     <section
@@ -239,7 +249,7 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
             </Link>
           </Boton>
         )}
-        {/* Un docente que quiere pagar nunca llega a un pago roto: sin forma de cobrar, el contacto. */}
+        {/* Un docente que quiere pagar nunca llega a un pago roto: sin ninguna forma de cobrar, se dice. */}
         {conSesion && !sePuedePagarElMes && (
           <div data-sin-cobro>
             {contacto ? (
@@ -258,7 +268,7 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
       {pase !== null && (
         <p className="cuerpo-s text-texto-suave" data-pase>
           {O.pase(DIAS_PASE)}: <span className="font-semibold text-texto">{formatearPesos(pase)}</span>
-          {(cobra || linkDePago('pase', 1)) && (
+          {sePuedePagar({ plan: 'particular', forma: 'pase', cantidad: 1 }) && (
             <>
               {' · '}
               <Link
@@ -274,10 +284,13 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
       )}
 
       <ul role="list" className="space-y-2 border-t border-borde pt-4">
-        <li className="cuerpo-s flex items-start gap-2 text-texto" data-garantia>
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {O.garantia}
-        </li>
+        {/* L63 (ux77) · Sin precio no hay pago que devolver. */}
+        {(mensual !== null || pase !== null) && (
+          <li className="cuerpo-s flex items-start gap-2 text-texto" data-garantia>
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+            {O.garantia}
+          </li>
+        )}
         <li className="cuerpo-s flex items-start gap-2 text-texto" data-marzo>
           <Check className="mt-0.5 h-4 w-4 shrink-0 text-accion" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {O.marzo}
@@ -317,7 +330,7 @@ function Monto({ monto, tipo, nivel }: { monto: number | null; tipo: TipoDePago;
   const texto = formatearPesos(monto)
   // C2: con Checkout Pro (o un link fijo, la válvula), el monto lleva al
   // resumen del pago, donde va el código de descuento. Sin ninguno, texto.
-  if (!hayCobro() && !linkDePago(tipo, nivel)) return <span className="cuerpo font-bold text-texto">{texto}</span>
+  if (!sePuedePagar({ plan: 'particular', forma: tipo, cantidad: nivel })) return <span className="cuerpo font-bold text-texto">{texto}</span>
   return (
     <Boton asChild variante="secundario" className="gap-1.5">
       <Link href={`/precios/pagar?plan=particular&forma=${tipo}&cantidad=${nivel}`} aria-label={T.pagar(tipo, T.nombreNivel(nivel), texto)}>
@@ -325,11 +338,6 @@ function Monto({ monto, tipo, nivel }: { monto: number | null; tipo: TipoDePago;
       </Link>
     </Boton>
   )
-}
-
-/** C2: si hay Checkout Pro (el token de Mercado Pago). */
-function hayCobro(): boolean {
-  return Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim())
 }
 
 /** B3 · El plan del docente con sesión, para elegir el camino y marcar "Tu plan". null sin sesión o si falla. */
@@ -348,6 +356,12 @@ async function planDelDocente(): Promise<{ conSesion: boolean; plan: ResumenDelP
   } catch {
     return { conSesion: false, plan: null }
   }
+}
+
+/** Modalidad curso sin otro plan pago: el suyo es el Aula (lo exento no marca nada). */
+function esDeCurso(plan: ResumenDelPlan | null): boolean {
+  if (!plan || plan.modalidad !== 'curso' || plan.estado === 'exento') return false
+  return plan.estado !== 'activo' || plan.tipo === 'aula'
 }
 
 function TuPlan() {
@@ -369,37 +383,42 @@ function PaseTemporada() {
 }
 
 /** B3 · El camino Aula: el curso, el adicional y la Institución (WhatsApp). */
-function CaminoAula({ porCurso, miPlan }: { porCurso: number; miPlan: ResumenDelPlan | null }) {
+function CaminoAula({ porCurso, esMiPlan }: { porCurso: number; esMiPlan: boolean }) {
   const curso = precioAulaCurso()
   const adicional = precioAulaCursoAdicional()
   const whatsapp = linkDeWhatsApp(T.hablemosMensaje)
-  const esMiPlan = miPlan?.tipo === 'aula' && miPlan.estado === 'activo'
   return (
     <section className="space-y-3" aria-labelledby="precios-aula">
       <h2 id="precios-aula" className="titulo-m text-texto">
         {T.aulaTitulo}
         {esMiPlan && <TuPlan />}
       </h2>
-      <ul role="list" className="grid gap-3 sm:grid-cols-2">
+      <ul role="list" className={cn('grid gap-3', adicional !== null && 'sm:grid-cols-2')}>
         <li className={cn('rounded-lg border bg-superficie-tarjeta p-4', esMiPlan ? 'border-accion' : 'border-borde')}>
           <h3 className="cuerpo font-bold text-texto">{T.aulaCurso(porCurso)}</h3>
-          <p className="cuerpo-l mt-2 font-bold text-texto">
-            {curso !== null ? formatearPesos(curso) : '—'} <span className="nota font-normal text-texto-suave">{T.porMesCorto}</span>
-          </p>
-          <p className="cuerpo-s mt-2 text-texto-suave">{T.aulaCursoDetalle}</p>
           {curso !== null && (
+            <p className="cuerpo-l mt-2 font-bold text-texto">
+              {formatearPesos(curso)} <span className="nota font-normal text-texto-suave">{T.porMesCorto}</span>
+            </p>
+          )}
+          <p className="cuerpo-s mt-2 text-texto-suave">{T.aulaCursoDetalle}</p>
+          {curso !== null && sePuedePagar({ plan: 'aula', forma: 'mensual', cantidad: 1 }) && (
             <Boton asChild className="mt-3">
               <Link href="/precios/pagar?plan=aula&forma=mensual&cantidad=1">{T.pagarAula}</Link>
             </Boton>
           )}
+          {curso !== null && !sePuedePagar({ plan: 'aula', forma: 'mensual', cantidad: 1 }) && <p className="cuerpo-s mt-3 text-texto-suave">{O.sinCobro}</p>}
         </li>
-        <li className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
-          <h3 className="cuerpo font-bold text-texto">{T.aulaAdicional}</h3>
-          <p className="cuerpo-l mt-2 font-bold text-texto">
-            {adicional !== null ? formatearPesos(adicional) : '—'} <span className="nota font-normal text-texto-suave">{T.porMesCorto}</span>
-          </p>
-          <p className="cuerpo-s mt-2 text-texto-suave">{T.aulaCurso(porCurso)}.</p>
-        </li>
+        {/* Sin precio, «cada curso adicional» no dice nada. */}
+        {adicional !== null && (
+          <li className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
+            <h3 className="cuerpo font-bold text-texto">{T.aulaAdicional}</h3>
+            <p className="cuerpo-l mt-2 font-bold text-texto">
+              {formatearPesos(adicional)} <span className="nota font-normal text-texto-suave">{T.porMesCorto}</span>
+            </p>
+            <p className="cuerpo-s mt-2 text-texto-suave">{T.aulaCurso(porCurso)}.</p>
+          </li>
+        )}
       </ul>
       <p className="nota text-texto-suave">{T.aulaSinIndividual}</p>
       <div className="rounded-lg border border-borde bg-superficie-tarjeta p-4">

@@ -383,9 +383,9 @@ export default function MateriaAutodidactaPage() {
     setEspera(null)
     if ('error' in res || ('data' in res && !res.data.questions?.length)) {
       // L40-a (H1): el texto del tope que manda el servidor nombra el pase; sin oferta, se dice sin él.
-      const sinOferta = !materia.ofertas?.length && !seOfreceElPase({ acceso: materia.acceso, fechaExamen: materia.fechaExamen, hoy: new Date() })
+      const sinOferta = !materia.ofertas?.length && !(materia.precioPase !== null && seOfreceElPase({ acceso: materia.acceso, fechaExamen: materia.fechaExamen, hoy: new Date() }))
       const { basico } = materia.acceso
-      const texto = !('error' in res) ? T.noSePudo : res.topeBasico && basico && sinOferta && !materia.portal ? T.topeDelBasico.practicaSinPase(basico.cupo.practica, fechaLargaDeDiaAR(basico.renuevaEl)) : res.error
+      const texto = !('error' in res) ? T.noSePudo : res.topeBasico && basico && sinOferta && !materia.portal ? (tipo === 'diagnostico' ? T.topeDelBasico.diagnosticoSinPase(basico.cupo.diagnostico, fechaLargaDeDiaAR(basico.renuevaEl)) : T.topeDelBasico.practicaSinPase(basico.cupo.practica, fechaLargaDeDiaAR(basico.renuevaEl))) : res.error
       // COM5: el 402 del tope mensual del básico además muestra cómo seguir ahora (pase o, sin cuenta, entrar con Google).
       setErrorDeGen({ donde, texto, ...('error' in res && res.topeBasico ? { topeBasico: true as const } : {}) })
       if ('error' in res && res.sinSalida) setTope({ donde, texto, hasta: Date.now() + (res.segundos ?? ESPERA_SIN_DATO_S) * 1000 })
@@ -426,8 +426,11 @@ export default function MateriaAutodidactaPage() {
   // BY2: lo practicado cuenta como lo hecho: con prácticas y sin diagnóstico también se ven «Para hoy», los temas, el plan y el progreso. CR1: el portal también ve la grilla y el progreso (sin «Para hoy», plan ni pase, que siguen con `!portal`).
   const conResultados = materia.hizoDiagnostico || materia.resultados > 0
   // L18-a: sin resultados no hay caja de la semana del final; lo que falta lo dice «Para empezar» (y el encabezado no lo repite).
-  const faltanEnParaEmpezar = !portal && !conResultados && avisoDeLaSemanaDelFinal(dias) !== null
-  const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
+  // ux81: sin diagnóstico ni prácticas no queda nada para generar: ni «acá abajo» ni el botón apagado.
+  const sinNadaQueGenerar = diagnosticoUsado && !puedeGenerar(acceso, 'practica')
+  const faltanEnParaEmpezar = !portal && !conResultados && !sinNadaQueGenerar && avisoDeLaSemanaDelFinal(dias) !== null
+  // ux76: sin precio (o sin forma de pagarlo) el pase no se ofrece; el canje de un código sigue.
+  const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : null
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
   const flojosVigentes = flojos.filter((t) => todos.some((x) => x.name === t))
@@ -483,16 +486,19 @@ export default function MateriaAutodidactaPage() {
   // COM5 + COM4d: con el tope agotado (o su 402) la caja la muestra el bloque del tope: acá no se repite, ni en el portal.
   const conElTope = topeAgotado || Boolean(errorDeGen?.topeBasico)
   // L40-a (H1): pasado el examen y sin ofertas del instituto, el tope del básico solo dice cuándo se renueva.
-  const hayPaseEnElTope = ofertas.length > 0 || ofreceElPase
+  const hayPaseEnElTope = ofertas.length > 0 || (ofreceElPase && materia.precioPase !== null)
   const textoDelTope = errorDeGen?.topeBasico && portal
     ? errorDeGen.texto
-    : !acceso.basico || (errorDeGen?.topeBasico && hayPaseEnElTope)
+    // BAJA 4: el 402 del diagnóstico ya se dice junto a su botón; con prácticas todavía, la caja no habla de ellas.
+    : !acceso.basico || (errorDeGen?.topeBasico && (hayPaseEnElTope || (errorDeGen.donde === 'diagnostico' && puedeGenerar(acceso, 'practica'))))
       ? undefined
       : (hayPaseEnElTope ? T.topeDelBasico.practica : T.topeDelBasico.practicaSinPase)(acceso.basico.cupo.practica, fechaLargaDeDiaAR(acceso.basico.renuevaEl))
   // C461 · Sin cupo de prácticas no hay formulario, y el motivo se dice una sola vez: si lo dice «Para hoy» (o el tope del básico), la caja del pase no lo repite.
   const sinCupo = !puedeGenerar(acceso, 'practica')
   const paraHoyALaVista = !portal && conResultados && Boolean(hoy) && !juntoAlAviso && !paraHoyVacio
   const motivoEnParaHoy = paraHoyALaVista && sinCupo && !conElTope
+  // ux81: en el tope, con precio y sin forma de pagar, se dice cuánto sale y que todavía no se puede.
+  const sinCobro = !acceso.pase && acceso.quedan.practica === 0 && materia.precioPaseSinCobro ? T.paseSinCobro(formatearPesos(materia.precioPaseSinCobro)) : undefined
   const bloqueDelPase = portal ? (
     // COM4d: el invitado del portal ve las ofertas y el botón de entrar (nunca un enlace de pago).
     !conElTope && ofertas.length > 0 && <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} invitado volverA={`/i/${portal.slug}`} />
@@ -510,7 +516,7 @@ export default function MateriaAutodidactaPage() {
               <>
                 {/* COM5: con el tope del básico lo gratis es del mes; con el cupo agotado, todo esto lo dice el bloque del tope (más abajo del título). */}
                 {!motivoEnParaHoy && <p className="cuerpo-s text-texto">{acceso.basico ? T.topeDelBasico.quedan(acceso.quedan.practica ?? 0, examenYaPaso(dias) ? 0 : acceso.quedan.diagnostico ?? 0, fechaLargaDeDiaAR(acceso.basico.renuevaEl)) : T.gratis(acceso.quedan.practica ?? 0, !diagnosticoUsado && !examenYaPaso(dias))}</p>}
-                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} dias={dias} />}
+                {!sinPaseDeSiempre && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} sinCobro={sinCobro} dias={dias} />}
               </>
             )}
           </section>
@@ -563,7 +569,7 @@ export default function MateriaAutodidactaPage() {
   const motivoSinFormulario = !cajaDelPaseVisible && !conElTope && !acceso.basico && (
     <div className="cuerpo-s space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">
       <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-      {!sinPaseDeSiempre && ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} dias={dias} />}
+      {!sinPaseDeSiempre && ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} sinCobro={sinCobro} dias={dias} />}
     </div>
   )
   // C460 · El formulario llega plegado si hay otra acción del día: «¿Cómo te fue?», poner la fecha (C477), el botón de «Para hoy», el de la semana del final o la sugerencia.
@@ -729,7 +735,7 @@ export default function MateriaAutodidactaPage() {
             ofertas.length > 0 ? (
               <PasesDelInstituto materiaId={materia.id} ofertas={ofertas} />
             ) : (
-              ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} dias={dias} />
+              ofreceElPase && <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} sinCobro={sinCobro} dias={dias} />
             )
           }
         />
@@ -737,7 +743,7 @@ export default function MateriaAutodidactaPage() {
 
       {/* CD4: sin resultados, lo primero es el diagnóstico (único botón primario); «Practicá lo que quieras» queda plegado más abajo. */}
       {/* C473: pasado el examen no hay plan posible; la acción del día es «¿Cómo te fue?». */}
-      {!portal && !conResultados && !yaRindio && (
+      {!portal && !conResultados && !yaRindio && !sinNadaQueGenerar && (
         <section className="scroll-mt-24 space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4" aria-labelledby="para-empezar" data-para-empezar="">
           <h2 id="para-empezar" className="titulo-m scroll-mt-24 text-texto">
             {T.paraEmpezar}
@@ -803,13 +809,13 @@ export default function MateriaAutodidactaPage() {
           <div data-practica-de-hoy="" className={cn('space-y-2 rounded-lg p-4', sinCupo ? 'border border-borde bg-superficie-tarjeta' : 'border-2 border-accion bg-accion-tenue')}>
             <p className={cn('etiqueta', sinCupo ? 'text-texto-suave' : 'text-accion')}>{T.hoy}</p>
             {/* CI2: con una práctica o un simulacro de hoy, «Listo por hoy» y qué toca mañana; no es región viva (se ve al cargar). */}
-            {avisoDiceListo ? null : materia.practicoHoy ? (
+            {/* ux76: sin prácticas no hay «listo por hoy» ni se promete lo de mañana. */}
+            {avisoDiceListo || (materia.practicoHoy && sinCupo && !conElTope) ? null : materia.practicoHoy && !sinCupo ? (
               <>
                 <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
                   {T.paraHoyListo}
                 </p>
-                {/* C538 · Sin cupo en la semana del final no se promete la práctica de mañana (C457). */}
-                {!(sinCupo && semanaDelFinal) && textoDeManana(materia.manana, undefined, !conTodo) && (
+                {textoDeManana(materia.manana, undefined, !conTodo) && (
                   <p className="cuerpo-s text-texto" data-manana="">
                     {textoDeManana(materia.manana, undefined, !conTodo)}
                   </p>
@@ -975,7 +981,7 @@ export default function MateriaAutodidactaPage() {
           )}
         </>
         )}
-        {!portal && !materia.hizoDiagnostico && conResultados && !yaRindio && (
+        {!portal && !materia.hizoDiagnostico && conResultados && !yaRindio && !sinNadaQueGenerar && (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
           <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle(diag.preguntas)}</p>
@@ -1040,6 +1046,8 @@ export default function MateriaAutodidactaPage() {
                   {T.lista.sinCupo}
                 </p>
               )}
+              {/* ux76: en el tope, para seguir el plan hace falta el pase (solo si está a la venta). */}
+              {sinCupo && !conTodo && hayPaseEnElTope && <p className="cuerpo-s text-texto">{T.planPideElPase}</p>}
               <ol role="list" id="plan-filas" className="space-y-1">
                 {filasDelResto.map((d, i) => (
                   <Fragment key={d.fecha}>

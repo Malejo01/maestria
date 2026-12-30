@@ -1,0 +1,80 @@
+# Revisión del sábado 9/1 · hitos H1–H4 (N3)
+
+MaestrIA no se prende si falta alguno de los cuatro. Si falta, espera; clases particulares sale igual.
+
+## Ensayo en staging (30/12, L65-1)
+
+Contra el servidor de desarrollo de staging (`:3100`), con el árbol de `loop10/pre` con cambios sin commitear, generación simulada y sin IA real. **No es el build que se publica:** antes del 9/1 hay que repetirlo sobre ese build.
+
+| Recorrido (`e2e/…spec.ts`) | Casos | Anchos | Resultado |
+|---|---|---|---|
+| `l61-h2-docente-nueva` | 2 | 390 y 1280 | Verde |
+| `l63-h2-con-fallas` | 14 | 390 y 1280 | Verde |
+| `l61-autodidacta-desde-alumnos` | 2 | 390 y 1280 | Verde |
+| `l61-landings` (`/cursos`, `/institutos`) | 8 | 390 y 1280 | Verde |
+| `l62-anuncio-en-instagram` | 4 | 390 | Verde |
+| `l62-c16-pixel` | 5 | escritorio | Verde |
+| `bu1-pixel` | 11 | escritorio | Verde |
+| `br2-entrar-por-el-link` | 7 | 320 y 390 | Verde |
+| `k20-cargar-a-mano` | 1 | escritorio | Verde |
+| `l65-h3-banco-matematica` (nuevo) | 1 | 390 | Verde: diagnóstico de 5 y práctica de 10, todo del banco |
+
+Solo `l61-h2` y `l61-autodidacta` exigen cero errores de consola y cero avisos de error en todo el camino.
+
+Lo que hubo que arreglar para llegar a verde:
+
+- **Producto:** al revisar las preguntas, el conteo del banco (`/api/teacher/banco?solo=conteo`) respondía 500. Corregido.
+- **Specs viejos:** `l61-autodidacta` esperaba la bienvenida que ux67 sacó; `k20` publicaba con un «Tema nuevo» de relleno, que ahora se rechaza.
+- **Entorno:** el servidor de desarrollo se cortó dos veces (`ECONNRESET`, `ECONNREFUSED`); `l62-c16-pixel` y `l63-h2` pasaron al repetirlos.
+
+Una observación sin confirmar: al terminar el diagnóstico y recargar enseguida, sin tocar «Ver mi plan», la materia volvió a ofrecer el diagnóstico (una vez). El spec nuevo ahora toca el botón, como haría una persona.
+
+## Repetirlo contra el build
+
+Preparado el 30/12, **sin correr**. Todo en Git Bash, parado en el árbol que se va a publicar.
+
+El build no tiene ingreso de desarrollo: hace falta además el `dev:staging` de `:3100` prendido, solo para entrar (`E2E_INGRESO`).
+
+Terminal 1, build y servidor en `:3200`, sin claves de IA:
+
+```bash
+export META_PIXEL_ID=1234567890 MAESTRIA_BANCO_DEL_PROGRAMA=1 MAESTRIA_PORTAL_INSTITUCION=1 MAESTRIA_INSTITUCIONES=1
+npm run build && MAESTRIA_RAIZ_ENV="C:/Programacion/Math Malejo/MalejoMath" node scripts/qa/prod-contra-staging.mjs --puerto=3200 --sin-ia
+```
+
+Terminal 2, los diez en una tanda:
+
+```bash
+E2E_BASE=http://localhost:3200 E2E_INGRESO=http://localhost:3100 E2E_META_PIXEL_ID=1234567890 npx playwright test \
+  e2e/l61-h2-docente-nueva.spec.ts e2e/l63-h2-con-fallas.spec.ts e2e/l61-autodidacta-desde-alumnos.spec.ts \
+  e2e/l61-landings.spec.ts e2e/l62-anuncio-en-instagram.spec.ts e2e/l62-c16-pixel.spec.ts e2e/bu1-pixel.spec.ts \
+  e2e/br2-entrar-por-el-link.spec.ts e2e/k20-cargar-a-mano.spec.ts e2e/l65-h3-banco-matematica.spec.ts \
+  --workers=1 --output="C:/Users/lizar/AppData/Local/Temp/l65-contra-build"
+```
+
+- Las variables van también en el build: los encabezados de seguridad del píxel se fijan ahí.
+- `l65-diagnostico-no-se-pierde` queda afuera: su primer caso está en rojo hasta que B arregle la pérdida del diagnóstico (§49). Cuando esté, se suma.
+
+## Por hito
+
+| Hito | Probado en staging | Solo se puede mirar en producción |
+|---|---|---|
+| **H1** píxel y embudo midiendo | El píxel se pide solo con consentimiento y donde corresponde, nunca para alumnos ni invitados; las UTM llegan hasta después del ingreso. **No se probó** que el registro quede en el embudo con sus UTM (el ingreso de desarrollo no marca ese hito). | **Mauro:** que el píxel real reciba eventos en Meta. **Claude:** que un registro de prueba con UTM aparezca en `/admin/embudo`. |
+| **H2** docente nueva hasta mandar la tarea | El recorrido completo desde `/profes/a2`, y las fallas de generación con su reintento. La cuenta se crea en la base: **no se probó** el ingreso con Google ni el código por email. La generación es simulada. | **Mauro o Claude** con una cuenta real, solo leyendo salvo lo suyo: Google, el email, una generación real, la tarea mandada. |
+| **H3** banco de Matemática de secundaria | **El mecanismo:** con un banco ficticio de Matemática de 2.º año (2 temas, 30 preguntas por tema), el diagnóstico y la práctica de «Me preparo solo» salen del banco y `ai_usage_log` no suma filas. **No dice nada del banco real:** ni cuántas preguntas hay, ni su calidad. | **Claude:** armar el banco en producción y correr la cobertura (`scripts/cobertura-del-banco.ts`, L65-4). |
+| **H4** `/profes` y `/profes/a1–a3` | Un solo llamado, arriba y al final (test de componente, no e2e). Desde un celular dentro de Instagram y Facebook, `a1` llega al ingreso. | **Mauro:** leer las cuatro páginas en su celular y confirmar que no prometen nada que la app no haga. El video dura 24 s y la línea dice «30 segundos». |
+
+## El 9/1, en orden
+
+1. Repetir los diez contra el build (arriba).
+2. H1 y H2 en producción (tabla de arriba).
+3. H3: la cobertura del banco.
+4. H4: la lectura en el celular.
+5. Anotar acá, por hito, sí o no.
+
+| Hito | 9/1 |
+|---|---|
+| H1 | |
+| H2 | |
+| H3 | |
+| H4 | |

@@ -62,6 +62,29 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
 }
 
 /**
+ * L63 · Cuántas preguntas hay para una materia, sin traerlas: solo sirve para saber si el banco está vacío (no deduplica como
+ * `leerBanco`, así que puede contar de más). Primero las de las tareas; las guardadas solo si no hay ninguna.
+ */
+export async function contarEnElBanco(docenteId: string, materiaId: number): Promise<number> {
+  const [deTareas] = (await sql`
+    SELECT COALESCE(SUM(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN jsonb_array_length(q.questions) ELSE 0 END), 0)::int AS n
+    FROM teacher_quizzes q
+    LEFT JOIN teacher_programs p ON p.id = q.teacher_program_id
+    WHERE q.user_id = ${docenteId} AND q.teacher_program_id = ${materiaId}
+      AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
+      AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false) = false
+  `) as { n: number }[]
+  if (Number(deTareas?.n ?? 0) > 0) return Number(deTareas.n)
+  try {
+    const [guardadas] = (await sql`SELECT COUNT(*)::int AS n FROM banco_guardadas WHERE teacher_id = ${docenteId} AND materia_id = ${materiaId}`) as { n: number }[]
+    return Number(guardadas?.n ?? 0)
+  } catch (error) {
+    if (esFaltaDeMigracion(error)) return 0
+    throw error
+  }
+}
+
+/**
  * CR4 · Los reportes abiertos de los alumnos sobre preguntas de los cuestionarios de la docente, contados por pregunta.
  * «Abierto» es una lista explícita de estados, no un NOT IN: un estado nuevo que alguien agregue no cuenta como abierto sin decidirlo.
  * 'revisado' es el nombre que la 019 le dio a lo que hoy es 'visto' (lib/reportes.ts, estadoDeReporte y valoresDeEstado): sin la 029

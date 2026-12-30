@@ -17,7 +17,10 @@ export function TarjetaDeEjemplo() {
   const E = T.ejemplo
   return (
     <section aria-label={E.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-tarjeta-ejemplo>
-      <h2 className="cuerpo font-bold text-texto">{E.alumno}</h2>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="cuerpo font-bold text-texto">{E.alumno}</h2>
+        <span className="etiqueta shrink-0 rounded-full border border-borde px-2 py-1 text-texto-suave">{E.rotulo}</span>
+      </div>
       <p className="nota mb-3 text-texto-suave">{E.alumnoDetalle}</p>
       <h3 className="cuerpo-s mb-2 flex items-center gap-2 font-semibold text-texto">
         <Target className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />

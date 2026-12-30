@@ -20,7 +20,7 @@ type Cubre = { porcentaje: number; canje: boolean } | { motivo: string } | null
  * palabras: «Tu instituto te regala el pase» si cubre todo, o el porcentaje.
  * Sin código, es el botón de siempre.
  */
-export function PaseConCodigo({ materiaId, textoDelPase, dias }: { materiaId: number; textoDelPase: string; /** C534 · Días hasta el examen; null sin fecha. Pasado el examen el pase no se ofrece (L40). */ dias: number | null }) {
+export function PaseConCodigo({ materiaId, textoDelPase, sinCobro, dias }: { materiaId: number; /** ux76 · null: el pase no está a la venta; solo se muestra el canje de un código. */ textoDelPase: string | null; /** Se dice solo sin pase a la venta y sin un código que lo regale. */ sinCobro?: string; /** C534 · Días hasta el examen; null sin fecha. Pasado el examen el pase no se ofrece (L40). */ dias: number | null }) {
   const [codigo, setCodigo] = useState<string | null>(null)
   const [cubre, setCubre] = useState<Cubre>(null)
   const [activando, setActivando] = useState(false)
@@ -75,6 +75,22 @@ export function PaseConCodigo({ materiaId, textoDelPase, dias }: { materiaId: nu
   const linkConCodigo = `/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=${materiaId}&codigo=${encodeURIComponent(codigo ?? '')}`
   const linkSinCodigo = `/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=${materiaId}`
 
+  // Por qué no sirvió el código del link: se dice con o sin el pase a la venta.
+  const porQueNo = cubre && 'motivo' in cubre && <p className="nota text-texto-suave">{cubre.motivo === MOTIVO_DEL_RECHAZO.no_existe ? C.codigoDelLinkNoValido : cubre.motivo}</p>
+
+  if (textoDelPase === null && !(cubre && 'porcentaje' in cubre && cubre.canje)) {
+    // El pase no está a la venta, pero un código escrito (no por link) tiene que poder canjearse.
+    return (
+      <div className="space-y-1">
+        {sinCobro && <p className="cuerpo-s text-texto">{sinCobro}</p>}
+        {porQueNo}
+        <Link href={linkSinCodigo} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
+          {T.tengoUnCodigo}
+        </Link>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-2" data-codigo-del-link={codigo && cubre && 'porcentaje' in cubre ? (cubre.canje ? 'regalo' : 'descuento') : undefined}>
       <p className="nota text-texto">{dias === null ? T.paseExplicado.sinFecha : dias === 0 ? T.paseExplicado.elDiaDelExamen : T.paseExplicado.conFecha}</p>
@@ -94,7 +110,7 @@ export function PaseConCodigo({ materiaId, textoDelPase, dias }: { materiaId: nu
         </>
       ) : (
         <>
-          {cubre && <p className="nota text-texto-suave">{'motivo' in cubre && cubre.motivo === MOTIVO_DEL_RECHAZO.no_existe ? C.codigoDelLinkNoValido : 'motivo' in cubre ? cubre.motivo : null}</p>}
+          {porQueNo}
           <Boton asChild variante="secundario">
             <Link href={linkSinCodigo}>{textoDelPase}</Link>
           </Boton>

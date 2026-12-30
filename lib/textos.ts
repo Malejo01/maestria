@@ -724,7 +724,7 @@ export const CURSO_DEL_INSTITUTO = {
   /** Borrador L63 (ux74). Mandar a un grupo que ya tenía alumnos, en esa materia: el título y los textos del link. */
   aUnGrupo: {
     titulo: (grupo: string) => `La tarea ya está en ${grupo}.`,
-    detalle: 'Pasales el link: entran con la cuenta con la que ya están adentro.',
+    detalle: (alumnos: number) => (alumnos === 1 ? 'Pasale el link: entra con la cuenta con la que ya está adentro.' : 'Pasales el link: entran con la cuenta con la que ya están adentro.'),
     pie: 'Entrá con la cuenta de siempre.',
   },
   /** Borrador L59 (K9). La docente, donde antes copiaba `/aula/<código>`. */
@@ -734,7 +734,7 @@ export const CURSO_DEL_INSTITUTO = {
   /** Borrador L59 (K9). Al mandar una tarea: el link lleva a la tarea en Mis tareas, para quien ya está en el curso. */
   porLaTarea: {
     link: 'Link de la tarea',
-    detalle: 'Pasales el link: entran con la cuenta con la que se sumaron al curso.',
+    detalle: (alumnos: number) => (alumnos === 1 ? 'Pasale el link: entra con la cuenta con la que se sumó al curso.' : 'Pasales el link: entran con la cuenta con la que se sumaron al curso.'),
     pie: 'Entrá con la cuenta con la que te sumaste al curso.',
   },
 }
@@ -1738,6 +1738,8 @@ export const MIS_TAREAS = {
     modalidad === null ? 'Mandar la tarea' : modalidad === 'curso' ? 'Mandar a mi curso' : alumnos === 1 ? 'Mandar a mi alumno' : alumnos > 1 ? 'Mandar a mis alumnos' : 'Mandar la tarea',
   /** EQB4.3 · Una tarea que ya se mandó al grupo: el botón dice lo que hace ahora. */
   mandarDeNuevo: 'Mandar de nuevo',
+  /** Borrador L63 (ux79): en la materia de un curso del instituto sin grupo con miembros. El botón, el de después de guardar y el título del diálogo. */
+  imprimirOExportar: 'Imprimir o exportar',
   /** AB7: el paso de revisión se llama como lo que hace. */
   revisar: 'Revisá y aprobá',
   /** Borrador L35 · C496: una tarea ya mandada a algún grupo se edita, no se aprueba. */
@@ -3408,9 +3410,10 @@ export const OFERTA_PARTICULAR = {
   empezar: 'Empezar gratis',
   /** Con sesión de docente: el botón del plan que lleva al pago. */
   elegirEstePlan: 'Elegir este plan',
-  /** Con sesión y sin forma de cobrar todavía: el contacto en vez de un pago roto. */
+  /** Con sesión, con WhatsApp y sin precio mensual: el contacto en vez de un pago roto. */
   escribinos: 'Escribinos para pasar a pago',
   escribinosMensaje: 'Hola, quiero pasar a pago en MaestrIA.',
+  /** Con sesión y sin ninguna forma de cobrar todavía. */
   sinCobro: 'Todavía no se puede pagar desde acá. Probá de nuevo más tarde.',
   /** Debajo del precio: los dos renglones de confianza. */
   garantia: 'Si en 14 días ninguno de tus alumnos practicó, te devuelvo el pago.',
@@ -4223,8 +4226,13 @@ export const AUTODIDACTA = {
     /** Borrador L40 (H1) · Pasado el examen no se ofrece el pase. */
     practicaSinPase: (cupo: number, renueva: string) =>
       `Ya hiciste ${cupo === 1 ? '1 práctica gratis' : `${cupo} prácticas gratis`} de este mes en esta materia. El ${renueva} tenés ${cupo} más.`,
+    /** Borrador L63 · Con el pase sin venderse. */
+    diagnosticoSinPase: (cupo: number, renueva: string) =>
+      `Ya hiciste ${cupo === 1 ? '1 diagnóstico gratis' : `${cupo} diagnósticos gratis`} de este mes en esta materia. ${cupo === 1 ? 'Se renueva' : 'Se renuevan'} el ${renueva}.`,
     /** El TP no es parte del básico para el invitado del portal; para la cuenta sigue como hoy. */
     trabajoPractico: 'El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.',
+    /** Borrador L63 · Con el pase sin venderse: no se promete. */
+    trabajoPracticoSinPase: 'El trabajo práctico no está entre lo gratis de esta materia.',
     /** En la pantalla de la materia, con cupo todavía: cuánto queda este mes (sin nombrar lo que está en 0). */
     quedan: (practicas: number, diagnosticos: number, renueva: string) => {
       const partes = [
@@ -4236,13 +4244,13 @@ export const AUTODIDACTA = {
     entrar: 'Entrar con Google',
     regionDelTope: 'Tope del mes',
   },
-  /** BX3 · Con `conDiagnostico: false` (ya se usó) el cartel no promete el diagnóstico. */
+  /** BX3 · Con `conDiagnostico: false` (ya se usó) el cartel no promete el diagnóstico. Con una sola práctica: Borrador L63 (ux76). */
   gratis: (practicas: number, conDiagnostico = true) =>
     practicas === 0
       ? 'Ya usaste las dos prácticas gratis de esta materia.'
       : conDiagnostico
-        ? `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}. El diagnóstico se descuenta cuando respondés la primera pregunta.`
-        : `Gratis: ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
+        ? `${practicas === 1 ? 'Te queda 1 práctica gratis y el diagnóstico' : `Gratis: el diagnóstico y ${practicas} prácticas`}. El diagnóstico se descuenta cuando respondés la primera pregunta.`
+        : practicas === 1 ? 'Te queda 1 práctica gratis.' : `Gratis: ${practicas} prácticas.`,
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
   /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
   /** Aprobado J1 (29/12), C534 · Según la fecha: el pase vale hasta el examen + 7, o por 7 días (`paseHastaPara`). */
@@ -4263,7 +4271,14 @@ export const AUTODIDACTA = {
     codigoDelLinkNoValido: 'El código del link no es válido. Pedile otro a tu profe.',
   },
   sacarPase: (precio: string) => `Sacar el pase (${precio})`,
-  sacarPaseSinPrecio: 'Sacar el pase',
+  /** Borrador L63 (ux76): bajo «Tu plan», sin prácticas y con el pase a la venta. */
+  planPideElPase: 'Para seguirlo hace falta el pase.',
+  /** Borrador L63: el pase no está a la venta, pero un código escrito se puede canjear. */
+  tengoUnCodigo: 'Tengo un código',
+  /** Borrador L63: sin cupo y con el pase sin venderse. */
+  sinCupoSinPase: 'Ya usaste lo gratis de esta materia.',
+  /** Borrador L63 (ux81): en el tope, hay precio pero ninguna forma de pagar. */
+  paseSinCobro: (precio: string) => `Con el pase de la materia (${precio}) podés seguir. Todavía no se puede pagar desde acá.`,
   conPaseSimulacros: 'Los simulacros vienen con el pase.',
   /** BK3 · La semana del final. */
   semanaDelFinal: {
@@ -4952,8 +4967,12 @@ export const PAGAR = {
   seguro: 'El pago lo procesa Mercado Pago. MaestrIA no ve ni guarda los datos de tu tarjeta.',
   entrar: 'Entrá con tu cuenta de docente para pagar',
   sinCheckout: 'Por ahora el pago es con el link de Mercado Pago.',
+  /** Borrador L63 */
+  ejemploDeCodigo: 'FUNDADORA-…',
   /** Borrador L59 (K16) */
   sinPrecio: 'Este plan todavía no está a la venta. Escribinos y te lo habilitamos.',
+  /** Borrador L63 (ux77): hay precio pero ninguna forma de pagar. */
+  todaviaNoSePuede: 'Todavía no se puede pagar desde acá.',
   /** Borrador L59 (K15) */
   enRevision: 'Tu pago está en revisión. Si en 5 días no se acredita, escribinos y lo resolvemos.',
   montoCero: 'Con ese código no hay nada que pagar: escribile a Mauro y te lo acredita.',
@@ -5085,6 +5104,8 @@ export const ADMIN_INSTITUCIONES = {
     paraSumar: 'Para sumar',
     buscar: 'Buscar materia',
     enOtros: (n: number) => `En otro instituto (${n})`,
+    /** Borrador L63 (ux78): en «Para sumar», plegados y sin casilla. */
+    archivados: (n: number) => `Archivados (${n})`,
     sinDeEste: 'Todavía no hay ninguno. Tildá en «Para sumar» y guardá.',
     sinParaSumar: 'No queda ninguno para sumar.',
     sinResultados: 'Ninguna materia coincide con lo que buscaste.',
@@ -5803,6 +5824,11 @@ export const PORTADA = {
   entrar: 'Entrar',
 } as const
 
+/** Borrador L63 (§35) · El muro que ve la alumna de una docente particular: para ella no hay «grupo». */
+export const MURO_PARTICULAR = {
+  sinLugar: 'Tu profe no tiene lugar para más alumnos por ahora. Avisale.',
+} as const
+
 /**
  * Tandas AA3 + AB2: /profes, la página a la que llega el anuncio de Meta.
  * Oferta v3 del análisis Founder (docs/founder/offer.md): empezar gratis con 2
@@ -5859,12 +5885,17 @@ export const PROFES = {
     monto
       ? `¿Más de ${contar(cupoGratis, 'alumno', 'alumnos')}? ${monto} por mes, para ${alumnosPorBloque}. Menos que una clase.`
       : `¿Más de ${contar(cupoGratis, 'alumno', 'alumnos')}? Menos que una clase por mes, para ${alumnosPorBloque}.`,
+  /** Borrador L63 (§35) · Junto al botón. La forma con email solo cuando el ingreso por email está prendido. */
+  comoSeEntra: (conEmail: boolean) =>
+    conEmail ? 'Entrás con Google o con tu email. No pedimos tarjeta.' : 'Entrás con tu cuenta de Google. No pedimos tarjeta.',
   video: 'Mirá cómo funciona',
   datosDeEjemplo: 'Alumnos ficticios, de una materia de ejemplo.',
   videoDetalle: '30 segundos: generar, revisar, mandar y ver en vivo.',
   /** AU1: la tarjeta de ejemplo armada en código (sin la X ni «sin verificar» de la captura vieja). */
   ejemplo: {
     titulo: 'Así ve a cada alumno',
+    /** Borrador L63 (§35) · El rótulo de la ficha con nombre ficticio. */
+    rotulo: 'Ejemplo',
     alumno: 'Joaquín Benítez',
     alumnoDetalle: 'Actividad de este alumno dentro del grupo.',
     precision: 'Precisión por tema',
@@ -5884,6 +5915,8 @@ export const PROFES = {
       titulo: 'Para hoy',
       detalle: 'Exámenes que se acercan, quién entregó y quién no practicó.',
       alt: 'La pantalla Para hoy de MaestrIA: exámenes que se acercan, quién no practicó y el resumen de la semana.',
+      /** Borrador L63 · El recorte del celular, que no llega a «Esta semana». */
+      altCelular: 'Parte de la pantalla Para hoy de MaestrIA: los exámenes que se acercan, quién no practicó esta semana y los avisos sin leer.',
     },
     revision: {
       titulo: 'Revisás cada pregunta',
@@ -10367,7 +10400,8 @@ export const BANCO_DEL_PROGRAMA = {
     estimadoCambio: (monto: string) => `El estimado cambió: ahora es ${monto} en el caso caro. Volvé a abrir el armado para verlo antes de confirmar.`,
     sinPermiso: 'Solo el admin puede armar el banco.',
     apagado: 'El armado del banco está apagado en este entorno.',
-    proveedor: 'El banco no se arma con el modelo configurado. Revisá los modelos de IA.',
+    /** Borrador L63 · Sale antes de abrir el lote: no se llamó a ninguna IA. */
+    proveedor: 'No se armó el banco y no se gastó nada: con la configuración actual no se usaría Claude. Revisá la clave y los modelos de IA.',
     retirar: 'No se pudo retirar la pregunta.',
     // Borrador (L12): para que Mauro lo apruebe.
     retirarVarias: 'No se pudieron retirar las preguntas. Probá de nuevo.',
@@ -10811,6 +10845,8 @@ export const BANCO_EN_ARMAR = {
     armarDe: (curso: string) => `Armar una tarea con este programa: ${curso}`,
     preparando: 'Preparando la materia…',
     error: 'No pudimos preparar la materia. Probá de nuevo.',
+    /** Borrador L63 (ux79). */
+    seImprimen: 'Las tareas se imprimen o se exportan: todavía no les llegan solas.',
   },
 } as const
 
@@ -10848,6 +10884,8 @@ export const PORTAL_VUELTA = {
   ogBajadaDelCurso: 'Sumate al curso de tu materia. Entrás con tu cuenta de\u00a0Google.',
   /** Borrador L62 · La imagen cuando no se sabe de qué instituto es. */
   ogSinInstituto: 'Practicá con tu instituto',
+  /** Borrador L63 (ux80-3) · El título de la vista previa del link de un curso. */
+  ogTituloDelCurso: (instituto: string) => `Sumate al curso de ${instituto}`,
 } as const
 
 const DIAS_DE_LA_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
@@ -10964,3 +11002,8 @@ export const CURSOS_LANDING = {
   planAula: (porCurso: number) =>
     `El plan Aula suma el informe del curso para imprimir y la exportación a Moodle, en cursos de hasta ${contar(porCurso, 'alumno', 'alumnos')}.`,
 } as const
+
+/** Borrador L63 · La descripción de un gráfico para el lector de pantalla. */
+export const GRAFICO = {
+  noIncluido: 'no incluido',
+}

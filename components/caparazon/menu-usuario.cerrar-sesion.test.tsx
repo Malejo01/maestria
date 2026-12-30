@@ -75,6 +75,12 @@ describe('MenuUsuario · LS479c · cerrar sesión y los pendientes', () => {
     expect(window.localStorage.getItem(claveDePendiente('bruno', 'b1'))).not.toBeNull()
   })
 
+  it('L63 · se lleva lo elegido al armar una tarea, aun sin id', async () => {
+    window.sessionStorage.setItem('maestria:armar:ana:5', '{}')
+    await cerrarSesion()
+    expect(window.sessionStorage.getItem('maestria:armar:ana:5')).toBeNull()
+  })
+
   it('DA2 · cierra la sesión borrando los borradores del TP, aun sin id, y no otras claves', async () => {
     const clave = claveDelBorrador(1, 'caso', ['a'])
     window.localStorage.setItem(clave, '{}')

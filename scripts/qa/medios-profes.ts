@@ -142,8 +142,13 @@ async function webp(pagina, destino, { clip, calidad = 80, ancho = 1280 } = {}) 
   log(`${path.basename(destino)}: ${(out.length / 1024).toFixed(0)} KB (calidad ${q})`)
 }
 
+/** L63 · El recorte que ve un celular en /profes: [izquierda, arriba, ancho, alto] sobre la captura de 1280. Mirarlo si cambia la pantalla. */
+const RECORTES_DE_CELULAR = { 'para-hoy': [40, 350, 492, 300], revision: [49, 200, 496, 364], 'en-vivo': [75, 166, 384, 416] }
+
 /** L60-2 · Las versiones de 640 y 960 que ofrece el `srcSet` de /profes, a partir de la captura ya guardada. */
 async function variantes(destino) {
+  const [left, top, width, height] = RECORTES_DE_CELULAR[path.basename(destino, '.webp')]
+  await sharp(destino).extract({ left, top, width, height }).webp({ quality: 85, effort: 6 }).toFile(destino.replace('.webp', '-celular.webp'))
   for (const ancho of [640, 960]) {
     await sharp(destino).resize({ width: ancho }).webp({ quality: 80, effort: 6 }).toFile(destino.replace('.webp', `-${ancho}.webp`))
   }

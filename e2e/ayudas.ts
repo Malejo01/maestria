@@ -186,8 +186,11 @@ export async function responderAlFinalUna(page: Page, ultima: boolean) {
  * creado en staging (O13).
  */
 export async function entrarConId(page: Page, userId: string) {
-  const { csrfToken } = (await (await page.request.get('/api/auth/csrf')).json()) as { csrfToken: string }
-  const res = await page.request.post('/api/auth/callback/dev', { form: { csrfToken, userId, callbackUrl: '/' } })
+  // L65: contra un build no hay ingreso de desarrollo. Con E2E_INGRESO (un `npm run dev:staging` aparte, mismo AUTH_SECRET) se
+  // entra ahí; la cookie de `localhost` no distingue puertos y el build la acepta. Sin la variable, como siempre.
+  const ingreso = process.env.E2E_INGRESO?.replace(/\/+$/, '') ?? ''
+  const { csrfToken } = (await (await page.request.get(`${ingreso}/api/auth/csrf`)).json()) as { csrfToken: string }
+  const res = await page.request.post(`${ingreso}/api/auth/callback/dev`, { form: { csrfToken, userId, callbackUrl: '/' } })
   expect(res.ok(), 'el ingreso de desarrollo sólo existe con `npm run dev:staging`').toBe(true)
 }
 

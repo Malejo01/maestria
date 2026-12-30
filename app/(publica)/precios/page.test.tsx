@@ -155,6 +155,8 @@ describe('/precios · B3: el camino Aula, ahora detrás del botón', () => {
   })
 
   it('el porqué, plegado, junto al Aula', async () => {
+    // L63 (ux77): la comparación solo sale con los dos precios cargados.
+    vi.stubEnv('MAESTRIA_PRECIO_AULA_CURSO', '15000')
     render(await PreciosPage({ searchParams: Promise.resolve({ camino: 'aula' }) }))
     expect(screen.getByText('¿Por qué un curso sale menos que 5 alumnos particulares?')).toBeTruthy()
   })
@@ -201,15 +203,16 @@ describe('/precios · AG7: con sesión de docente se puede pasar a pago', () => 
     expect(within(oferta()).getByText('Tu plan')).toBeTruthy()
   })
 
-  it('con sesión y sin forma de cobrar: no hay un pago roto, hay el contacto', async () => {
+  it('con solo WhatsApp cargado es una forma de pagar: el plan, el pase y los bloques llevan al resumen', async () => {
     vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '+54 9 11 5555-5555')
+    vi.stubEnv('MAESTRIA_LINK_PASE_1', '')
     docente()
     resumenDelPlan.mockResolvedValue({ estado: 'gratis', tipo: 'particular' })
     await sinParametros()
-    expect(within(oferta()).queryByRole('link', { name: /Elegir este plan|Pagar el mes/ })).toBeNull()
-    const contacto = within(oferta()).getByRole('link', { name: /^Escribinos para pasar a pago/ })
-    expect(contacto.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5491155555555\?text=/)
-    expect(screen.queryByRole('link', { name: 'Empezar gratis' })).toBeNull()
+    expect(within(oferta()).getByRole('link', { name: /Elegir este plan/ }).getAttribute('href')).toBe('/precios/pagar?plan=particular&forma=mensual&cantidad=1')
+    expect(document.querySelector('[data-pase] a')?.getAttribute('href')).toBe('/precios/pagar?plan=particular&forma=pase&cantidad=1')
+    expect(document.querySelector('[data-todos-los-bloques] a[href*="/precios/pagar?plan=particular"]')).toBeTruthy()
+    expect(within(oferta()).queryByText('Todavía no se puede pagar desde acá. Probá de nuevo más tarde.')).toBeNull()
   })
 
   it('con sesión, sin cobro y sin contacto configurado: lo dice, sin botón roto', async () => {

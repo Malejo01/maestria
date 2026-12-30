@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
-import { leerBanco } from '@/lib/banco-server'
+import { contarEnElBanco, leerBanco } from '@/lib/banco-server'
 import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
 import { QUESTION_TYPE_VALUES } from '@/lib/quiz-generation'
 import type { QuestionType } from '@/lib/types'
@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic'
  * Las preguntas del banco del docente, filtradas, y lo que se puede elegir en cada filtro.
  * BO5: `&claves=12:3,g:5` devuelve sólo esas (Armar las vuelve a pedir al llegar del Banco). Siempre se lee el banco de
  * quien pide: una clave de otro docente no existe en el suyo y no vuelve.
+ * L63: `?materia=&solo=conteo` devuelve solo `{ total }`, sin leer las preguntas (`null` si no se pudo contar).
  */
 export async function GET(req: Request) {
   const teacher = await getTeacherViewer()
@@ -24,6 +25,17 @@ export async function GET(req: Request) {
   const valoracion = q.get('valoracion')
   const materia = Number(q.get('materia'))
   const claves = q.get('claves')
+  const soloConteo = q.get('solo') === 'conteo'
+  if (soloConteo && !esIdDeLaBase(materia)) return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
+  if (soloConteo) {
+    try {
+      return NextResponse.json({ total: await contarEnElBanco(teacher.id, materia) })
+    } catch (error) {
+      // Nunca un 500: está en el camino de la docente nueva. Sin el dato la pantalla deja el botón.
+      captureRouteFailure(error, { endpoint: '/api/teacher/banco', operation: 'conteo' })
+      return NextResponse.json({ total: null })
+    }
+  }
   try {
     return NextResponse.json(
       await leerBanco(teacher.id, {

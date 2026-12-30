@@ -142,8 +142,8 @@ describe('/profes (AA3 + AB2)', () => {
       expect((img.getAttribute('alt') ?? '').length).toBeGreaterThan(40)
       expect(img.getAttribute('loading')).toBe('lazy')
     }
-    expect(screen.getByRole('img', { name: /pantalla Para hoy/ })).toBeTruthy()
-    expect(screen.getByRole('img', { name: /revisión de preguntas/ })).toBeTruthy()
-    expect(screen.getByRole('img', { name: /seguimiento en vivo/ })).toBeTruthy()
+    expect(screen.getByRole('img', { name: /^La pantalla Para hoy/ })).toBeTruthy()
+    expect(screen.getAllByRole('img', { name: /revisión de preguntas/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('img', { name: /seguimiento en vivo/ }).length).toBeGreaterThan(0)
   })
 })

@@ -86,11 +86,10 @@ export const BLOQUE_GRAFICO = `GRÁFICOS DE FUNCIONES:
 - Los temas de esta tanda son de funciones: en más o menos una de cada cuatro preguntas (AL MENOS UNA por tanda), la consigna se responde mirando la curva y la pregunta trae el campo "grafico". Buenas consignas: leer raíces, ordenada al origen, vértice, intervalos de crecimiento o de positividad, asíntotas, comparar dos funciones, reconocer qué fórmula corresponde al gráfico.
 - En las demás preguntas no pongas "grafico".
 - Formato: "grafico": { "expresiones": ["x^2 - 4"], "dominio": [-4, 4], "puntos": [{ "x": 2, "y": 0, "etiqueta": "A" }] }
-- "expresiones": de 1 a 3, en función de x, como en la calculadora: x^2, 2x + 1, sqrt(x), abs(x), exp(x), log(x) (natural), log10(x), sin(x), cos(x). Sin "y =" ni "f(x) =".
+- "expresiones": de 1 a 3, en función de x, como en la calculadora: x^2, 2x + 1, sqrt(x), abs(x), exp(x), ln(x), log(x) (también natural), log10(x), sin(x), cos(x), tan(x). Ninguna otra función. Sin "y =" ni "f(x) =".
 - "dominio": [mínimo, máximo] de x, que muestre lo importante (las raíces, el vértice, el corte con los ejes).
-- "puntos" (opcional): los que la pregunta nombra.
-- Si la pregunta pide leer algo del gráfico, el enunciado lo dice ("Observá el gráfico…") y la respuesta se puede leer con las marcas de los ejes.
-- Nunca pongas la respuesta como etiqueta de un punto.`
+- "puntos" (opcional): los que la pregunta nombra. La "etiqueta" es solo una letra (A, B, P), nunca coordenadas ni palabras que nombren la respuesta ("raíz", "vértice", "discontinuidad").
+- Si la pregunta pide leer algo del gráfico, el enunciado lo dice ("Observá el gráfico…") y la respuesta se puede leer con las marcas de los ejes.`
 
 // Schema Zod — un tipo por variante, discriminado por "type". Agregar un tipo
 // nuevo (essay, matching...) es sumar una variante acá + un caso en el switch

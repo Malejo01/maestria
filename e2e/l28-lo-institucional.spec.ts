@@ -4,7 +4,7 @@ import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { BASE } from './base'
-import { COMPARTIR_TAREA, TAREA_IMPRESA, CURSO_POR_LINK, CURSOS_INSTITUTO as C, INSTITUCION as I, vocabularioDe, PLAN } from '../lib/textos'
+import { COMPARTIR_TAREA, TAREA_IMPRESA, CURSO_POR_LINK, CURSOS_INSTITUTO as C, INSTITUCION as I, vocabularioDe, PLAN, MIS_TAREAS, BANCO_EN_ARMAR } from '../lib/textos'
 
 /**
  * L28 · Lo institucional se entiende (docs/tandas/tanda-l28-lo-institucional-se-entiende-2026-12-27.md), a 390 y 1280. Sin IA.
@@ -226,6 +226,8 @@ for (const ancho of ANCHOS) {
     docente.on('request', anotar)
     await docente.goto('/teacher/institucion/cursos')
     await esperarHidratacion(docente)
+    // ux79: sin un grupo con miembros, la tarjeta dice que las tareas no llegan solas.
+    await expect(docente.getByText(BANCO_EN_ARMAR.curso.seImprimen).first()).toBeVisible({ timeout: 60_000 })
     const boton = contenido(docente).locator(`[data-curso="${cursoId}"] [data-nuevo-link]`)
     await expect(boton).toBeVisible({ timeout: 60_000 })
     await boton.click()
@@ -275,8 +277,8 @@ for (const ancho of ANCHOS) {
     const tarjeta = contenido(docente).getByRole('listitem').filter({ has: docente.getByRole('heading', { name: TAREA }) })
     await expect(tarjeta).toBeVisible({ timeout: 60_000 })
     docente.on('request', anotar)
-    await tarjeta.getByRole('button', { name: /^Mandar/ }).click()
-    const dialogo = docente.getByRole('dialog', { name: COMPARTIR_TAREA.mandar.titulo })
+    await tarjeta.getByRole('button', { name: /^Imprimir o exportar/ }).click()
+    const dialogo = docente.getByRole('dialog', { name: MIS_TAREAS.imprimirOExportar })
     await expect(dialogo.getByText(COMPARTIR_TAREA.mandar.cursoDelInstituto)).toBeVisible({ timeout: 60_000 })
     // ux74 (L63): no se ofrece mandar; quedan imprimir y Moodle.
     await expect(dialogo.getByRole('link', { name: TAREA_IMPRESA.abrir, exact: true })).toBeVisible()
@@ -323,8 +325,8 @@ test('9 · ux74: en la materia de un curso del instituto no hay cómo crear un g
   await docente.goto('/teacher?seccion=tareas')
   await esperarHidratacion(docente)
   const tarjeta = contenido(docente).getByRole('listitem').filter({ has: docente.getByRole('heading', { name: TAREA }) })
-  await tarjeta.getByRole('button', { name: /^Mandar/ }).click()
-  const dialogo = docente.getByRole('dialog', { name: COMPARTIR_TAREA.mandar.titulo })
+  await tarjeta.getByRole('button', { name: /^Imprimir o exportar/ }).click()
+  const dialogo = docente.getByRole('dialog', { name: MIS_TAREAS.imprimirOExportar })
   await expect(dialogo.getByText(COMPARTIR_TAREA.mandar.cursoDelInstituto)).toBeVisible({ timeout: 60_000 })
   await expect(dialogo.getByRole('button', { name: COMPARTIR_TAREA.mandar.boton, exact: true })).toHaveCount(0)
   expect(await gruposDeLaDocente()).toBe(0)

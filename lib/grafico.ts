@@ -1,5 +1,6 @@
 import { formatearNumero } from '@/lib/numeros'
 import { evaluarFormula } from '@/lib/evaluar-formula'
+import { GRAFICO } from '@/lib/textos'
 
 /**
  * Ronda X · X3 — El gráfico de una o más funciones en una pregunta.
@@ -83,6 +84,10 @@ export function aFormula(expresion: string): string {
     .replace(/²/g, '^2')
     .replace(/³/g, '^3')
     .replace(/,/g, '.')
+    // «x ln(x)»: la x pegada a una función multiplica (los espacios ya no están).
+    .replace(/(?<![a-z])x(?=(?:sqrt|abs|exp|ln|log10|log|sin|cos|tan)\()/g, 'x*')
+    // El evaluador llama «log» al logaritmo natural.
+    .replace(/(?<![a-z])ln(?=\()/g, 'log')
   // La variable: una x suelta (no la de "exp").
   s = s.replace(/(?<![a-z])x(?![a-z])/g, '{x}')
   // Multiplicación implícita: 2{x}, 2(…), 2sin(…), {x}(…), )(, ){x}, {x}{x}.
@@ -200,11 +205,42 @@ export function expresionALatex(expresion: string): string | null {
 /** f(x), o null si ahí no está definida (raíz de un negativo, división por cero). */
 export function evaluarEn(formula: string, x: number): number | null {
   try {
-    const y = evaluarFormula(formula, { x })
+    const y = evaluarFormula(formula, { x }, { bordeDeRaiz: true })
     return Number.isFinite(y) ? y : null
   } catch {
     return null
   }
+}
+
+/**
+ * Un nombre, no una palabra: una letra (también griega) con número, subíndice o prima («P₁», «α», «V'»),
+ * un número, un romano («II») o hasta tres mayúsculas («AB»).
+ */
+const esNombreDePunto = (etiqueta: unknown): boolean => /^(?:\p{L}(?:_?[0-9₀-₉]{1,2})?|[0-9]{1,2}|[IVX]{1,4}|\p{Lu}{2,3})['′’]{0,2}$/u.test(String(etiqueta ?? '').trim())
+
+/** ux80-1: el último x definido entre uno que sí y uno que no (el borde del dominio). */
+function bordeDelDominio(formula: string, definido: number, indefinido: number): { x: number; y: number } {
+  let x = definido
+  let y = evaluarEn(formula, definido) as number
+  let fuera = indefinido
+  for (let i = 0; i < 40; i++) {
+    const medio = (x + fuera) / 2
+    const v = evaluarEn(formula, medio)
+    if (v === null) fuera = medio
+    else {
+      x = medio
+      y = v
+    }
+  }
+  return { x, y }
+}
+
+/** ux79-3: ¿el punto cae donde su curva no está definida (una discontinuidad evitable)? */
+function esHueco(formulas: string[], p: PuntoDelGrafico, span: number, alturaDelRango: number): boolean {
+  const cerca = (y: number | null) => y !== null && Math.abs(y - p.y) < alturaDelRango * 0.01
+  if (formulas.some((f) => cerca(evaluarEn(f, p.x)))) return false
+  const h = span * 1e-6
+  return formulas.some((f) => evaluarEn(f, p.x) === null && (cerca(evaluarEn(f, p.x - h)) || cerca(evaluarEn(f, p.x + h))))
 }
 
 /** El gráfico limpio, o null si no sirve: 1 a 3 expresiones que se pueden dibujar, un dominio razonable. */
@@ -232,7 +268,8 @@ export function limpiarGrafico(crudo: unknown): Grafico | null {
   }
   const puntos = (Array.isArray(g.puntos) ? g.puntos : [])
     .map((p) => p as { x?: unknown; y?: unknown; etiqueta?: unknown })
-    .map((p) => ({ x: Number(p?.x), y: Number(p?.y), ...(p?.etiqueta ? { etiqueta: String(p.etiqueta).slice(0, 20) } : {}) }))
+    // ux79-3: el rótulo solo puede ser un nombre («A», «P1»): una palabra («raíz», «discontinuidad») dice la respuesta.
+    .map((p) => ({ x: Number(p?.x), y: Number(p?.y), ...(esNombreDePunto(p?.etiqueta) ? { etiqueta: String(p.etiqueta).trim() } : {}) }))
     .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= a && p.x <= b)
     .slice(0, MAX_PUNTOS)
   return { expresiones, dominio: [a, b], ...(puntos.length > 0 ? { puntos } : {}) }
@@ -243,8 +280,10 @@ export interface GeometriaDelGrafico {
   alto: number
   /** Un camino SVG por expresión (cortado donde no está definida o salta). */
   caminos: string[]
-  puntos: { cx: number; cy: number; etiqueta: string }[]
+  puntos: { cx: number; cy: number; etiqueta: string; hueco: boolean }[]
   /** Dónde cae y = 0 y x = 0 (null si quedan fuera). */
+  /** Margen izquierdo: entra el rótulo más largo del eje Y. */
+  izquierda: number
   ejeX: number | null
   ejeY: number | null
   marcasX: { px: number; valor: number }[]
@@ -269,8 +308,13 @@ function marcas(min: number, max: number): number[] {
 
 const MARGEN = 28
 
+/** La letra de los ejes, en unidades del dibujo, para que en pantalla no baje de 12 px. */
+export function letraDeLosEjes(anchoEnPantalla: number | null, anchoDelDibujo: number): number {
+  return anchoEnPantalla ? Math.max(10, Math.ceil((120 * anchoDelDibujo) / anchoEnPantalla) / 10) : 10
+}
+
 /** Todo lo que hace falta para dibujarlo, en píxeles. El rango de y se ajusta solo (sin los valores extremos). */
-export function armarGrafico(g: Grafico, ancho = 320, alto = 240): GeometriaDelGrafico {
+export function armarGrafico(g: Grafico, ancho = 320, alto = 240, letra = 10): GeometriaDelGrafico {
   const [a, b] = g.dominio
   const formulas = g.expresiones.map(aFormula)
   const xs = Array.from({ length: MUESTRAS }, (_, i) => a + ((b - a) * i) / (MUESTRAS - 1))
@@ -294,16 +338,29 @@ export function armarGrafico(g: Grafico, ancho = 320, alto = 240): GeometriaDelG
   ymin -= pad
   ymax += pad
 
-  const px = (x: number) => MARGEN + ((x - a) / (b - a)) * (ancho - 2 * MARGEN)
+  const largo = Math.max(...marcas(ymin, ymax).map((v) => formatear(v).length))
+  const izquierda = Math.max(MARGEN, Math.ceil(largo * letra * 0.62) + 6)
+  const px = (x: number) => izquierda + ((x - a) / (b - a)) * (ancho - izquierda - MARGEN)
   const py = (y: number) => alto - MARGEN - ((y - ymin) / (ymax - ymin)) * (alto - 2 * MARGEN)
   const r = (v: number) => Math.round(v * 10) / 10
   const salto = (ymax - ymin) * 0.6
 
-  const caminos = ys.map((serie) => {
+  const caminos = ys.map((serie, k) => {
     let d = ''
     let anterior: number | null = null
+    // ux80-1: la curva llega hasta el borde de su dominio aunque no caiga justo en una muestra.
+    const sumarBorde = (i: number, fuera: number) => {
+      const borde = bordeDelDominio(formulas[k], xs[i], xs[fuera])
+      if (borde.y < ymin - salto || borde.y > ymax + salto || Math.abs(borde.y - (serie[i] as number)) > salto) return
+      d += `${anterior === null ? 'M' : 'L'}${r(px(borde.x))},${r(py(borde.y))}`
+      anterior = borde.y
+    }
     serie.forEach((y, i) => {
       const dentro = y !== null && y >= ymin - salto && y <= ymax + salto
+      if (dentro && i > 0 && serie[i - 1] === null) {
+        anterior = null
+        sumarBorde(i, i - 1)
+      }
       if (!dentro || (anterior !== null && Math.abs(y - anterior) > salto)) {
         anterior = dentro ? y : null
         if (dentro) d += `M${r(px(xs[i]))},${r(py(Math.max(ymin - salto, Math.min(ymax + salto, y))))}`
@@ -311,6 +368,7 @@ export function armarGrafico(g: Grafico, ancho = 320, alto = 240): GeometriaDelG
       }
       d += `${anterior === null ? 'M' : 'L'}${r(px(xs[i]))},${r(py(y))}`
       anterior = y
+      if (serie[i + 1] === null) sumarBorde(i, i + 1)
     })
     return d
   })
@@ -319,7 +377,8 @@ export function armarGrafico(g: Grafico, ancho = 320, alto = 240): GeometriaDelG
     ancho,
     alto,
     caminos,
-    puntos: (g.puntos ?? []).map((p) => ({ cx: r(px(p.x)), cy: r(py(p.y)), etiqueta: p.etiqueta ?? `(${formatear(p.x)}; ${formatear(p.y)})` })),
+    puntos: (g.puntos ?? []).map((p) => ({ cx: r(px(p.x)), cy: r(py(p.y)), etiqueta: p.etiqueta ?? '', hueco: esHueco(formulas, p, b - a, ymax - ymin) })),
+    izquierda,
     ejeX: ymin <= 0 && ymax >= 0 ? r(py(0)) : null,
     ejeY: a <= 0 && b >= 0 ? r(px(0)) : null,
     marcasX: marcas(a, b).map((v) => ({ px: r(px(v)), valor: v })),
@@ -336,7 +395,11 @@ export function formatear(n: number): string {
 /** La descripción para un lector de pantalla (y el texto que reemplaza al gráfico en GIFT). */
 export function descripcionDelGrafico(g: Grafico): string {
   const funciones = g.expresiones.map((e) => `y = ${e}`).join('; ')
-  const puntos = (g.puntos ?? []).map((p) => (p.etiqueta ? `${p.etiqueta} (${formatear(p.x)}; ${formatear(p.y)})` : `(${formatear(p.x)}; ${formatear(p.y)})`))
+  const geo = g.puntos?.length ? armarGrafico(g).puntos : []
+  const puntos = (g.puntos ?? []).map((p, i) => {
+    const coordenadas = `(${formatear(p.x)}; ${formatear(p.y)})`
+    return `${p.etiqueta ? `${p.etiqueta} ` : ''}${coordenadas}${geo[i]?.hueco ? `, ${GRAFICO.noIncluido}` : ''}`
+  })
   return `Gráfico de ${funciones}, con x entre ${formatear(g.dominio[0])} y ${formatear(g.dominio[1])}${puntos.length ? `. Puntos marcados: ${puntos.join(', ')}` : ''}.`
 }
 
@@ -350,19 +413,18 @@ const escapar = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').re
  * `currentColor`: dentro de Moodle se ve en negro, sin colores propios.
  */
 export function svgDelGrafico(g: Grafico, ancho = 480, alto = 360): string {
-  const geo = armarGrafico(g, ancho, alto)
+  const geo = armarGrafico(g, ancho, alto, 11)
   const partes: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${alto}" width="${ancho}" height="${alto}" role="img" aria-label="${escapar(descripcionDelGrafico(g))}" font-family="sans-serif" font-size="11">`,
-    `<title>${escapar(descripcionDelGrafico(g))}</title>`,
     `<rect width="${ancho}" height="${alto}" fill="white"/>`,
     ...geo.marcasX.map((m) => `<line x1="${m.px}" y1="${MARGEN}" x2="${m.px}" y2="${alto - MARGEN}" stroke="currentColor" stroke-opacity="0.12"/>`),
-    ...geo.marcasY.map((m) => `<line x1="${MARGEN}" y1="${m.px}" x2="${ancho - MARGEN}" y2="${m.px}" stroke="currentColor" stroke-opacity="0.12"/>`),
-    geo.ejeX !== null ? `<line x1="${MARGEN}" y1="${geo.ejeX}" x2="${ancho - MARGEN}" y2="${geo.ejeX}" stroke="currentColor" stroke-opacity="0.6"/>` : '',
+    ...geo.marcasY.map((m) => `<line x1="${geo.izquierda}" y1="${m.px}" x2="${ancho - MARGEN}" y2="${m.px}" stroke="currentColor" stroke-opacity="0.12"/>`),
+    geo.ejeX !== null ? `<line x1="${geo.izquierda}" y1="${geo.ejeX}" x2="${ancho - MARGEN}" y2="${geo.ejeX}" stroke="currentColor" stroke-opacity="0.6"/>` : '',
     geo.ejeY !== null ? `<line x1="${geo.ejeY}" y1="${MARGEN}" x2="${geo.ejeY}" y2="${alto - MARGEN}" stroke="currentColor" stroke-opacity="0.6"/>` : '',
     ...geo.marcasX.map((m) => `<text x="${m.px}" y="${alto - MARGEN + 14}" text-anchor="middle" fill="currentColor">${formatear(m.valor)}</text>`),
-    ...geo.marcasY.map((m) => `<text x="${MARGEN - 4}" y="${m.px + 4}" text-anchor="end" fill="currentColor">${formatear(m.valor)}</text>`),
+    ...geo.marcasY.map((m) => `<text x="${geo.izquierda - 4}" y="${m.px + 4}" text-anchor="end" fill="currentColor">${formatear(m.valor)}</text>`),
     ...geo.caminos.map((d, i) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2"${TRAZOS[i] ? ` stroke-dasharray="${TRAZOS[i]}"` : ''}/>`),
-    ...geo.puntos.map((p) => `<circle cx="${p.cx}" cy="${p.cy}" r="4" fill="currentColor"/><text x="${p.cx + 6}" y="${p.cy - 6}" fill="currentColor">${escapar(p.etiqueta)}</text>`),
+    ...geo.puntos.map((p) => `<circle cx="${p.cx}" cy="${p.cy}" r="4" ${p.hueco ? 'fill="white" stroke="currentColor" stroke-width="2"' : 'fill="currentColor"'}/><text x="${p.cx + 6}" y="${p.cy - 6}" fill="currentColor">${escapar(p.etiqueta)}</text>`),
     '</svg>',
   ]
   return partes.filter(Boolean).join('')

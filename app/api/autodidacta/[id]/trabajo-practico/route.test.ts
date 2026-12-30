@@ -382,6 +382,21 @@ describe('COM5 · el trabajo práctico y el tope del básico', () => {
     expect(m.guardAiCall).not.toHaveBeenCalled()
     expect(m.registrarUso).not.toHaveBeenCalled()
   })
+  it.each([
+    ['con el pase a la venta', '6000', 'El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.'],
+    ['sin el pase a la venta, no lo promete', '', 'El trabajo práctico no está entre lo gratis de esta materia.'],
+  ])('3 · el 402 del invitado %s', async (_n, precio, texto) => {
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', precio)
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', precio ? '5491100000000' : '')
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', '')
+    m.basico.actual = true
+    m.viewer.actual = { id: 'inv-1', isGuest: true }
+    m.delPortal.actual = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
+    const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
+    expect(res.status).toBe(402)
+    expect((await res.json()).error).toBe(texto)
+    vi.unstubAllEnvs()
+  })
   it('3 · sin el tope (sin básico en el acceso), el TP pasa como siempre', async () => {
     const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
     expect(res.status).toBe(200)

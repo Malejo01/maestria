@@ -3,6 +3,7 @@
  * scripts/qa/resumen-del-lunes.ts. Nada de acá recibe ni devuelve nombres o emails.
  */
 import { lunesDe } from '@/lib/aviso-semanal'
+import { diaArgentino } from '@/lib/autodidacta'
 import { ANGULOS, anguloDeLaUrl, type Angulo } from '@/lib/profes'
 
 /** N5: el ángulo que pase de esto por docente registrado se pausa. */
@@ -45,6 +46,14 @@ export interface FilaDeAngulo {
   accion: AccionDelAngulo
 }
 
+/** Los que se registraron entre `desde` y `hasta`, por día de Argentina (el domingo termina a las 24 de acá). */
+export function registradosEnLaVentana<D extends { registro: string | Date }>(docentes: readonly D[], { desde, hasta }: { desde: string; hasta: string }): D[] {
+  return docentes.filter((d) => {
+    const dia = diaArgentino(new Date(d.registro))
+    return dia >= desde && dia <= hasta
+  })
+}
+
 type ConUtm = { utmContent?: string | null }
 const anguloDe = (utm: string | null | undefined) => (utm ? anguloDeLaUrl(new URLSearchParams({ utm_content: utm })) : null)
 
@@ -62,9 +71,23 @@ export function costoPorAngulo(gasto: GastoPorAngulo, docentes: readonly ConUtm[
     const pausar = g !== null && (n > 0 ? g / n > TOPE_POR_DOCENTE : g > TOPE_POR_DOCENTE)
     filas.push({ angulo, gasto: g, docentes: n, costo, accion: g === null ? 'sin-gasto' : pausar ? 'pausar' : 'sigue' })
   }
-  const candidatas = filas.filter((f) => f.accion === 'sigue' && f.costo !== null)
+  // Con un gasto sin cargar no hay contra qué comparar: nadie recibe más (lo dice `faltaElGasto`).
+  const candidatas = faltaElGasto(gasto) ? [] : filas.filter((f) => f.accion === 'sigue' && f.costo !== null && f.gasto! > 0)
   if (candidatas.length > 0) candidatas.reduce((mejor, f) => (f.costo! < mejor.costo! ? f : mejor)).accion = 'mas-plata'
   return filas
+}
+
+/** Borrador L63 · La línea que explica por qué nadie recibe más plata. null con los tres gastos cargados. */
+export function faltaElGasto(gasto: GastoPorAngulo): string | null {
+  const faltan = ANGULOS.filter((a) => gasto[a] === undefined)
+  if (faltan.length === 0) return null
+  const nombres = faltan.length === 1 ? faltan[0] : `${faltan.slice(0, -1).join(', ')} y ${faltan.at(-1)}`
+  return `Falta cargar el gasto de ${nombres}: sin eso no se puede decir a cuál subirle.`
+}
+
+/** L65-5 (N10): lo que gastó y no trajo a nadie se mira aunque no llegue al tope. No cambia la regla de N5. */
+export function paraMirar(filas: readonly FilaDeAngulo[]): string[] {
+  return filas.filter((f) => f.gasto !== null && f.gasto > 0 && f.docentes === 0).map((f) => `Mirar ${f.angulo}: gastó $${f.gasto} y no trajo ningún registro.`)
 }
 
 export function registrosPorUtm(docentes: readonly ConUtm[]): { utm_content: string; docentes: number }[] {

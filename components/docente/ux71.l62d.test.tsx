@@ -54,8 +54,8 @@ describe('2 · junto a «Listo: guardar», revisar es opcional', () => {
 })
 
 describe('3 · «Sumar del banco» con el banco vacío', () => {
-  const montar = (preguntas: unknown[], materiaId: number) => {
-    const fetch = vi.fn(async () => new Response(JSON.stringify({ preguntas }), { status: 200 }))
+  const montar = (total: number, materiaId: number) => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ total }), { status: 200 }))
     vi.stubGlobal('fetch', fetch)
     render(<ElegirDelBanco materiaId={materiaId} temas={[]} elegidas={new Map()} onCambiar={() => {}} />)
     return fetch
@@ -63,14 +63,14 @@ describe('3 · «Sumar del banco» con el banco vacío', () => {
   const boton = () => screen.queryByRole('button', { name: SUMAR })
   const SUMAR = 'Sumar del banco'
   it('sin preguntas, no hay botón', async () => {
-    const fetch = montar([], 11)
+    const fetch = montar(0, 11)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
-    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe('/api/teacher/banco?materia=11')
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe('/api/teacher/banco?materia=11&solo=conteo')
     await dejarPasar(20)
     expect(boton()).toBeNull()
   })
   it('con preguntas, sí', async () => {
-    montar([{ clave: '1:0' }], 12)
+    montar(1, 12)
     await waitFor(() => expect(boton()).not.toBeNull())
   })
   it('si no se pudo leer, queda (el diálogo dice el error)', async () => {
@@ -80,9 +80,9 @@ describe('3 · «Sumar del banco» con el banco vacío', () => {
   })
   it.each([
     ['sin el campo', '{}'],
-    ['con otro formato', '{"total":0}'],
-    ['con el campo en null', '{"preguntas":null}'],
-    ['con un texto en el campo', '{"preguntas":""}'],
+    ['con otro formato', '{"preguntas":[]}'],
+    ['con el campo en null', '{"total":null}'],
+    ['con un texto en el campo', '{"total":"0"}'],
     ['con un cuerpo null', 'null'],
     ['que no es JSON', '<html></html>'],
   ])('una respuesta %s no rompe: el botón queda', async (_, cuerpo) => {

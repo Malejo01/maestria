@@ -123,6 +123,14 @@ describe('RevisarCuestionario', () => {
     expect(screen.getByRole('button', { name: 'Guardando…' }).getAttribute('aria-disabled')).toBe('true')
   })
 
+  it('ux79 · en materia de un curso del instituto sin grupo con miembros, el botón dice «Imprimir o exportar»', () => {
+    const despuesDeGuardar = { onMandar: vi.fn(), onProbar: vi.fn(), soloImprimir: true }
+    render(<RevisarCuestionario {...props({ despuesDeGuardar })} />)
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Imprimir o exportar' }))
+    expect(despuesDeGuardar.onMandar).toHaveBeenCalled()
+  })
+
   it('después de guardar aparecen «Mandar la tarea» (con el foco) y Probarlo yo, y se va «Listo: guardar»', () => {
     const despuesDeGuardar = { onMandar: vi.fn(), onProbar: vi.fn() }
     render(<RevisarCuestionario {...props({ despuesDeGuardar })} />)

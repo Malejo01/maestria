@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
   }),
 }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos, cursosCerradosDeLaDocente: async () => [], programasParaCurso: m.programas, sugerenciasDeMisCursos: m.sugerencias }))
+vi.mock('@/lib/solo-imprimir-server', () => ({ programasSoloImprimir: async () => [] }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/instituciones-server', () => ({ miInstitucion: m.miInstitucion }))
 vi.mock('@/lib/institucion-anterior-server', () => ({ institucionDeLaQueSalio: m.anterior }))

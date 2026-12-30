@@ -109,8 +109,13 @@ export function cuerpoParaAgregarAlBorrador(
   })
 }
 
-/** El tema, corto: hasta el primer «:» o «.» y no más de 40 caracteres. */
-const temaCorto = (tema: string) => tema.split(/[:.]/)[0].trim().slice(0, 40).trim()
+/** El tema, corto: hasta el primer «:» o «.» y no más de 40 caracteres, sin cortar una palabra (si hay dónde). */
+const temaCorto = (tema: string) => {
+  const titulo = tema.split(/[:.]/)[0].trim()
+  if (titulo.length <= 40) return titulo
+  const espacio = titulo.slice(0, 41).lastIndexOf(' ')
+  return titulo.slice(0, espacio > 0 ? espacio : 40).trim()
+}
 
 /**
  * BM2k · El nombre sugerido de una tarea, ÚNICO en todos lados (subtítulo, borrador y campo de nombre):

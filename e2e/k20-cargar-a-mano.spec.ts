@@ -48,6 +48,8 @@ test('carga a mano, suma una unidad y un tema, publica, lo ve en la lista y lo a
   await page.getByLabel(E.nombreDeTema(1, 1), { exact: true }).fill('eqa-k20 primer tema')
   await page.getByRole('button', { name: E.sumarUnidad, exact: true }).click()
   await page.getByLabel(E.nombreDeUnidad(2), { exact: true }).fill(UNIDAD)
+  // La unidad nueva ya trae un «Tema nuevo»: también es relleno, y con él no se publica.
+  await page.getByLabel(E.nombreDeTema(2, 1), { exact: true }).fill('eqa-k20 segundo tema')
   await page.getByRole('button', { name: E.sumarTema(2), exact: true }).click()
   await page.getByLabel(E.nombreDeTema(2, 2), { exact: true }).fill(TEMA)
   await conPatch(() => page.getByRole('button', { name: E.guardar, exact: true }).click())

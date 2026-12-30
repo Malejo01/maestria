@@ -77,6 +77,8 @@ interface PedidoDeCandidatas {
   preferidos: ReadonlySet<string>
   mezcla: ReadonlySet<string>
   azar: () => number
+  /** L63 · Ya servidas que sí se pueden repetir, después de las que no vio. */
+  repasables?: ReadonlySet<number>
 }
 
 /** Lo común de las dos elecciones: las candidatas de cada tema y la dedup contra las previas y lo ya elegido. */
@@ -128,12 +130,14 @@ function candidatasDelBanco(pedido: PedidoDeCandidatas) {
 
   // Candidatas por tema: activas del tema, de la mezcla, no servidas y aptas hoy. Las de los tipos
   // preferidos van primero; dentro de cada grupo, en orden azaroso.
+  const ordenar = (lista: PreguntaDelBanco[]) => [
+    ...mezclar(lista.filter((c) => preferidos.has(c.tipo)), azar),
+    ...mezclar(lista.filter((c) => !preferidos.has(c.tipo)), azar),
+  ]
   const candidatas = pedido.temas.map((_, i) => {
-    const propias = pedido.stock.filter((c) =>
-      c.temaClave === clavesDeLosTemas[i] && !servidas.has(c.id) && mezcla.has(c.tipo) && aptaParaElBanco(c.pregunta))
-    const primeras = mezclar(propias.filter((c) => preferidos.has(c.tipo)), azar)
-    const resto = mezclar(propias.filter((c) => !preferidos.has(c.tipo)), azar)
-    return [...primeras, ...resto]
+    const propias = pedido.stock.filter((c) => c.temaClave === clavesDeLosTemas[i] && mezcla.has(c.tipo) && aptaParaElBanco(c.pregunta))
+    const repaso = propias.filter((c) => servidas.has(c.id) && pedido.repasables?.has(c.id))
+    return [...ordenar(propias.filter((c) => !servidas.has(c.id))), ...ordenar(repaso)]
   })
 
   /** La siguiente del tema `t` que no se repite, ya anotada como elegida; `undefined` si el tema se agotó. */
@@ -195,6 +199,37 @@ export function elegirDelBanco(pedido: PedidoDelBanco): EleccionDelBanco {
   }
 
   return { ok: true, preguntas: paraServir(elegidas, azar), ids: elegidas.map((e) => e.c.id) }
+}
+
+/**
+ * L63 (ux81-2) · Cuando no alcanza para todo, la práctica se arma igual: en ronda por tema, lo que no vio y después las
+ * `repasables` (las que erró), sin repetir dentro de la práctica. Puede devolver menos que las pedidas.
+ */
+export function elegirConRepaso(pedido: PedidoDelBanco & { repasables: Iterable<number> }): { preguntas: GeneratedQuestion[]; ids: number[] } {
+  const azar = pedido.azar ?? Math.random
+  const cantidad = Math.max(0, Math.floor(pedido.cantidad))
+  const n = pedido.temas.length
+  const { sacar } = candidatasDelBanco({
+    stock: pedido.stock,
+    servidas: new Set(pedido.servidas),
+    repasables: new Set(pedido.repasables),
+    previas: pedido.previas,
+    temas: pedido.temas,
+    preferidos: new Set(pedido.tipos),
+    mezcla: new Set(pedido.mezcla ?? pedido.tipos),
+    azar,
+  })
+
+  const elegidas: Elegida[] = []
+  const agotados = new Set<number>()
+  for (let t = 0; elegidas.length < cantidad && agotados.size < n; t = (t + 1) % n) {
+    if (agotados.has(t)) continue
+    const elegida = sacar(t)
+    if (elegida) elegidas.push(elegida)
+    else agotados.add(t)
+  }
+
+  return { preguntas: paraServir(elegidas, azar), ids: elegidas.map((e) => e.c.id) }
 }
 
 export interface EleccionParaLaTarea {

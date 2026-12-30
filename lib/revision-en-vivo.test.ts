@@ -109,6 +109,13 @@ describe('BM2k · nombreSugeridoDeLaTarea', () => {
     expect(nombreSugeridoDeLaTarea(['Causas', 'El Cabildo', 'La Junta'], '22/12/2026')).toBe('Causas y 2 más · del 22/12')
     expect(nombreSugeridoDeLaTarea(['T'.repeat(60)], '6/12')).toBe(`${'T'.repeat(40)} · del 6/12`)
   })
+  it('un tema largo se corta en el último espacio, no en mitad de una palabra', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    const tema = 'Organización del espacio geográfico argentino y sus regiones'
+    expect(nombreSugeridoDeLaTarea([tema, 'B', 'C', 'D'], '10/12/2026')).toBe('Organización del espacio geográfico y 3 más · del 10/12')
+    // Si el corte cae justo al final de una palabra, esa palabra queda.
+    expect(nombreSugeridoDeLaTarea([`${'a'.repeat(30)} ${'b'.repeat(9)} final`], '10/12')).toBe(`${'a'.repeat(30)} ${'b'.repeat(9)} · del 10/12`)
+  })
   it('temas que se acortan igual cuentan una vez', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
     expect(nombreSugeridoDeLaTarea(['Verbos: regulares', 'verbos: irregulares'], '10/12/2026')).toBe('Verbos · del 10/12')

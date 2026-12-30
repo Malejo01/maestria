@@ -27,6 +27,7 @@ import { idDePregunta } from '@/lib/stream-generacion'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import type { Question, TeacherQuiz } from '@/lib/types'
+import { useMateriasSoloImprimir } from '@/components/docente/use-solo-imprimir'
 
 /** Cuánto tiempo se puede deshacer un «Borrar» antes de que se borre y se guarde. */
 export const ESPERA_DE_DESHACER_MS = 6000
@@ -203,6 +204,7 @@ export function RevisionEnVivo({
   const [falloElBorrador, setFalloElBorrador] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [guardado, setGuardado] = useState<TeacherQuiz | null>(null)
+  const soloImprimir = useMateriasSoloImprimir(guardado !== null)
   const [rehaciendo, setRehaciendo] = useState<string[]>([])
   const [agregando, setAgregando] = useState(false)
   // BM2f: el nombre de la tarea que escribe quien revisa; vacío = el sugerido.
@@ -578,7 +580,7 @@ export function RevisionEnVivo({
         onReintentarBorrador={falloElBorrador ? reintentarBorrador : undefined}
         despuesDeGuardar={
           guardado
-            ? { onMandar: () => alMandar(guardado), onProbar: () => alProbar(guardado) }
+            ? { onMandar: () => alMandar(guardado), onProbar: () => alProbar(guardado), soloImprimir: soloImprimir.has(guardado.teacherProgramId) }
             : undefined
         }
       />

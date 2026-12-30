@@ -82,10 +82,12 @@ describe('C538 · en la semana del final sin cupo', () => {
     expect(c.querySelector('[data-sin-cupo-hoy]')).not.toBeNull()
   })
 
-  it('con la práctica de hoy hecha, «Para hoy» dice que está listo y no promete lo de mañana', async () => {
+  // ux76 (L63): sin prácticas no hay «listo por hoy».
+  it('con la práctica de hoy hecha, «Para hoy» no dice que está listo ni promete lo de mañana', async () => {
     const c = await montar({ ...sinCupo, fechaExamen: enDias(5), practicoHoy: true, manana: { tipo: 'temas', temas: ['B'] } })
-    expect(c.querySelector('[data-listo-por-hoy]')).not.toBeNull()
+    expect(c.querySelector('[data-listo-por-hoy]')).toBeNull()
     expect(c.querySelector('[data-manana]')).toBeNull()
+    expect(c.querySelector('[data-sin-cupo-hoy]')).not.toBeNull()
   })
 })
 

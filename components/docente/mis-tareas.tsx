@@ -57,6 +57,7 @@ import { NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS } from '@/lib/textos'
 import { listaDespuesDeGuardar } from '@/lib/duplicar-tarea'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { useMateriasSoloImprimir } from '@/components/docente/use-solo-imprimir'
 
 /**
  * "Mis tareas": las tareas guardadas y las realizadas, con revisar, editar,
@@ -108,6 +109,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
   /** La tarea que está pidiendo confirmación para borrarse, o null. */
   const [borrando, setBorrando] = useState<number | null>(null)
+  const soloImprimir = useMateriasSoloImprimir(teacherQuizzes.length > 0)
+  const rotuloDeMandar = (quiz: (typeof teacherQuizzes)[number]) =>
+    soloImprimir.has(quiz.teacherProgramId) ? T.imprimirOExportar : yaSeMando(quiz.mandadas) ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)
   const aBorrar = teacherQuizzes.find((q) => q.id === borrando)
   const tituloBorrando = aBorrar ? tituloEnLista(aBorrar) : ''
   // C554 · El diálogo no tiene disparador propio (la opción del menú ya no está): se guarda el botón y el foco vuelve ahí.
@@ -449,7 +453,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   />
                 )}
                 <ul role="list" className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                  {visibles.map((quiz, i) => (
+                  {visibles.map((quiz, i) => {
+                    const rotulo = rotuloDeMandar(quiz)
+                    return (
                     <Fragment key={quiz.id}>
                       {quiz.borrador && (i === 0 || !visibles[i - 1].borrador) && cabeceraSinTerminar}
                       <li data-tarea-id={quiz.id} className={cn('flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4 [overflow-wrap:anywhere]', CLASES_DE_DESTACADA)}>
@@ -529,10 +535,10 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             variante={i > 0 && !necesitaRevision(quiz) && yaSeMando(quiz.mandadas) ? 'secundario' : 'principal'}
                             className="self-start"
                             data-recorrido="asignar"
-                            aria-label={ETIQUETAS_ACCESIBLES.conContexto(necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : (yaSeMando(quiz.mandadas) ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)), quiz.title)}
+                            aria-label={necesitaRevision(quiz) ? ETIQUETAS_ACCESIBLES.conContexto(REVISA_Y_APROBA.revisarParaMandar, quiz.title) : ETIQUETAS_ACCESIBLES.conContexto(rotulo, quiz.title)}
                             onClick={() => mandarOAprobar(quiz)}
                           >
-                            {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : (yaSeMando(quiz.mandadas) ? T.mandarDeNuevo : T.mandarSegun(modalidadDelPlan, alumnosDelPlan))}
+                            {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : rotulo}
                           </Boton>
                         )}
 
@@ -563,7 +569,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                         </div>
                       </li>
                     </Fragment>
-                  ))}
+                  )})}
                   {!sinTerminarAbierto && borradores.length > 0 && cabeceraSinTerminar}
                 </ul>
               </TabsContent>

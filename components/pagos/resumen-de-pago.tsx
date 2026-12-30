@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { formatearPesos } from '@/lib/numeros'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
@@ -169,7 +170,8 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
             value={codigo}
             maxLength={40}
             onChange={(e) => setCodigo(e.target.value)}
-            placeholder="FUNDADORA-…"
+            // ux76: «FUNDADORA-…» es un código de docentes.
+            placeholder={pedido.plan === 'pase_alumno' ? undefined : T.ejemploDeCodigo}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -219,9 +221,22 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         </EnlaceDePago>
       )}
 
-      {!sinPrecio && resumen?.manual && (
+      {/* ux77: sin ninguna forma de pagar no se pide la declaración ni se nombra un link que no hay. */}
+      {!sinPrecio && resumen?.manual && !resumen.manual.link && !resumen.manual.whatsapp && !resumen.canje && (
+        <div className="space-y-2">
+          <p className="cuerpo-s text-texto">{T.todaviaNoSePuede}</p>
+          {pedido.materia && (
+            <Link href={`/autodidacta/${pedido.materia}`} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
+              {T.gracias.volverAMiMateria}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {!sinPrecio && resumen?.manual && (resumen.manual.link || resumen.manual.whatsapp) && (
         <div className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pago-manual="">
-          <p className="cuerpo-s text-texto">{T.sinCheckout}</p>
+          {/* Solo cuando abajo está el botón del link fijo: con WhatsApp no hay link del que hablar. */}
+          {resumen.manual.link && !(resumen.codigo?.ok && resumen.manual.whatsapp) && <p className="cuerpo-s text-texto">{T.sinCheckout}</p>}
           {pideDeclaracion && casillaDeDeclaracion}
           {resumen.codigo?.ok && resumen.manual.whatsapp ? (
             <EnlaceDePago href={resumen.manual.whatsapp} bloqueado={sinTildar}>

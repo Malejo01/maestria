@@ -439,10 +439,9 @@ export function ElegirDelBanco({
   const [hayEnElBanco, setHayEnElBanco] = useState<{ materiaId: number; hay: boolean } | null>(null)
   useEffect(() => {
     let vigente = true
-    void pedirJson<RespuestaDelBanco>(`/api/teacher/banco?materia=${materiaId}`).then((res) => {
-      // Sin el dato (error u otra forma de respuesta) el botón aparece: solo se esconde con una lista vacía.
-      const lista: unknown = 'error' in res ? null : res.data?.preguntas
-      if (vigente) setHayEnElBanco({ materiaId, hay: !Array.isArray(lista) || lista.length > 0 })
+    void pedirJson<{ total?: unknown }>(`/api/teacher/banco?materia=${materiaId}&solo=conteo`).then((res) => {
+      // Sin el dato (error u otra forma de respuesta) el botón aparece: solo se esconde con un total en cero.
+      if (vigente) setHayEnElBanco({ materiaId, hay: ('error' in res ? null : res.data?.total) !== 0 })
     })
     return () => {
       vigente = false

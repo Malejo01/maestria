@@ -1,9 +1,10 @@
 /**
- * L60-7 · El navegador interno de Instagram y Facebook. Ahí Google rechaza el ingreso (`disallowed_useragent`), y es donde
+ * L60-7 · El navegador interno de Instagram, Facebook y TikTok. Ahí Google rechaza el ingreso (`disallowed_useragent`), y es donde
  * cae quien toca el anuncio. Se reconoce por las marcas que esas apps suman al user agent.
  */
 export function enAppDeMeta(userAgent: string | null | undefined): boolean {
-  return /FBAN|FBAV|Instagram/.test(userAgent ?? '')
+  // TikTok (musical_ly, trill, BytedanceWebview) también cuenta; WhatsApp no: abre el navegador del sistema.
+  return /FBAN|FBAV|Instagram|musical_ly|BytedanceWebview|trill_/.test(userAgent ?? '')
 }
 
 /** L60-7b · Cómo ofrecer el ingreso: `null` afuera de esas apps (nada cambia); adentro, según haya ingreso por email o no. */

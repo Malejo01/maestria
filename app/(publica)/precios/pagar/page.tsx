@@ -37,7 +37,7 @@ export default async function PagarPage({ searchParams }: { searchParams: Promis
   const volver = `/precios/pagar?${new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => typeof e[1] === 'string')).toString()}`
 
   return (
-    <div className="w-full max-w-md space-y-6">
+    <div className="mx-auto w-full max-w-md space-y-6">
       <header className="space-y-3 text-center">
         <Logo className="mx-auto [[data-con-barra]_&]:hidden" />
         <h1 className="titulo-l text-texto">{T.titulo}</h1>

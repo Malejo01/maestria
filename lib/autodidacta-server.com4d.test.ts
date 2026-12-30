@@ -34,6 +34,7 @@ beforeEach(() => {
   m.calendario.mockResolvedValue({ institucionId: 3, conCalendario: true, calendario: CALENDARIO })
   materiaDe = materia()
   process.env.MAESTRIA_PILOTO_GRATIS_HASTA = '2027-01-01'
+  process.env.MERCADOPAGO_ACCESS_TOKEN = 'token-de-prueba' // ux77: sin forma de pagar no hay ofertas
   process.env.MAESTRIA_PRECIO_PASE_MESA_MATERIA = '1111'
   process.env.MAESTRIA_PRECIO_PASE_MESA_TODAS = '2222'
   process.env.MAESTRIA_PRECIO_PASE_CUATRIMESTRAL = '3333'
@@ -48,7 +49,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
-  for (const v of ['MAESTRIA_PILOTO_GRATIS_HASTA', 'MAESTRIA_PRECIO_PASE_MESA_MATERIA', 'MAESTRIA_PRECIO_PASE_MESA_TODAS', 'MAESTRIA_PRECIO_PASE_CUATRIMESTRAL', 'MAESTRIA_DESCUENTO_INSTITUTO_PCT']) delete process.env[v]
+  for (const v of ['MAESTRIA_PILOTO_GRATIS_HASTA', 'MAESTRIA_PRECIO_PASE_MESA_MATERIA', 'MAESTRIA_PRECIO_PASE_MESA_TODAS', 'MAESTRIA_PRECIO_PASE_CUATRIMESTRAL', 'MAESTRIA_DESCUENTO_INSTITUTO_PCT', 'MERCADOPAGO_ACCESS_TOKEN']) delete process.env[v]
 })
 
 describe('COM4d · leerMateriaPersonal y los pases del instituto', () => {
@@ -58,6 +59,17 @@ describe('COM4d · leerMateriaPersonal y los pases del instituto', () => {
     expect(r?.ofertas?.map((o) => o.hasta)).toEqual(['2027-03-12', '2027-03-12', '2027-07-02'])
     expect(r?.ofertas?.[1]).toMatchObject({ montoLista: 2222, descuentoInstituto: 25 })
     expect(r?.paseDelInstituto).toBeUndefined()
+  })
+
+  it('ux77: con precios pero sin ninguna forma de pagar, ni ofertas ni el pase de siempre', async () => {
+    delete process.env.MERCADOPAGO_ACCESS_TOKEN
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '')
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
+    const r = await leerMateriaPersonal('cuenta-1', 7, HOY)
+    expect(r?.ofertas).toBeUndefined()
+    expect(r?.precioPase).toBeNull()
+    expect(r?.precioPaseSinCobro).toBe(6000)
+    vi.unstubAllEnvs()
   })
 
   it('con el piloto vigente: ni ofertas ni consulta del calendario', async () => {

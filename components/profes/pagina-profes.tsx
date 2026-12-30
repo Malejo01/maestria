@@ -1,5 +1,6 @@
 import { formatearPesos } from '@/lib/numeros'
 import { hayVideo } from '@/components/profes/hay-video'
+import { emailDisponible } from '@/lib/ingreso-email'
 import Image from 'next/image'
 import { Logo } from '@/components/sistema/logo'
 import { TarjetaDeEjemplo } from '@/components/profes/tarjeta-de-ejemplo'
@@ -18,9 +19,10 @@ import { PROFES as T } from '@/lib/textos'
 const POSTER = '/profes/reel-poster.webp'
 const PANTALLAS = [
   // AU1: capturas reales de staging con datos ficticios (scripts/qa/medios-profes.ts); el tamaño es el del archivo.
-  { clave: 'paraHoy', src: '/profes/para-hoy.webp', ancho: 1280, alto: 1100 },
-  { clave: 'revision', src: '/profes/revision.webp', ancho: 1280, alto: 1100 },
-  { clave: 'enVivo', src: '/profes/en-vivo.webp', ancho: 1280, alto: 1000 },
+  // `celular`: un recorte legible de la misma captura (no hay capturas hechas en un celular).
+  { clave: 'paraHoy', src: '/profes/para-hoy.webp', ancho: 1280, alto: 1100, celular: { ancho: 492, alto: 300 } },
+  { clave: 'revision', src: '/profes/revision.webp', ancho: 1280, alto: 1100, celular: { ancho: 496, alto: 364 } },
+  { clave: 'enVivo', src: '/profes/en-vivo.webp', ancho: 1280, alto: 1000, celular: { ancho: 384, alto: 416 } },
 ] as const
 const VIDEO = '/profes/reel.mp4'
 
@@ -47,7 +49,10 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
       </header>
 
       {/* ux65-c: arriba de los pasos, para que en un celular bajo (390×700, dentro de Instagram) el aviso de cookies no lo tape. */}
-      <EmpezarProfes texto={T.empezar(gratis)} />
+      <div className="flex flex-col gap-2">
+        <EmpezarProfes texto={T.empezar(gratis)} />
+        <p className="nota text-center text-texto-suave">{T.comoSeEntra(emailDisponible())}</p>
+      </div>
 
       <ol role="list" className="flex flex-col gap-3" aria-label={titulo}>
         {pasos.map((punto, i) => (
@@ -69,11 +74,22 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
         <h2 id="profes-pantallas" className="titulo-m text-texto">
           {T.pantallas.titulo}
         </h2>
-        {pantallasDelAngulo(angulo).map((c) => PANTALLAS.find((x) => x.clave === c)!).map(({ clave, src, ancho, alto }) => {
+        {pantallasDelAngulo(angulo).map((c) => PANTALLAS.find((x) => x.clave === c)!).map(({ clave, src, ancho, alto, celular }) => {
           const p = T.pantallas[clave]
           return (
             <figure key={clave} className="flex flex-col gap-2">
-              <picture>
+              {/* Dos imágenes y no un <source>: el recorte necesita su propio alt. En el celular la de escritorio, oculta y lazy, no se pide. */}
+              <Image
+                src={src.replace('.webp', '-celular.webp')}
+                alt={'altCelular' in p ? p.altCelular : p.alt}
+                width={celular.ancho}
+                height={celular.alto}
+                className="h-auto w-full rounded-lg border border-borde sm:hidden dark:brightness-90"
+                loading="lazy"
+                unoptimized
+                data-recorte-profes
+              />
+              <picture className="hidden sm:block">
                 <source type="image/webp" srcSet={conAnchosChicos(src, ancho)} sizes={TAMANO_DE_LA_CAPTURA} />
                 <Image
                   src={src}

@@ -154,6 +154,31 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     for (const item of items) expect(item.querySelector('svg'), item.textContent ?? '').toBeNull()
   })
 
+  it.each([
+    ['sin un grupo con miembros', 0, 'Imprimir o exportar'],
+    ['con un grupo con miembros', 2, 'Mandar a mi curso'],
+    ['si la lectura de los grupos falla', null, 'Imprimir o exportar'],
+  ])('ux79 · materia de un curso del instituto %s', async (_n, miembros, texto) => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const cuerpo =
+        url === '/api/teacher/grupos-del-curso' ? { codigos: [], grupos: [], materias: [1] }
+        : url === '/api/teacher/classrooms' ? { classrooms: [{ id: 4, teacher_program_id: 1, status: 'open', member_count: miembros }] }
+        : { plan: { modalidad: 'curso', alumnos: 12 } }
+      return new Response(JSON.stringify(cuerpo), { status: url === '/api/teacher/classrooms' && miembros === null ? 500 : 200 })
+    }))
+    try {
+      await act(async () => {
+        render(<MisTareas panel={panel()} />)
+      })
+      expect(await screen.findByRole('button', { name: new RegExp('^' + texto) })).toBeTruthy()
+      if (!miembros) expect(screen.queryByRole('button', { name: /^Mandar/ })).toBeNull()
+    } finally {
+      vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+      olvidarLecturas()
+    }
+  })
+
   it('BM2b · con el plan leído (curso), «Mandar» nombra a quién llega (la lectura colgada por defecto no cubre este caso)', async () => {
     olvidarLecturas()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ plan: { modalidad: 'curso', alumnos: 12 } }), { status: 200 })))

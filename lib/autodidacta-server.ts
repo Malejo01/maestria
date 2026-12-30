@@ -31,7 +31,7 @@ import {
   ultimaPractica,
   type UltimaPractica,
 } from '@/lib/autodidacta'
-import { descuentoDelInstituto, precioDeLista } from '@/lib/pagos'
+import { descuentoDelInstituto, precioDeLista, sePuedePagar } from '@/lib/pagos'
 import type { ProgramUnit } from '@/lib/types'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 import { temaDelPrograma } from '@/lib/a-reforzar'
@@ -252,8 +252,10 @@ export interface MateriaConPlan {
   manana?: MananaDelPlan | null
   /** E2: lo gratis que queda, o el pase vigente. */
   acceso: Acceso
-  /** E2: el precio del pase (MAESTRIA_PRECIO_PASE_ALUMNO); null sin la variable. */
+  /** E2: el precio del pase (MAESTRIA_PRECIO_PASE_ALUMNO); null sin la variable o sin forma de pagarlo: no se ofrece. */
   precioPase: number | null
+  /** ux81 · Hay precio pero ninguna forma de pagar: se dice el precio sin ofrecerlo. */
+  precioPaseSinCobro?: number
   /**
    * BV5 · El instituto de la materia, SOLO cuando quien mira es un invitado del portal (sin pase, sin límite de prácticas);
    * null para cualquier cuenta: una cuenta ve la misma materia de siempre, con el pase.
@@ -307,7 +309,9 @@ export async function leerMateriaPersonal(
   const accesoBase = portal || pilotoGratis ? SIN_LIMITE : await accesoConUsos(userId, id, f.pase_hasta as string | null, ahora, deInstituto, paseDelInstituto)
   // COM5: con el tope prendido y el piloto terminado, la materia del instituto sin pase tiene el básico mensual (también el invitado del portal).
   const acceso = deInstituto && !pilotoGratis ? await conElBasico(userId, id, accesoBase, ahora) : accesoBase
-  const ofertas = deInstituto && !pilotoGratis ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase), fechaDeColumna(f.fecha_examen)) : []
+  // ux77: sin ninguna forma de pagar no se ofrece ningún pase.
+  const paseALaVenta = sePuedePagar({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 })
+  const ofertas = deInstituto && !pilotoGratis && paseALaVenta ? await ofertasDeLaMateria(id, ahora, Boolean(acceso.pase), fechaDeColumna(f.fecha_examen)) : []
   const resultados = (await sql`
     SELECT tipo, por_tema, creado_el FROM autodidacta_resultados WHERE user_id = ${userId} AND program_id = ${id} ORDER BY creado_el
   `) as { tipo: TipoDeResultado; por_tema: ResultadoDeTema[]; creado_el?: Date | string | null }[]
@@ -337,7 +341,8 @@ export async function leerMateriaPersonal(
     practicoHoy: !portal && practicoHoy(resultados, ahora),
     manana: portal ? null : mananaDelPlan(plan),
     acceso,
-    precioPase: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }),
+    precioPase: paseALaVenta ? precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }) : null,
+    ...(paseALaVenta ? {} : { precioPaseSinCobro: precioDeLista({ plan: 'pase_alumno', forma: 'pase', cantidad: 1 }) ?? undefined }),
     portal,
     ...(volverAlInstituto ? { volverAlInstituto } : {}),
     ...(pilotoGratis ? { pilotoGratis: true } : {}),

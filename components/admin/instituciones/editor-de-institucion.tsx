@@ -150,8 +150,11 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
   const buscando = palabras.length > 0
   const coinciden = programas.filter((p) => palabras.every((palabra) => normalizar(p.nombre).includes(palabra)))
   const deEste = coinciden.filter((p) => guardadosIds.includes(p.id))
-  const libres = coinciden.filter((p) => !guardadosIds.includes(p.id) && !p.enOtro)
-  const deOtros = coinciden.filter((p) => !guardadosIds.includes(p.id) && p.enOtro)
+  // L63 (ux78) · Los archivados no se ofrecen para sumar: van aparte y sin casilla.
+  const sinAsignar = coinciden.filter((p) => !guardadosIds.includes(p.id))
+  const archivados = sinAsignar.filter((p) => p.estado === 'archivado')
+  const libres = sinAsignar.filter((p) => p.estado !== 'archivado' && !p.enOtro)
+  const deOtros = sinAsignar.filter((p) => p.estado !== 'archivado' && p.enOtro)
   const cambiaElLink = activo && !!guardadoSlug && slug.trim() !== guardadoSlug
 
   // L19-c · El resumen sale de lo guardado; los tildes sin guardar solo se avisan.
@@ -460,6 +463,19 @@ export function EditorDeInstitucion({ institucion, programas, base, portalGlobal
                 <details open={buscando || otrosAbiertos} onToggle={(e) => { if (!buscando) setOtrosAbiertos(e.currentTarget.open) }}>
                   <summary className="cuerpo-s min-h-11 cursor-pointer py-3 font-semibold text-accion">{T.asignar.enOtros(deOtros.length)}</summary>
                   <ul role="list" className="space-y-2">{deOtros.map(filaDePrograma)}</ul>
+                </details>
+              )}
+              {archivados.length > 0 && (
+                <details open={buscando || undefined}>
+                  <summary className="cuerpo-s min-h-11 cursor-pointer py-3 font-semibold text-accion">{T.asignar.archivados(archivados.length)}</summary>
+                  <ul role="list" className="space-y-2">
+                    {archivados.map((p) => (
+                      <li key={p.id} className="rounded-md border border-borde p-3">
+                        <span className="cuerpo-s block text-texto">{p.nombre}</span>
+                        <span className="nota block text-texto-suave">{[p.carrera || PROGRAMAS_ADMIN.lista.sinCarrera, p.anio ? T.asignar.anio(p.anio) : T.asignar.sinAnio, p.nivel].join(' · ')}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </details>
               )}
             </div>

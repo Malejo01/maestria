@@ -8,7 +8,7 @@ import { getViewer } from '@/lib/auth-session'
 import { ingresoEnAppDelPedido } from '@/lib/app-de-meta-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cursoCerradoDelLink, materiaDelCursoCerrado } from '@/lib/curso-cerrado-server'
-import { leerPortal } from '@/lib/portal-institucion-server'
+import { leerPortal, nombreDelPortal } from '@/lib/portal-institucion-server'
 import { cursoAnteriorDe, cursoDelLink, cursosDisponibles, materiaEnElCurso } from '@/lib/cursos-institucion-server'
 import { CURSOS_INSTITUTO as T, PORTAL_VUELTA } from '@/lib/textos'
 
@@ -21,7 +21,14 @@ export const dynamic = 'force-dynamic'
 // La vista previa propia (la de la portada dice «Sin cuenta», y este link pide Google). La imagen sale de una ruta sin el token.
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; token: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const vista = { title: T.sumarse.titulo, description: PORTAL_VUELTA.ogBajadaDelCurso }
+  // Solo el nombre del instituto (es público, como su portada). Si no se puede leer, el título de siempre.
+  let instituto: string | null = null
+  try {
+    instituto = await nombreDelPortal(slug)
+  } catch {
+    /* sin el nombre, el título de siempre */
+  }
+  const vista = { title: instituto ? PORTAL_VUELTA.ogTituloDelCurso(instituto) : T.sumarse.titulo, description: PORTAL_VUELTA.ogBajadaDelCurso }
   const images = [{ url: `/i/${encodeURIComponent(slug)}/imagen-del-curso`, width: 1200, height: 630, alt: PORTAL_VUELTA.ogSinInstituto }]
   return {
     title: T.sumarse.titulo,

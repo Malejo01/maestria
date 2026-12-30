@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 import { contenido, elegirYGenerar, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { borrarTodo, entrarDocente, sinPrimeraVez } from './ar1-ayudas'
 import { cuerpoDeBloqueo, type ResumenDelPlan } from '../lib/planes'
-import { PLAN, REVISAR_CUESTIONARIO } from '../lib/textos'
+import { ARMAR_TAREA, PLAN, REVISAR_CUESTIONARIO } from '../lib/textos'
 
 /**
  * L63-2 (H2) · La primera tarea de una docente nueva cuando la generación falla, a 390 y 1280. La ruta de generación se
@@ -213,10 +213,14 @@ for (const ancho of [390, 1280] as const) {
       soltar()
       await sinBorradorNiGasto(docente)
 
-      // Lo elegido no sobrevive a la recarga: se elige de nuevo y sale.
-      await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
+      // Lo elegido vuelve como estaba: no hace falta tocar el tema.
+      await expect(contenido(page).getByText(ARMAR_TAREA.temasElegidos(1)).first()).toBeVisible({ timeout: 60_000 })
+      const guardado = () => page.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('maestria:armar:')).length)
+      expect(await guardado()).toBe(1)
       await generar(page)
       await llegaronLasCinco(page)
+      // Con la primera pregunta ya hay borrador: no queda nada en la pestaña.
+      await expect.poll(guardado).toBe(0)
     })
   })
 }

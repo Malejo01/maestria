@@ -29,6 +29,8 @@ import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { avisoSinMoodle } from '@/lib/puede-exportar'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
+import { almacenDeLaPestana, borrarArmados, guardarArmado, hayArmado, leerArmado } from '@/lib/armado-recordado'
+import { obtenerViewerId, viewerIdConocido } from '@/lib/viewer-cliente'
 import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
@@ -216,6 +218,42 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     const next = Math.min(MAX_QUESTION_COUNT, Math.max(minQuestionCount, base + delta))
     setQuestionCountValue(String(next))
   }
+
+  // L63 · Recargar a mitad de la generación: lo elegido al apretar «Generar» vuelve. Se lee una vez por materia.
+  const materiaRecordada = esDocente && subject.programId ? String(subject.programId) : null
+  const yaRecordada = useRef<string | null>(null)
+  useEffect(() => {
+    const almacen = almacenDeLaPestana()
+    if (!materiaRecordada || yaRecordada.current === materiaRecordada) return
+    // Sin nada guardado no se pregunta quién mira, y lo que se escriba después no se vuelve a leer en esta pantalla.
+    if (!hayArmado(almacen, materiaRecordada)) {
+      yaRecordada.current = materiaRecordada
+      return
+    }
+    let vigente = true
+    void obtenerViewerId().then((id) => {
+      if (!vigente || !id) return
+      yaRecordada.current = materiaRecordada
+      const armado = leerArmado(almacen, id, materiaRecordada)
+      if (!armado) return
+      setQuestionCountValue(String(armado.cantidad))
+      setSelectedQuestionTypes(armado.tipos)
+      setTocoLosTipos(armado.tipos.join() !== DEFAULT_QUESTION_TYPES.join())
+      setEnfoqueElegido(armado.modo)
+      if (useAppStore.getState().selectedTopics.length > 0) return
+      for (const tema of subject.units.flatMap((u) => u.topics)) {
+        if (armado.temas.includes(tema.id)) toggleTopic(tema.id, tema.name)
+      }
+    })
+    return () => {
+      vigente = false
+    }
+  }, [materiaRecordada, subject.units, toggleTopic])
+  // Con la primera pregunta de la IA ya hay borrador: lo guardado en la pestaña sobra.
+  const llegoLaPrimera = revision !== null && revision.cuerpo !== null && (vivo.preguntas?.length ?? 0) > revision.delBanco.length
+  useEffect(() => {
+    if (llegoLaPrimera && materiaRecordada) borrarArmados(almacenDeLaPestana(), materiaRecordada)
+  }, [llegoLaPrimera, materiaRecordada])
 
   // L11-2 · El banco del programa como fuente (C327): solo la docente, en una materia suya. Lo demás lo decide la ruta.
   const [fuenteElegida, setFuenteElegida] = useState<FuenteDeArmar>(FUENTE_POR_DEFECTO)
@@ -619,6 +657,16 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     const cuerpo = faltan === 0 || soloLoCargado ? null : { ...base, questionCount: faltan }
     setRevision({ cuerpo, base, delBanco, mode, topics })
     if (cuerpo) {
+      if (materiaRecordada) {
+        const armado = { temas: selectedTopics.map((t) => t.id), modo: mode, cantidad: questionCount, tipos: selectedQuestionTypes }
+        // Sin esperar: la generación no se demora. Con el id ya conocido se escribe en el acto.
+        const escribir = (id: string | null) => {
+          if (id) guardarArmado(almacenDeLaPestana(), id, materiaRecordada, armado)
+        }
+        const conocido = viewerIdConocido()
+        if (conocido) escribir(conocido)
+        else void obtenerViewerId().then(escribir)
+      }
       void vivo.generar(cuerpo)
       // W1: las del banco van tal cual, una sola vez (generar() ya dejó el estado en blanco).
       for (const pregunta of delBanco) vivo.agregar(pregunta)
@@ -794,6 +842,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           resolverMateria={resolveTeacherProgramId}
           cuerpoParaAgregar={revision.base}
           alCerrar={() => {
+            // L63 · Cancelar a mitad no deja nada para volver; después de una falla o un corte, sí.
+            if (vivo.estado === 'generando' && materiaRecordada) borrarArmados(almacenDeLaPestana(), materiaRecordada)
             setRevision(null)
             soltarElCurso()
           }}

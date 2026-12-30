@@ -23,6 +23,13 @@ type Token =
 
 export class ErrorDeFormula extends Error {}
 
+/**
+ * El radicando de un extremo cerrado puede dar apenas negativo por redondeo (0.3 - 3·0.1): es cero.
+ * La tolerancia es fija (-1e-7) y no 1e-9 por la escala: el extremo suele venir escrito con 8 decimales
+ * (sqrt(2 - x^2) en 1.41421357 da -2,2e-8) y ahí el punto saldría hueco.
+ */
+const casiCero = (a: number) => (a < 0 && a > -1e-7 ? 0 : a)
+
 const FUNCIONES: Record<string, { args: [number, number]; f: (...x: number[]) => number }> = {
   pow: { args: [2, 2], f: (a, b) => Math.pow(a, b) },
   sqrt: { args: [1, 1], f: (a) => Math.sqrt(a) },
@@ -86,7 +93,7 @@ export function comodinesDe(formula: string): string[] {
 }
 
 /** El valor de la fórmula con esos valores. Lanza ErrorDeFormula si algo no cierra. */
-export function evaluarFormula(formula: string, valores: Record<string, number>): number {
+export function evaluarFormula(formula: string, valores: Record<string, number>, opciones: { bordeDeRaiz?: boolean } = {}): number {
   const tokens = tokenizar(formula)
   let p = 0
   const ver = () => tokens[p]
@@ -147,6 +154,8 @@ export function evaluarFormula(formula: string, valores: Record<string, number>)
       if (tomar()?.t !== ')') throw new ErrorDeFormula(`Falta cerrar el paréntesis de ${tk.v}.`)
       const { args: [min, max], f } = FUNCIONES[tk.v]
       if (args.length < min || args.length > max) throw new ErrorDeFormula(`${tk.v} lleva ${min === max ? min : `de ${min} a ${max}`} argumentos.`)
+      // Solo al dibujar un gráfico: las preguntas calculadas evalúan como siempre.
+      if (opciones.bordeDeRaiz && (tk.v === 'sqrt' || (tk.v === 'pow' && args[1] === 0.5))) args[0] = casiCero(args[0])
       return f(...args)
     }
     throw new ErrorDeFormula('La fórmula está mal armada.')

@@ -48,7 +48,7 @@ describe('armarGrafico', () => {
     expect(geo.ejeX).not.toBeNull()
     expect(geo.ejeY).toBe(160)
     expect(geo.marcasX.map((m) => m.valor)).toContain(0)
-    expect(geo.puntos[0].etiqueta).toBe('(1; 0)')
+    expect(geo.puntos[0].etiqueta).toBe('')
   })
   it('una asíntota corta el camino y no aplasta el resto', () => {
     const geo = armarGrafico({ expresiones: ['1/x'], dominio: [-4, 4] })
@@ -70,7 +70,8 @@ describe('lo accesible y lo exportable', () => {
   it('el SVG es texto plano, con title y sin colores propios', () => {
     const svg = svgDelGrafico(g)
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/)
-    expect(svg).toContain('<title>Gráfico de y = x^2')
+    expect(svg).toContain('aria-label="Gráfico de y = x^2')
+    expect(svg).not.toContain('<title>')
     expect(svg).not.toMatch(/#[0-9a-f]{3,6}/i)
   })
   it('los temas de funciones', () => {

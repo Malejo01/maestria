@@ -20,7 +20,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { TAREA_IMPRESA, COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO, TAREA_PARA_VARIOS, CURSO_DEL_INSTITUTO } from '@/lib/textos'
+import { TAREA_IMPRESA, COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO, TAREA_PARA_VARIOS, CURSO_DEL_INSTITUTO, MIS_TAREAS } from '@/lib/textos'
 import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -47,6 +47,7 @@ import { fechaCortaAR, fechaYHoraNumAR, horaAR } from '@/lib/fecha-ar'
 import { aFecha, aValorLocal, type ClaveDeAtajo } from '@/lib/fechas-de-tarea'
 import { cierreYaPasado } from '@/lib/fecha-de-cierre'
 import { CAMPO, CampoDeCierre, ETIQUETA } from '@/components/docente/campo-de-cierre'
+import { gruposConMiembros, soloImprimirOExportar } from '@/lib/solo-imprimir'
 
 interface Grupo {
   id: number
@@ -192,6 +193,8 @@ function ShareQuizDialogConEstado({
   const [mensaje, setMensaje] = useState('')
   // L59 (K9): mandada a un grupo de un curso del instituto: el link de la tarea ('' si no lo hay). null: grupo común.
   const [linkDelCurso, setLinkDelCurso] = useState<string | null>(null)
+  // ux79 · En la materia del instituto sin a quién mandarle, el título dice lo que se puede hacer.
+  const [soloImprimir, setSoloImprimir] = useState(false)
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
   const materiaId = quiz?.teacherProgramId ?? null
@@ -209,12 +212,24 @@ function ShareQuizDialogConEstado({
     async ({ vigente }: Required<Vigencia>) => {
       try {
         // Abrir solo lee. Si no se sabe qué diría el POST, el diálogo queda como siempre y se entera al confirmar.
-        const [resGrupos, resAlumnos, delPost] = await Promise.all([
+        const [resGrupos, resAlumnos, delPost, delInstituto] = await Promise.all([
           fetch('/api/teacher/classrooms'),
           fetch('/api/teacher/alumnos'),
           pedirJson<{ cursoDelInstituto?: boolean; bloqueo?: string; limite?: unknown; recibePorLink?: boolean }>(`/api/teacher/onboarding/grupo?teacherProgramId=${materiaId}`),
+          // ux79 · La misma fuente que el rótulo del botón que abrió esto: si una de las dos lecturas falla, vale la otra.
+          pedirJson<{ materias?: number[] }>('/api/teacher/grupos-del-curso'),
         ])
-        if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
+        const antes = 'data' in delPost ? delPost.data : {}
+        const esDelInstituto = antes.cursoDelInstituto === true || Boolean('data' in delInstituto && delInstituto.data.materias?.includes(Number(materiaId)))
+        if (!resGrupos.ok) {
+          if (!esDelInstituto) throw new Error(`HTTP ${resGrupos.status}`)
+          // Sin saber qué grupos hay no se ofrece mandar: quedan imprimir y exportar.
+          if (!vigente()) return
+          setCursoDelInstituto(true)
+          setSoloImprimir(true)
+          setGrupos([])
+          return
+        }
         const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
         let deLaMateria = todos.filter((grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open')
 
@@ -223,13 +238,14 @@ function ShareQuizDialogConEstado({
         const deEstaMateria = (listado?.alumnos ?? []).filter((alumno) => alumno.materias.some((materia) => materia.id === Number(materiaId)))
 
         if (!vigente()) return
-        const antes = 'data' in delPost ? delPost.data : {}
-        setCursoDelInstituto(antes.cursoDelInstituto === true)
+        setCursoDelInstituto(esDelInstituto)
         // ux74 · La tarea no llega al curso y un grupo aparte frena a quien no vino por su link (K9): no se crea grupo. Solo se
         // ofrece mandar a uno que ya tenga alumnos.
-        if (antes.cursoDelInstituto === true) {
-          deLaMateria = deLaMateria.filter((g) => g.member_count > 0)
-          if (deLaMateria.length === 0) {
+        const nadaQueMandar = soloImprimirOExportar(esDelInstituto, deLaMateria, Number(materiaId))
+        setSoloImprimir(nadaQueMandar)
+        if (esDelInstituto) {
+          deLaMateria = gruposConMiembros(deLaMateria, Number(materiaId))
+          if (nadaQueMandar) {
             setGrupos([])
             return
           }
@@ -524,6 +540,19 @@ function ShareQuizDialogConEstado({
     )
   }
 
+  /** Llevarse la tarea sin mandarla. */
+  const salidas = (conImprimir: boolean) => (
+    <div className="border-t border-borde pt-2">
+      {conImprimir && quiz && (
+        <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} className="cuerpo-s flex min-h-11 items-center gap-2 font-semibold text-accion hover:text-accion-hover">
+          <Printer aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+          {TAREA_IMPRESA.abrir}
+        </Link>
+      )}
+      <ExportarMoodle como="enlace" conPlanPago={moodleConPlanPago || (materiaId !== null && avisaPlanPago(planDelDocente, materiaId))} onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
+    </div>
+  )
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} onOpenAutoFocus={focoAlDialogo} className="flex max-h-[92dvh] scroll-pb-32 scroll-pt-24 flex-col overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
@@ -536,6 +565,8 @@ function ShareQuizDialogConEstado({
               alIr={() => onOpenChange(false)}
               onVolver={() => (limite.alAbrir ? onOpenChange(false) : setVerLimite(false))}
             />
+            {/* ux79 · El plan frena mandar, no llevarse la tarea: al abrir no hay formulario donde quedaran estas salidas. */}
+            {limite.alAbrir && salidas(true)}
           </div>
         )}
         {/* L62 (O3): fuera del cambio de vista, para que el lector de pantalla lo anuncie. */}
@@ -544,7 +575,7 @@ function ShareQuizDialogConEstado({
         {!verLimite && <Encabezado>
           <DialogTitle className="min-w-0 break-words leading-snug text-texto">
             {!mandada
-              ? T.mandar.titulo
+              ? soloImprimir ? MIS_TAREAS.imprimirOExportar : T.mandar.titulo
               : todaviaNo && (unaSola || !paraTodos)
                 ? MA.ficha.hechoProgramada(unaSola ?? aQuienLlego(mandadaA ?? []))
                 : paraTodos
@@ -569,7 +600,7 @@ function ShareQuizDialogConEstado({
                     ? `${soloAlumno || sinNadie ? T.lista.programada.pasarElLinkAUno : T.lista.programada.pasarElLink} ${todaviaNo}`
                     : todaviaNo
                   : linkDelCurso !== null
-                  ? linkDelCurso && (cursoDelInstituto ? CURSO_DEL_INSTITUTO.aUnGrupo.detalle : CURSO_DEL_INSTITUTO.porLaTarea.detalle)
+                  ? linkDelCurso && (cursoDelInstituto ? CURSO_DEL_INSTITUTO.aUnGrupo : CURSO_DEL_INSTITUTO.porLaTarea).detalle(mandadaA?.length ?? grupo?.student_count ?? grupo?.member_count ?? 0)
                   : sinNadie ? T.lista.sinAlumnos.detalle : paraTodos ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
@@ -580,7 +611,8 @@ function ShareQuizDialogConEstado({
             {sinLink ? (
               avisoSinLink
             ) : linkDelCurso === '' ? (
-              <MandarElLinkDelCurso />
+              // Sin el id de la tarea no hay link. En la materia del instituto, mandar el del curso contradiría lo dicho antes.
+              cursoDelInstituto ? <p className="cuerpo-s text-texto">{T.mandar.cursoDelInstituto}</p> : <MandarElLinkDelCurso />
             ) : (
               <>
               <div>
@@ -674,7 +706,7 @@ function ShareQuizDialogConEstado({
                   ? null
                   : cursoDelInstituto
                     ? grupo
-                      ? T.mandar.cursoDelInstitutoAUnGrupo(grupo.name, grupo.member_count)
+                      ? T.mandar.cursoDelInstitutoAUnGrupo(grupo.name, grupo.student_count ?? grupo.member_count)
                       : grupos.length > 0
                         ? T.mandar.cursoDelInstitutoElegir
                         : T.mandar.cursoDelInstituto
@@ -940,15 +972,7 @@ function ShareQuizDialogConEstado({
               </p>
             )}
 
-            <div className="border-t border-borde pt-2">
-              {cursoDelInstituto && quiz && (
-                <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} className="cuerpo-s flex min-h-11 items-center gap-2 font-semibold text-accion hover:text-accion-hover">
-                  <Printer aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-                  {TAREA_IMPRESA.abrir}
-                </Link>
-              )}
-              <ExportarMoodle como="enlace" conPlanPago={moodleConPlanPago || (materiaId !== null && avisaPlanPago(planDelDocente, materiaId))} onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
-            </div>
+            {!(verLimite && limite?.alAbrir) && salidas(cursoDelInstituto)}
           </div>
         )}
       </DialogContent>
@@ -991,12 +1015,31 @@ function Encabezado({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * ux82 · Un aviso encima (p. ej. «Exportación lista») es para Radix la capa de más arriba: se queda con el Esc y el diálogo pedía
+ * dos. Si nadie lo frenó (`defaultPrevented`: el diálogo, un menú o un diálogo de encima sí lo hacen), se cierra con ése. Con el
+ * foco dentro del aviso, el Esc es del aviso.
+ */
+function useEscConAvisoEncima(abierto: boolean, onOpenChange: (open: boolean) => void) {
+  useEffect(() => {
+    if (!abierto) return
+    const alApretar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (e.target instanceof Element && e.target.closest('li[data-swipe-direction]')) return
+      onOpenChange(false)
+    }
+    document.addEventListener('keydown', alApretar)
+    return () => document.removeEventListener('keydown', alApretar)
+  }, [abierto, onOpenChange])
+}
+
+/**
  * LS9 · Cada apertura monta el diálogo con su estado de cero (fechas, a quién va, mensaje, copiado…), sin un efecto que
  * lo reinicie a mano. La `key` es SOLO la apertura: los padres ponen `quiz` en null en el mismo render en que `open`
  * pasa a falso, y si eso cambiara la `key` el diálogo se remontaría cerrado (sin animación de salida ni foco de vuelta).
  * Por eso, mientras está cerrado, se le sigue pasando la última tarea y el último grupo de partida.
  */
 export function ShareQuizDialog(props: ShareQuizDialogProps) {
+  useEscConAvisoEncima(props.open, props.onOpenChange)
   const aperturas = useAperturas(props.open)
   const [vigente, setVigente] = useState({ quiz: props.quiz ?? null, grupoInicial: props.grupoInicial ?? null })
   const actual = { quiz: props.quiz ?? null, grupoInicial: props.grupoInicial ?? null }

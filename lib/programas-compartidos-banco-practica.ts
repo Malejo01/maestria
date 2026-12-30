@@ -1,6 +1,6 @@
 import { tiposPorDefectoDeLaMateria } from '@/lib/autodidacta'
 import { captureRouteFailure } from '@/lib/observability'
-import { elegirDelBanco, type PreguntaDelBanco } from '@/lib/programas-compartidos-banco-elegir'
+import { elegirConRepaso, elegirDelBanco, type PreguntaDelBanco } from '@/lib/programas-compartidos-banco-elegir'
 import {
   bancoDelProgramaPrendido,
   claveDeTema,
@@ -18,8 +18,9 @@ import {
   tieneLa080,
   type PreguntaParaSumar,
 } from '@/lib/programas-compartidos-banco-server'
-import { enunciadosRespondidosEnTareas } from '@/lib/programas-compartidos-banco-tareas-server'
+import { enunciadosErradosEnLaMateria, enunciadosRespondidosEnTareas } from '@/lib/programas-compartidos-banco-tareas-server'
 import type { GeneratedQuestion, QuizRequestParams } from '@/lib/quiz-generation'
+import { normalizeQuestionText } from '@/lib/question-dedup'
 import { TIPOS_VERIFICABLES } from '@/lib/verificar-pregunta'
 import type { ProgramUnit, QuestionType } from '@/lib/types'
 
@@ -42,6 +43,9 @@ export interface ContextoDelBanco {
 
 /** Hasta cuántas preguntas ya servidas se le pasan al modelo para que no las repita al generar. */
 export const MAXIMO_DE_PREVIAS_DEL_BANCO = 40
+
+/** L63 · Con tantas en el banco (o las pedidas, si son menos) la práctica se arma sin la IA, aunque queden cortas. */
+export const MINIMO_DE_PRACTICA_SIN_IA = 5
 
 /** El contexto del banco para este pedido, o null si la práctica sale de la generación de siempre. Nunca lanza. */
 export async function prepararBanco(i: {
@@ -106,11 +110,12 @@ export type ServidoDelBanco =
   | { ok: false; previasExtra: { question: string }[] }
 
 /**
- * Elige del banco lo que pidió la alumna (todo o nada). Los temas se resuelven contra la COPIA de la alumna, por nombre normalizado:
+ * Elige del banco lo que pidió la alumna. Sin `materiaDeRepaso`, todo o nada; con ella (la práctica), L63 (ux81-2): si no
+ * alcanza pero cada tema tiene banco, se completa con las que erró y se sirve desde `MINIMO_DE_PRACTICA_SIN_IA`. Los temas se resuelven contra la COPIA de la alumna, por nombre normalizado:
  * si uno no está, no se sirve del banco. Si un tema se agota, `previasExtra` trae lo que ya le salió de los temas pedidos (hasta 40).
  * Puede lanzar si la lectura falla: quien llama genera como hoy.
  */
-export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, params: QuizRequestParams): Promise<ServidoDelBanco> {
+export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, params: QuizRequestParams, materiaDeRepaso?: number): Promise<ServidoDelBanco> {
   const delasCopia = new Map<string, { id: string; name: string }>()
   for (const u of ctx.unidades) for (const t of u.topics) delasCopia.set(claveDeTema(t.name), { id: t.id, name: t.name })
 
@@ -145,6 +150,14 @@ export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, para
 
   const eleccion = elegirDelBanco({ stock, servidas, previas, temas, cantidad: params.questionCount, tipos, mezcla })
   if (eleccion.ok) return { ok: true, preguntas: eleccion.preguntas, ids: eleccion.ids }
+
+  // Un tema sin nada en el banco no se reemplaza con los otros: se genera.
+  if (materiaDeRepaso !== undefined && claves.every((c) => stock.some((s) => s.temaClave === c))) {
+    const erradas = new Set((await enunciadosErradosEnLaMateria(userId, materiaDeRepaso)).map(normalizeQuestionText))
+    const repasables = stock.filter((c) => erradas.has(normalizeQuestionText(String(c.pregunta.question ?? '')))).map((c) => c.id)
+    const armada = elegirConRepaso({ stock, servidas, repasables, previas, temas, cantidad: params.questionCount, tipos, mezcla })
+    if (armada.ids.length >= Math.min(params.questionCount, MINIMO_DE_PRACTICA_SIN_IA)) return { ok: true, ...armada }
+  }
 
   const yaServidas = new Set(servidas)
   // La práctica se genera entera, sobre todos los temas pedidos: no repetirle ninguno de lo que ya le salió de ellos.

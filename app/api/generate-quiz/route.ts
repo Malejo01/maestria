@@ -32,6 +32,7 @@ import { accesoParaGenerar, liberarSimulacro, registrarUso, reservarSimulacro } 
 import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
 import { grupoDeLaMateriaDelPortal, viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { puedeGenerar, TIPOS_SIN_PASE, type TipoDeResultado, pilotoVigente, SIMULACROS_POR_DIA } from '@/lib/autodidacta'
+import { seVendeElPase } from '@/lib/pagos'
 import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PRACTICA_TEMAS, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { sql } from '@/lib/db'
 import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
@@ -234,7 +235,8 @@ export async function POST(req: Request) {
       try {
         // Antes de sumarle lo que el servidor agrega a las previas: solo un pedido sin texto propio repone al banco compartido.
         const puedeReponer = pedidoSinTextoPropio(params, banco, viewer.isGuest)
-        const servido = await servirDelBanco(banco, viewer.id, params)
+        // L63 (ux81-2): la práctica repetida se arma con lo que queda del banco; el diagnóstico, completo o generado.
+        const servido = await servirDelBanco(banco, viewer.id, params, autodidacta.tipo === 'practica' ? autodidacta.programId : undefined)
         if (servido.ok) {
           const contexto = { userId: viewer.id, programId: autodidacta.programId, tipo: autodidacta.tipo }
           return pideStream(req.headers)
@@ -389,12 +391,16 @@ async function devolverCupo(uso: UsoAutodidacta | null): Promise<void> {
 
 /** El 402 de una materia de «Me preparo solo» sin cupo. El simulacro es del pase: va con el de siempre. */
 function rechazoSinCupo(basico: Parameters<typeof puedeGenerar>[0]['basico'], tipo: TipoDeResultado): Response {
+  const aLaVenta = seVendeElPase()
   if (basico && tipo !== 'simulacro') {
     const renueva = fechaLargaDeDiaAR(basico.renuevaEl)
-    const error = tipo === 'diagnostico' ? AUTODIDACTA.topeDelBasico.diagnostico(basico.cupo.diagnostico, renueva) : AUTODIDACTA.topeDelBasico.practica(basico.cupo.practica, renueva)
+    const T = AUTODIDACTA.topeDelBasico
+    const error = tipo === 'diagnostico'
+      ? (aLaVenta ? T.diagnostico : T.diagnosticoSinPase)(basico.cupo.diagnostico, renueva)
+      : (aLaVenta ? T.practica : T.practicaSinPase)(basico.cupo.practica, renueva)
     return Response.json({ questions: [], error, pase: true, motivo: 'tope_basico', renuevaEl: basico.renuevaEl }, { status: 402 })
   }
-  return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
+  return Response.json({ questions: [], error: aLaVenta ? AUTODIDACTA.paseNecesario : AUTODIDACTA.sinCupoSinPase, pase: true }, { status: 402 })
 }
 
 /**

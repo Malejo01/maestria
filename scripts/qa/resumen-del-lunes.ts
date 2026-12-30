@@ -1,4 +1,5 @@
 import { resolveDbTarget } from '../lib/db-target'
+import { argumentosConEntorno } from '../medir-banco-del-programa'
 import { prenderSoloLectura, sql } from '../../lib/db'
 import { isAdminEmail } from '../../lib/ai-rate-limit'
 import { diaArgentino } from '../../lib/autodidacta'
@@ -6,7 +7,7 @@ import { cohortesPorSemanaYCanal } from '../../lib/embudo-hitos'
 import { docentesConHitos } from '../../lib/embudo-hitos-server'
 import { cohortesDePublico, PASOS_AUTODIDACTA, PASOS_DE_CURSO, type PasoDePublico, type PersonaDelPublico } from '../../lib/embudo-publicos'
 import { autodidactasDelEmbudo, docentesDeCursoDelEmbudo } from '../../lib/embudo-publicos-server'
-import { costoPorAngulo, decisionN4, leerGasto, pagosPorDiaYPlan, registrosPorUtm, ventanaDelResumen, TOPE_POR_DOCENTE } from '../../lib/resumen-del-lunes'
+import { costoPorAngulo, decisionN4, faltaElGasto, leerGasto, pagosPorDiaYPlan, paraMirar, registradosEnLaVentana, registrosPorUtm, ventanaDelResumen, TOPE_POR_DOCENTE } from '../../lib/resumen-del-lunes'
 import { lunesDe } from '../../lib/aviso-semanal'
 
 /**
@@ -35,7 +36,9 @@ function tablaDePublico<P extends PasoDePublico>(titulo: string, personas: Perso
 }
 
 async function run() {
-  if (!process.argv.some((a) => a.startsWith('--env=')) && !process.env.DB_TARGET) process.argv.push('--env=staging')
+  const { pedido } = argumentosConEntorno(process.argv.slice(2), process.env)
+  // db-target lee la bandera de process.argv.
+  if (!process.argv.some((a) => a.startsWith('--env='))) process.argv.push(`--env=${pedido}`)
   const ahora = new Date()
   const ventana = ventanaDelResumen(ahora, argumento('desde'), argumento('hasta'))
   const gasto = leerGasto(argumento('gasto'))
@@ -83,10 +86,7 @@ async function run() {
   console.log(decisionN4({ ventana, gasto, pagos: aprobados }).linea)
 
   if (docentes === null) return
-  const deLaVentana = docentes.filter((d) => {
-    const dia = diaArgentino(new Date(d.registro))
-    return dia >= ventana.desde && dia <= ventana.hasta
-  })
+  const deLaVentana = registradosEnLaVentana(docentes, ventana)
   console.log(`\n── Docentes registrados del ${ventana.desde} al ${ventana.hasta}, por utm_content`)
   if (deLaVentana.length === 0) console.log('Ninguno.')
   else console.table(registrosPorUtm(deLaVentana))
@@ -95,6 +95,9 @@ async function run() {
   const angulos = costoPorAngulo(gasto, deLaVentana)
   if (angulos.length === 0) console.log('Sin gasto cargado (--gasto a1=…) ni registros con ángulo.')
   else console.table(angulos)
+  for (const linea of paraMirar(angulos)) console.log(linea)
+  const sinGasto = faltaElGasto(gasto)
+  if (sinGasto) console.log(sinGasto)
 }
 
 run().catch((error) => {

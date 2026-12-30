@@ -224,7 +224,7 @@ export function DocentesDelInstituto({
 
       <div className="space-y-3" data-invitaciones-pendientes>
         <h3 ref={tituloPendientes} tabIndex={-1} className="cuerpo-l text-texto">{g.pendientes.titulo}</h3>
-        <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.some((i) => !i.vencida) && ` ${g.pendientes.revocarAviso}`}</p>
+        {invitaciones.length > 0 && <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.some((i) => !i.vencida) && ` ${g.pendientes.revocarAviso}`}</p>}
         {invitaciones.length === 0 ? (
           hayLinkNuevo ? null : <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
         ) : (
