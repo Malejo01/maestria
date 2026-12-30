@@ -89,6 +89,8 @@ El script ([`scripts/backup-export.ts`](../scripts/backup-export.ts)):
 
 Si la corrida programada falla, abre un issue con la etiqueta `backup-failure`. Un backup que falla en silencio es peor que no tenerlo, porque genera confianza.
 
+**Ya pasó:** del 30/11 al 30/12/2026 falló todas las noches (`password authentication failed`) y no hubo aviso, porque al workflow le faltaba `issues: write`. Si cambia la contraseña de la base, actualizá en GitHub `DATABASE_URL` **y** `DATABASE_URL_UNPOOLED`, y corré el workflow a mano (*Actions* → *Backup de base de datos* → *Run workflow*).
+
 ### Qué se dumpea
 
 Todo el schema `public`, salvo los **datos** de dos tablas (el schema sí va):
@@ -253,6 +255,8 @@ npx tsx scripts/restaurar-respaldo.ts --ultimo --destino="${urlDeLaBaseNueva}" -
 ```
 
 En staging, con datos, además pide `--reemplazar` y que escribas `REEMPLAZAR`. Para un día puntual: `--blob=respaldos-json/maestria-2026-11-23.json.gz`. Con un archivo ya bajado: `--archivo=ruta.json.gz`.
+
+**Qué no vuelve:** institutos, sus cursos, programas compartidos, el banco del programa y las preguntas guardadas no están en este respaldo (sí en el `pg_dump` del §3). Las materias que cuelgan de un programa compartido o de un curso vuelven sin ese vínculo, y el script dice cuántas son. Antes del 30/12/2026 esas materias hacían cancelar la restauración entera.
 
 El script inserta en el orden de `TABLAS_CRITICAS` (madres antes que hijas). Lo que choca con una clave de otra fila (como `users → users`) se reintenta en otra vuelta. Al final pone las secuencias al máximo `id` y muestra cuántas filas quedaron por tabla contra las del respaldo.
 

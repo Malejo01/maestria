@@ -157,3 +157,28 @@ export function hijasAlcanzadasPorCascade(fks: readonly { madre: string; hija: s
   }
   return [...alcanzadas].sort()
 }
+
+export interface ClaveForanea {
+  hija: string
+  columna: string
+  madre: string
+  puedeQuedarVacia: boolean
+}
+
+/**
+ * Vacía las columnas que apuntan a una tabla que el respaldo no trae. Si no, esas filas no entran en una base nueva y
+ * se cancela la restauración entera; y en una base con datos podrían quedar enganchadas a otra fila con el mismo id.
+ * Una columna obligatoria no se toca: ahí la restauración tiene que fallar y decirlo.
+ */
+export function soltarClavesSinMadre(tablas: Respaldo['tablas'], claves: readonly ClaveForanea[]) {
+  const nuevas = { ...tablas }
+  const sueltas: { hija: string; columna: string; madre: string; filas: number }[] = []
+  for (const { hija, columna, madre, puedeQuedarVacia } of claves) {
+    if (!puedeQuedarVacia || madre in tablas || !(hija in nuevas)) continue
+    const filas = nuevas[hija].filter((f) => f[columna] != null).length
+    if (filas === 0) continue
+    nuevas[hija] = nuevas[hija].map((f) => (f[columna] == null ? f : { ...f, [columna]: null }))
+    sueltas.push({ hija, columna, madre, filas })
+  }
+  return { tablas: nuevas, sueltas }
+}
