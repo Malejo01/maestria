@@ -30,7 +30,8 @@ describe('AvisoDeCookies · accesibilidad', () => {
   it('«Más información» agranda la zona de toque y los botones quedan por encima de ella', () => {
     render(<AvisoDeCookies />)
     const enlace = screen.getByRole('link', { name: T.masInfo })
-    for (const clase of ['relative', 'after:absolute', 'after:inset-x-0', 'after:-inset-y-4']) expect(enlace.className).toContain(clase)
+    // L70-3c: partido en dos renglones, el ::after de un enlace mide 0 de ancho.
+    for (const clase of ['whitespace-nowrap', 'relative', 'after:absolute', 'after:inset-x-0', 'after:-inset-y-4']) expect(enlace.className).toContain(clase)
     expect(screen.getByRole('button', { name: T.aceptar }).parentElement!.className).toMatch(/(^| )relative( |$)/)
   })
 })

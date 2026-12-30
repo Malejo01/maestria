@@ -58,7 +58,7 @@ export function AvisoDeCookies() {
         <p className="cuerpo-s flex-1 text-texto">
           {T.texto}{' '}
           {/* L70-3: el ::after agranda la zona de toque, como en LegalNotice. */}
-          <Link href="/privacidad" prefetch={false} className="relative font-semibold text-texto underline underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-4 after:content-['']">
+          <Link href="/privacidad" prefetch={false} className="relative whitespace-nowrap font-semibold text-texto underline underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-4 after:content-['']">
             {T.masInfo}
           </Link>
         </p>
