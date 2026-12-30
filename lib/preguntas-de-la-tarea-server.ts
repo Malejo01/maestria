@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { armarMasErradas, cuantasPorLaMitad, sinLaPreguntaCortada, type CuestionarioDeLaTarea, type PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 
@@ -50,6 +50,10 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
       ? { quizId, materiaId, preguntas: tareas[0].quiz_questions as unknown[] }
       : null
 
+  // A quiénes alcanza (`null`: a todo el grupo). Va en el SQL porque la consigna viaja solo en la primera fila de cada pregunta: si esa
+  // fuera de alguien que quedó afuera de la tarea, al filtrarla después la pregunta se quedaría sin texto. La regla sigue siendo `visibleParaAlumno`.
+  const alcanza = esDelGrupo(destinatario) ? null : [destinatario.soloUserId, ...(destinatario.lista?.userIds ?? [])].filter((id): id is string => id !== null)
+
   // El primer intento de cada alumno activo del grupo (el más antiguo, no el mejor).
   // La consigna, las opciones y el payload son casi iguales en todos los alumnos: van enteros en la primera fila de cada pregunta
   // (de ahí sale lo que se muestra); en las demás erradas va solo lo que se marcó, y en las acertadas, nada.
@@ -60,6 +64,7 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
       JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = att.user_id AND m.status = 'active' AND m.user_id <> c.teacher_id
       WHERE att.assignment_id = ${assignmentId} AND att.classroom_id = ${classroomId}
+        AND (${alcanza}::text[] IS NULL OR att.user_id = ANY(${alcanza}::text[]))
       ORDER BY att.user_id, att.completed_at ASC NULLS LAST, att.id ASC
     )
     SELECT p.user_id, a.question_id, a.question_index, a.question_type, a.selected_answer, a.is_correct,
