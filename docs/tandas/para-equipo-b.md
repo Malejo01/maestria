@@ -367,3 +367,15 @@ Capturas: `ux66\` en el scratchpad del lead de A (fuera del repo); si las necesi
 ## §46 · 30/12 · ux67: «Me preparo solo» desde /alumnos (un hallazgo de B)
 
 - **MEDIA · Los resultados se contradicen si falla el guardado del diagnóstico.** Se ven a la vez «Guardado», «No pudimos guardar tu avance en la materia» y el título «Ya armamos tu plan» (`components/results-screen.tsx`). ux-ui lo provocó con un 400 simulado. Lo que hay que arreglar es cómo se muestra: con el error, ni «Guardado» ni «Ya armamos tu plan». Lo demás de la vuelta es de A y ya está repartido.
+
+## §47 · 30/12 · ux72: la alumna que entra por el link de una docente particular (hallazgos de B)
+
+A 390, sin nada que frene: entra con el nombre y sin cuenta, ve quién la invita y la materia, el nombre vacío avisa y al volver al mismo link la reconoce. Cinco menores de su lado, sin código propuesto:
+
+1. **BAJA · «grupo» con una docente particular.** La alumna sola lee «Entrar al grupo», «Ya estás en el grupo» y «lo que hacés en este grupo». Para ella no hay grupo: «materia» o «Entrar» alcanzaría.
+2. **MEDIA · La tarea aparece tarde la primera vez.** Arriba de todo va «Estás como invitado… Crear mi cuenta», antes que la tarea, y el recorrido de 3 pasos la tapa. Lo que vino a hacer recién aparece tras «Saltear» o los 3 pasos.
+3. **BAJA · El tope antes de usar nada.** «Te quedan 3 prácticas hoy. Con cuenta no tenés tope.» se muestra antes de haber hecho ninguna.
+4. **BAJA · «invitado» en masculino** en el aviso de arriba.
+5. **Para A, si lo prefieren así:** el nombre automático de la tarea («Ángulos interiores y 3 más · 30/12») lleva una fecha que se puede leer como vencimiento. Se genera del lado docente: A lo toma salvo que B avise lo contrario.
+
+Capturas: `ux72\` en el scratchpad del lead de A (fuera del repo).
