@@ -81,10 +81,14 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   ])
   const hayMas = !claves && (leidas.length > leer || guardadasLeidas.length > leer)
   const filas = claves ? leidas : leidas.slice(0, leer)
-  const guardadas = claves ? guardadasLeidas : guardadasLeidas.slice(0, leer)
-  const unidades: UnidadesPorMateria = new Map(programas.map((p) => [Number(p.id), unidadesDelPrograma(p.units)]))
   // BD7: con la etiqueta que distingue dos materias del mismo nombre.
   const nombreDe = new Map(opcionesDeMaterias(programas).map((m) => [m.id, m.nombre]))
+  // L69-6e: pedida por su clave (la docente la eligió a mano), la guardada sin materia toma la pedida: por claves no se leen
+  // las copias de las que la heredaría, y el filtro por materia la descartaría.
+  const guardadas = claves
+    ? guardadasLeidas.map((g) => (g.materiaId === null && materiaId !== null ? { ...g, materiaId, materia: nombreDe.get(materiaId) ?? g.materia } : g))
+    : guardadasLeidas.slice(0, leer)
+  const unidades: UnidadesPorMateria = new Map(programas.map((p) => [Number(p.id), unidadesDelPrograma(p.units)]))
   const crudas: FilaDelBanco[] = filas.map((f) => ({
     quizId: Number(f.quiz_id),
     indice: Number(f.indice),

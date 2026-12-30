@@ -193,3 +193,18 @@ describe('leerBanco · la valoración de las guardadas (L69-6d)', () => {
     expect(laExtra()).toBeUndefined()
   })
 })
+
+describe('leerBanco · Armar con una guardada sin materia (L69-6e)', () => {
+  it('pedida por su clave, toma la materia pedida y llega', async () => {
+    base([])
+    leerGuardadas.mockResolvedValue([guardada(50)])
+    const r = await leerBanco('docente-1', { materiaId: 4, claves: ['g:50'] })
+    expect(r.preguntas.map((p) => [p.clave, p.materiaId, p.materia])).toEqual([['g:50', 4, 'Matemática']])
+  })
+
+  it('la que ya tiene otra materia no se cambia, así que no entra', async () => {
+    base([])
+    leerGuardadas.mockResolvedValue([{ ...guardada(50), materiaId: 9 }])
+    expect((await leerBanco('docente-1', { materiaId: 4, claves: ['g:50'] })).preguntas).toEqual([])
+  })
+})
