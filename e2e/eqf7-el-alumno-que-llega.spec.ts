@@ -15,6 +15,9 @@ import { GRUPO, INVITADO, MI_PROGRESO, NOMBRE_REPETIDO, PRACTICA_SIN_CUENTA } fr
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.use({ baseURL: BASE, trace: 'off', viewport: { width: 390, height: 844 } })
 
+// El segundo caso vuelve con el nombre del primero.
+test.describe.configure({ mode: 'serial' })
+
 const CAPTURAS = process.env.CAPTURAS
 if (CAPTURAS) mkdirSync(CAPTURAS, { recursive: true })
 const SUFIJO = `${Date.now().toString(36)}eqf7`
@@ -44,9 +47,9 @@ test('el invitado hace la tarea: el resultado nombra lo que costó y el detalle 
   await hacerLaTarea(page, grupo.materia)
   await expect(page.getByText(`Lo que más te costó: ${TEMAS.flojo}.`)).toBeVisible()
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/resultado-390.png` })
-  await page.goto('/history')
+  await page.goto('/aulas')
   await expect(page.getByText(INVITADO.aviso)).toBeVisible({ timeout: 60_000 })
-  await contenido(page).getByRole('button', { name: /Ver|detalle/i }).first().click()
+  await contenido(page).getByRole('link', { name: /Ver cómo me fue/ }).or(contenido(page).getByRole('button', { name: /Ver cómo me fue/ })).first().click()
   await expect(page.getByText(MI_PROGRESO.correctaMasTarde)).toBeVisible({ timeout: 30_000 })
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/detalle-390.png` })
 })

@@ -4,12 +4,13 @@
 - **«Mis tareas» baja menos JavaScript (EQF2).** Traía el corrector de fracciones y fórmulas por una constante. Una guardia evita que vuelva.
 - **«Probarlo yo» (EQF5):** al terminar, repite las mismas preguntas sin IA y no guarda un intento a nombre de la docente.
 - **El link del curso (EQF5):** su docente lee que es suyo y va al curso. Con el curso cerrado, dice qué hacer.
+- **El alumno que llega por primera vez (EQF7):** probar sin cuenta ya no lleva al ingreso de docentes, «Armar mi plan» no pide un código, volver desde otro navegador dice qué hacer y el resultado nombra el tema que costó.
 
 Sin migraciones ni variables. Plan y resultados: `docs/tandas/tanda-eqf-2026-12-30.md`.
 
 ## Verificación
 
 - SUITE_EQF
-- En el navegador contra staging: `eqf1-lo-que-axe-no-mira`, `eqf4-lo-que-axe-no-mira-docente`, `ls70-teclado`, `ls73-teclado-docente`, `eqf5-la-docente-prueba-y-abre-su-link` y `eqc3-accesibilidad-alumno`.
+- En el navegador contra staging: `eqf1-lo-que-axe-no-mira`, `eqf4-lo-que-axe-no-mira-docente`, `ls70-teclado`, `ls73-teclado-docente`, `eqf5-la-docente-prueba-y-abre-su-link`, `eqf7-el-alumno-que-llega` y `eqc3-accesibilidad-alumno`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

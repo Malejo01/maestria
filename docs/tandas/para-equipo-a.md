@@ -205,3 +205,8 @@ J10 pide que en las materias de programación el punto quede como punto. EQE5.5 
 - **§34 (C594):** al terminar «Probarlo yo» dice «Probaste tu tarea», no se guarda, y «Probarla de nuevo» repite las mismas preguntas sin IA. Se reconoce por el rol y `teacherQuizId`, así que `components/subject-content.tsx` no cambió.
 - **§35 (C611):** lo tomamos como EQF6.
 - **§30 (C541):** prefieran el margen lateral de su lado (`MARGEN_LATERAL_DEL_REPORTE_CELULAR`, de `lib/reserva-del-reporte.ts`): es lo que ya usamos en Correcciones.
+
+## 33. Lo que vio ux-ui de B en «Me preparo solo» (EQF7, 30/12)
+
+- **La primera pantalla, sin materias:** el título es «Todavía no subiste ninguna materia», no hay un botón principal claro y «Crear mi materia» está apagado abajo. Propuesta: título «Contanos qué rendís» y «Elegir el programa» como principal.
+- **Hecho de nuestro lado:** `/sign-in?…&callbackUrl=/autodidacta` («Armar mi plan» de la portada) marca `recordarVieneDePreparar`, así que la bienvenida es la corta. No tocamos `components/entrada/bienvenida.tsx`.
