@@ -1,5 +1,6 @@
 /** EQB16.1 · Preguntas con id repetido dentro de una tarea guardada. */
 import { describe, it, expect } from 'vitest'
+import { copiaParaTarea } from './banco-copia'
 import { conIdsUnicos } from './ids-de-preguntas'
 import { preguntasGuardadas } from './tarea-alumno-server'
 import { marcasDeLaApp, preguntasDelCuestionario } from './diagnostico-resultados'
@@ -27,13 +28,26 @@ describe('conIdsUnicos', () => {
     expect(ids(entrada)).toEqual(['q1', 'q1'])
   })
 
-  it('deja como están lo que no es una pregunta y las que no tienen id', () => {
-    const entrada = [null, { question: 'a' }, { question: 'b' }, 'x']
+  it('deja como está lo que no es una pregunta y un id que no es texto', () => {
+    const entrada = [null, 'x', { id: 'q1' }, { id: 7 }]
     expect(conIdsUnicos(entrada)).toBe(entrada)
+  })
+
+  it('a las que no tienen id les da el de su lugar, sin pisar otro ni mover los que ya están', () => {
+    expect(ids(conIdsUnicos([{ question: 'a' }, { id: '' }]))).toEqual(['q-0', 'q-1'])
+    expect(ids(conIdsUnicos([{ id: 'q1' }, { question: 'a' }, { id: 'q-1' }, { id: 'q1' }]))).toEqual(['q1', 'q-2', 'q-1', 'q1-2'])
+    const una = conIdsUnicos([{ question: 'a' }])
+    expect(conIdsUnicos(una)).toBe(una)
   })
 })
 
 describe('lectura de una tarea guardada', () => {
+  it('una tarea armada solo con preguntas del banco tiene un id por pregunta', () => {
+    const copia = copiaParaTarea({ id: 'q1', type: 'true_false', question: '¿1/2 = 2/4?', correctAnswer: true })
+    expect(ids(preguntasGuardadas([copia, copia]))).toEqual(['q-0', 'q-1'])
+    expect(preguntasDelCuestionario([copia], [])[0]).not.toHaveProperty('idAnterior')
+  })
+
   it('preguntasGuardadas entrega ids únicos', () => {
     expect(ids(preguntasGuardadas([{ id: 'q1', type: 'true_false' }, { id: 'q1', type: 'true_false' }]))).toEqual(['q1', 'q1-2'])
   })
