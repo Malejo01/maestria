@@ -215,3 +215,15 @@ J10 pide que en las materias de programación el punto quede como punto. EQE5.5 
 
 - `components/results-screen-sin-senal.test.tsx` vencía el 10/1 y `lib/entregas-rechazadas.test.ts` el 24/1. Los dos están en `main`, así que también habrían puesto en rojo sus PRs. El arreglo va en la PR de EQE5.
 - Con el reloj 100 días adelante corrimos los 410 archivos de tests con fechas próximas y sin reloj fijo (de nuestra rama, sin la #603): no se rompe ninguno más.
+
+## 35. La docente que llega desde `/profes` (EQG, 30/12)
+
+Recorrido de ux-ui a 390 y 1280, de `/profes` a la primera tarea mandada: 23 toques y unas 15 pantallas. Lo nuestro está arreglado en `loopB3/eqg1`. Esto es de ustedes:
+
+- **`/profes` no dice el precio** ni que se entra con la cuenta de Google. Propuesta junto al botón: «Entrás con tu cuenta de Google. No pedimos tarjeta.»
+- **El ejemplo «Joaquín Benítez»** no dice que es un ejemplo: sumar el rótulo «Ejemplo».
+- **A 390 px las capturas de escritorio no se leen.** Usar un recorte o la versión de celular.
+- **«Menos que una clase por mes»** como primer dato no se entiende sin el precio al lado.
+- **El muro de `lib/planes.ts` («Tu profe no tiene lugar…»)** habla de «grupo» a la alumna de una particular.
+- **En staging faltan los `MAESTRIA_PRECIO_*`**, así que el muro y `/precios` salen sin precio. En producción están bien.
+- **De sus §45 a §47:** hechos (EQG8, EQG1 y EQG7). «Entrar al grupo» sigue igual cuando no se sabe la modalidad; con particular dice «Entrar».

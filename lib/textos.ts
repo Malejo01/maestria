@@ -3154,8 +3154,9 @@ export const MIS_TAREAS_ALUMNO = {
     teInvito: (docente: string) => `Te invitó ${docente}`,
     cerrado: 'Tu profe cerró este grupo.',
     practicaDetalle: 'Elegí los temas y MaestrIA te arma preguntas con el temario de tu profe.',
-    queVe: (docente: string) =>
-      `${docente} ve tu nombre, cómo te fue en lo que hacés en este grupo y los temas que te cuestan. Lo que practicás por tu cuenta es solo tuyo.`,
+    /** EQG7 · Con una docente particular no se nombra un grupo. */
+    queVe: (docente: string, particular = false) =>
+      `${docente} ve tu nombre, cómo te fue en ${particular ? 'las tareas que te manda' : 'lo que hacés en este grupo'} y los temas que te cuestan. Lo que practicás por tu cuenta es solo tuyo.`,
   },
   sumarme: { etiqueta: 'Sumarme con el código de otro profe', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
 } as const

@@ -863,7 +863,7 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
                   ) : null}
 
                   {/* El panel del docente es nominal: se dice de frente. */}
-                  <p className="nota mt-3 [overflow-wrap:anywhere] text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.queVe('\u0000')).replace('\u0000', () => classroom.teacherName)}</p>
+                  <p className="nota mt-3 [overflow-wrap:anywhere] text-texto-suave">{vocabularioDe(classroom.modalidadDocente)(T.grupos.queVe('\u0000', classroom.modalidadDocente === 'particular')).replace('\u0000', () => classroom.teacherName)}</p>
                 </li>
               )
             })}

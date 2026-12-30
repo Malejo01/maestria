@@ -100,7 +100,7 @@ test('la bienvenida: axe en las tres pantallas y, solo con teclado, hasta el gru
   await page.waitForURL(new RegExp(`/aula/${grupo.codigo}`), { timeout: 60_000 })
   await esperarHidratacion(page)
   await auditar(page, 'El link del grupo, con cuenta')
-  await tabHasta(page, page.getByRole('button', { name: /^Entrar al (grupo|curso)/ }), '«Entrar al grupo»')
+  await tabHasta(page, page.getByRole('button', { name: /^Entrar( al (grupo|curso))?$/ }), '«Entrar al grupo»')
   await page.keyboard.press('Enter')
   await page.waitForURL(/\/aulas/, { timeout: 60_000 })
   // EQC1.7: quedó como alumna, sin que se lo vuelvan a preguntar.

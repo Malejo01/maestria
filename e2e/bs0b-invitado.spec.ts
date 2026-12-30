@@ -30,7 +30,7 @@ test.afterAll(async () => {
 async function entrarAlGrupo(page: import('@playwright/test').Page, nombre: string) {
   await page.goto(`/aula/${GRUPO_LENGUA.codigo}`)
   await page.getByRole('textbox', { name: /llam/i }).fill(nombre)
-  await page.getByRole('button', { name: 'Entrar al grupo' }).click()
+  await page.getByRole('button', { name: /^Entrar( al (grupo|curso))?$/ }).click()
 }
 
 test('1 · un invitado entra y la docente le asigna una tarea', async ({ browser }) => {
@@ -97,7 +97,7 @@ test('3 · el mismo nombre otra vez: se pregunta, la docente ve «entró de nuev
   await expect(p.getByText(/Pedile a tu profe tu link personal/)).toBeVisible()
   // «Volver» deja el nombre escrito en el formulario: entrar otra vez vuelve a preguntar.
   await p.getByRole('button', { name: 'Volver' }).click()
-  await p.getByRole('button', { name: 'Entrar al grupo' }).click()
+  await p.getByRole('button', { name: /^Entrar( al (grupo|curso))?$/ }).click()
   await p.getByRole('button', { name: 'Soy otra persona' }).click()
   await p.waitForURL('**/aulas')
   // El grupo de staging tiene tareas para todos: lo que importa es que la tarea personal todavía no le aparece a la entrada nueva.
