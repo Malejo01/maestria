@@ -64,7 +64,11 @@ export async function leerGuardadas(docenteId: string, { cuantas = MAX_GUARDADAS
 /** L69-6 · Las materias que tienen guardadas, para el selector. Solo ids. */
 export async function materiasConGuardadas(docenteId: string): Promise<number[]> {
   if (!(await tieneLa061())) return []
-  const filas = (await sql`SELECT DISTINCT materia_id AS id FROM banco_guardadas WHERE teacher_id = ${docenteId} AND materia_id IS NOT NULL`) as { id: number }[]
+  const filas = (await sql`
+    SELECT DISTINCT materia_id AS id FROM banco_guardadas
+    WHERE teacher_id = ${docenteId} AND materia_id IS NOT NULL
+      AND jsonb_typeof(pregunta -> 'question') = 'string' AND jsonb_typeof(pregunta -> 'type') = 'string'
+  `) as { id: number }[]
   return filas.map((f) => Number(f.id))
 }
 

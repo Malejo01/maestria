@@ -73,7 +73,9 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       : (sql`
       SELECT DISTINCT teacher_program_id AS id FROM teacher_quizzes
       WHERE user_id = ${docenteId} AND teacher_program_id IS NOT NULL AND COALESCE((to_jsonb(teacher_quizzes) ->> 'borrador')::boolean, false) = false
-        AND jsonb_typeof(questions) = 'array' AND questions <> '[]'::jsonb
+        AND EXISTS (
+          SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(questions) = 'array' THEN questions ELSE '[]'::jsonb END) AS e(p)
+          WHERE jsonb_typeof(p -> 'question') = 'string' AND jsonb_typeof(p -> 'type') = 'string')
     ` as unknown as Promise<{ id: number }[]>),
     claves ? Promise.resolve([] as number[]) : materiasConGuardadas(docenteId).catch(() => []),
   ])
@@ -95,7 +97,11 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   }))
   // CU2: las marcas se calculan sobre las filas de tareas, antes de deduplicar y filtrar, y van por huella: así la guardada
   // sin editar (que gana al deduplicar) y la tarea más nueva heredan los reportes de la copia descartada.
-  const marcas = marcasPorHuella(crudas, reportes)
+  // L69-6c: si no se leyó todo (materia o tope), la pregunta reportada de una guardada puede haber quedado afuera: se leen
+  // aparte solo las reportadas.
+  const faltanTareas = materiaId !== null || leidas.length > filas.length
+  const delasReportadas = faltanTareas && reportes.length > 0 && guardadas.length > 0 ? await leerLasReportadas(docenteId, reportes) : null
+  const marcas = marcasPorHuella(delasReportadas ?? crudas, reportes)
   crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
   const filtrado = armarBanco(crudas, unidades, filtros, marcas)
@@ -104,7 +110,42 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
     const nombre = nombreDe.get(id)
     if (nombre !== undefined && !facetas.materias.some((m) => m.id === id)) facetas.materias.push({ id, nombre })
   }
+  // L69-6c: por nombre, así el selector no cambia de orden al filtrar (lo leído cambia; las materias, no).
+  facetas.materias = facetas.materias
+    .map((m) => ({ id: m.id, nombre: nombreDe.get(m.id) ?? m.nombre }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.id - b.id)
   return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas, hayMas }
+}
+
+/**
+ * L69-6c · Las preguntas de tareas que tienen un reporte abierto, solo con lo que compara `claveDeMarca` (sin explicación).
+ * Mismo orden y mismos filtros que la lectura del banco. Las marcas son accesorias: si falla, null y se sigue con lo leído.
+ */
+async function leerLasReportadas(docenteId: string, reportes: readonly ReporteDeLaPregunta[]): Promise<FilaDelBanco[] | null> {
+  try {
+    const filas = (await sql`
+      SELECT q.id AS quiz_id, (e.indice - 1)::int AS indice,
+             jsonb_build_object('id', e.p -> 'id', 'type', e.p -> 'type', 'question', e.p -> 'question', 'plantilla', e.p -> 'plantilla',
+               'text', e.p -> 'text', 'pairs', e.p -> 'pairs', 'items', e.p -> 'items', 'options', e.p -> 'options',
+               'correctAnswer', e.p -> 'correctAnswer', 'correctAnswers', e.p -> 'correctAnswers') AS pregunta
+      FROM teacher_quizzes q
+      LEFT JOIN teacher_programs m ON m.id = q.teacher_program_id
+      CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END)
+        WITH ORDINALITY AS e(p, indice)
+      WHERE q.user_id = ${docenteId}
+        AND EXISTS (
+          SELECT 1 FROM unnest(${reportes.map((r) => r.quizId)}::int[], ${reportes.map((r) => r.indice)}::int[], ${reportes.map((r) => r.preguntaId)}::text[])
+            AS r(quiz_id, indice, pregunta_id)
+          WHERE r.quiz_id = q.id AND (r.indice = e.indice - 1 OR r.pregunta_id = e.p ->> 'id'))
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
+        AND COALESCE((to_jsonb(m) ->> 'ejemplo')::boolean, false) = false
+      ORDER BY q.created_at DESC, q.id DESC, e.indice
+    `) as { quiz_id: number; indice: number; pregunta: Record<string, unknown> }[]
+    return filas.map((f) => ({ quizId: Number(f.quiz_id), indice: Number(f.indice), titulo: '', materiaId: null, materia: '', creadoEl: '', pregunta: f.pregunta, valor: null }))
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/banco-server', operation: 'leerLasReportadas' })
+    return null
+  }
 }
 
 /**

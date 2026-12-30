@@ -40,7 +40,20 @@ describe('stockDeTema del lote', () => {
       activas: (await stockDelPrograma(7)).find((s) => s.temaClave === tema)?.activas ?? 0,
       previas: await previasDelTema(7, tema),
     }
-    expect(await deps().stockDeTema(7, tema)).toEqual(antes)
+    expect(await deps().stockDeTema(7, tema)).toEqual({ ...antes, salteadas: 0 })
+  })
+
+  it('una pregunta que no es un objeto se saltea y se cuenta, no rompe el lote', async () => {
+    FILAS.push({ id: 4, tema_clave: 'a', tema_nombre: 'A', pregunta: null as never })
+    try {
+      const r = await deps().stockDeTema(7, 'a')
+      expect(r.salteadas).toBe(1)
+      expect(r.previas).toEqual(['¿Cuál es la capital de Bolivia?', '¿Cuál es la palabra subrayada?'])
+      expect(r.activas).toBe(1)
+      expect(await previasDelTema(7, 'a')).toEqual(r.previas)
+    } finally {
+      FILAS.pop()
+    }
   })
 
   it('no lee el programa entero: una sola consulta, del tema', async () => {

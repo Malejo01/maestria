@@ -21,7 +21,7 @@ const valores = (n: number) => sqlMock.mock.calls[n].slice(1)
 function base(preguntas: unknown[], materias: unknown[] = []) {
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
     const t = partes.join('?')
-    if (t.includes('jsonb_array_elements')) return preguntas
+    if (t.includes('jsonb_array_elements') && !t.includes('DISTINCT')) return preguntas
     if (t.includes('FROM teacher_programs\n') || t.includes('subject_name, nivel'))
       return [{ id: 4, subject_name: 'Matemática', units: [] }, { id: 9, subject_name: 'Historia', units: [] }]
     if (t.includes('DISTINCT')) return materias
@@ -114,5 +114,45 @@ describe('leerBanco · tope de las guardadas', () => {
 describe('leerDeLaUrl', () => {
   it('sin número o con uno chico, el de arranque; nunca más que el máximo', () => {
     expect([null, 'x', '1', '900', '99999'].map(leerDeLaUrl)).toEqual([300, 300, 300, 900, 3000])
+  })
+})
+
+describe('leerBanco · materias del selector y marcas (L69-6c)', () => {
+  const REPORTE = { teacher_quiz_id: 30, question_index: 0, question_id: null, veces: 2, ultimo: '2026-12-09T10:00:00Z' }
+  const repetida = { type: 'true_false', question: '¿La suma es conmutativa?', correctAnswer: true }
+
+  function conReporte() {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const t = partes.join('?')
+      if (t.includes('jsonb_build_object')) return [{ quiz_id: 30, indice: 0, pregunta: repetida }]
+      if (t.includes('jsonb_array_elements') && !t.includes('DISTINCT')) return []
+      if (t.includes('feedback_reports')) return [REPORTE]
+      if (t.includes('subject_name, nivel')) return [{ id: 4, subject_name: 'Matemática', units: [] }, { id: 9, subject_name: 'Álgebra', units: [] }]
+      if (t.includes('DISTINCT')) return [{ id: 4 }, { id: 9 }]
+      return []
+    })
+    leerGuardadas.mockResolvedValue([{ ...guardada(1), materiaId: 4, pregunta: repetida }])
+  }
+
+  it('la guardada conserva la marca aunque la tarea reportada sea de otra materia', async () => {
+    conReporte()
+    const r = await leerBanco('docente-1', { materiaId: 4 })
+    expect(r.preguntas[0].reportada?.veces).toBe(2)
+    const extra = textos().find((t) => t.includes('jsonb_build_object'))!
+    expect(extra).toContain('q.user_id = ?')
+    expect(extra).not.toContain('explanation')
+  })
+
+  it('sin filtro y con todo leído, no hace la consulta de más', async () => {
+    conReporte()
+    await leerBanco('docente-1')
+    expect(textos().some((t) => t.includes('jsonb_build_object'))).toBe(false)
+  })
+
+  it('las materias salen por nombre, y solo se piden las que tienen alguna pregunta de verdad', async () => {
+    conReporte()
+    const r = await leerBanco('docente-1')
+    expect(r.facetas.materias.map((m) => m.nombre)).toEqual(['Álgebra', 'Matemática'])
+    expect(textos().find((t) => t.includes('DISTINCT'))).toMatch(/jsonb_typeof\(p -> 'question'\) = 'string'/)
   })
 })

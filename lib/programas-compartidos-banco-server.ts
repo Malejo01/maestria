@@ -128,12 +128,15 @@ export interface PreguntaDelBancoDelPrograma {
   verificacion: VerificacionDeBanco
 }
 
+/** Los enunciados, salteando una fila cuyo JSON no sea una pregunta (`null`, por ejemplo). */
+const enunciadosDe = (filas: readonly PreguntaDelBancoDelPrograma[]) => filas.map((p) => String(p.pregunta?.question ?? '')).filter(Boolean)
+
 /**
  * L13.3 · Los enunciados de TODAS las activas de un tema, también las que ya no son aptas: contra esas firmas deduplica
  * `sumarAlBanco`, así que la generación tiene que conocerlas antes de pagar el verificador.
  */
 export async function previasDelTema(programaId: number, temaClave: string): Promise<string[]> {
-  return (await preguntasDelTema(programaId, temaClave, { tambienNoAptas: true })).map((p) => String(p.pregunta.question ?? '')).filter(Boolean)
+  return enunciadosDe(await preguntasDelTema(programaId, temaClave, { tambienNoAptas: true }))
 }
 
 /**
@@ -718,7 +721,7 @@ export interface ResultadoDeGenerarTema {
 /** Todo lo de afuera que necesita armar un lote: la base, la IA y el precio. Los tests lo dan simulado. */
 export interface DepsDelLote {
   modeloPara(uso: 'generar_cuestionario' | 'verificar_pregunta'): { proveedor: 'google' | 'anthropic'; id: string }
-  stockDeTema(programaId: number, temaClave: string): Promise<{ activas: number; previas: string[] }>
+  stockDeTema(programaId: number, temaClave: string): Promise<{ activas: number; previas: string[]; salteadas?: number }>
   abrirLote(lote: { programaId: number; unidadClave: string | null; pedidoPor: string; estimadoUsd: number; topeUsd: number }): Promise<number>
   cerrarLote(id: number, cierre: { estado: EstadoDelLote; gastadoUsd: number; preguntasNuevas: number; descartadas: number }): Promise<void>
   sumar(programaId: number, preguntas: PreguntaParaSumar[], origen: 'lote'): Promise<ResultadoDeSumar>
@@ -790,7 +793,8 @@ export async function armarLote(
     }
     for (const tema of temas) {
       if (controlador.signal.aborted) break
-      const { activas, previas } = await d.stockDeTema(programa.id, tema.temaClave)
+      const { activas, previas, salteadas } = await d.stockDeTema(programa.id, tema.temaClave)
+      if (salteadas) d.log(`  ${tema.temaNombre}: ${salteadas} del banco sin forma de pregunta, se saltean.`)
       const cantidad = PREGUNTAS_POR_TEMA_DEL_BANCO - activas
       if (cantidad <= 0) {
         d.log(`  ${tema.temaNombre}: ya tiene ${activas}, se saltea.`)
@@ -967,7 +971,8 @@ export function depsDelLoteDeLaRuta(params: {
       return {
         // C469: cuentan como stock las que siguen siendo aptas; las previas son todas (contra esas deduplica `sumarAlBanco`).
         activas: delTema.filter((p) => aptaParaElBanco(p.pregunta)).length,
-        previas: delTema.map((p) => String(p.pregunta.question ?? '')).filter(Boolean),
+        previas: enunciadosDe(delTema),
+        salteadas: delTema.filter((p) => !p.pregunta || typeof p.pregunta !== 'object').length,
       }
     },
     abrirLote: async (l) => {
