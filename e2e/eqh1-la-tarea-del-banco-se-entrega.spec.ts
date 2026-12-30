@@ -8,7 +8,7 @@
  */
 import { expect, test } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
-import { BASE, crearGrupoConTarea, HAY_STAGING, invitadoEnElGrupo, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, type Grupo } from './az-ayudas'
+import { BASE, crearGrupoConTarea, esperarHidratacion, HAY_STAGING, invitadoEnElGrupo, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, type Grupo } from './az-ayudas'
 
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.describe.configure({ mode: 'serial' })
@@ -67,3 +67,41 @@ test('una nueva se guarda con un id por pregunta', async () => {
   expect(quiz.questions.every((q) => Boolean(q.id))).toBe(true)
   await page.close()
 })
+
+for (const ancho of [390, 1280]) {
+  test(`EQH3 a EQH6 · con pocas respuestas, la docente llega a la ficha y ve los temas (${ancho} px)`, async ({ browser }, info) => {
+    test.setTimeout(240_000)
+    // La lista de alumnos en «Esta semana» es de la docente particular; con cursos va por curso.
+    await sql`UPDATE users SET modalidad = 'particular' WHERE id = ${grupo.docenteId}`
+    const page = await grupo.docente.newPage()
+    await page.setViewportSize({ width: ancho, height: 844 })
+    await page.goto('/teacher')
+    const semana = page.locator('[data-fila-semana]').filter({ hasText: 'Lucía Prueba AZ' })
+    await expect(semana).toBeAttached({ timeout: 60_000 })
+    if (ancho === 390) {
+      await esperarHidratacion(page)
+      await page.locator('button[aria-controls="esta-semana-detalle"]').click()
+    }
+    await expect(semana).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`semana-${ancho}.png`), fullPage: true })
+    await semana.getByRole('link', { name: 'Lucía Prueba AZ', exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/teacher/alumnos/${alumno.id}`), { timeout: 60_000 })
+    // Tres respuestas no alcanzan para decir cómo viene: el tema se ve igual, sin tener que abrirlo.
+    await expect(page.locator('[data-temas-sin-datos] > li').first()).toBeVisible({ timeout: 60_000 })
+    await page.screenshot({ path: info.outputPath(`ficha-${ancho}.png`), fullPage: true })
+
+    const creado = await page.request.post(`/api/teacher/alumnos/${alumno.id}/informes`, { data: { proximosPasos: '' } })
+    expect(creado.ok(), await creado.text()).toBe(true)
+    const token = JSON.stringify(await creado.json()).match(/\/informe\/([A-Za-z0-9_-]{43})/)?.[1]
+    expect(token).toBeTruthy()
+    const familia = await browser.newContext({ baseURL: BASE, viewport: { width: ancho, height: 844 } })
+    const otra = await familia.newPage()
+    await otra.goto(`/informe/${token}`)
+    const informe = otra.locator('[data-informe-familia]')
+    await expect(informe.getByRole('heading', { name: 'Lo que está trabajando' })).toBeVisible({ timeout: 60_000 })
+    await expect(informe).not.toContainText('Todavía sin datos')
+    await otra.screenshot({ path: info.outputPath(`informe-${ancho}.png`), fullPage: true })
+    await familia.close()
+    await page.close()
+  })
+}

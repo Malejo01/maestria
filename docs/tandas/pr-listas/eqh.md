@@ -9,6 +9,7 @@ Trae adentro la #605 y la #606. Sin migraciones ni variables. Plan: `docs/tandas
 
 ## Verificación
 
-VERIFICACION_EQH
+- Suite completa (`be089ed1d`): 21.209 en verde, 0 en rojo y 14 salteados. Tipos y build bien.
+- En el navegador contra staging, a 390 y 1280 px: `eqh1` (4 casos) y `eqh2` (1), en verde.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
