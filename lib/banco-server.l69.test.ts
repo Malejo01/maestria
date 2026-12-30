@@ -156,3 +156,40 @@ describe('leerBanco · materias del selector y marcas (L69-6c)', () => {
     expect(textos().find((t) => t.includes('DISTINCT'))).toMatch(/jsonb_typeof\(p -> 'question'\) = 'string'/)
   })
 })
+
+describe('leerBanco · la valoración de las guardadas (L69-6d)', () => {
+  const texto = '¿La suma es conmutativa?'
+  const copia = { type: 'true_false', question: texto, correctAnswer: true }
+
+  function conValorada() {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const t = partes.join('?')
+      if (t.includes('FROM pregunta_valoraciones v\n      JOIN')) return [{ quiz_id: 30, indice: 0, created_at: '2026-11-01T10:00:00Z', valor: 1, pregunta: copia }]
+      if (t.includes('subject_name, nivel')) return [{ id: 4, subject_name: 'Matemática', units: [] }]
+      return []
+    })
+    leerGuardadas.mockResolvedValue([{ ...guardada(1), materiaId: 4, pregunta: copia }])
+  }
+  const laExtra = () => textos().find((t) => t.includes('FROM pregunta_valoraciones v\n      JOIN'))
+
+  it('la hereda aunque la copia valorada no esté entre las leídas, y el filtro la encuentra', async () => {
+    conValorada()
+    const r = await leerBanco('docente-1', { materiaId: 4, valoracion: 'arriba' })
+    expect(r.preguntas.map((p) => p.valoracion)).toEqual(['arriba'])
+    expect(laExtra()).toContain('q.user_id = ?')
+    expect(laExtra()).not.toContain('explanation')
+  })
+
+  it('con todo leído no hay consulta de más', async () => {
+    conValorada()
+    await leerBanco('docente-1')
+    expect(laExtra()).toBeUndefined()
+  })
+
+  it('sin guardadas tampoco', async () => {
+    conValorada()
+    leerGuardadas.mockResolvedValue([])
+    await leerBanco('docente-1', { materiaId: 4 })
+    expect(laExtra()).toBeUndefined()
+  })
+})

@@ -102,9 +102,11 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   const faltanTareas = materiaId !== null || leidas.length > filas.length
   const delasReportadas = faltanTareas && reportes.length > 0 && guardadas.length > 0 ? await leerLasReportadas(docenteId, reportes) : null
   const marcas = marcasPorHuella(delasReportadas ?? crudas, reportes)
+  // L69-6d: con la misma condición, la valoración que heredan las guardadas sale de todas las copias valoradas.
+  const valoradas = !claves && faltanTareas && guardadas.length > 0 ? await leerLasValoradas(docenteId) : null
   crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
-  const filtrado = armarBanco(crudas, unidades, filtros, marcas)
+  const filtrado = armarBanco(crudas, unidades, filtros, marcas, valoradas ?? undefined)
   const facetas = facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad })
   for (const id of [...conTareas.map((c) => Number(c.id)), ...conGuardadasDe]) {
     const nombre = nombreDe.get(id)
@@ -144,6 +146,35 @@ async function leerLasReportadas(docenteId: string, reportes: readonly ReporteDe
     return filas.map((f) => ({ quizId: Number(f.quiz_id), indice: Number(f.indice), titulo: '', materiaId: null, materia: '', creadoEl: '', pregunta: f.pregunta, valor: null }))
   } catch (error) {
     captureRouteFailure(error, { endpoint: 'lib/banco-server', operation: 'leerLasReportadas' })
+    return null
+  }
+}
+
+/**
+ * L69-6d · Las preguntas de tareas que la docente valoró, solo con lo que compara la huella y el valor. Mismos filtros y orden
+ * que la lectura del banco. Accesoria: si falla, null y se hereda de lo leído.
+ */
+async function leerLasValoradas(docenteId: string): Promise<FilaDelBanco[] | null> {
+  try {
+    const filas = (await sql`
+      SELECT q.id AS quiz_id, v.indice, q.created_at, v.valor,
+             jsonb_build_object('question', x.p -> 'question', 'plantilla', x.p -> 'plantilla', 'text', x.p -> 'text',
+               'pairs', x.p -> 'pairs', 'items', x.p -> 'items') AS pregunta
+      FROM pregunta_valoraciones v
+      JOIN teacher_quizzes q ON q.id = v.teacher_quiz_id AND q.user_id = ${docenteId}
+      LEFT JOIN teacher_programs m ON m.id = q.teacher_program_id
+      CROSS JOIN LATERAL (SELECT CASE WHEN jsonb_typeof(q.questions) = 'array' AND v.indice >= 0 THEN q.questions -> v.indice END AS p) x
+      WHERE v.docente_id = ${docenteId}
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
+        AND COALESCE((to_jsonb(m) ->> 'ejemplo')::boolean, false) = false
+      ORDER BY q.created_at DESC, q.id DESC, v.indice
+    `) as { quiz_id: number; indice: number; created_at: string; valor: number; pregunta: Record<string, unknown> }[]
+    return filas.map((f) => ({
+      quizId: Number(f.quiz_id), indice: Number(f.indice), titulo: '', materiaId: null, materia: '',
+      creadoEl: new Date(f.created_at).toISOString(), pregunta: f.pregunta, valor: Number(f.valor),
+    }))
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/banco-server', operation: 'leerLasValoradas' })
     return null
   }
 }

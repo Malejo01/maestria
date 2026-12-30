@@ -181,8 +181,11 @@ const sinTildes = sinTildesEnMinuscula
 /** El tema sin mayúsculas, tildes ni espacios de más: para no listarlo dos veces. */
 const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()
 
-/** El banco: sin repetidas (la más nueva gana), filtrado y de lo más nuevo a lo más viejo. */
-export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}, marcas?: MarcasPorHuella): PreguntaDelBanco[] {
+/**
+ * El banco: sin repetidas (la más nueva gana), filtrado y de lo más nuevo a lo más viejo.
+ * `valoradas` (L69-6d): las copias valoradas de la más nueva a la más vieja, para cuando `filas` no trae todas las tareas.
+ */
+export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}, marcas?: MarcasPorHuella, valoradas?: readonly FilaDelBanco[]): PreguntaDelBanco[] {
   const vistas = new Set<string>()
   const salida: PreguntaDelBanco[] = []
   // Las guardadas van primero: si la misma pregunta está en una tarea y en el banco, gana la copia guardada (la editada).
@@ -202,6 +205,14 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     if (!h) continue
     const e = herencia.get(h) ?? {}
     if (!e.materia && f.materiaId !== null) e.materia = f
+    if (!valoradas && !e.valor && f.valor !== null) e.valor = f
+    herencia.set(h, e)
+  }
+  for (const f of valoradas ?? []) {
+    if (typeof f.pregunta?.question !== 'string') continue
+    const h = huellaDe(f.pregunta)
+    if (!h) continue
+    const e = herencia.get(h) ?? {}
     if (!e.valor && f.valor !== null) e.valor = f
     herencia.set(h, e)
   }
