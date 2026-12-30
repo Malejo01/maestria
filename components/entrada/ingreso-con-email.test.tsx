@@ -48,3 +48,16 @@ describe('EQC8.5 · «Entrar» con el código, sin red', () => {
     expect(signIn).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('si falla el servidor y no el código', () => {
+  it('no dice «código incorrecto»: avisa que el ingreso no anda y deja probar con el mismo', async () => {
+    getProviders.mockResolvedValue({ codigo: {} })
+    signIn.mockResolvedValue({ error: 'Configuration' })
+    const user = await hastaElCodigo()
+    await user.click(screen.getByRole('button', { name: INGRESO.email.entrar }))
+    expect(await screen.findByText(INGRESO.errores.configuracion)).toBeTruthy()
+    expect(screen.queryByText(INGRESO.email.incorrecto)).toBeNull()
+    expect((screen.getByLabelText(INGRESO.email.etiquetaCodigo) as HTMLInputElement).value).toBe('123456')
+    expect((screen.getByRole('button', { name: INGRESO.email.entrar }) as HTMLButtonElement).disabled).toBe(false)
+  })
+})

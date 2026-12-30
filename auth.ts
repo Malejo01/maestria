@@ -11,6 +11,7 @@ import { resolverIdDeUsuario, verificarCodigo } from '@/lib/ingreso-email-server
 import { secretoDeAuth } from '@/lib/secreto-servidor'
 import { DEV_LOGIN_PROVIDER_ID, devLoginConfigurado, usuarioDeDesarrollo } from '@/lib/dev-login'
 import { sql } from '@/lib/db'
+import { captureRouteFailure } from '@/lib/observability'
 
 // ─── NextAuth type augmentation ───────────────────────────────────────────────
 // Extends the built-in Session and JWT types with our custom fields.
@@ -180,7 +181,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         `
       } catch (err) {
         console.error('[auth] signIn DB error:', err)
-        return false
+        captureRouteFailure(err, { endpoint: 'auth', operation: 'ingreso' })
+        // No es su cuenta: con `false` leía «No pudimos darte acceso con esa cuenta. Probá con otra».
+        return '/sign-in?error=Configuration'
       }
 
       return true
@@ -215,17 +218,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       if (trigger === 'update' && token.id) {
         // Client called update() — re-read role from DB (e.g., after onboarding)
-        const rows = await sql`
-          SELECT name, role, is_onboarded, nivel, grado
-          FROM users
-          WHERE id = ${token.id}
-          LIMIT 1
-        `
-        if (rows[0]?.name) token.name = rows[0].name
-        token.role = (rows[0]?.role ?? null) as 'ALUMNO' | 'DOCENTE' | null
-        token.isOnboarded = rows[0]?.is_onboarded ?? false
-        token.nivel = rows[0]?.nivel ?? null
-        token.grado = rows[0]?.grado ?? null
+        // Si la base no responde, sigue con lo que ya tenía: un error acá hace que Auth.js BORRE la cookie y la persona queda afuera.
+        try {
+          const rows = await sql`
+            SELECT name, role, is_onboarded, nivel, grado
+            FROM users
+            WHERE id = ${token.id}
+            LIMIT 1
+          `
+          if (rows[0]?.name) token.name = rows[0].name
+          token.role = (rows[0]?.role ?? null) as 'ALUMNO' | 'DOCENTE' | null
+          token.isOnboarded = rows[0]?.is_onboarded ?? false
+          token.nivel = rows[0]?.nivel ?? null
+          token.grado = rows[0]?.grado ?? null
+        } catch (error) {
+          captureRouteFailure(error, { endpoint: 'auth', operation: 'refrescar_sesion' })
+        }
       }
 
       return token
