@@ -59,7 +59,7 @@ test('una nueva se guarda con un id por pregunta', async () => {
   const [{ programa }] = (await sql`SELECT id AS programa FROM teacher_programs WHERE user_id = ${grupo.docenteId}`) as { programa: number }[]
   const page = await grupo.docente.newPage()
   const creada = await page.request.post('/api/teacher/quizzes', {
-    data: { teacherProgramId: programa, title: `E2E AZ Repaso ${SUFIJO}`, subjectName: grupo.materia, mode: 'practico', status: 'saved', selectedTopics: [], questionCount: 3, questions: sinIds },
+    data: { teacherProgramId: programa, title: `E2E AZ Repaso ${SUFIJO}`, subjectName: grupo.materia, mode: 'practico', status: 'saved', selectedTopics: [{ id: 't1', name: 'Tema del banco' }], questionCount: 3, questions: sinIds },
   })
   expect(creada.ok(), await creada.text()).toBe(true)
   const { quiz } = (await creada.json()) as { quiz: { questions: { id?: string }[] } }
