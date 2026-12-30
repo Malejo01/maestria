@@ -167,10 +167,35 @@ async function leerProgresoDeLaTarea(assignmentId: number): Promise<{ conProgres
   }
 }
 
+/**
+ * La docente mira «en vivo» y la pantalla pregunta cada 10 s: el cuestionario casi nunca cambia mientras rinden. Se trae una
+ * vez y, después, sólo su huella: si cambió (editó una pregunta), se vuelve a leer.
+ */
+const cuestionarios = new Map<number, { huella: string; preguntas: ReturnType<typeof preguntasGuardadas> }>()
+const CUESTIONARIOS_RECORDADOS = 50
+
+async function preguntasDelCuestionario(quizId: number, huella: string): Promise<ReturnType<typeof preguntasGuardadas>> {
+  const recordado = cuestionarios.get(quizId)
+  if (recordado?.huella === huella) return recordado.preguntas
+  // La huella sale de la misma lectura: si lo editaron entre una consulta y otra, no queda guardado con la anterior.
+  const [fila] = (await sql`SELECT questions, md5(questions::text) AS huella FROM teacher_quizzes WHERE id = ${quizId}`) as { questions: unknown; huella: string }[]
+  const preguntas = preguntasGuardadas(fila?.questions)
+  if (fila) {
+    if (cuestionarios.size >= CUESTIONARIOS_RECORDADOS) cuestionarios.delete(cuestionarios.keys().next().value!)
+    cuestionarios.set(quizId, { huella: fila.huella, preguntas })
+  }
+  return preguntas
+}
+
+/** Para los tests. */
+export function olvidarCuestionarios(): void {
+  cuestionarios.clear()
+}
+
 /** `null` si la tarea no es de ese grupo. */
 export async function leerEnVivo(classroomId: number, assignmentId: number): Promise<EnVivoDeLaTarea | null> {
   const tareas = (await sql`
-    SELECT a.id, q.questions,
+    SELECT a.id, q.id AS quiz_id, md5(q.questions::text) AS huella,
            to_jsonb(q) ->> 'tipo'               AS tipo,
            to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
@@ -186,7 +211,8 @@ export async function leerEnVivo(classroomId: number, assignmentId: number): Pro
 
   // LS313 · P2: lo que sigue sólo depende de la tarea y del grupo, no una de otra: sale junto. Las válvulas
   // (057, 060, 063) se preguntan dentro de cada lectura: si una falta, esa lectura queda vacía como antes.
-  const [miembros, reveladas, { conProgreso, progreso }, pistas] = await Promise.all([
+  const [preguntas, miembros, reveladas, { conProgreso, progreso }, pistas] = await Promise.all([
+    preguntasDelCuestionario(Number(tarea.quiz_id), String(tarea.huella)),
     leerMiembrosDeLaTarea(classroomId, assignmentId),
     tipo === 'tarea' ? leerReveladasDeLaTarea(assignmentId) : Promise.resolve<ReveladaDeFila[]>([]),
     leerProgresoDeLaTarea(assignmentId),
@@ -195,7 +221,6 @@ export async function leerEnVivo(classroomId: number, assignmentId: number): Pro
   ])
   const alumnos = miembros.filter((m) => visibleParaAlumno(destinatario, m.user_id)).map((m) => ({ userId: m.user_id, nombre: m.display_name, intentosGuardados: Number(m.intentos) }))
 
-  const preguntas = preguntasGuardadas(tarea.questions)
   return {
     tipo,
     conProgreso,

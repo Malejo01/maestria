@@ -99,7 +99,7 @@ describe('reportes del grupo para su docente', () => {
         question_index: '2',
         grupo: 'Grupo 4',
         cuestionario: 'Matemática - Mixto - 20/11/2026',
-        preguntas: [{ id: 'q1' }, { id: 'q2' }, { id: 'q3', type: 'true_false', question: '¿qué sucede…?' }],
+        pregunta: { id: 'q3', type: 'true_false', question: '¿qué sucede…?' },
       },
     ]
     const reportes = await reportesDelGrupo('irina', 1)
@@ -108,6 +108,8 @@ describe('reportes del grupo para su docente', () => {
     expect(consulta.texto).toContain('q.user_id = ?')
     expect(consulta.texto).toContain('f.classroom_id = ?')
     expect(consulta.valores).toEqual(['irina', 'irina', 1])
+    // Viaja la pregunta reportada, no el cuestionario entero.
+    expect(consulta.texto).not.toMatch(/q\.questions(,| AS)/)
     expect(reportes).toHaveLength(1)
     expect(reportes![0].pregunta).toMatchObject({ id: 'q3' })
     expect(reportes![0].quien).toEqual({ nombre: null, rol: null, invitado: false })
@@ -249,7 +251,7 @@ describe('N1 · el aviso a quien reportó (030)', () => {
     const fila = {
       id: 1, created_at: '2026-11-20T15:00:00Z', status: 'resuelto', description: 'x', pathname: null, question_id: null, question_type: null,
       is_guest: false, role: 'ALUMNO', user_id: 'u', nombre: 'Ana', teacher_quiz_id: null, assignment_id: null, classroom_id: null,
-      question_index: null, grupo: null, cuestionario: null, preguntas: null, email: 'ana@x', resuelto_el: '2026-11-22T00:00:00Z',
+      question_index: null, grupo: null, cuestionario: null, pregunta: null, email: 'ana@x', resuelto_el: '2026-11-22T00:00:00Z',
       aviso_visto_el: null, respuesta: 'Gracias',
     }
     responder = () => [

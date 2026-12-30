@@ -13,7 +13,7 @@ function filas(texto: string, condiciones: { alumno: unknown; tarea: unknown }) 
     const suya = i === 249
     return {
       respuesta_id: i + 1, intento_id: i + 1, user_id: suya ? 'nadia' : `otro-${i}`, asignacion_id: suya ? 77 : 5, tarea_id: suya ? 77 : 5,
-      alumno: 'A', grupo: 'G', grupo_id: 1, title: 'T', question_text: 'q', question_index: 0, questions: [], answer_payload: { selectedText: 'x' },
+      alumno: 'A', grupo: 'G', grupo_id: 1, title: 'T', question_text: 'q', question_index: 0, pregunta: null, answer_payload: { selectedText: 'x' },
       is_correct: null, created_at: new Date(Date.UTC(2026, 11, 1) + (nuevasPrimero ? -i : i) * 60_000),
     }
   })

@@ -6,6 +6,7 @@ const { sqlMock, datos } = vi.hoisted(() => ({
     tabla060: 'progreso_en_vivo' as string | null,
     tabla057: 'respuestas_reveladas' as string | null,
     tipo: 'tarea',
+    huella: 'una',
     miembros: [] as unknown[],
     reveladas: [] as unknown[],
     progreso: [] as unknown[],
@@ -14,7 +15,7 @@ const { sqlMock, datos } = vi.hoisted(() => ({
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: async (f: unknown[]) => f }))
 
-import { guardarLatido, latidoPermitido, leerEnVivo, LATIDOS_POR_MINUTO, olvidarLa060, olvidarLatidos, tieneLa060 } from './en-vivo-server'
+import { guardarLatido, latidoPermitido, leerEnVivo, LATIDOS_POR_MINUTO, olvidarCuestionarios, olvidarLa060, olvidarLatidos, tieneLa060 } from './en-vivo-server'
 import { olvidarLa057 } from './respuestas-reveladas-server'
 
 const texto = (c: unknown[]) => (c[0] as TemplateStringsArray).join('?')
@@ -32,10 +33,12 @@ beforeEach(() => {
   olvidarLa060()
   olvidarLa057()
   olvidarLatidos()
+  olvidarCuestionarios()
   Object.assign(datos, {
     tabla060: 'progreso_en_vivo',
     tabla057: 'respuestas_reveladas',
     tipo: 'tarea',
+    huella: 'una',
     miembros: [
       { user_id: 'ana', display_name: 'Ana', intentos: 0 },
       { user_id: 'beto', display_name: 'Beto', intentos: 0 },
@@ -47,7 +50,8 @@ beforeEach(() => {
     const q = partes.join('?')
     if (q.includes("to_regclass('progreso_en_vivo')")) return [{ tabla: datos.tabla060 }]
     if (q.includes("to_regclass('respuestas_reveladas')")) return [{ tabla: datos.tabla057 }]
-    if (q.includes('FROM classroom_assignments a')) return [{ id: 7, questions: preguntas, tipo: datos.tipo, solo_user_id: null, solo_invitacion_id: null }]
+    if (q.includes('FROM classroom_assignments a')) return [{ id: 7, quiz_id: 70, huella: datos.huella, tipo: datos.tipo, solo_user_id: null, solo_invitacion_id: null }]
+    if (q.includes('FROM teacher_quizzes')) return [{ questions: preguntas, huella: datos.huella }]
     if (q.includes('FROM classroom_members')) return datos.miembros
     if (q.includes('FROM respuestas_reveladas')) return datos.reveladas
     if (q.includes('FROM progreso_en_vivo')) return datos.progreso
@@ -97,6 +101,17 @@ describe('leerEnVivo', () => {
     const r = await leerEnVivo(3, 7)
     expect(r?.tipo).toBe('diagnostico')
     expect(textos().some((q) => q.includes('FROM respuestas_reveladas'))).toBe(false)
+  })
+
+  it('mientras el cuestionario no cambia se trae una sola vez; si cambia, se vuelve a leer', async () => {
+    const lecturas = () => textos().filter((q) => q.includes('SELECT questions')).length
+    const primera = await leerEnVivo(3, 7)
+    expect(await leerEnVivo(3, 7)).toMatchObject({ preguntas: primera!.preguntas })
+    expect(lecturas()).toBe(1)
+    expect(textos().find((q) => q.includes('FROM classroom_assignments a'))).not.toMatch(/q\.questions,/)
+    datos.huella = 'otra'
+    await leerEnVivo(3, 7)
+    expect(lecturas()).toBe(2)
   })
 
   it('la tarea de otro grupo: null', async () => {

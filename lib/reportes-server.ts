@@ -135,7 +135,8 @@ interface FilaDeReporte {
   question_index: string | null
   grupo: string | null
   cuestionario: string | null
-  preguntas: Question[] | null
+  /** La reportada, elegida en la consulta: por id y, si no está, por su lugar. Antes venía el cuestionario entero en cada fila. */
+  pregunta: Question | null
   email?: string | null
   resuelto_el?: string | null
   aviso_visto_el?: string | null
@@ -188,11 +189,6 @@ const entero = (valor: string | number | null) => (valor === null || valor === u
 
 function aReporte(f: FilaDeReporte): ReporteParaLeer {
   const indice = entero(f.question_index)
-  const preguntas = Array.isArray(f.preguntas) ? f.preguntas : []
-  const porIndice = indice !== null ? preguntas[indice] : undefined
-  const porId = f.question_id ? preguntas.find((p) => p?.id === f.question_id) : undefined
-  // Si el índice y el id no coinciden (el docente editó el cuestionario), manda el id.
-  const pregunta = porId && porIndice && porId !== porIndice ? porId : (porIndice ?? porId ?? null)
   return {
     id: Number(f.id),
     creadoEl: f.created_at,
@@ -211,7 +207,7 @@ function aReporte(f: FilaDeReporte): ReporteParaLeer {
       preguntaId: f.question_id,
       preguntaTipo: f.question_type,
     },
-    pregunta,
+    pregunta: f.pregunta ?? null,
     aviso: avisoDe(f),
   }
 }
@@ -237,7 +233,12 @@ export async function listarReportes(estado: EstadoDeReporte | null): Promise<Re
            r.is_guest, r.role, r.user_id, u.name AS nombre, u.email AS email,
            r.n1_resuelto_el AS resuelto_el, r.n1_aviso_visto_el AS aviso_visto_el, r.n1_respuesta AS respuesta,
            r.tq AS teacher_quiz_id, r.asig AS assignment_id, r.cl AS classroom_id, r.qi AS question_index,
-           c.name AS grupo, q.title AS cuestionario, q.questions AS preguntas
+           c.name AS grupo, q.title AS cuestionario,
+           -- Si el lugar y el id no coinciden (la docente editó el cuestionario), manda el id.
+           COALESCE(
+             (SELECT p FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) WITH ORDINALITY AS e(p, n)
+              WHERE p ->> 'id' = r.question_id ORDER BY n LIMIT 1),
+             q.questions -> r.qi::int) AS pregunta
     FROM r
     LEFT JOIN users u ON u.id = r.user_id
     LEFT JOIN classrooms c ON c.id = r.cl::int
@@ -415,7 +416,11 @@ export async function reportesDelGrupo(docenteId: string, grupoId: number): Prom
              f.is_guest, f.role, NULL::text AS user_id, NULL::text AS nombre,
              f.teacher_quiz_id::text AS teacher_quiz_id, f.assignment_id::text AS assignment_id,
              f.classroom_id::text AS classroom_id, f.question_index::text AS question_index,
-             c.name AS grupo, q.title AS cuestionario, q.questions AS preguntas
+             c.name AS grupo, q.title AS cuestionario,
+             COALESCE(
+               (SELECT p FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) WITH ORDINALITY AS e(p, n)
+                WHERE p ->> 'id' = f.question_id ORDER BY n LIMIT 1),
+               q.questions -> f.question_index) AS pregunta
       FROM feedback_reports f
       JOIN classrooms c ON c.id = f.classroom_id AND c.teacher_id = ${docenteId}
       JOIN teacher_quizzes q ON q.id = f.teacher_quiz_id AND q.user_id = ${docenteId}

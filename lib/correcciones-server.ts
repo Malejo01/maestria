@@ -50,7 +50,8 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: 
     SELECT a.id AS respuesta_id, a.question_index, a.question_text, a.answer_payload, a.created_at,
            att.id AS intento_id, att.user_id,
            COALESCE(m.display_name, u.name, 'Alumno') AS alumno, c.name AS grupo, c.id AS grupo_id, asg.id AS tarea_id,
-           q.title, q.questions, q.subject_name,
+           -- Sólo su pregunta: el cuestionario entero se repetía en cada fila (hasta 200).
+           q.title, q.questions -> a.question_index AS pregunta, q.subject_name,
            ce.sugerencia
     FROM quiz_answers a
     JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
@@ -75,8 +76,7 @@ async function filasDeEnsayos(teacherId: string, respuestaId?: number, filtro?: 
 
 function armar(f: Fila): EnsayoParaCorregir {
   const payload = (f.answer_payload ?? {}) as { selectedText?: string; rubrica?: unknown }
-  const preguntas = Array.isArray(f.questions) ? (f.questions as Record<string, unknown>[]) : []
-  const pregunta = preguntas[Number(f.question_index)] ?? {}
+  const pregunta = (f.pregunta ?? {}) as Record<string, unknown>
   const rubrica = limpiarRubrica(rubricaValida(payload.rubrica) ? payload.rubrica : pregunta.rubrica)
   return {
     respuestaId: Number(f.respuesta_id),
