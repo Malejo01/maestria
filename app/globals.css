@@ -90,6 +90,10 @@ html:has([data-barra-del-banco]) {
   :where(#contenido, :has(~ #contenido):not(header)) :where(a, button, input, select, textarea, summary, [tabindex='0']) {
     scroll-margin-top: calc(var(--alto-barra, 0px) + 1rem);
   }
+  /* EQF4 · Revisar: debajo del encabezado queda pegada otra barra («Guardar cambios»), con su alto en `--alto-barra-fija`. */
+  :where([data-barra-fija] ~ *) :where(a, button, input, select, textarea, summary, [tabindex='0']) {
+    scroll-margin-top: calc(var(--alto-barra, 0px) + var(--alto-barra-fija, 0px) + 1rem);
+  }
 }
 
 /* EQF1 (WCAG 2.4.11) · La tarea y sus resultados se desplazan adentro de una capa, no en <html>: el margen va en lo que se enfoca, y no en

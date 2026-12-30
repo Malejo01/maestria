@@ -129,9 +129,10 @@ test.describe('LS73 teclado docente', () => {
     await expect(mas, 'al cerrar el menú con Esc el foco no volvió al botón «Más»').toBeFocused()
 
     // 3. «Mandar tarea»: foco inicial dentro del diálogo, Tab sin escaparse y Esc devuelve el foco al botón.
-    // «Mandar tarea» está justo antes del menú «Más» en el orden de Tab: Shift+Tab desde ahí llega.
+    // «Mandar tarea» está antes del menú «Más» en el orden de Tab, con a lo sumo otra acción en el medio («Armar diagnóstico»): Shift+Tab llega.
     const mandar = page.getByRole('button', { name: 'Mandar tarea', exact: true })
-    const retroceso = await apretar(page, 'Shift+Tab', 'del menú «Más» a «Mandar tarea»')
+    let retroceso = await apretar(page, 'Shift+Tab', 'del menú «Más» a «Mandar tarea»')
+    if (!(await mandar.evaluate((el) => el === document.activeElement))) retroceso = await apretar(page, 'Shift+Tab', 'del menú «Más» a «Mandar tarea»')
     const llego = await mandar.evaluate((el) => el === document.activeElement)
     const estado = await mandar.evaluate((el) => JSON.stringify({ disabled: (el as HTMLButtonElement).disabled, tabindex: el.getAttribute('tabindex'), inerte: el.closest('[inert]') !== null, ocultoAriaHidden: el.closest('[aria-hidden="true"]') !== null, display: getComputedStyle(el).visibility }))
     expect.soft(llego, `Shift+Tab desde «Más acciones» no llegó a «Mandar tarea» (el foco quedó en «${retroceso.nombre}»; estado del botón: ${estado})`).toBe(true)

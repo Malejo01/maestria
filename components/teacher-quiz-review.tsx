@@ -40,6 +40,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { LaTeXRenderer } from '@/components/latex-renderer'
+import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { useToast } from '@/hooks/use-toast'
 import { useAprobadasLocales } from '@/hooks/use-borrador-local'
 import { cn } from '@/lib/utils'
@@ -581,6 +582,7 @@ function RevisionDelCuestionario({ quiz, onClose, onSaved, onAprobarYMandar, man
 
   const cambiadas = conflicto ? clavesCambiadas(JSON.parse(guardadoComo) as Question[], questions) : null
   const Rotulo = tituloComoPagina || enDialogo ? 'p' : 'h2'
+  const refDeLaBarraFija = useBarraDeAccion('--alto-barra-fija')
   /** EQB19.3 · La que acompaña al contador en la barra fija. */
   const accionFija = esBorrador ? 'listo' : onAprobarYMandar && !yaMandada ? 'mandar' : 'guardar'
   const botonDeGuardar = (
@@ -632,7 +634,7 @@ function RevisionDelCuestionario({ quiz, onClose, onSaved, onAprobarYMandar, man
 
       {/* EQB19.3 · Lo único fijo: el contador y la acción principal (decisión 22: en todos los tamaños). Con cambios sin guardar,
           además el aviso y «Guardar». Hijo directo de la columna larga, para que siga a la vista. */}
-      <div data-barra-fija className={cn('sticky z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2', enDialogo ? '-top-6 pr-10' : 'top-[var(--alto-barra,0px)]')}>
+      <div ref={refDeLaBarraFija} data-barra-fija className={cn('sticky z-20 -mx-2 flex flex-wrap items-center gap-2 border-b border-borde bg-superficie-base px-2 py-2', enDialogo ? '-top-6 pr-10' : 'top-[var(--alto-barra,0px)]')}>
         {/* EQC8.5: el flotante tapaba «Aprobar y mandar» a 390; acá se reporta desde la barra, que sigue a la vista. */}
         {!enDialogo && <ReportarDesdeElCuestionario className="-ml-2" />}
         <p className="nota min-w-[10rem] flex-1 text-texto-suave">

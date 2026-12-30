@@ -14,9 +14,9 @@ import { useCallback, useLayoutEffect, useState } from 'react'
  * de "Ver resultados" (medido con `boundingBox` a 360 y 390 px). Con un ref de
  * callback, cada elemento nuevo de la barra se mide solo.
  *
- * Devuelve el ref para la barra.
+ * Devuelve el ref para la barra. EQF4: con otra `variable`, la barra que queda pegada bajo el encabezado (Revisar) publica el suyo.
  */
-export function useBarraDeAccion() {
+export function useBarraDeAccion(variable: '--alto-barra-de-accion' | '--alto-barra-fija' = '--alto-barra-de-accion') {
   const [barra, setBarra] = useState<HTMLElement | null>(null)
   const ref = useCallback((el: HTMLElement | null) => setBarra(el), [])
 
@@ -26,18 +26,18 @@ export function useBarraDeAccion() {
     // offsetHeight y no contentRect: el padding de abajo lleva el
     // env(safe-area-inset-bottom), justo lo que importa en un teléfono.
     const medir = () => {
-      if (barra.isConnected) raiz.style.setProperty('--alto-barra-de-accion', `${barra.offsetHeight}px`)
+      if (barra.isConnected) raiz.style.setProperty(variable, `${barra.offsetHeight}px`)
     }
     medir()
     // Sin ResizeObserver (navegadores muy viejos, jsdom): queda la primera medida.
-    if (typeof ResizeObserver === 'undefined') return () => raiz.style.removeProperty('--alto-barra-de-accion')
+    if (typeof ResizeObserver === 'undefined') return () => raiz.style.removeProperty(variable)
     const observador = new ResizeObserver(medir)
     observador.observe(barra)
     return () => {
       observador.disconnect()
-      raiz.style.removeProperty('--alto-barra-de-accion')
+      raiz.style.removeProperty(variable)
     }
-  }, [barra])
+  }, [barra, variable])
 
   return ref
 }
