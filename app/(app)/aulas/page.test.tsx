@@ -47,7 +47,7 @@ describe('BK7 · /aulas para el alumno sin grupo y con materias', () => {
     expect(h.redirect).not.toHaveBeenCalled()
   })
   it('con un grupo, sin materias, siendo invitado o docente: se queda', async () => {
-    h.aulas.mockResolvedValue({ classrooms: [{ id: 1 }] })
+    h.aulas.mockResolvedValue({ classrooms: [{ id: 1, assignments: [] }] })
     await expect(Pagina({})).resolves.toBeTruthy()
     h.aulas.mockResolvedValue({ classrooms: [] })
     h.materias.mockResolvedValue(false)
@@ -126,7 +126,7 @@ describe('BY1 · el invitado del portal vuelve a su instituto', () => {
     expect(h.redirect).not.toHaveBeenCalled()
   })
   it('con grupos no redirige', async () => {
-    h.aulas.mockResolvedValue({ classrooms: [{ id: 1 }] })
+    h.aulas.mockResolvedValue({ classrooms: [{ id: 1, assignments: [] }] })
     await expect(Pagina({})).resolves.toBeTruthy()
     expect(h.redirect).not.toHaveBeenCalled()
   })

@@ -11,6 +11,7 @@ import { resolverCaparazon } from '@/lib/navegacion'
 import { destinoDelInvitado } from '@/lib/portal-materia-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { esIdDeLaBase } from '@/lib/id-valido'
+import { canStartAssignment } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
 import { TITULOS as TIT } from '@/lib/textos'
 import { vistaDelCurso } from '@/lib/vista-del-curso-server'
@@ -101,7 +102,7 @@ export default async function MisAulasPage({ searchParams }: { searchParams?: Pr
   return (
     <>
       <MisAulas inicial={inicial} vistaPrevia={vistaPrevia} />
-      {primeraVezDe && <PrimeraVez usuarioId={primeraVezDe} invitado={esInvitado} sinGrupo={sinGrupo} />}
+      {primeraVezDe && <PrimeraVez usuarioId={primeraVezDe} invitado={esInvitado} sinGrupo={sinGrupo} conTarea={Boolean(inicial?.classrooms.some((c) => c.assignments.some((a) => canStartAssignment(a.state))))} />}
     </>
   )
 }

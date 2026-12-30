@@ -127,3 +127,20 @@ describe('EQC2.2 · con un cuestionario abierto la guía no se muestra', () => {
   })
 })
 
+describe('EQF8 · el invitado que llega con una tarea para hacer', () => {
+  it('va directo: no ve los pasos, ni ahora ni después de hacerla', () => {
+    const { unmount } = render(<PrimeraVez usuarioId="i1" invitado conTarea />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    render(<PrimeraVez usuarioId="i1" invitado />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('sin tarea, o con cuenta, los pasos siguen', () => {
+    const { unmount } = render(<PrimeraVez usuarioId="i2" invitado />)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    unmount()
+    render(<PrimeraVez usuarioId="u2" conTarea />)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+})

@@ -22,17 +22,26 @@ const hayCuestionario = () => {
   return activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
 }
 
-export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { usuarioId: string; invitado?: boolean; sinGrupo?: boolean }) {
+/**
+ * EQF8 · `conTarea`: quien entró por el link de su profe, sin cuenta, con una tarea para hacer ya sabe a qué vino. Los tres pasos tapaban
+ * «Empezar tarea» y repetían lo que dice cada pregunta (la pista). Cuentan como vistos: después de hacerla tampoco hacen falta.
+ */
+export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false, conTarea = false }: { usuarioId: string; invitado?: boolean; sinGrupo?: boolean; conTarea?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [indice, setIndice] = useState(0)
   const sinMovimiento = useReducedMotion()
   const tapado = useAppStore(hayCuestionario)
 
+  const directo = invitado && conTarea
   useEffect(() => {
+    if (directo) {
+      marcarPrimeraVezVista(almacenDelNavegador(), usuarioId)
+      return
+    }
     // El almacenamiento sólo existe en el navegador: se decide después de montar.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar: leerlo en render rompe la hidratación
     setAbierto(debeMostrarPrimeraVez(almacenDelNavegador(), usuarioId))
-  }, [usuarioId])
+  }, [usuarioId, directo])
 
   function cerrar() {
     marcarPrimeraVezVista(almacenDelNavegador(), usuarioId)

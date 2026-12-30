@@ -5,9 +5,8 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO
 
 /**
  * AZ5 · La primera vez del alumno (AZ1), de punta a punta, a 390 px y con axe:
- *   - un invitado que entra desde el link de un grupo ve los 3 pasos, los recorre y no vuelven al recargar;
- *   - otro invitado saltea desde el primero y tampoco vuelve;
- *   - una alumna con cuenta lo ve igual y su «Saltear» no vuelve;
+ *   - una alumna con cuenta ve los 3 pasos, los recorre y no vuelven al recargar; otra los cierra con Escape;
+ *   - un invitado que entra desde el link de un grupo con una tarea para hacer va directo (EQF8);
  *   - un docente en la vista previa de alumno (`/aulas`) no lo ve.
  *
  *   npx playwright test e2e/az-primera-vez.spec.ts      (con `npm run dev:staging`)
@@ -38,15 +37,12 @@ test.afterAll(async () => {
   await limpiar(sql, grupo?.docenteId ?? `stg-az-docente-${SUFIJO}`, ids, contextos)
 })
 
-test('invitado desde el link del grupo: los 3 pasos, y no vuelven al recargar', async ({ browser }) => {
-  const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } })
+test('alumna con cuenta: los 3 pasos, y no vuelven al recargar', async ({ browser }) => {
+  const { contexto, id } = await alumnaConCuenta(browser, sql, SUFIJO, 'Valen', grupo.codigo)
   contextos.push(contexto)
+  ids.push(id)
   const page = await contexto.newPage()
-  await page.goto(`/aula/${grupo.codigo}`)
-  await page.getByLabel('¿Cómo te llamás?', { exact: true }).fill('Valen Prueba AZ')
-  await page.getByRole('button', { name: /^Entrar al (grupo|curso)$/ }).click()
-  await page.waitForURL(/\/aulas/)
-  ids.push(((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id)
+  await page.goto('/aulas')
 
   const dialogo = page.getByRole('dialog', { name: DIALOGO })
   await expect(dialogo).toBeVisible({ timeout: 30_000 })
@@ -74,26 +70,18 @@ test('invitado desde el link del grupo: los 3 pasos, y no vuelven al recargar', 
   await expect(page.getByRole('dialog', { name: DIALOGO })).toHaveCount(0)
 })
 
-test('invitado que saltea desde el primer paso: no vuelve, y un clic afuera no lo cierra', async ({ browser }) => {
-  const { contexto, id } = await (async () => {
-    const c = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } })
-    const unido = await c.request.post('/api/classrooms/join', { data: { code: grupo.codigo, displayName: 'Vale Prueba AZ' } })
-    expect(unido.ok(), await unido.text()).toBe(true)
-    return { contexto: c, id: ((await (await c.request.get('/api/student/viewer')).json()) as { id: string }).id }
-  })()
+// EQF8: los tres pasos tapaban «Empezar tarea» justo después de escribir el nombre.
+test('invitado desde el link del grupo, con una tarea: va directo, sin los 3 pasos', async ({ browser }) => {
+  const contexto = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } })
   contextos.push(contexto)
-  ids.push(id)
   const page = await contexto.newPage()
-  await page.goto('/aulas')
-  const dialogo = page.getByRole('dialog', { name: DIALOGO })
-  await expect(dialogo).toBeVisible({ timeout: 30_000 })
-  // Un clic en la esquina (sobre el velo) no cuenta como saltear.
-  await page.mouse.click(5, 5)
-  await expect(dialogo).toBeVisible()
-  await dialogo.getByRole('button', { name: 'Saltear' }).click()
-  await expect(dialogo).toBeHidden()
-  await page.reload()
-  await expect(page.getByRole('heading', { name: 'Mis tareas', level: 1 })).toBeVisible({ timeout: 30_000 })
+  await page.goto(`/aula/${grupo.codigo}`)
+  await page.getByLabel('¿Cómo te llamás?', { exact: true }).fill('Vale Prueba AZ')
+  await page.getByRole('button', { name: /^Entrar al (grupo|curso)$/ }).click()
+  await page.waitForURL(/\/aulas/)
+  ids.push(((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id)
+  await page.getByRole('button', { name: 'Empezar tarea' }).first().click()
+  await expect(page.getByText(/^1\/\d+$/)).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('dialog', { name: DIALOGO })).toHaveCount(0)
 })
 
