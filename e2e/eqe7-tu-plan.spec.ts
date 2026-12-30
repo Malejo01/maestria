@@ -20,7 +20,7 @@ for (const ancho of [390, 1280]) {
     const id = `eqe7-doc-${ancho}-${Date.now().toString(36)}`
     let contexto: BrowserContext | null = null
     try {
-      await crearDocente(sql, { id, nombre: 'eqe7 Docente Prueba', modalidad: 'curso', planPago: true, nivelPlan: 1 })
+      await crearDocente(sql, { id, nombre: 'eqe7 Docente Prueba', modalidad: 'curso', planPago: true, nivelPlan: 3 })
       contexto = await browser.newContext({ baseURL: BASE, viewport: { width: ancho, height: ancho === 390 ? 844 : 800 }, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
       await sinPrimeraVez(contexto)
       const page = await contexto.newPage()
