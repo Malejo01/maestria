@@ -1,5 +1,5 @@
 import { expect, test, type ConsoleMessage } from '@playwright/test'
-import { aparece, borrarAlumnaNueva, contenido, entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { aparece, borrarAlumnaNueva, contenido, entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, esDeVercel } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { carpetaDeCapturas } from './capturas'
 import { ALUMNOS_LANDING, AUTODIDACTA as T, ONBOARDING_ALUMNO, PREPARAR } from '../lib/textos'
@@ -44,7 +44,7 @@ for (const ancho of [390, 1280] as const) {
       })
       page.on('pageerror', (e) => errores.push(`[excepción] ${page.url()} ${e.message}`))
       page.on('console', (m: ConsoleMessage) => {
-        if (m.type() === 'error') errores.push(`[consola] ${page.url()} ${m.text()} ${m.location().url}`)
+        if (m.type() === 'error' && !esDeVercel(m)) errores.push(`[consola] ${page.url()} ${m.text()} ${m.location().url}`)
       })
       async function sinErrores(paso: string) {
         const avisos = await page.locator('main [role="alert"]:visible, [role="dialog"] [role="alert"]:visible').allInnerTexts()

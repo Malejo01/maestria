@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page, type ConsoleMessage } from '@playwright/test'
 
 /**
  * Ayudas de las pruebas de punta a punta (O1). Usuarios de staging:
@@ -388,4 +388,12 @@ export async function abrirAjustes(page: Page) {
   await expect(plegado).toBeVisible({ timeout: 60_000 })
   if ((await plegado.getAttribute('open')) === null) await plegado.locator('summary').first().click()
   await expect(plegado).toHaveAttribute('open', '')
+}
+
+/**
+ * `/_vercel/insights` (y speed-insights) solo existen en Vercel: en un build servido en local dan 404 y ensucian la consola. No son un
+ * error del producto, así que los recorridos que exigen la consola limpia no los cuentan.
+ */
+export function esDeVercel(m: ConsoleMessage): boolean {
+  return `${m.text()} ${m.location().url}`.includes('/_vercel/')
 }

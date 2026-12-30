@@ -1,5 +1,5 @@
 import { expect, test, type ConsoleMessage } from '@playwright/test'
-import { aparece, contenido, elegirYGenerar, entrarConId, guardarYSeguir, marca, sqlDeStaging } from './ayudas'
+import { aparece, contenido, elegirYGenerar, entrarConId, guardarYSeguir, marca, sqlDeStaging, esDeVercel } from './ayudas'
 import { borrarTodo, simularGeneracionConStream } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
 
@@ -46,7 +46,7 @@ for (const ancho of [390, 1280] as const) {
       const errores: string[] = []
       page.on('pageerror', (e) => errores.push(`[excepción] ${page.url()} ${e.message}`))
       page.on('console', (m: ConsoleMessage) => {
-        if (m.type() === 'error') errores.push(`[consola] ${page.url()} ${m.text()} ${m.location().url}`)
+        if (m.type() === 'error' && !esDeVercel(m)) errores.push(`[consola] ${page.url()} ${m.text()} ${m.location().url}`)
       })
       /** Ni un aviso de error a la vista (el anunciador de rutas de Next queda afuera de `main` y de los diálogos) ni en la consola. */
       async function sinErrores(paso: string) {
