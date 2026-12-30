@@ -340,7 +340,7 @@ export const useAppStore = create<AppState>()(
         // AL0: una tarea sin devolución (diagnóstico) no le dice al navegador
         // cómo le fue: todo queda sin calificar y no hay nada que sumar ni cortar.
         // La vista previa del docente tampoco mueve nada.
-        const sinNadaCorregido = Boolean(config?.previewOnly) || (Boolean(config?.correccionEnServidor) && tally.graded === 0)
+        const sinNadaCorregido = Boolean(config?.previewOnly || config?.pruebaDocente) || (Boolean(config?.correccionEnServidor) && tally.graded === 0)
         if (!sinNadaCorregido) get().updateStreak(passed)
 
         // Add weak points for incorrect answers
@@ -351,7 +351,7 @@ export const useAppStore = create<AppState>()(
           // que no se pudo corregir no es evidencia de que el alumno falle ahí.
           // EQC1.3: va el nombre de la materia («Matemática»), no el id interno (`classroom-12`): esto pasa a la base y se lee en «Mi progreso».
           // El repaso general mezcla materias y no dice de cuál es cada pregunta: sus errores ya están en su materia.
-          if (!config.previewOnly && config.subject !== 'repaso') {
+          if (!config.previewOnly && !config.pruebaDocente && config.subject !== 'repaso') {
             incorrectAnswers.forEach(a => {
               get().addWeakPoint(a.topic, a.topicName, config.subjectName || config.subject, config.nivel, config.grado, undefined, config.duenio)
             })

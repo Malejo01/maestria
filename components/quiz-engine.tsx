@@ -13,7 +13,7 @@ import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CUESTIO
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
-import { revanchaPermitida } from '@/lib/revancha'
+import { esPruebaDeLaDocente, revanchaPermitida } from '@/lib/revancha'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
@@ -1026,7 +1026,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
       // Never from the teacher preview — it would file the tip under the
       // teacher's own account as if they had got the question wrong.
       // AK: un diagnóstico (devolución al final) no deja apuntes en «a reforzar».
-      if (!isPreviewMode && !alFinal && data.tipText && config?.subjectName && currentQuestion.topicName) {
+      if (!isPreviewMode && !config?.pruebaDocente && !alFinal && data.tipText && config?.subjectName && currentQuestion.topicName) {
         fetch('/api/user/tips', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1075,7 +1075,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
   useAtras(handleExit, !(alFinal && answerState.submitted))
 
   // EQC1.4: el diálogo de salida dice lo que de verdad pasa con lo respondido.
-  const conCuenta = useSession().status === 'authenticated'
+  const { status: estadoDeSesion, data: sesion } = useSession()
+  const conCuenta = estadoDeSesion === 'authenticated'
+  // EQF5 · «Probarlo yo» desde la materia no trae la marca: se pone acá, al empezar, para que valga aunque después venza la sesión.
+  const faltaMarcarLaPrueba = !config?.pruebaDocente && esPruebaDeLaDocente(config, sesion?.user?.role)
+  useEffect(() => {
+    if (!faltaMarcarLaPrueba) return
+    useAppStore.setState(({ currentQuiz }) => (currentQuiz.config ? { currentQuiz: { ...currentQuiz, config: { ...currentQuiz.config, pruebaDocente: true } } } : {}))
+  }, [faltaMarcarLaPrueba])
   const viewerIdDeAhora = useViewerId()
   // EQD6.2 · Con la sesión vencida, reintentar no puede andar: hay que volver a entrar, y solo si lo respondido queda acá.
   const sesionVencida = answerState.submitted && answerState.isCorrect === null && shortAnswerFeedback === SESION_VENCIDA.respuestaAnotada

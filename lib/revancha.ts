@@ -23,7 +23,9 @@ export interface ContextoDeRevancha {
 }
 
 /** EQF5 · «Probarlo yo»: una docente hace su cuestionario guardado sin que sea una tarea mandada. No se guarda ni pide preguntas nuevas. */
-export function esPruebaDeLaDocente(contexto: (ContextoDeRevancha & { teacherQuizId?: number | null }) | null | undefined, rol: string | null | undefined): boolean {
+export function esPruebaDeLaDocente(contexto: (ContextoDeRevancha & { teacherQuizId?: number | null; pruebaDocente?: boolean }) | null | undefined, rol: string | null | undefined): boolean {
+  // Marcada al empezar: vale aunque después venza la sesión.
+  if (contexto?.pruebaDocente) return true
   return rol === 'DOCENTE' && Boolean(contexto?.teacherQuizId) && !contexto?.previewOnly && !contexto?.assignmentId && !contexto?.practicaExtraId && !contexto?.practicaDeTarea && !contexto?.autodidacta
 }
 

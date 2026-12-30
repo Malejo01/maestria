@@ -576,7 +576,7 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
 
   // L1: la misma configuración que usan la ficha y el diálogo del diagnóstico.
   const handleRunQuiz = (quiz: TeacherQuiz) => {
-    startQuiz(configDeTarea(quiz), quiz.questions)
+    startQuiz({ ...configDeTarea(quiz), pruebaDocente: true }, quiz.questions)
   }
 
   const handlePreviewQuiz = (quiz: TeacherQuiz) => {

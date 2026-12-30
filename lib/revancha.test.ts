@@ -31,5 +31,7 @@ describe('EQF5 · «Probarlo yo»', () => {
     expect(esPruebaDeLaDocente({ teacherQuizId: 4, assignmentId: 9 }, 'DOCENTE')).toBe(false)
     expect(esPruebaDeLaDocente({}, 'DOCENTE')).toBe(false)
     expect(esPruebaDeLaDocente(null, 'DOCENTE')).toBe(false)
+    // Con la sesión vencida a mitad de la prueba sigue siendo una prueba.
+    expect(esPruebaDeLaDocente({ teacherQuizId: 4, pruebaDocente: true }, undefined)).toBe(true)
   })
 })

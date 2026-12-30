@@ -240,6 +240,8 @@ export interface QuizConfig {
   questionCount: number
   pedagogyContext?: string
   previewOnly?: boolean
+  /** EQF5 · «Probarlo yo»: la docente hace su propio cuestionario. Se corrige como siempre, pero no deja nada guardado. */
+  pruebaDocente?: boolean
   misconceptionContext?: string
   /** Types to request from generate-quiz. Omit for multiple_choice-only (default, unchanged behavior). */
   questionTypes?: QuestionType[]

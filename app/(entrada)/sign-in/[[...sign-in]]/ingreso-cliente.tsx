@@ -142,6 +142,7 @@ function Ingreso({
             alEntrar={() => {
               if (rol) guardarRolElegido(rol)
               if (sePreparaSolo) recordarVieneDePreparar(almacenLocal())
+              else olvidarVieneDePreparar(almacenLocal())
             }}
           />
         </>

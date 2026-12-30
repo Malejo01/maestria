@@ -298,7 +298,7 @@ export function ResultsScreen() {
   // `disableForReducedMotion` hace que la librería consulte la preferencia y
   // no dibuje nada. Ver design-reference/sistema/accesibilidad.md, "Movimiento".
   // AD1: en un diagnóstico de un docente no se festeja ni se avisa nada: delataría el resultado. El autodidacta también usa 'al_final' (diagnóstico y simulacro) y conserva su pantalla.
-  const esDiagnostico = config?.devolucion === 'al_final' && !config.previewOnly && !config.autodidacta
+  const esDiagnostico = config?.devolucion === 'al_final' && !esPrueba && !config.previewOnly && !config.autodidacta
   // LS12: el papel picado se dibuja en un lienzo propio DETRÁS del contenido (z-0, sin tocar clics), no en el de la
   // librería, que va encima de todo y tapaba el subtítulo.
   const lienzo = useRef<HTMLCanvasElement>(null)
@@ -409,7 +409,7 @@ export function ResultsScreen() {
       setSelectedModalExplanation(data.explanation)
 
       // AK: un diagnóstico no deja apuntes en «a reforzar».
-      if (data.tipText && config?.subjectName && !esDiagnostico) {
+      if (data.tipText && config?.subjectName && !esDiagnostico && !esPrueba) {
         fetch('/api/user/tips', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -432,7 +432,7 @@ export function ResultsScreen() {
     } finally {
       setLoadingExplanation(null)
     }
-  }, [explanations, loadingExplanation, config, esDiagnostico])
+  }, [explanations, loadingExplanation, config, esDiagnostico, esPrueba])
 
   // EQC1.6: al cerrar, el foco vuelve a «Explicame el error»; si la explicación llegó, ese botón ya no está y va a ella.
   useEffect(() => {
@@ -709,7 +709,7 @@ export function ResultsScreen() {
       const { titulo: t, subtitulo } = NOTA_PARCIAL.encabezado
       return { title: t, subtitle: subtitulo }
     }
-    const costaron = temasQueCostaron(results.correctAnswers, results.incorrectAnswers)
+    const costaron = temasQueCostaron(results.correctAnswers, results.incorrectAnswers).map((tema) => temaCortoParaAlumno(tema))
     if (!aprueba(results.score)) {
       return {
         title: PR.aSeguirPracticando.titulo(isPrimario),

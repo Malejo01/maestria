@@ -3170,7 +3170,7 @@ export const RACHA = {
 export const RESULTADOS = {
   /** BE2 · El resultado de una práctica sin nota: lo que se cuenta, sin porcentaje ni «/10», sin rojo. */
   /** EQF5 · «Probarlo yo»: la docente terminó de probar su propia tarea. No se guarda. */
-  prueba: { titulo: 'Probaste tu tarea', subtitulo: 'Así la terminan tus alumnos. Esta prueba no se guarda.', otraVez: 'Probarla de nuevo' },
+  prueba: { titulo: 'Probaste tu tarea', subtitulo: 'Esta prueba no se guarda.', otraVez: 'Probarla de nuevo' },
   practica: {
     insignia: 'Práctica terminada',
     /** Si nada se pudo corregir todavía (respuestas largas), en vez de un «0 de 0». */

@@ -18,8 +18,8 @@ const pregunta: Question = { id: 'q1', type: 'multiple_choice', topic: 't1', top
 const bien = { questionId: 'q1', type: 'multiple_choice', selectedAnswer: 1, correctAnswer: 1, isCorrect: true, questionText: pregunta.question, topic: 't1', topicName: 'Fracciones', explanation: 'x', options: pregunta.options } as unknown as Answer
 const config: QuizConfig = { subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 1, teacherQuizId: 4, classroomId: 2 }
 
-function mostrar() {
-  act(() => useAppStore.setState({ currentQuiz: { config, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: '2026-12-30T10:00:00.000Z' }, activeView: 'results' }))
+function mostrar(extra: Partial<QuizConfig> = {}) {
+  act(() => useAppStore.setState({ currentQuiz: { config: { ...config, ...extra }, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: '2026-12-30T10:00:00.000Z' }, activeView: 'results' }))
   render(<ResultsScreen />)
 }
 const pedidos = vi.fn(async () => new Response('{}', { status: 200 }))
@@ -53,6 +53,34 @@ describe('EQF5 · la docente termina de probar su tarea', () => {
     expect(currentQuiz.questions.map((q) => q.id)).toEqual(['q1'])
     expect(currentQuiz.answers).toEqual([])
     expect(pedidos.mock.calls.some((c) => String((c as unknown[])[0]).includes('generate-quiz'))).toBe(false)
+  })
+
+  it('un diagnóstico probado no dice que se entregó, y se puede repetir', () => {
+    mostrar({ devolucion: 'al_final' })
+    expect(screen.getByRole('heading', { name: RESULTADOS.prueba.titulo })).toBeTruthy()
+    expect(screen.getByRole('button', { name: RESULTADOS.prueba.otraVez })).toBeTruthy()
+  })
+
+  it('si la sesión venció a mitad de la prueba, tampoco se guarda', () => {
+    sesion.status = 'unauthenticated'
+    sesion.rol = ''
+    mostrar({ pruebaDocente: true })
+    expect(cola.encolar).not.toHaveBeenCalled()
+  })
+
+  it('no mueve la racha, el promedio ni «A reforzar» de la docente; sin la marca, sí', () => {
+    const terminar = (extra: Partial<QuizConfig>) => {
+      act(() => useAppStore.setState({ currentQuiz: { config: { ...config, ...extra }, questions: [pregunta], currentIndex: 0, answers: [{ ...bien, selectedAnswer: 0, isCorrect: false } as Answer], startedAt: null } }))
+      const foto = () => {
+        const { usedQuestionIds: _, ...resto } = useAppStore.getState().userProgress
+        return JSON.stringify(resto)
+      }
+      const antes = foto()
+      act(() => void useAppStore.getState().finishQuiz())
+      return foto() === antes
+    }
+    expect(terminar({ pruebaDocente: true })).toBe(true)
+    expect(terminar({})).toBe(false)
   })
 
   it('con la sesión sin resolver espera: no guarda antes de saber quién es', () => {

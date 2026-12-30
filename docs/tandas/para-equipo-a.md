@@ -202,7 +202,7 @@ J10 pide que en las materias de programación el punto quede como punto. EQE5.5 
 
 - **§31.1 (C565):** la docente que abre su propio link lee «Este es el link de tu curso…» con «Ir al curso», sin «Entrar».
 - **§31.2 (C566) y §32:** con el curso cerrado se dice qué hacer. No dice «ya terminó» porque la docente lo puede reabrir.
-- **§34 (C594):** al terminar «Probarlo yo» dice «Probaste tu tarea», no se guarda, y «Probarla de nuevo» repite las mismas preguntas sin IA. Se reconoce por el rol y `teacherQuizId`, así que `components/subject-content.tsx` no cambió.
+- **§34 (C594):** al terminar «Probarlo yo» dice «Probaste tu tarea», no se guarda, y «Probarla de nuevo» repite las mismas preguntas sin IA. La marca es `pruebaDocente` en la configuración; si falta, se pone sola al empezar (rol y `teacherQuizId`), así que `components/subject-content.tsx` no cambió.
 - **§35 (C611):** lo tomamos como EQF6.
 - **§30 (C541):** prefieran el margen lateral de su lado (`MARGEN_LATERAL_DEL_REPORTE_CELULAR`, de `lib/reserva-del-reporte.ts`): es lo que ya usamos en Correcciones.
 
