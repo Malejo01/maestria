@@ -35,7 +35,7 @@ test('de la cuenta vacía a la alumna que entra', async ({ page, browser }) => {
   await contenido(page).getByRole('link', { name: 'Creá tu materia con su temario' }).click()
   await page.getByRole('dialog', { name: '¿Cómo querés armar tu temario?' }).getByRole('button', { name: /^Escribirlo yo/ }).click({ timeout: 60_000 })
   const d = page.getByRole('dialog', { name: 'Crear materia' })
-  await d.getByLabel('Nombre de la materia').fill(`E2E AZ Física ${SUFIJO}`)
+  await d.getByLabel('Nombre de la materia', { exact: true }).fill(`E2E AZ Física ${SUFIJO}`)
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('button', { name: /Unidad nueva/ }).click()
 
