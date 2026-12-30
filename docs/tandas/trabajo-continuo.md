@@ -26,7 +26,7 @@ Si no existe ninguna de las tres, escribilo en el informe para Mauro: Claude le 
    - **A:** H1 (píxel y embudo), H2 (recorrido completo de un docente nuevo, reproducido en staging), H4 (`/profes` y `/profes/a1–a3`), K1–K4, M2 (`/alumnos`), después L60 (K20) y desde el 18/1 LTI 1.3 para Moodle y notas a planilla.
    - **B:** sus EQE pendientes, J11 (otro intento a un solo alumno, aviso de cambio de fecha, «Ver como alumno» con un curso real), la accesibilidad y el rendimiento del alumno; desde el 11/1, Sentry y CSP (BS5) y partir `lib/textos.ts`.
 3. **`docs/roadmap.md`**: lo que figura como pendiente o «Lo que sigue» y no está tomado.
-4. **Una vuelta de ux-ui** por los recorridos que van a ver los anuncios: docente particular desde `/profes`, autodidacta desde `/alumnos`, alumno del Jean Piaget desde `/i/jean-piaget`, a 390 y 1280 px. Lo alto que encuentre es la tanda siguiente.
+4. **Una vuelta de ux-ui** por los recorridos que van a ver los anuncios: docente particular desde `/profes`, autodidacta desde `/alumnos`, alumno del instituto del piloto desde `/i/jean-piaget`, a 390 y 1280 px. Lo alto que encuentre es la tanda siguiente.
 5. **Deuda técnica y calidad:** tests que faltan, e2e de los recorridos de arriba, rendimiento (LCP en celular), accesibilidad AA, errores de Sentry de staging.
 
 Cuando la cola se vacía, el lead **arma la tanda siguiente** con lo que sale de 3, 4 y 5 (archivo `docs/tandas/tanda-<id>-<fecha>.md`, con archivos, aceptación y verificación) y la corre. No se pide permiso para armar una tanda.
