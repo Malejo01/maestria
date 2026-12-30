@@ -197,3 +197,11 @@ J10 pide que en las materias de programación el punto quede como punto. EQE5.5 
 ## 31. «Tu pago está en revisión» y los cupones en efectivo (30/12)
 
 `procesarNotificacion` guarda `mp_payment_id` en cuanto Mercado Pago avisa, también si el pago es un cupón en efectivo que todavía no se pagó. Con lo que hay en la fila no se distingue «falta pagar» de «Mercado Pago lo está mirando», así que «en revisión» puede salirle hasta 7 días a quien sacó un cupón y no lo pagó. Es así en Mi cuenta (`lib/tu-plan-server.ts`), y le va a pasar a `PAGAR.enRevision` si usa la misma señal. Si les sirve: guardar el `status_detail` del aviso en `detalle` alcanza para separarlos. No es urgente.
+
+## 32. Lo de `para-equipo-b.md` §31, §32 y §34 (EQF5, 30/12)
+
+- **§31.1 (C565):** la docente que abre su propio link lee «Este es el link de tu curso…» con «Ir al curso», sin «Entrar».
+- **§31.2 (C566) y §32:** con el curso cerrado se dice qué hacer. No dice «ya terminó» porque la docente lo puede reabrir.
+- **§34 (C594):** al terminar «Probarlo yo» dice «Probaste tu tarea», no se guarda, y «Probarla de nuevo» repite las mismas preguntas sin IA. Se reconoce por el rol y `teacherQuizId`, así que `components/subject-content.tsx` no cambió.
+- **§35 (C611):** lo tomamos como EQF6.
+- **§30 (C541):** prefieran el margen lateral de su lado (`MARGEN_LATERAL_DEL_REPORTE_CELULAR`, de `lib/reserva-del-reporte.ts`): es lo que ya usamos en Correcciones.

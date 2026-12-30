@@ -350,3 +350,33 @@ describe('LinkDeGrupo · EQC6.5 · sin sessionStorage', () => {
     leer.mockRestore()
   })
 })
+
+describe('LinkDeGrupo · EQF5', () => {
+  const conVista = (extra: object, modalidad: string | null = null) => {
+    const base = (inicial as Extract<ResultadoVistaDelGrupo, { ok: true }>).vista
+    return { ok: true, vista: { ...base, classroom: { ...base.classroom, id: 12, modalidad }, ...extra } } as ResultadoVistaDelGrupo
+  }
+
+  it('la docente del grupo lee que es su link y va al grupo: ni «Te invitó» ni «Entrar»', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={conVista({ esSuyo: true })} />)
+    expect(screen.getByText(GRUPO.esTuyo.aviso)).toBeTruthy()
+    expect(screen.getByRole('link', { name: GRUPO.esTuyo.boton }).getAttribute('href')).toBe('/teacher/grupos/12')
+    expect(screen.queryByText(GRUPO.teInvito('Profe'))).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Entrar/ })).toBeNull()
+  })
+
+  it('en un curso dice «curso»', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={conVista({ esSuyo: true }, 'curso')} />)
+    expect(screen.getByRole('link', { name: 'Ir al curso' })).toBeTruthy()
+  })
+
+  it('un grupo cerrado dice qué hacer; a quien era parte, dónde están sus tareas', () => {
+    const cerrado = { ok: false, status: 403, error: 'Ese grupo está cerrado por el docente.' } as ResultadoVistaDelGrupo
+    render(<LinkDeGrupo codigo="ABC234" inicial={cerrado} />)
+    expect(screen.getByText(GRUPO.cerradoQueHacer)).toBeTruthy()
+    cleanup()
+    render(<LinkDeGrupo codigo="ABC234" inicial={{ ...cerrado, eraParte: true } as ResultadoVistaDelGrupo} />)
+    expect(screen.queryByText(GRUPO.cerradoQueHacer)).toBeNull()
+    expect(screen.getByText(GRUPO.cerradoEraParte)).toBeTruthy()
+  })
+})

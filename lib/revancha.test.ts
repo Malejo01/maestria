@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { revanchaPermitida } from './revancha'
+import { esPruebaDeLaDocente, revanchaPermitida } from './revancha'
 
 describe('revanchaPermitida (decisión 1 de la tanda P)', () => {
   it('en la práctica libre (también la de un grupo, sin tarea), sí', () => {
@@ -20,5 +20,16 @@ describe('revanchaPermitida (decisión 1 de la tanda P)', () => {
   it('en la vista previa del docente y en un simulacro que cuenta, no', () => {
     expect(revanchaPermitida({ previewOnly: true })).toBe(false)
     expect(revanchaPermitida({ simulacroQueCuenta: true })).toBe(false)
+  })
+})
+
+describe('EQF5 · «Probarlo yo»', () => {
+  it('es prueba solo si la hace una docente con un cuestionario guardado que no es una tarea mandada', () => {
+    expect(esPruebaDeLaDocente({ teacherQuizId: 4 }, 'DOCENTE')).toBe(true)
+    expect(esPruebaDeLaDocente({ teacherQuizId: 4 }, 'ALUMNO')).toBe(false)
+    expect(esPruebaDeLaDocente({ teacherQuizId: 4 }, undefined)).toBe(false)
+    expect(esPruebaDeLaDocente({ teacherQuizId: 4, assignmentId: 9 }, 'DOCENTE')).toBe(false)
+    expect(esPruebaDeLaDocente({}, 'DOCENTE')).toBe(false)
+    expect(esPruebaDeLaDocente(null, 'DOCENTE')).toBe(false)
   })
 })

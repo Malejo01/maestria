@@ -32,6 +32,8 @@ export interface VistaDelGrupo {
   viewer: { id: string; displayName: string; isGuest: boolean; sinGrupo?: boolean } | null
   /** EQC1.7 · Quien mira ya está en el grupo: no se le pide entrar otra vez. */
   yaEsta: boolean
+  /** EQF5 · Quien mira es la docente del grupo. */
+  esSuyo?: true
   pendientes: InvitacionPendiente[]
 }
 
@@ -78,7 +80,7 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
 
   try {
     const rows = await sql`
-      SELECT c.id, c.name, c.status, p.subject_name, p.nivel, p.grado, p.icon_name, p.color_name,
+      SELECT c.id, c.name, c.status, c.teacher_id, p.subject_name, p.nivel, p.grado, p.icon_name, p.color_name,
              COALESCE(t.name, 'Docente') AS teacher_name,
              to_jsonb(t) ->> 'modalidad' AS modalidad
       FROM classrooms c
@@ -99,6 +101,9 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     }
 
     const viewer = await getViewer()
+    // El id de la docente no sale de acá: solo si es quien mira.
+    const { teacher_id: docenteId, ...classroom } = rows[0]
+    const esSuyo = viewer !== null && !viewer.isGuest && viewer.id === docenteId
 
     // K5: los alumnos que el docente ya sumó por nombre y todavía no entraron,
     // para que quien llega pueda decir "soy yo". No a quien ya está en el grupo.
@@ -110,7 +115,7 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
           LIMIT 1
         `) as unknown[]).length > 0
       : false
-    if (!yaEsMiembro) pendientes = await pendientesSinRomper(Number(rows[0].id))
+    if (!yaEsMiembro && !esSuyo) pendientes = await pendientesSinRomper(Number(rows[0].id))
     const sinGrupo =
       viewer?.isGuest && !yaEsMiembro
         ? ((await sql`
@@ -123,9 +128,10 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
     return {
       ok: true,
       vista: {
-        classroom: rows[0] as VistaDelGrupo['classroom'],
+        classroom: classroom as VistaDelGrupo['classroom'],
         viewer: viewer ? { id: viewer.id, displayName: viewer.displayName, isGuest: viewer.isGuest, ...(sinGrupo ? { sinGrupo } : {}) } : null,
         yaEsta: yaEsMiembro,
+        ...(esSuyo ? { esSuyo } : {}),
         pendientes,
       },
     }

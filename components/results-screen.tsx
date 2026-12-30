@@ -9,7 +9,7 @@ import { SESION_VENCIDA, MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERAN
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
-import { revanchaPermitida } from '@/lib/revancha'
+import { esPruebaDeLaDocente, revanchaPermitida } from '@/lib/revancha'
 import { claveDelEnvio, enviarResultado, envioRecordado } from '@/lib/envio-autodidacta'
 import { notaSola } from '@/lib/nota'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
@@ -186,12 +186,14 @@ export function ResultsScreen() {
     Boolean(correccion) &&
     (faltaba || results.sinCalificar !== locales.sinCalificar || results.correct !== locales.correct || notaSola(results.score) !== notaSola(locales.score))
 
+  const esPrueba = esPruebaDeLaDocente(config, session?.user?.role)
   useEffect(() => {
     // Guests have no NextAuth session but do carry a signed aula cookie, so a
     // quiz run inside an aula still saves — the API validates the identity.
     const isAulaQuiz = Boolean(config?.classroomId || config?.assignmentId)
     // A teacher trying out their own quiz is not an attempt worth recording.
-    if (config?.previewOnly) return
+    // EQF5: tampoco «Probarlo yo». Con la sesión sin resolver todavía no se sabe quién es: se espera.
+    if (config?.previewOnly || esPrueba || (status === 'loading' && config?.teacherQuizId && !config.assignmentId)) return
     if ((!isSignedIn && !isAulaQuiz && !deUnaCuenta) || encoladoRef.current || !config || answers.length === 0) return
     if (!cola || !viewerId) return
     encoladoRef.current = true
@@ -243,7 +245,7 @@ export function ResultsScreen() {
       const desuscribir = cola.suscribir(revisar)
       revisar()
     })
-  }, [isSignedIn, deUnaCuenta, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
+  }, [isSignedIn, status, esPrueba, deUnaCuenta, config, answers, questions.length, locales.correct, locales.score, locales.sinCalificar, cola, viewerId, clientAttemptId])
 
   // EQC1.10 · «A reforzar»: la que recién al guardar resulta mal se suma como las que `finishQuiz` ya sabía (lib/store.ts),
   // una sola vez por intento. Solo llega corrección de una tarea, nunca de un diagnóstico.
@@ -270,11 +272,11 @@ export function ResultsScreen() {
   useEffect(() => {
     // Con la sesión sin resolver (`loading`) todavía no se sabe si se encola: no se decide nada. La vista previa no toca borradores.
     if (status === 'loading' || !idDelViewer || !config || config.previewOnly || answers.length === 0) return
-    const seEncola = isSignedIn || Boolean(config.classroomId || config.assignmentId) || deUnaCuenta
+    const seEncola = !esPrueba && (isSignedIn || Boolean(config.classroomId || config.assignmentId) || deUnaCuenta)
     if (seEncola) return
     const idBorrador = idDeBorrador(config)
     if (idBorrador) descartarBorrador(almacenDelNavegador(), idDelViewer, idBorrador)
-  }, [idDelViewer, config, answers.length, isSignedIn, status, deUnaCuenta])
+  }, [idDelViewer, config, answers.length, isSignedIn, status, esPrueba, deUnaCuenta])
 
   // EQC15.1: si el servidor no la aceptó, no quedó entregada.
   useEffect(() => {
@@ -448,7 +450,7 @@ export function ResultsScreen() {
   // EQE5.11: sin prácticas en el cupo de la materia, la revancha no se ofrece. Sin el dato, sí: decide el servidor (402).
   const [sinCupo, setSinCupo] = useState(false)
   const mirarElCupo = useCallback((materia: { acceso?: Acceso }) => setSinCupo(Boolean(materia.acceso) && !puedeGenerar(materia.acceso!, 'practica')), [])
-  const conRevancha = revanchaPermitida(config) && !sinRevanchaAutodidacta && !(config?.autodidacta && sinCupo)
+  const conRevancha = !esPrueba && revanchaPermitida(config) && !sinRevanchaAutodidacta && !(config?.autodidacta && sinCupo)
   /** BV5c: el invitado del portal vuelve a elegir materia en la portada de su instituto. */
   const enlaceElegirOtra = config?.autodidacta?.portal ? (
     <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal py-2 font-semibold text-texto underline underline-offset-2">
@@ -679,6 +681,7 @@ export function ResultsScreen() {
       const t = esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.diagnostico : RESULTADOS.autodidacta.simulacro
       return { badgeText: t.insignia, title: t.titulo, subtitle: t.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
     }
+    if (esPrueba) return { title: RESULTADOS.prueba.titulo, subtitle: RESULTADOS.prueba.subtitulo }
     // BV10: el invitado del portal que acertó menos de la mitad lee un tono amable (la cuenta sigue con el de siempre).
     if (sinNota && config?.autodidacta?.portal && esResultadoBajo(results.correct, results.graded)) {
       return {
@@ -976,6 +979,15 @@ export function ResultsScreen() {
         {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} invitadoDelPortal={esInvitadoAutodidacta} />}
 
         {/* EQC14.3: después de la nota y antes de abrir las respuestas; al final quedaba lejos y bajo el botón de reportar. */}
+        {/* EQF5: las mismas preguntas, sin pedirle nada a la IA. */}
+        {esPrueba && config && (
+          <div className="mx-auto w-full max-w-md" data-probar-de-nuevo="">
+            <Button variant="outline" className="h-13 w-full gap-2 rounded-lg border-2 text-sm font-bold" onClick={() => startQuiz(config, questions)}>
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              {RESULTADOS.prueba.otraVez}
+            </Button>
+          </div>
+        )}
         {!config?.autodidacta && (practicaExtra || revancha || volverAIntentar) && (
           <div className="mx-auto flex w-full max-w-md flex-col gap-2.5" data-mas-practica>
             {practicaExtra}

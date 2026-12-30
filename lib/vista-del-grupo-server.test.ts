@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { getViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { vistaDelGrupo } from './vista-del-grupo-server'
 
@@ -73,5 +74,22 @@ describe('EQB31.1 · el curso cerrado se nombra como curso', () => {
   ])('%s', async (modalidad, error) => {
     vi.mocked(sql).mockResolvedValueOnce([{ ...grupo, status: 'closed', modalidad }] as never)
     expect(await vistaDelGrupo('ABC234')).toEqual({ ok: false, status: 403, error })
+  })
+})
+
+describe('EQF5 · la docente abre el link de su propio grupo', () => {
+  it('se marca como suyo, sin la lista de alumnos por entrar; el id de la docente no sale', async () => {
+    vi.mocked(getViewer).mockResolvedValueOnce({ id: 'doc', displayName: 'Irina', isGuest: false } as never)
+    vi.mocked(sql).mockResolvedValueOnce([{ ...grupo, teacher_id: 'doc' }] as never).mockResolvedValueOnce([] as never)
+    const r = await vistaDelGrupo('ABC234')
+    expect(r).toMatchObject({ ok: true, vista: { esSuyo: true, pendientes: [] } })
+    expect(JSON.stringify(r)).not.toContain('teacher_id')
+  })
+
+  it('para otra persona no dice nada', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([{ ...grupo, teacher_id: 'doc' }] as never).mockResolvedValueOnce([] as never).mockResolvedValueOnce([{ uno: 1 }] as never)
+    const r = await vistaDelGrupo('ABC234')
+    expect(r.ok && 'esSuyo' in r.vista).toBe(false)
+    expect(JSON.stringify(r)).not.toContain('teacher_id')
   })
 })

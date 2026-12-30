@@ -200,6 +200,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [preview, setPreview] = useState<ClassroomPreview | null>(vistaDelServidor?.classroom ?? null)
   const [quienEntra, setQuienEntra] = useState<QuienEntra | null>(vistaDelServidor?.viewer ?? null)
   const [yaEsta, setYaEsta] = useState(vistaDelServidor?.yaEsta ?? false)
+  const [esSuyo, setEsSuyo] = useState(vistaDelServidor?.esSuyo ?? false)
   const [error, setError] = useState<string | null>(
     !codigoValido ? GRUPO.codigoInvalido : inicial && !inicial.ok ? inicial.error : null,
   )
@@ -209,6 +210,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [isLoading, setIsLoading] = useState(codigoValido && !inicial)
   // EQD8.1: lo dice el servidor, solo de quien está mirando.
   const [eraParte, setEraParte] = useState(Boolean(inicial && !inicial.ok && inicial.eraParte))
+  const [cerrado, setCerrado] = useState(Boolean(inicial && !inicial.ok && inicial.status === 403))
   const [guestName, setGuestName] = useState('')
   const [errorNombre, setErrorNombre] = useState(false)
   // El botón va apagado en el HTML del servidor y se habilita al hidratar: un toque antes de eso sería un submit
@@ -255,6 +257,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         if (!isMounted) return
         if (!ok) {
           setRevisarCodigo(status === 404)
+          setCerrado(status === 403)
           setEraParte(data?.eraParte === true)
           setError(data?.error || GRUPO.noEncontrado)
           return
@@ -262,6 +265,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
         setPreview(data.classroom)
         setQuienEntra(data.viewer ?? null)
         setYaEsta(data.yaEsta === true)
+        setEsSuyo(data.esSuyo === true)
         setPendientes(Array.isArray(data.pendientes) ? data.pendientes : [])
       })
       .catch(() => {
@@ -403,6 +407,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
               </Boton>
             </div>
           )}
+          {cerrado && !eraParte && <p className="nota mb-4 text-texto-suave">{GRUPO.cerradoQueHacer}</p>}
           {revisarCodigo && (
             <p className="nota mb-4 text-texto-suave">{GRUPO.queRevisar}</p>
           )}
@@ -417,13 +422,20 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {preview && (
         <>
-          {!yaEsta && <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>}
+          {!yaEsta && !esSuyo && <p className="nota text-texto-suave">{GRUPO.teInvito(preview.teacher_name)}</p>}
           <TituloEntrada className="mt-1">{preview.subject_name}</TituloEntrada>
           <BajadaEntrada>
             {[preview.name, preview.nivel, preview.grado].filter(Boolean).join(' · ')}
           </BajadaEntrada>
 
-          {yaEsta ? (
+          {esSuyo ? (
+            <>
+              <p className="cuerpo-s mb-3 text-texto">{v(GRUPO.esTuyo.aviso)}</p>
+              <Boton ancho asChild>
+                <Link href={`/teacher/grupos/${preview.id}`}>{v(GRUPO.esTuyo.boton)}</Link>
+              </Boton>
+            </>
+          ) : yaEsta ? (
             <>
               <p className="cuerpo-s mb-3 text-texto [overflow-wrap:anywhere]">{v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
               {/* Quien entró antes de EQC1.7 y sigue sin rol pasa por el servidor, que se lo guarda: si no, la bienvenida se lo pregunta. */}
@@ -554,7 +566,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </>
           )}
 
-          <LegalNotice action="entrar al grupo" className="mt-4" />
+          {!esSuyo && <LegalNotice action="entrar al grupo" className="mt-4" />}
         </>
       )}
     </TarjetaEntrada>

@@ -164,6 +164,10 @@ export const GRUPO = {
   /** EQC1.7 · Quien ya entró y vuelve a abrir el link. */
   /** EQD8.1 · Debajo de «está cerrado», solo para quien era parte. */
   cerradoEraParte: 'Tus tareas de este grupo siguen en Mis tareas.',
+  /** EQF5 · Debajo de «está cerrado», para quien no era parte: qué hacer. */
+  cerradoQueHacer: 'Si todavía tenés clases acá, pedile a tu profe que lo abra de nuevo o que te pase otro link.',
+  /** EQF5 · La docente abre su propio link. */
+  esTuyo: { aviso: 'Este es el link de tu grupo. Tus alumnos ven esta pantalla para entrar.', boton: 'Ir al grupo' },
   yaEstas: {
     aviso: (nombre: string | null) => (nombre ? `Ya estás en el grupo, como ${nombre}.` : 'Ya estás en el grupo.'),
     boton: 'Ir a mis tareas',
@@ -3165,6 +3169,8 @@ export const RACHA = {
 /** O4: lo que quedaba suelto en la pantalla de resultados. */
 export const RESULTADOS = {
   /** BE2 · El resultado de una práctica sin nota: lo que se cuenta, sin porcentaje ni «/10», sin rojo. */
+  /** EQF5 · «Probarlo yo»: la docente terminó de probar su propia tarea. No se guarda. */
+  prueba: { titulo: 'Probaste tu tarea', subtitulo: 'Así la terminan tus alumnos. Esta prueba no se guarda.', otraVez: 'Probarla de nuevo' },
   practica: {
     insignia: 'Práctica terminada',
     /** Si nada se pudo corregir todavía (respuestas largas), en vez de un «0 de 0». */
