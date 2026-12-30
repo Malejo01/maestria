@@ -583,6 +583,25 @@ export function ResultsScreen() {
   // en la pantalla, con «Reintentar» a la vista.
   const yendoAlPlan = useRef(false)
   const reintentarRef = useRef<HTMLButtonElement>(null)
+  const enfocarReintentar = useRef(false)
+  /**
+   * EQH2 · ¿El avance llegó? Con el envío fallido, irse a la materia lo perdía: el diagnóstico se volvía a ofrecer.
+   * Tocar «Ver mi plan» lo manda otra vez; si tampoco llega, se queda acá, con el foco en «Reintentar».
+   */
+  const llegoElAvance = async (): Promise<boolean> => {
+    if (envioRef.current?.estado === 'fallo') guardarAutodidacta()
+    await autodidactaGuardadoRef.current
+    if (envioRef.current?.estado !== 'fallo') return true
+    // Mientras se mandaba, el botón no estaba: si todavía no volvió a dibujarse, lo enfoca el efecto.
+    if (reintentarRef.current) reintentarRef.current.focus()
+    else enfocarReintentar.current = true
+    return false
+  }
+  useEffect(() => {
+    if (!falloAutodidacta || !enfocarReintentar.current) return
+    enfocarReintentar.current = false
+    reintentarRef.current?.focus()
+  }, [falloAutodidacta])
   const volverAlPlanPorAtras = async (programId: number) => {
     if (yendoAlPlan.current) return
     yendoAlPlan.current = true
@@ -952,7 +971,7 @@ export function ResultsScreen() {
             materiaId={config.autodidacta.programId}
             esperar={autodidactaGuardado}
             irA={async (destino) => {
-              await autodidactaGuardadoRef.current
+              if (!(await llegoElAvance())) return
               await soltarLaEntrada()
               resetQuiz()
               window.location.assign(destino)
@@ -1160,7 +1179,7 @@ export function ResultsScreen() {
                 onClick={async (e) => {
                   e.preventDefault()
                   const destino = e.currentTarget.href
-                  await autodidactaGuardadoRef.current
+                  if (!(await llegoElAvance())) return
                   await soltarLaEntrada()
                   resetQuiz()
                   window.location.assign(destino)
