@@ -20,7 +20,7 @@ vi.mock('@/lib/db', () => {
 })
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: () => { m.avisos++ } }))
 
-import { beneficiosAntesDeBorrar, beneficiosDeAntes, consultasQueConservanLosBeneficios, recuperarBeneficiosAlVolver } from './beneficios-de-cuentas-borradas-server'
+import { beneficiosAntesDeBorrar, beneficiosDeAntes, consultaDeLoGuardado, consultasQueConservanLosBeneficios, recuperarBeneficiosAlVolver } from './beneficios-de-cuentas-borradas-server'
 import { marcaDeCuentaBorrada } from './marca-de-cuenta-borrada'
 
 beforeEach(() => {
@@ -73,6 +73,19 @@ describe('recuperarBeneficiosAlVolver', () => {
     m.filas = { 'SELECT 1 FROM cuentas_borradas': Object.assign(new Error('x'), { code }) }
     await expect(recuperarBeneficiosAlVolver('u2', 'a@x.com')).resolves.toBeUndefined()
     expect(m.avisos).toBe(avisos)
+  })
+})
+
+describe('el plazo de un año (O6)', () => {
+  it('mirar qué hay olvida lo que ya venció, de cualquiera, y no devuelve lo vencido', () => {
+    const { texto, valores } = consultaDeLoGuardado('m') as unknown as Consulta
+    expect(texto).toMatch(/UPDATE cuentas_borradas SET beneficios = '\{\}'::jsonb WHERE beneficios <> '\{\}'::jsonb AND borrada_el <= /)
+    expect(texto).toMatch(/SELECT 1 FROM cuentas_borradas WHERE marca = \? .*AND borrada_el > /)
+    expect(valores).toEqual([365, 'm', 365])
+  })
+  it('borrar otra vez la cuenta vuelve a contar el año', () => {
+    const [c] = consultasQueConservanLosBeneficios('ana@example.com', { pago: true }) as unknown as Consulta[]
+    expect(c.texto).toContain('SET borrada_el = NOW()')
   })
 })
 

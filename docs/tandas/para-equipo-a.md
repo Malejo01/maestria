@@ -176,6 +176,8 @@ No es de B por archivo: la lista «Mis materias» y la materia están en `app/(a
 
 ## 29. J6: borrar la cuenta y volver no devuelve beneficios (29/12)
 
+**30/12, O6 y O7 de Mauro:** lo guardado se borra al año si la persona no vuelve, y las materias borradas siguen ocupando lugar en el tope de 5. `beneficiosDeAntes(userId)` no cambia: no tienen que hacer nada distinto.
+
 **Hecho por B (`loopB3/eqe5`, migración 088):**
 - Al borrar, B guarda por la marca de H6 los códigos usados, si hubo un pago aprobado y cuántas materias personales con algún uso había. Al volver lo pasa a la cuenta nueva.
 - **Códigos de descuento:** B vuelve a crear las filas de `codigos_descuento_usos`, con la fecha del primer uso. Falta una cosa de ustedes, el punto 0.
