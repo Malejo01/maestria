@@ -6077,6 +6077,10 @@ export const BANCO = {
   reportada: (fecha: string) => `Un alumno la reportó el ${fecha}. Revisala antes de volver a usarla. El motivo está en la página del grupo.`,
   reportadas: (n: number, fecha: string) => `${contar(n, 'alumno', 'alumnos')} la reportaron; el último, el ${fecha}. Revisala antes de volver a usarla. El motivo está en la página del grupo.`,
   cargando: 'Cargando el banco…',
+  /** Borrador L69 · El banco lee primero lo más nuevo. */
+  soloLasNuevas: 'Estás viendo lo de tus tareas más nuevas. Para buscar también en las anteriores, tocá «Ver más».',
+  /** Borrador L69. */
+  verMas: 'Ver más',
   sumarCon: (n: number) => (n === 0 ? 'Sumar del banco' : n === 1 ? 'Del banco: 1 pregunta' : `Del banco: ${n} preguntas`),
   elegirTitulo: 'Elegí preguntas del banco',
   elegirDetalle: 'Las que elijas van en la tarea tal cual; MaestrIA arma las que faltan para llegar a la cantidad, sin repetir.',

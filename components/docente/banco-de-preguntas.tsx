@@ -13,7 +13,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formulaATexto } from '@/lib/formula-a-texto'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
-import { filtrosDentroDeLasFacetas } from '@/lib/banco'
+import { filtrosDentroDeLasFacetas, LEER_DEL_BANCO, MAX_LEER_DEL_BANCO } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -39,6 +39,8 @@ interface RespuestaDelBanco {
   preguntas: PreguntaDelBanco[]
   total: number
   facetas: Facetas
+  /** L69-6: quedan preguntas más viejas sin leer. */
+  hayMas?: boolean
 }
 export interface FiltrosEnPantalla {
   texto: string
@@ -141,14 +143,17 @@ export function ListaDelBanco({
   const [aviso, setAviso] = useState('')
   const [datos, setDatos] = useState<RespuestaDelBanco | null>(null)
   const [cargando, setCargando] = useState(true)
+  // L69-6: cuántas preguntas de las tareas se leen; «Ver más» lo sube.
+  const [leer, setLeer] = useState(LEER_DEL_BANCO)
   // C563: la última carga falló (lo que hubiera en pantalla es de otro filtro: no se muestra).
   const [fallo, setFallo] = useState(false)
   const consulta = useMemo(() => {
     const q = new URLSearchParams()
     const todos = { ...f, ...fijos }
     for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion', 'guardadas', 'aviso'] as const) if (todos[k]) q.set(k, String(todos[k]))
+    if (leer > LEER_DEL_BANCO) q.set('leer', String(leer))
     return q.toString()
-  }, [f, fijos])
+  }, [f, fijos, leer])
 
   // La función llega por prop y cambia en cada render del padre: se lee desde una ref para no volver a pedir el banco por eso.
   const alCargarRef = useRef(onCargada)
@@ -391,6 +396,14 @@ export function ListaDelBanco({
           )
         })}
       </ul>
+      {datos?.hayMas && !fallo && leer < MAX_LEER_DEL_BANCO && (
+        <div className="space-y-2" data-ver-mas>
+          <p className="nota text-texto-suave">{T.soloLasNuevas}</p>
+          <Boton variante="secundario" disabled={cargando} onClick={() => setLeer((n) => n + LEER_DEL_BANCO)}>
+            {T.verMas}
+          </Boton>
+        </div>
+      )}
       {/* LS444 · Sacar del banco no se deshace: pide confirmación con la pregunta y el foco empieza en «No, dejarla». */}
       <ConfirmarAccion
         abierto={sacando !== null}

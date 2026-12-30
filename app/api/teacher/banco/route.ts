@@ -3,6 +3,7 @@ import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { contarEnElBanco, leerBanco } from '@/lib/banco-server'
 import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
+import { leerDeLaUrl } from '@/lib/banco'
 import { QUESTION_TYPE_VALUES } from '@/lib/quiz-generation'
 import type { QuestionType } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
@@ -43,6 +44,8 @@ export async function GET(req: Request) {
       return NextResponse.json({ total: null })
     }
   }
+  // L69-6: «Ver más» sube cuántas se leen; lo que se lee es lo que se puede mostrar.
+  const leer = leerDeLaUrl(q.get('leer'))
   try {
     return NextResponse.json(
       await leerBanco(teacher.id, {
@@ -55,7 +58,7 @@ export async function GET(req: Request) {
         conAviso: q.get('aviso') === '1',
         ...(claves !== null ? { claves: clavesDeLaUrl(claves.split(',')) } : {}),
         valoracion: valoracion === 'arriba' || valoracion === 'abajo' || valoracion === 'sin' ? valoracion : null,
-      }),
+      }, leer, leer),
     )
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco', operation: 'GET' })

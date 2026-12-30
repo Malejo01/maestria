@@ -15,6 +15,19 @@ import { avisosDeClave } from '@/lib/avisos-de-clave'
 
 export type Valoracion = 'arriba' | 'abajo' | 'sin'
 
+/**
+ * L69-6 · Cuántas preguntas de las tareas lee el banco de una (las más nuevas) y hasta cuántas con «Ver más». Cada una viaja
+ * con todo su JSON desde la base: leer las 3.000 en cada apertura era tráfico de sobra.
+ */
+export const LEER_DEL_BANCO = 300
+export const MAX_LEER_DEL_BANCO = 3000
+
+/** El tope pedido en la URL, entre el de arranque y el máximo. */
+export function leerDeLaUrl(crudo: string | null): number {
+  const n = Math.trunc(Number(crudo))
+  return Number.isFinite(n) ? Math.min(MAX_LEER_DEL_BANCO, Math.max(LEER_DEL_BANCO, n)) : LEER_DEL_BANCO
+}
+
 /** Una fila cruda: una pregunta de un cuestionario, con su materia y su pulgar. */
 export interface FilaDelBanco {
   quizId: number

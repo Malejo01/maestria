@@ -3,17 +3,27 @@ import { leerGuardadas } from '@/lib/banco-guardadas-server'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
-import { armarBanco, facetasDelBanco, marcasPorHuella, unidadesDelPrograma, type ReporteDeLaPregunta, type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
+import { armarBanco, facetasDelBanco, LEER_DEL_BANCO, marcasPorHuella, unidadesDelPrograma, type ReporteDeLaPregunta, type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
 
 /**
  * Ronda W · W1 — El banco de preguntas del docente, leído de sus cuestionarios
  * (`teacher_quizzes.questions`) con los pulgares de O8. Sin migración: si un
  * día hace falta un índice para que sea rápido, se agrega aparte. Las
  * materias de ejemplo (V2) no entran.
+ *
+ * L69-6 · De las tareas no se lee todo: con `claves`, justo esas preguntas; si no, las `leer` más nuevas (de la materia
+ * pedida, si hay una) y `hayMas` dice que quedan más viejas. Las guardadas se leen todas.
  */
-export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}, limite = 300) {
-  const [filas, programas, guardadas, reportes] = await Promise.all([
-    sql`
+export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}, limite: number = LEER_DEL_BANCO, leer: number = LEER_DEL_BANCO) {
+  const claves = filtros.claves
+  const materiaId = filtros.materiaId ?? null
+  const dePartes = (claves ?? []).map((c) => /^(\d+):(\d+)$/.exec(c)).filter((m) => m !== null)
+  const conGuardadas = !claves || claves.some((c) => c.startsWith('g:'))
+  const [leidas, programas, guardadas, reportes, conTareas] = await Promise.all([
+    claves
+      ? dePartes.length === 0
+        ? Promise.resolve([] as Record<string, unknown>[])
+        : (sql`
       SELECT q.id AS quiz_id, (e.indice - 1)::int AS indice, q.title, q.teacher_program_id, q.subject_name, q.created_at, e.pregunta,
              (SELECT v.valor FROM pregunta_valoraciones v
                WHERE v.docente_id = ${docenteId} AND v.teacher_quiz_id = q.id AND v.indice = e.indice - 1 LIMIT 1) AS valor
@@ -22,23 +32,51 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END)
         WITH ORDINALITY AS e(pregunta, indice)
       WHERE q.user_id = ${docenteId}
+        AND (q.id, (e.indice - 1)::int) IN (
+          SELECT * FROM unnest(${dePartes.map((m) => Number(m[1]))}::int[], ${dePartes.map((m) => Number(m[2]))}::int[]))
         AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false) = false
-      ORDER BY q.created_at DESC
-      LIMIT 3000
-    ` as unknown as Promise<Record<string, unknown>[]>,
+    ` as unknown as Promise<Record<string, unknown>[]>)
+      : (sql`
+      SELECT q.id AS quiz_id, (e.indice - 1)::int AS indice, q.title, q.teacher_program_id, q.subject_name, q.created_at, e.pregunta,
+             (SELECT v.valor FROM pregunta_valoraciones v
+               WHERE v.docente_id = ${docenteId} AND v.teacher_quiz_id = q.id AND v.indice = e.indice - 1 LIMIT 1) AS valor
+      FROM teacher_quizzes q
+      LEFT JOIN teacher_programs p ON p.id = q.teacher_program_id
+      CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END)
+        WITH ORDINALITY AS e(pregunta, indice)
+      WHERE q.user_id = ${docenteId}
+        AND (${materiaId}::int IS NULL OR q.teacher_program_id = ${materiaId})
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
+        AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false) = false
+      ORDER BY q.created_at DESC, q.id DESC, e.indice
+      LIMIT ${leer + 1}
+    ` as unknown as Promise<Record<string, unknown>[]>),
     sql`
       SELECT id, subject_name, nivel, grado, units FROM teacher_programs
       WHERE user_id = ${docenteId} AND COALESCE((to_jsonb(teacher_programs) ->> 'ejemplo')::boolean, false) = false
     ` as unknown as Promise<{ id: number; subject_name: string; nivel?: string | null; grado?: string | null; units: unknown }[]>,
     // AP3: las guardadas se suman; sin la 061 es [] y el banco queda como antes.
-    leerGuardadas(docenteId).catch(() => []),
+    conGuardadas ? leerGuardadas(docenteId).catch(() => []) : Promise.resolve([]),
     // CR4: las marcas son accesorias; si esta lectura falla, el Banco sale igual y sin marcas (y el error queda registrado).
-    leerReportadas(docenteId).catch((error) => {
-      captureRouteFailure(error, { endpoint: 'lib/banco-server', operation: 'leerReportadas' })
-      return [] as ReporteDeLaPregunta[]
-    }),
+    // Con `claves` (Armar) las marcas no se muestran: no se leen.
+    claves
+      ? Promise.resolve([] as ReporteDeLaPregunta[])
+      : leerReportadas(docenteId).catch((error) => {
+          captureRouteFailure(error, { endpoint: 'lib/banco-server', operation: 'leerReportadas' })
+          return [] as ReporteDeLaPregunta[]
+        }),
+    // L69-6: las materias que tienen preguntas, para el selector: la lectura de arriba ya no las recorre todas. Solo ids.
+    claves
+      ? Promise.resolve([] as { id: number }[])
+      : (sql`
+      SELECT DISTINCT teacher_program_id AS id FROM teacher_quizzes
+      WHERE user_id = ${docenteId} AND teacher_program_id IS NOT NULL AND COALESCE((to_jsonb(teacher_quizzes) ->> 'borrador')::boolean, false) = false
+        AND jsonb_typeof(questions) = 'array' AND questions <> '[]'::jsonb
+    ` as unknown as Promise<{ id: number }[]>),
   ])
+  const hayMas = !claves && leidas.length > leer
+  const filas = hayMas ? leidas.slice(0, leer) : leidas
   const unidades: UnidadesPorMateria = new Map(programas.map((p) => [Number(p.id), unidadesDelPrograma(p.units)]))
   // BD7: con la etiqueta que distingue dos materias del mismo nombre.
   const nombreDe = new Map(opcionesDeMaterias(programas).map((m) => [m.id, m.nombre]))
@@ -58,7 +96,12 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
   const filtrado = armarBanco(crudas, unidades, filtros, marcas)
-  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad }) }
+  const facetas = facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad })
+  for (const { id } of conTareas) {
+    const nombre = nombreDe.get(Number(id))
+    if (nombre !== undefined && !facetas.materias.some((m) => m.id === Number(id))) facetas.materias.push({ id: Number(id), nombre })
+  }
+  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas, hayMas }
 }
 
 /**
