@@ -10,6 +10,7 @@ Sin migraciones ni variables. Plan: `docs/tandas/tanda-eqi-2026-12-30.md`.
 
 ## Verificación
 
-VERIFICACION_EQI
+- Suite completa: 21.209 en verde, 0 en rojo y 14 salteados. Tipos y build bien.
+- En el navegador contra staging, a 390 y 1280 px: 6 de 6 (`eqi3`, `eqh1`, `eqh2`). La barra mide menos de 100 px y nada enfocado queda debajo. El portal del instituto se probó solo con tests unitarios.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
