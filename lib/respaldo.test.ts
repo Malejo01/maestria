@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anonimizarRespaldo, faltaParaRespaldar, nombreDelRespaldo, pedidoAutorizado, respaldosABorrar, respaldoValido, resumenDelRespaldo, TABLAS_CRITICAS, hijasAlcanzadasPorCascade } from './respaldo'
+import { anonimizarRespaldo, faltaParaRespaldar, nombreDelRespaldo, pedidoAutorizado, respaldosABorrar, respaldoValido, soltarClavesSinMadre, resumenDelRespaldo, TABLAS_CRITICAS, hijasAlcanzadasPorCascade } from './respaldo'
 
 const AHORA = new Date('2026-11-23T06:30:00Z')
 const hace = (dias: number) => new Date(AHORA.getTime() - dias * 86_400_000).toISOString()
@@ -94,5 +94,27 @@ describe('LS305c · qué alcanza un TRUNCATE ... CASCADE', () => {
   })
   it('sigue por las nietas de lo que alcanza', () => {
     expect(hijasAlcanzadasPorCascade(fks, ['users'])).toEqual(['mails_preferencias', 'quiz_answers', 'quiz_attempts'])
+  })
+})
+
+describe('soltarClavesSinMadre', () => {
+  const claves = [
+    { hija: 'teacher_programs', columna: 'curso_id', madre: 'cursos_institucion', puedeQuedarVacia: true },
+    { hija: 'teacher_programs', columna: 'user_id', madre: 'users', puedeQuedarVacia: true },
+    { hija: 'subjects', columna: 'otra_id', madre: 'no_viene', puedeQuedarVacia: false },
+  ]
+  const tablas = { users: [{ id: 'ana' }], teacher_programs: [{ id: 1, user_id: 'ana', curso_id: 7 }, { id: 2, user_id: 'ana', curso_id: null }], subjects: [{ id: 3, otra_id: 9 }] }
+
+  it('vacía solo lo que apunta a una tabla que no viene, y lo cuenta', () => {
+    const r = soltarClavesSinMadre(tablas, claves)
+    expect(r.tablas.teacher_programs).toEqual([{ id: 1, user_id: 'ana', curso_id: null }, { id: 2, user_id: 'ana', curso_id: null }])
+    expect(r.sueltas).toEqual([{ hija: 'teacher_programs', columna: 'curso_id', madre: 'cursos_institucion', filas: 1 }])
+  })
+  it('una columna obligatoria no se toca, y el respaldo original tampoco', () => {
+    expect(soltarClavesSinMadre(tablas, claves).tablas.subjects).toEqual([{ id: 3, otra_id: 9 }])
+    expect(tablas.teacher_programs[0].curso_id).toBe(7)
+  })
+  it('si la tabla viene en el respaldo, el vínculo queda', () => {
+    expect(soltarClavesSinMadre({ ...tablas, cursos_institucion: [{ id: 7 }] }, claves).sueltas).toEqual([])
   })
 })

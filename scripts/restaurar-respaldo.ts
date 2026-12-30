@@ -30,7 +30,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { createInterface } from 'node:readline/promises'
 import { Pool } from '@neondatabase/serverless'
-import { anonimizarRespaldo, hijasAlcanzadasPorCascade, PREFIJO_RESPALDO, respaldoValido, resumenDelRespaldo, TABLAS_CRITICAS, type Respaldo } from '../lib/respaldo'
+import { anonimizarRespaldo, hijasAlcanzadasPorCascade, PREFIJO_RESPALDO, respaldoValido, resumenDelRespaldo, soltarClavesSinMadre, TABLAS_CRITICAS, type ClaveForanea, type Respaldo } from '../lib/respaldo'
+import { CLAVES_FORANEAS, insertarPorVueltas } from './lib/insertar-respaldo'
 import { normalizeNeonHost } from './lib/db-target'
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
@@ -146,39 +147,13 @@ async function main() {
       await cliente.query(`TRUNCATE ${tablas.map((t) => `"${t}"`).join(', ')} CASCADE`)
     }
 
-    // Por tandas; lo que choca con una clave de otra tabla (o de sí misma, como users → users) se reintenta después.
-    let pendientes: { tabla: string; filas: Record<string, unknown>[] }[] = tablas.map((t) => ({ tabla: t, filas: respaldo.tablas[t] }))
-    for (let vuelta = 1; vuelta <= 6 && pendientes.length; vuelta++) {
-      const siguen: typeof pendientes = []
-      for (const { tabla, filas } of pendientes) {
-        const quedan: Record<string, unknown>[] = []
-        for (let i = 0; i < filas.length; i += 500) {
-          const tanda = filas.slice(i, i + 500)
-          await cliente.query('SAVEPOINT tanda')
-          try {
-            await cliente.query(`INSERT INTO "${tabla}" SELECT * FROM json_populate_recordset(NULL::"${tabla}", $1::json) ON CONFLICT DO NOTHING`, [JSON.stringify(tanda)])
-            await cliente.query('RELEASE SAVEPOINT tanda')
-          } catch (error) {
-            await cliente.query('ROLLBACK TO SAVEPOINT tanda')
-            if ((error as { code?: string }).code !== '23503') throw error
-            // Fila por fila: las que todavía no tienen su madre, para la próxima vuelta.
-            for (const fila of tanda) {
-              await cliente.query('SAVEPOINT fila')
-              try {
-                await cliente.query(`INSERT INTO "${tabla}" SELECT * FROM json_populate_recordset(NULL::"${tabla}", $1::json) ON CONFLICT DO NOTHING`, [JSON.stringify([fila])])
-                await cliente.query('RELEASE SAVEPOINT fila')
-              } catch (e) {
-                await cliente.query('ROLLBACK TO SAVEPOINT fila')
-                if ((e as { code?: string }).code !== '23503') throw e
-                quedan.push(fila)
-              }
-            }
-          }
-        }
-        if (quedan.length) siguen.push({ tabla, filas: quedan })
-      }
-      pendientes = siguen
-    }
+    // Una columna que apunta a una tabla que el respaldo no trae (hoy, `teacher_programs` → `programas_compartidos` y
+    // `cursos_institucion`): sin soltarla, esas filas no entran, arrastran a sus hijas y se cancela todo.
+    const claves = (await cliente.query(CLAVES_FORANEAS)).rows as ClaveForanea[]
+    const { tablas: aInsertar, sueltas } = soltarClavesSinMadre(respaldo.tablas, claves)
+    for (const x of sueltas) console.log(`\nOJO: ${x.filas} filas de ${x.hija} pierden su ${x.columna}: el respaldo no trae ${x.madre}. El valor sigue en el archivo.`)
+
+    const pendientes = await insertarPorVueltas(cliente, tablas, aInsertar)
     if (pendientes.length) throw new Error(`Quedaron filas sin poder insertar: ${pendientes.map((p) => `${p.tabla} (${p.filas.length})`).join(', ')}`)
 
     // Las secuencias, al máximo de cada id (sólo las tablas que tienen una columna `id`).

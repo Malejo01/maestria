@@ -256,6 +256,8 @@ npx tsx scripts/restaurar-respaldo.ts --ultimo --destino="${urlDeLaBaseNueva}" -
 
 En staging, con datos, además pide `--reemplazar` y que escribas `REEMPLAZAR`. Para un día puntual: `--blob=respaldos-json/maestria-2026-11-23.json.gz`. Con un archivo ya bajado: `--archivo=ruta.json.gz`.
 
+**Qué no vuelve:** institutos, sus cursos, programas compartidos, el banco del programa y las preguntas guardadas no están en este respaldo (sí en el `pg_dump` del §3). Las materias que cuelgan de un programa compartido o de un curso vuelven sin ese vínculo, y el script dice cuántas son. Antes del 30/12/2026 esas materias hacían cancelar la restauración entera.
+
 El script inserta en el orden de `TABLAS_CRITICAS` (madres antes que hijas). Lo que choca con una clave de otra fila (como `users → users`) se reintenta en otra vuelta. Al final pone las secuencias al máximo `id` y muestra cuántas filas quedaron por tabla contra las del respaldo.
 
 **Probado (23/11/2026)**: se armó el respaldo de staging (27 tablas contadas entonces, 420 KB comprimido, 10 s) y se hizo el ensayo sobre staging: vació, insertó y contó las 27 tablas, todas con la misma cantidad que el respaldo, y deshizo todo (ROLLBACK). Staging quedó igual.
