@@ -68,7 +68,7 @@ const pendiente = (id: string, cierraEl?: string) =>
 
 describe('EQD5.2 revisión · sesión vencida', () => {
   it('en resultados la frase de la tarea cerrada no sale dos veces', () => {
-    expect(fuente('components/results-screen.tsx')).toContain('estado={yaCerroSinSesion ? undefined : estadoDeGuardado}')
+    expect(fuente('components/results-screen.tsx')).toMatch(/estado=\{yaCerroSinSesion \|\| .*\? undefined : estadoDeGuardado\}/)
   })
 
   it('con entregas mezcladas no promete mandar todas', () => {
