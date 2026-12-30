@@ -1,0 +1,100 @@
+/**
+ * L69 · Corre contra la base las consultas nuevas del banco (L69-6) y de la lista de tareas (L69-5), que se escribieron sin base,
+ * y dice de cada una filas, bytes aproximados y tiempo. Solo conteos: nunca ids, nombres ni contenido.
+ *
+ *   npx tsx scripts/qa/probar-sql-l69.ts            (staging por defecto)
+ *
+ * Solo lectura: `prenderSoloLectura()` manda cada consulta en una transacción READ ONLY. Contra producción se niega.
+ */
+import { neonConfig } from '@neondatabase/serverless'
+import { resolveDbTarget } from '../lib/db-target'
+import { prenderSoloLectura, sql } from '../../lib/db'
+import { leerBanco } from '../../lib/banco-server'
+import { leerTareasDelDocente } from '../../lib/tareas-del-docente-server'
+import { anotando, consultaDeMedida, nombreDeConsulta, type Pedido } from './lib/medir-consultas'
+
+async function run() {
+  if (!process.argv.some((a) => a.startsWith('--env='))) process.argv.push('--env=staging')
+  const destino = await resolveDbTarget({ action: 'prueba del SQL de L69 (solo lectura)', destructive: false })
+  if (destino.isRealProduction) throw new Error('Este script no corre contra producción.')
+  process.env.DATABASE_URL = destino.url
+  prenderSoloLectura()
+
+  // La docente con más preguntas guardadas: el peor caso. Su id no se imprime.
+  const [elegida] = (await sql`
+    SELECT user_id, COUNT(*)::int AS tareas FROM teacher_quizzes
+    GROUP BY user_id ORDER BY SUM(CASE WHEN jsonb_typeof(questions) = 'array' THEN jsonb_array_length(questions) ELSE 0 END) DESC LIMIT 1
+  `) as { user_id: string; tareas: number }[]
+  if (!elegida) throw new Error('No hay ninguna tarea guardada en esta base.')
+  const docente = elegida.user_id
+  const [materia] = (await sql`
+    SELECT teacher_program_id AS id FROM teacher_quizzes WHERE user_id = ${docente} AND teacher_program_id IS NOT NULL
+    GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1
+  `) as { id: number }[]
+
+  const pedidos: Pedido[] = []
+  neonConfig.fetchFunction = anotando(fetch, pedidos)
+  let fallas = 0
+
+  async function probar<T>(nombre: string, correr: () => Promise<T>): Promise<T | null> {
+    pedidos.length = 0
+    const desde = performance.now()
+    let salida: T | null = null
+    let cayo: string | null = null
+    try {
+      salida = await correr()
+    } catch (error) {
+      cayo = (error as { code?: string }).code ?? 'error sin código'
+    }
+    const total = performance.now() - desde
+    const hechos = [...pedidos]
+    const filas: Record<string, unknown>[] = []
+    for (const p of hechos) {
+      for (const c of p.consultas) {
+        const fila: Record<string, unknown> = { consulta: nombreDeConsulta(c.query), ms: Math.round(p.ms), filas: '', bytes: '', error: p.error ?? '' }
+        if (p.error) fallas++
+        else {
+          try {
+            const [m] = (await sql.query(consultaDeMedida(c.query), c.params)) as { filas: number; bytes: string }[]
+            fila.filas = m.filas
+            fila.bytes = Number(m.bytes)
+          } catch (error) {
+            fila.error = `al medir: ${(error as { code?: string }).code ?? '?'}`
+          }
+        }
+        filas.push(fila)
+      }
+    }
+    if (cayo) fallas++
+    const bytes = filas.reduce((n, f) => n + (Number(f.bytes) || 0), 0)
+    console.log(`\n== ${nombre}: ${cayo ? `FALLÓ (${cayo})` : 'corrió'} · ${Math.round(total)} ms · ${bytes} bytes`)
+    console.table(filas)
+    return salida
+  }
+
+  console.log(`Docente con más preguntas: ${elegida.tareas} tareas.`)
+  const apertura = await probar('Banco, apertura', () => leerBanco(docente))
+  if (apertura) console.log(`preguntas: ${apertura.total} · hay más: ${apertura.hayMas ? 'sí' : 'no'}`)
+  await probar('Banco, «Ver más» (600)', () => leerBanco(docente, {}, 600, 600))
+  if (materia) await probar('Banco, una materia', () => leerBanco(docente, { materiaId: Number(materia.id) }))
+  // Las claves de la apertura, hasta 50: lo que lleva una tarea.
+  const claves = (apertura?.preguntas ?? []).slice(0, 50).map((p) => p.clave)
+  if (claves.length > 0) {
+    const r = await probar(`Banco, claves= (${claves.length})`, () => leerBanco(docente, { claves }))
+    if (r && r.preguntas.length !== claves.length) {
+      fallas++
+      console.log(`FALLA: se pidieron ${claves.length} claves y volvieron ${r.preguntas.length}.`)
+    }
+  }
+  await probar('Lista de tareas del panel (resumen y mandadas)', () => leerTareasDelDocente(docente, { resumen: true, conMandadas: true }))
+  await probar('Lista de tareas, solo resumen', () => leerTareasDelDocente(docente, { resumen: true }))
+
+  console.log(fallas === 0 ? '\nTodas corrieron.' : `\n${fallas} falla(s).`)
+  if (fallas > 0) process.exitCode = 1
+}
+
+run().catch((e) => {
+  // Solo el código o el mensaje propio: un error de la base puede citar datos.
+  console.error((e as { code?: string }).code ?? (e instanceof Error ? e.message : String(e)))
+  process.exit(1)
+})
