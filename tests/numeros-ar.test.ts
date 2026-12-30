@@ -18,6 +18,7 @@ const TOFIXED_REVISADOS = [
   'lib/moodle-export.ts',
   'lib/moodle-xml.ts',
   'lib/answer-grading.ts', // nota que se guarda (Number(...toFixed(2)))
+  'lib/cuenta-de-respuestas.ts', // la misma nota: EQF2 la separó de answer-grading
   'lib/store.ts', // promedio que se guarda
   'components/quiz-overlay.tsx', // nota que se guarda
   'app/admin/ai-usage/page.tsx', // `toFixed(0)`: un entero
@@ -38,7 +39,7 @@ function malFormateados(codigo: string, rel: string): string[] {
   for (const linea of codigo.split('\n')) {
     if (/^\s*(\/\/|\*|\/\*)/.test(linea)) continue
     if (/\.toFixed\(/.test(linea) && !TOFIXED_REVISADOS.includes(rel) && !rel.startsWith('lib/qa/')) malos.push(linea.trim())
-    else if (/currency: 'ARS'/.test(linea) && rel !== 'lib/numeros.ts') malos.push(linea.trim())
+    else if (/currency: 'ARS'/.test(linea) && rel !== 'lib/formato-de-numero.ts') malos.push(linea.trim())
     else if (/\.toLocaleString\(\s*(\)|undefined)/.test(linea)) malos.push(linea.trim())
     else if (/Intl\.NumberFormat\(\s*(\)|undefined|['"](?!es-AR))/.test(linea)) malos.push(linea.trim())
   }
@@ -69,6 +70,6 @@ describe('números en formato argentino (LS362)', () => {
     expect(malFormateados("v.toLocaleString('es-AR', { maximumFractionDigits: 0 })", 'lib/x.ts')).toHaveLength(0)
     expect(malFormateados("new Intl.NumberFormat('es-AR', {})", 'lib/x.ts')).toHaveLength(0)
     expect(malFormateados("{ style: 'currency', currency: 'ARS' }", 'app/admin/salud/page.tsx')).toHaveLength(1)
-    expect(malFormateados("{ style: 'currency', currency: 'ARS' }", 'lib/numeros.ts')).toHaveLength(0)
+    expect(malFormateados("{ style: 'currency', currency: 'ARS' }", 'lib/formato-de-numero.ts')).toHaveLength(0)
   })
 })

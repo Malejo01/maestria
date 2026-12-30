@@ -29,7 +29,7 @@ describe('AG8 · textos de la práctica sin cuenta', () => {
 
   it('la entrada del visitante y el cierre de la muestra son los del encargo', () => {
     expect(T.muestra.entrada).toBe('Probá cómo es')
-    expect(T.muestra.cierre).toBe('Así se ve una tarea. Creá tu cuenta para armar las tuyas.')
+    expect(T.muestra.cierre).toBe('Así se ve una tarea. ¿Para qué querés tu cuenta?')
   })
 
   it('la muestra dice que no guarda nada, sin hablar de IA (AG6: sin jerga)', () => {

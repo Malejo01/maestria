@@ -10,7 +10,8 @@ Sin migraciones ni variables. Plan y resultados: `docs/tandas/tanda-eqf-2026-12-
 
 ## Verificación
 
-- SUITE_EQF
+- Suite completa (`eacfec769`): 21.186 bien, 2 en rojo y 14 salteados. Los dos rojos eran guardias desactualizadas por esta tanda (un texto de «Probar» y dos funciones que cambiaron de archivo); corregidas, pasan solas. Tipos y build bien.
+- «Mis tareas»: de 504 a 495 KB de JavaScript comprimido.
 - En el navegador contra staging: `eqf1-lo-que-axe-no-mira`, `eqf4-lo-que-axe-no-mira-docente`, `ls70-teclado`, `ls73-teclado-docente`, `eqf5-la-docente-prueba-y-abre-su-link`, `eqf7-el-alumno-que-llega` y `eqc3-accesibilidad-alumno`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
