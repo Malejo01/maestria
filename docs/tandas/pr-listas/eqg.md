@@ -9,7 +9,8 @@ Sin migraciones ni variables. Plan y resultados: `docs/tandas/tanda-eqg-2026-12-
 
 ## Verificación
 
-- Tipos bien. Suite completa y build: PENDIENTE (completar antes de abrir la PR).
-- En el navegador contra staging: `eqg1-la-docente-del-anuncio` (390 px) y `portada`.
+- Suite completa (`0908a6bcd`): 21.198 bien, 1 en rojo y 14 salteados. El rojo era una guardia que comparaba una línea exacta; ajustada, pasa. Tipos y build bien.
+- En el navegador contra staging, 9 de 9: `eqg1-la-docente-del-anuncio` (390 px), `portada`, `az-primera-vez` y `eqf7-el-alumno-que-llega`.
+- Los resultados de «Me preparo solo» están probados solo con tests unitarios.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
