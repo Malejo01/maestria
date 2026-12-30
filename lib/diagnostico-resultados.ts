@@ -54,7 +54,8 @@ export function preguntasDelCuestionario(
   return conIdsUnicos(preguntas).map((cruda, indice) => {
     const pregunta = (cruda ?? {}) as { id?: unknown; topic?: unknown; topicName?: unknown }
     const tema = temaDePregunta(pregunta, temas)
-    const anterior = cruda === preguntas[indice] ? {} : { idAnterior: String((preguntas[indice] as { id: string }).id) }
+    const idGuardado = (preguntas[indice] as { id?: unknown } | null)?.id
+    const anterior = cruda === preguntas[indice] || !idGuardado ? {} : { idAnterior: String(idGuardado) }
     return { indice, id: String(pregunta.id ?? `q-${indice}`), temaId: tema.id, temaNombre: tema.nombre, ...anterior }
   })
 }
