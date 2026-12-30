@@ -9,7 +9,7 @@ vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: 
 
 import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
-import { GUARDADO_DEL_RESULTADO as T, RESULTADOS } from '@/lib/textos'
+import { AUTODIDACTA, GUARDADO_DEL_RESULTADO as T, RESULTADOS } from '@/lib/textos'
 import type { Answer, QuizConfig, Question } from '@/lib/types'
 
 /** LS336 · Modo «Me preparo solo»: si el resultado no llega al plan, el alumno lo ve y puede reintentar (antes se tragaba el error). */
@@ -49,6 +49,43 @@ describe('ResultsScreen · el resultado del autodidacta no se guarda', () => {
     act(() => useAppStore.setState({ currentQuiz: { config, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } }))
     render(<ResultsScreen />)
     expect((await screen.findByRole('alert')).textContent).toContain(T.noSeGuardoElAvance)
+  })
+})
+
+describe('EQH2 · «Ver mi plan» con el avance sin guardar', () => {
+  const abrir = (respuestas: number[]) => {
+    const fetchMock = vi.fn(async (url: string) => new Response('{}', { status: String(url).includes('/resultados') ? (respuestas.shift() ?? 500) : 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    act(() => useAppStore.setState({ currentQuiz: { config: { ...config, autodidacta: { programId: 7, tipo: 'diagnostico' } }, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } }))
+    render(<ResultsScreen />)
+    return () => fetchMock.mock.calls.filter((c) => String(c[0]).includes('/resultados')).length
+  }
+  const irAlPlan = () => fireEvent.click(screen.getByRole('link', { name: AUTODIDACTA.verMiPlan }))
+  const sigueAca = () => useAppStore.getState().currentQuiz.answers.length === 1
+
+  it('lo manda de nuevo y, si tampoco llega, se queda con el foco en «Reintentar»', async () => {
+    const envios = abrir([500, 500])
+    await screen.findByRole('alert')
+    irAlPlan()
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(T.reintentar))
+    expect(envios()).toBe(2)
+    expect(sigueAca()).toBe(true)
+  })
+
+  it('si esta vez llega, va al plan', async () => {
+    const envios = abrir([500, 200])
+    await screen.findByRole('alert')
+    irAlPlan()
+    await waitFor(() => expect(sigueAca()).toBe(false))
+    expect(envios()).toBe(2)
+  })
+
+  it('un 400 no lo deja encerrado: reintentar no serviría', async () => {
+    const envios = abrir([400])
+    await screen.findByRole('alert')
+    irAlPlan()
+    await waitFor(() => expect(sigueAca()).toBe(false))
+    expect(envios()).toBe(1)
   })
 })
 
