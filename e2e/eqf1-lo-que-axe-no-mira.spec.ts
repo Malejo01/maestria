@@ -8,7 +8,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { loQueAxeNoMira } from './aa-ayudas'
 import { contenido, sqlDeStaging } from './ayudas'
-import { alumnaConCuenta, BASE, crearGrupoConTarea, HAY_STAGING, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, TEMAS, type Grupo } from './az-ayudas'
+import { alumnaConCuenta, BASE, crearGrupoConTarea, HAY_STAGING, invitadoEnElGrupo, limpiar, MOTIVO_SIN_STAGING, saltearPrimeraVez, TEMAS, type Grupo } from './az-ayudas'
 
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
 test.use({ baseURL: BASE, trace: 'off' })
@@ -104,8 +104,32 @@ test('la tarea: cada tipo de pregunta y los resultados', async () => {
     problemas.push(...(await loQueAxeNoMira(page, `${q.type}, verificada`)))
     await seguir.click()
   }
-  await expect(page.locator('[data-quiz-action-bar]')).toHaveCount(0, { timeout: 60_000 })
+  await expect(barra).toHaveCount(0, { timeout: 60_000 })
   await expect(page.getByRole('heading').first()).toBeVisible()
   problemas.push(...(await loQueAxeNoMira(page, 'resultados')))
+  expect(problemas).toEqual([])
+})
+
+test('EQF3 · quien entra sin cuenta: el link, sus tareas y la práctica', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const problemas: string[] = []
+  const nuevo = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 640 } })
+  contextos.push(nuevo)
+  const entrada = await nuevo.newPage()
+  for (const [ruta, etiqueta] of [[`/aula/${grupo.codigo}`, 'el link del grupo'], ['/sign-in', 'entrar'], ['/', 'la portada'], ['/probar', 'probar'], ['/preparar', 'preparar']] as const) {
+    await entrada.goto(ruta)
+    await expect(entrada.getByRole('heading').first()).toBeVisible({ timeout: 60_000 })
+    problemas.push(...(await loQueAxeNoMira(entrada, etiqueta)))
+  }
+  const invitado = await invitadoEnElGrupo(browser, grupo.codigo, 'Bruno')
+  ids.push(invitado.id)
+  contextos.push(invitado.contexto)
+  const suya = await invitado.contexto.newPage()
+  for (const ruta of ['/aulas', '/practicar', '/history']) {
+    await suya.goto(ruta)
+    if (ruta === '/aulas') await saltearPrimeraVez(suya)
+    await expect(contenido(suya).getByRole('heading').first()).toBeVisible({ timeout: 60_000 })
+    problemas.push(...(await loQueAxeNoMira(suya, `sin cuenta, ${ruta}`)))
+  }
   expect(problemas).toEqual([])
 })
