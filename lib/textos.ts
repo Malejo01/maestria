@@ -7805,7 +7805,7 @@ export const BUSCADOR_DE_LA_BARRA = {
 } as const
 
 /** AT1 · «Mi cuenta» (`/cuenta`): lo que salió del menú de la cuenta. */
-/** EQE7.1 (K14) · «Tu plan» en Mi cuenta. Borrador: docs/tandas/tanda-eqe7-2026-12-29.md. */
+/** EQE7.1 (K14) · «Tu plan» en Mi cuenta. Textos aprobados (O10): docs/tandas/tanda-eqe7-2026-12-29.md. */
 export const TU_PLAN = {
   titulo: 'Tu plan',
   venceEl: (fecha: string) => `Vence el ${fecha}`,
