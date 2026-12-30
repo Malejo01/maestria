@@ -220,3 +220,51 @@ Los pasos 3 y 4 no son opcionales: sin ellos la branch sigue marcada como produc
 
 - **No hay migraciones automáticas en el deploy.** A propósito: correrlas a mano obliga a mirar qué se está por hacer. Cuando el equipo crezca, revisarlo.
 - **La anonimización no toca el texto generado por IA** (`student_misconceptions.tip`, `student_tips`). Son observaciones sobre errores de aprendizaje, no identificadores — pero si alguna vez el prompt empieza a incluir el nombre del alumno en la respuesta, esto hay que revisarlo.
+
+---
+
+## 7. Cuota de Neon
+
+El 30/12 staging empezó a responder 402: el plan Free da **5 GB de tráfico saliente por proyecto y por mes**, staging y producción son ramas del mismo proyecto, y staging había usado unos 5,2 GB (`main`, unos 0,3 GB). Producción cayó también. El cupo se renueva el 1 a las 00:00 UTC.
+
+Todo lo que una consulta devuelve a un dev server, un script o un e2e que corre en una máquina de trabajo es tráfico saliente.
+
+### Causas probables
+
+Salen de leer el código el 30/12. **No están medidas** (no había base): los tamaños suponen unos 8 KB de JSON por tarea de 10 preguntas.
+
+| # | Causa | Dónde | Estimación grosera |
+|---|---|---|---|
+| 1 | El panel del docente pide **todas** las tareas guardadas **con todas sus preguntas**, sin tope, en cualquier sección. | `components/docente/use-panel-docente.ts:451-459`, `lib/tareas-del-docente-server.ts:75-86`, `app/(app)/teacher/page.tsx:119` | Con 100 tareas acumuladas, 0,8 MB por carga; con 500, 4 MB. A 4 MB, 5 GB son unas 1.250 cargas. **La principal sospechosa.** |
+| 2 | Los e2e comparten la docente del seed y no todos borran lo que crean, así que la causa 1 crece sola. Además se corrieron muchas veces, desde muchos worktrees. | `e2e/ayudas.ts:8`; `scripts/qa/lib/limpiar-staging.ts:48,141-142`: la limpieza **no toca nada de `stg-user-%`**, así que lo que un e2e dejó en la docente del seed queda para siempre | Es el multiplicador de la 1. |
+| 3 | El banco despliega las preguntas de todas las tareas (hasta 3.000 filas) y las unidades de todas las materias. | `lib/banco-server.ts:14-33` | Hasta unos 3 MB por apertura con la cuenta llena. |
+| 4 | «En vivo» consulta cada 10 s y cada vez relee las preguntas, los miembros, las respuestas y el progreso. El `ETag` ahorra entre el servidor y el navegador, **no** entre Neon y el servidor. Las tareas con alguien rindiendo suman otra consulta cada 30 s cada una. | `components/docente/grupo/en-vivo.tsx:16,43-64`, `lib/en-vivo-server.ts:171-178`, `components/docente/grupo/tareas-del-grupo.tsx:341` | 20 a 60 KB por consulta: 7 a 22 MB por hora con una pestaña a la vista. Secundaria. |
+
+Descartadas como principales: el respaldo diario (solo corre en producción), `create-staging-branch.ts` (una vez, y lee sobre todo de producción) y el PDF subido (`app/api/teacher/programs/guide/route.ts:389`, que los e2e simulan).
+
+### Confirmarlo cuando vuelva la base
+
+Una consulta de solo lectura que devuelve cinco filas:
+
+```sql
+SELECT user_id, COUNT(*)::int AS tareas, pg_size_pretty(SUM(octet_length(questions::text))) AS preguntas
+FROM teacher_quizzes GROUP BY user_id ORDER BY SUM(octet_length(questions::text)) DESC LIMIT 5;
+```
+
+### Qué cambiar en cómo trabajamos
+
+- Podar las tareas «E2E» viejas de la docente del seed: hoy ningún script lo hace (`limpiar-staging.ts` la protege). Sumarlo a `scripts/qa/preparar-staging-e2e.ts`, que ya poda el repaso de la alumna de prueba.
+- Limpiar el resto (`scripts/qa/limpiar-staging.ts --env=staging`, que primero solo cuenta; con `--borrar`, borra) al cerrar cada loop.
+- Los e2e que crean tareas usan una docente `eqa-` propia y la borran al final, no la del seed.
+- Correr los e2e que tocan lo que cambió, no la carpeta entera; no dejar pestañas ni dev servers abiertos sin uso.
+- Mirar el tráfico en la consola de Neon al empezar cada loop y parar los e2e al llegar a 3 GB.
+
+### Qué cambiar en el código (pendiente, en este orden)
+
+1. El panel pide la lista con `?resumen=1` (ya existe) y las preguntas solo de la tarea que se abre. «Mis tareas» hoy las usa para contar marcadas y para varias acciones: hay que moverlas.
+2. Tope y «ver más» en la lista de tareas y en el banco.
+3. «En vivo»: preguntar primero si algo cambió (último `actualizada_el` y cantidades) antes de releer todo.
+
+### Opción para Mauro
+
+Un **proyecto de Neon aparte para staging**: staging no podría volver a dejar sin base a producción. Según el aviso de Neon el cupo es por proyecto, así que quizá entre en el plan gratis (confirmarlo en la consola). Es infraestructura y cambia variables en Vercel: no se hace sin su OK. La otra opción es pagar el plan.
