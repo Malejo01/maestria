@@ -6,7 +6,7 @@ import { persist } from 'zustand/middleware'
 import { normalizeQuestions } from './normalize-questions'
 import { conIdsUnicos } from './ids-de-preguntas'
 import { viewerIdConocido } from './viewer-cliente'
-import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from './answer-grading'
+import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from './cuenta-de-respuestas'
 import type {
   UserProgress,
   QuizConfig,

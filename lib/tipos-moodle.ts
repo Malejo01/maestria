@@ -3,6 +3,7 @@ import { partirFormulas } from '@/lib/partir-formulas'
 import type { Answer, GapsQuestion, MatchingQuestion, MissingWordQuestion, MultipleResponseQuestion, OrderingQuestion, Question, QuestionType } from '@/lib/types'
 import { calculadaValida } from '@/lib/calculada'
 import { formatearNumero } from '@/lib/numeros'
+import { TIPOS_MOODLE, type TipoMoodle } from '@/lib/lista-de-tipos'
 
 /**
  * Ronda T · F2 a F7 — Los tipos de pregunta "como en Moodle", en un solo
@@ -13,9 +14,7 @@ import { formatearNumero } from '@/lib/numeros'
  * respuesta corta) siguen donde estaban; estos se suman acá para que cada
  * tipo nuevo toque este archivo, su componente de respuesta y la exportación.
  */
-// W5: el ensayo va con estos ("Más tipos", sólo el docente) aunque Moodle lo tenga desde siempre.
-export const TIPOS_MOODLE = ['multiple_response', 'matching', 'ordering', 'gapselect', 'ddwtos', 'missing_word', 'calculated', 'essay'] as const satisfies readonly QuestionType[]
-export type TipoMoodle = (typeof TIPOS_MOODLE)[number]
+export { TIPOS_MOODLE, type TipoMoodle }
 
 export function esTipoMoodle(tipo: unknown): tipo is TipoMoodle {
   return (TIPOS_MOODLE as readonly string[]).includes(String(tipo))

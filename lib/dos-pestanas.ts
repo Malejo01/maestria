@@ -3,7 +3,7 @@
  * otra, y una podía seguir respondiendo (y volver a entregar) lo que en la otra ya se había entregado.
  */
 import { cargarBorrador, esPractica, guardarBorrador, huellaDePregunta, type Almacen, type Borrador } from './borrador-cuestionario'
-import { isGraded } from './answer-grading'
+import { isGraded } from './cuenta-de-respuestas'
 import type { Answer, Question } from './types'
 
 /** Las dos listas juntas. De una misma pregunta vale la ya guardada (la primera), salvo que esté sin corregir y la otra no. */

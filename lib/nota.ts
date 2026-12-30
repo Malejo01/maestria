@@ -7,7 +7,7 @@
  * Un porcentaje de aciertos no es una nota y no pasa por acá.
  */
 
-import { formatearNumero } from '@/lib/numeros'
+import { formatearNumero } from '@/lib/formato-de-numero'
 
 export const ESCALA_DE_NOTA = 10
 

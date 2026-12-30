@@ -8,7 +8,7 @@
  * conteo de intentos. Se guarda como práctica del grupo (assignment_id NULL,
  * classroom_id del grupo, `practica_extra_id`) y el docente la ve aparte.
  */
-import { TIPOS_MOODLE } from '@/lib/tipos-moodle'
+import { TIPOS_MOODLE } from '@/lib/lista-de-tipos'
 import type { QuestionType } from '@/lib/types'
 
 /** Los tipos del motor (la lista de lib/quiz-generation.ts; ése no se importa acá porque arrastra la IA al navegador). */

@@ -28,7 +28,7 @@ import {
   resumenDeBorrador,
   type Borrador,
 } from '@/lib/borrador-cuestionario'
-import { isGraded } from '@/lib/answer-grading'
+import { isGraded } from '@/lib/cuenta-de-respuestas'
 import { claveDeEntrega, claveDeReinicio, esDeEstasPreguntas, guardarSumando, leerEntrega, marcarReinicio, sumarDeOtraPestana } from '@/lib/dos-pestanas'
 import type { Answer, Question, QuizConfig } from '@/lib/types'
 
