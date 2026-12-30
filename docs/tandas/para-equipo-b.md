@@ -423,3 +423,9 @@ En A, cada pedido a una ruta de IA se prueba pasando el cuerpo que arma la panta
 - **Intento del invitado** (`components/alumno/progreso/intento-del-invitado.tsx`): igual, sin `subject`; y sin perfil, el nivel es el de por defecto.
 - **«Reintentar» en los resultados** (`components/results-screen.tsx`, `handleRetry`): no manda `pedagogyContext`, `subjectUnits` ni `teacherProgramId`, así que lo nuevo se genera sin las preferencias ni el programa (se suma a lo del pase que ya les contamos). La materia, los temas, el año y el nivel sí llegan (`results-screen.l67.test.tsx`, que sumamos al lado, sin tocar el componente).
 - **Aviso:** A agregó `components/results-screen.l67.test.tsx` al lado de su componente. Es solo un test; si cambian lo que pide «Reintentar», ese test es el que lo mira.
+
+## 52. Guardia nueva: quién puede cambiar una nota (L68-3, 30/12)
+
+- `tests/quien-cambia-una-nota.test.ts` vigila toda escritura en `quiz_attempts` o `quiz_answers`, y los borrados de usuarios, grupos, tareas o materias que las arrastran (L64-9 reenvía la nota a Moodle).
+- Si se les pone roja, se arregla sumando la fila en `docs/lti/notas-que-cambian.md` con su clasificación («cambia la nota», «cambia de dueño» o «no le importa a Moodle») y el motivo.
+- Si les molesta, avísennos.
