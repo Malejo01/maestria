@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { ENTRADA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import type { RolElegido } from '@/lib/rol-elegido'
@@ -30,35 +29,17 @@ function Contenido({ rol }: { rol: RolElegido }) {
   )
 }
 
-type Props =
-  /** En la entrada: cada opción lleva al paso de ingreso, con URL propia. */
-  | { hrefDe: (rol: RolElegido) => string; onElegir?: never; deshabilitado?: never }
-  /** En la bienvenida (ya hay sesión): elegir guarda el rol directamente. */
-  | { onElegir: (rol: RolElegido) => void; hrefDe?: never; deshabilitado?: boolean }
-
-export function ElegirRol(props: Props) {
+/** En la bienvenida (ya hay sesión): elegir guarda el rol directamente. La portada ya no lo usa (EQF9). */
+export function ElegirRol({ onElegir, deshabilitado }: { onElegir: (rol: RolElegido) => void; deshabilitado?: boolean }) {
   const roles: RolElegido[] = ['docente', 'alumno']
 
   return (
     <div className="flex flex-col gap-3">
-      {roles.map((rol) => {
-        const clase = cn(BASE, HUECO)
-        return props.hrefDe ? (
-          <Link key={rol} href={props.hrefDe(rol)} className={clase}>
-            <Contenido rol={rol} />
-          </Link>
-        ) : (
-          <button
-            key={rol}
-            type="button"
-            className={cn(clase, 'disabled:opacity-60')}
-            disabled={props.deshabilitado}
-            onClick={() => props.onElegir(rol)}
-          >
-            <Contenido rol={rol} />
-          </button>
-        )
-      })}
+      {roles.map((rol) => (
+        <button key={rol} type="button" className={cn(BASE, HUECO, 'disabled:opacity-60')} disabled={deshabilitado} onClick={() => onElegir(rol)}>
+          <Contenido rol={rol} />
+        </button>
+      ))}
     </div>
   )
 }

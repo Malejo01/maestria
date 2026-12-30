@@ -6,8 +6,7 @@ import { redirect } from 'next/navigation'
 import { getViewer } from '@/lib/auth-session'
 import { inicioDe } from '@/lib/navegacion'
 import { ENTRADA, PORTADA, PRACTICA_SIN_CUENTA } from '@/lib/textos'
-import { TarjetaEntrada, TituloEntrada, BajadaEntrada, Separador } from '@/components/entrada/tarjeta-entrada'
-import { ElegirRol } from '@/components/entrada/elegir-rol'
+import { CLASE_ENLACE_ENTRADA, Separador, TarjetaEntrada, TituloEntrada } from '@/components/entrada/tarjeta-entrada'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { Bienvenida } from '@/components/entrada/bienvenida'
 import { Boton } from '@/components/sistema/boton'
@@ -33,7 +32,7 @@ async function leerTestimonios() {
  * tesis ("Tu alumno llega a la mesa sabiendo qué le falta") y los tres
  * caminos (clases particulares, un curso, prepararse solo para un examen),
  * cada uno con una captura de la materia de ejemplo (V2). Abajo, la entrada
- * de siempre: docente o alumno, y el código de quien ya recibió una invitación.
+ * de quien ya tiene una cuenta o un código de su profe.
  * El video de demo y los testimonios aparecen sólo cuando hay contenido.
  *
  * Quien ya tiene identidad no ve esta pantalla: va derecho a su inicio. Y
@@ -143,11 +142,21 @@ export default async function RaizPage() {
 
       <section id="entrar" aria-label={PORTADA.entrar} className="flex w-full scroll-mt-6 flex-col items-center">
         <TarjetaEntrada>
-          <TituloEntrada nivel={2}>{ENTRADA.titulo}</TituloEntrada>
-          <BajadaEntrada>{ENTRADA.bajada}</BajadaEntrada>
-          <ElegirRol hrefDe={(rol) => `/sign-in?rol=${rol}`} />
-          <Separador>{ENTRADA.separador}</Separador>
+          {/* EQF9 · Empezar ya se ofrece arriba y en cada caso: acá entra quien tiene un código o una cuenta. */}
+          <TituloEntrada nivel={2} className="mb-5">
+            {PORTADA.entrar}
+          </TituloEntrada>
           <CampoCodigo />
+          <Separador>{ENTRADA.separador}</Separador>
+          <p className="nota font-semibold text-texto-suave">{PORTADA.conMiCuenta.titulo}</p>
+          <div className="flex flex-wrap gap-x-5">
+            <Link href="/sign-in?rol=docente" className={CLASE_ENLACE_ENTRADA}>
+              {PORTADA.conMiCuenta.docente}
+            </Link>
+            <Link href="/sign-in?rol=alumno" className={CLASE_ENLACE_ENTRADA}>
+              {PORTADA.conMiCuenta.alumno}
+            </Link>
+          </div>
         </TarjetaEntrada>
       </section>
 

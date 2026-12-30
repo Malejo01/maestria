@@ -17,8 +17,12 @@ test('V5 · la portada para los tres públicos', async ({ page }) => {
     await expect(tarjeta.getByRole('img')).toBeVisible()
     await expect(tarjeta.getByRole('link', { name: boton })).toHaveAttribute('href', /^\/sign-in\?rol=/)
   }
-  // La entrada de siempre sigue ahí.
-  await expect(page.getByRole('heading', { name: '¿Cómo entrás?' })).toBeVisible()
+  // EQF9: abajo entra quien ya tiene un código o una cuenta; empezar se ofrece arriba y en cada caso.
+  const entrar = page.getByRole('region', { name: 'Entrar' })
+  await expect(entrar.getByRole('textbox', { name: 'Tu profe te pasó un código' })).toBeVisible()
+  await expect(entrar.getByRole('link', { name: 'Entrar como docente' })).toHaveAttribute('href', '/sign-in?rol=docente')
+  await expect(entrar.getByRole('link', { name: 'Entrar como alumno' })).toHaveAttribute('href', '/sign-in?rol=alumno')
+  await expect(page.getByRole('heading', { name: '¿Cómo entrás?' })).toHaveCount(0)
   // Sin contenido, ni video ni testimonios.
   await expect(page.locator('[data-video-demo]')).toHaveCount(0)
   await expect(page.locator('[data-testimonios]')).toHaveCount(0)

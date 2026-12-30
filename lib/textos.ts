@@ -5683,6 +5683,8 @@ export const PORTADA = {
   testimonios: 'Lo que dicen los docentes',
   datosDeEjemplo: 'Las capturas son de una materia de ejemplo: los alumnos son ficticios.',
   entrar: 'Entrar',
+  /** Borrador (EQF9) · Abajo de la portada, para quien ya tiene una cuenta (el código va arriba, en el mismo bloque). */
+  conMiCuenta: { titulo: '¿Ya tenés cuenta?', docente: 'Entrar como docente', alumno: 'Entrar como alumno' },
 } as const
 
 /**
