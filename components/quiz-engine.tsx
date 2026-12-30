@@ -1207,7 +1207,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           7rem mientras no se midió) con 1rem de aire y el safe-area: si no, la última opción de la pregunta termina abajo de la barra
           cuando el contenido llega al final del scroll. */}
       {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
-      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 poca-altura:py-3 pb-[max(7rem,calc(var(--alto-barra-de-accion,0px)_+_1rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
+      {/* EQF1: con Tab, lo enfocado no queda detrás de la barra fija ni del encabezado (`data-foco-libre`, globals.css). */}
+      <main ref={preguntaRef} tabIndex={-1} data-foco-libre="" className="flex-1 focus:outline-none px-4 py-6 poca-altura:py-3 pb-[max(7rem,calc(var(--alto-barra-de-accion,0px)_+_1rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         {/* COM9b: con ancho máximo y centrado: a 1280 px el contenido medía la ventana entera. */}
         <div className="mx-auto w-full max-w-2xl space-y-5 poca-altura:space-y-3">
           {/* DD1: el h1 del cuestionario, solo para lector de pantalla (la capa fija deja inert la página con el h1 de la materia). Es el primer hijo y sale del flujo: no cambia nada de lo que se ve. */}

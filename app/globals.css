@@ -85,6 +85,19 @@ html:has([data-barra-del-banco]) {
   scroll-padding-bottom: calc(var(--alto-barra-de-accion, 0px) + 1rem);
 }
 
+/* EQF1 (WCAG 2.4.11) · Al volver con Shift+Tab, lo enfocado no queda detrás del encabezado fijo. En `base`: un `scroll-mt-*` puesto a mano gana. */
+@layer base {
+  :where(#contenido, :has(~ #contenido):not(header)) :where(a, button, input, select, textarea, summary, [tabindex='0']) {
+    scroll-margin-top: calc(var(--alto-barra, 0px) + 1rem);
+  }
+}
+
+/* EQF1 (WCAG 2.4.11) · La tarea y sus resultados se desplazan adentro de una capa, no en <html>: el margen va en lo que se enfoca, y no en
+   la capa, para que no se sume al que la tarea ya calcula al mostrar la explicación. */
+[data-foco-libre] :is(a, button, input, select, textarea, [tabindex='0']) {
+  scroll-margin-block: 6rem calc(var(--alto-barra-de-accion, 0px) + 1rem);
+}
+
 /* La barra inferior del celular ocupa lugar: el botón de reportar un problema
    (components/feedback-button.tsx) se corre para no quedar encima. */
 @media (max-width: 767px) {

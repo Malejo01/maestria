@@ -73,31 +73,44 @@ export async function hayDondeTocar(page: Page, etiqueta: string): Promise<strin
   return chicos.map((x) => `${etiqueta} · dónde tocar · ${x}`)
 }
 
-/** Recorre con Tab y avisa si lo enfocado queda tapado entero por otra cosa (la barra de abajo, el encabezado, el botón de reportar). */
+/** Recorre con Tab, ida y vuelta, y avisa si lo enfocado queda tapado entero por otra cosa (la barra de abajo, el encabezado, el botón de reportar). */
 export async function elFocoSeVe(page: Page, etiqueta: string, pasos = 60): Promise<string[]> {
   const tapados = new Set<string>()
-  await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0) })
-  let primero = ''
-  for (let i = 0; i < pasos; i++) {
-    await page.keyboard.press('Tab')
-    // El navegador desplaza la página al enfocar: se mira en el cuadro siguiente.
-    const r = await page.evaluate(async () => {
-      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
-      const e = document.activeElement
-      if (!e || e === document.body || e.closest('nextjs-portal') || e.tagName === 'NEXTJS-PORTAL') return null
-      const nombre = `«${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)}»`
-      const b = ((e as HTMLInputElement).labels?.[0] ?? e).getBoundingClientRect()
-      const puntos = [0.1, 0.5, 0.9].flatMap((x) => [0.1, 0.5, 0.9].map((y) => [b.left + b.width * x, b.top + b.height * y] as const))
-      const seVe = puntos.some(([x, y]) => {
-        const arriba = document.elementFromPoint(x, y)
-        return !!arriba && (e.contains(arriba) || arriba.contains(e) && !/^(HTML|BODY)$/.test(arriba.tagName) || !!(e as HTMLInputElement).labels?.[0]?.contains(arriba))
+  for (const [tecla, sentido] of [['Tab', 'con Tab'], ['Shift+Tab', 'con Shift+Tab']] as const) {
+    await page.evaluate((abajo) => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      for (const e of [document.scrollingElement!, ...document.querySelectorAll('[role="dialog"]')]) e.scrollTo(0, abajo ? e.scrollHeight : 0)
+    }, tecla !== 'Tab')
+    let primero = ''
+    for (let i = 0; i < pasos; i++) {
+      await page.keyboard.press(tecla)
+      // El navegador desplaza la página al enfocar: se mira en el cuadro siguiente.
+      const r = await page.evaluate(async () => {
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+        const e = document.activeElement
+        if (!e || e === document.body || e.closest('nextjs-portal') || e.tagName === 'NEXTJS-PORTAL') return null
+        const w = window as unknown as { __foco?: Map<Element, number> }
+        const vistos = (w.__foco ??= new Map())
+        if (!vistos.has(e)) vistos.set(e, vistos.size)
+        const nombre = `«${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)}»`
+        // El control escondido (una casilla `sr-only`) se ve por su etiqueta; un campo de texto, por sí mismo.
+        const propio = e.getBoundingClientRect()
+        const etiquetaDe = propio.width < 4 || propio.height < 4 ? (e as HTMLInputElement).labels?.[0] : undefined
+        const b = (etiquetaDe ?? e).getBoundingClientRect()
+        const puntos = [0.1, 0.5, 0.9].flatMap((x) => [0.1, 0.5, 0.9].map((y) => [b.left + b.width * x, b.top + b.height * y] as const))
+        const seVe = puntos.some(([x, y]) => {
+          const arriba = document.elementFromPoint(x, y)
+          return !!arriba && (e.contains(arriba) || !!etiquetaDe?.contains(arriba))
+        })
+        const tapa = seVe ? '' : document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+        const donde = seVe ? '' : ` (${Math.round(b.top)}–${Math.round(b.bottom)} px, detrás de ${tapa ? `<${tapa.tagName.toLowerCase()}> «${(tapa.textContent ?? '').trim().slice(0, 30)}»` : 'nada: fuera de la pantalla'})`
+        return { nombre: nombre + donde, seVe, clave: String(vistos.get(e)) }
       })
-      return { nombre, seVe, clave: `${nombre}${Math.round(b.left)},${Math.round(b.top + window.scrollY)}` }
-    })
-    if (!r) continue
-    if (r.clave === primero) break
-    primero ||= r.clave
-    if (!r.seVe) tapados.add(r.nombre)
+      if (!r) continue
+      if (r.clave === primero) break
+      primero ||= r.clave
+      if (!r.seVe) tapados.add(`${r.nombre}, ${sentido}`)
+    }
   }
   return [...tapados].map((x) => `${etiqueta} · foco tapado · ${x}`)
 }

@@ -55,6 +55,17 @@ test.afterAll(async () => {
   await limpiar(sql, grupo?.docenteId ?? `stg-az-docente-${SUFIJO}`, ids, contextos)
 })
 
+test('la auditoría encuentra lo que tiene que encontrar', async ({ browser }) => {
+  const rota = await (await browser.newContext()).newPage()
+  await rota.setContent(`<body style="margin:0"><button style="width:500px">Ancho</button>
+    <p style="height:20px;width:200px;overflow:hidden;line-height:20px;font-size:14px;margin:0">Un renglón que entra justo acá</p>
+    <button style="width:14px;height:14px;padding:0" aria-label="Chico A"></button><button style="width:14px;height:14px;padding:0" aria-label="Chico B"></button>
+    <button style="position:absolute;left:0;top:590px;height:30px">Tapado</button><div style="position:fixed;inset:auto 0 0;height:80px;background:#ccc"></div></body>`)
+  const todo = (await loQueAxeNoMira(rota, 'rota')).join('\n')
+  for (const algo of [/320 px · .*Ancho/, /texto espaciado · se corta .*Un renglón/, /dónde tocar · «Chico A» mide 14×14/, /foco tapado · «Tapado» .*, con Tab/]) expect(todo).toMatch(algo)
+  await rota.context().close()
+})
+
 test('las pantallas del alumno', async () => {
   test.setTimeout(300_000)
   const problemas: string[] = []
@@ -104,8 +115,8 @@ test('la tarea: cada tipo de pregunta y los resultados', async () => {
     problemas.push(...(await loQueAxeNoMira(page, `${q.type}, verificada`)))
     await seguir.click()
   }
-  await expect(barra).toHaveCount(0, { timeout: 60_000 })
-  await expect(page.getByRole('heading').first()).toBeVisible()
+  await expect(principal.locator('textarea')).toHaveCount(0, { timeout: 60_000 })
+  await expect(page.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
   problemas.push(...(await loQueAxeNoMira(page, 'resultados')))
   expect(problemas).toEqual([])
 })
