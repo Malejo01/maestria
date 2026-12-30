@@ -76,7 +76,7 @@ Fecha: 30/12/2026. **Estado: propuesto.** No hay código escrito. Sale de M3 en 
 - Si falla, queda pendiente y se reintenta; la docente ve «sin enviar» y puede reenviar. El intento del alumno se guarda igual: **la nota nunca se pierde por Moodle**.
 
 ### 7. Tablas y válvulas
-Migración nueva: se pide la **094** cuando Mauro apruebe (**no se reserva todavía**). La corre Claude, primero en staging.
+Migración nueva: se pide un número cuando Mauro apruebe (**no se reserva todavía**; la 094 ya la usó el rótulo de invitaciones, L62-6, así que será la siguiente libre). La corre Claude, primero en staging.
 
 | Tabla | Para qué |
 |---|---|
@@ -87,7 +87,7 @@ Migración nueva: se pide la **094** cuando Mauro apruebe (**no se reserva todav
 | `lti_recursos` | actividad de Moodle → tarea y grupo, con las URL de AGS |
 | `lti_envios` | cada nota: intento, estado, cuándo, último error sin datos personales |
 
-**Válvulas:** sin la 094, sin las claves o sin `LTI_ACTIVO=1`, las rutas `/api/lti/*` responden 404, no aparece ningún botón y todo lo demás funciona igual que hoy. Si el envío de notas falla, resolver y guardar no cambia.
+**Válvulas:** sin esa migración, sin las claves o sin `LTI_ACTIVO=1`, las rutas `/api/lti/*` responden 404, no aparece ningún botón y todo lo demás funciona igual que hoy. Si el envío de notas falla, resolver y guardar no cambia.
 
 ### 8. Cómo se prueba
 - **Un Moodle en Docker local** (`moodle-docker`), con cursos y personas ficticias. **Nunca uno real de un instituto.**

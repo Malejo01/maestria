@@ -16,7 +16,7 @@ Fecha: 30/12/2026. **Borrador: no se arranca sin el OK de Mauro al ADR** [m3-lti
 
 Si D1 sale «embebida», se suma una tanda que este borrador no cubre (`frame-ancestors` por plataforma, cookies de terceros, `postMessage`) y cambian M3-6 y M3-7.
 
-**Migraciones:** van sin número (lo reserva el lead). El ADR §7 nombra la 094, pero **ese número ya se usó** (rótulo de invitaciones): hay que corregirlo en el ADR. Todas llevan válvula y se corren primero en staging.
+**Migraciones:** van sin número (lo reserva el lead). El ADR §7 ya no nombra la 094 (la usó el rótulo de invitaciones; corregido el 30/12). Todas llevan válvula y se corren primero en staging.
 
 **Reglas para todos los ítems**
 - Sin la migración, sin las claves o sin `LTI_ACTIVO=1`: `/api/lti/*` responde 404, no aparece ningún botón y el resto anda igual.
@@ -29,11 +29,16 @@ Si D1 sale «embebida», se suma una tanda que este borrador no cubre (`frame-an
 | Ítem | Qué es | Archivos probables | Aceptación y tests |
 |---|---|---|---|
 | **M3-0a** Moodle local | `moodle-docker` con curso y personas ficticias; la app y Moodle con nombres de host distintos. Guía escrita | `docs/lti/moodle-local.md` | Alguien que no lo armó lo levanta siguiendo la guía y crea una actividad «herramienta externa». Sin tests de código. Necesita Docker en la máquina |
-| **M3-0b** Lectura de claims | Funciones puras sobre un payload ya verificado: rol reducido a `docente`/`alumno`, nombre solo si viene, `context.id`, `resource_link.id`, AGS, deep linking; descarta todo lo demás | `lib/lti/claims.ts` | Un caso por claim presente y ausente; la salida no tiene email, foto, legajo ni nombre del curso |
-| **M3-0c** Reglas de validación sin firma | `iss` exacto, `aud`/`azp`, `exp`, `iat` (5 min, 60 s de tolerancia), `deployment_id`, versión, `message_type`, `target_link_uri` propio | `lib/lti/validar.ts` | Un caso en rojo por cada regla del ADR §4 |
 | **M3-0d** Textos en borrador | Privacidad (lo que llega de Moodle) e instructivo de registro para el instituto. No se publican | `docs/lti/` | Listos para que Mauro los lea junto con D5 |
 
-M3-0b y M3-0c no dependen de D1 a D6; si el ADR se rechaza, se tiran.
+**M3-0b y M3-0c no se pueden hacer antes:** `tests/sin-uso` falla con un archivo de `lib/` que solo importen los tests, y no se suman excepciones. Se escriben junto con M3-5 (no dependen de D1 a D6).
+
+## Puro, se escribe junto con M3-5
+
+| Ítem | Qué es | Archivos probables | Aceptación y tests |
+|---|---|---|---|
+| **M3-0b** Lectura de claims | Funciones puras sobre un payload ya verificado: rol reducido a `docente`/`alumno`, nombre solo si viene, `context.id`, `resource_link.id`, AGS, deep linking; descarta todo lo demás | `lib/lti/claims.ts` | Un caso por claim presente y ausente; la salida no tiene email, foto, legajo ni nombre del curso |
+| **M3-0c** Reglas de validación sin firma | `iss` exacto, `aud`/`azp`, `exp`, `iat` (5 min, 60 s de tolerancia), `deployment_id`, versión, `message_type`, `target_link_uri` propio | `lib/lti/validar.ts` | Un caso en rojo por cada regla del ADR §4 |
 
 ## Después del OK
 
