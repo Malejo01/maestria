@@ -12,7 +12,7 @@ Se puede:
 - Totales del curso tema por tema [^5].
 
 No se puede:
-- «Gratis», en ninguna forma, hasta que Mauro decida qué se le promete a quien da clases en un curso (O4). Hoy el código deja un curso de hasta 35 con 10 tareas cada 30 días sin pagar [^6], pero `/cursos` no lo dice.
+- «Gratis», en ninguna forma, hasta que Mauro decida qué se le promete a quien da clases en un curso (O4). Hoy el código deja sin pagar **un solo curso** de hasta 35 alumnos y 10 usos de la IA cada 30 días [^6], pero `/cursos` no lo dice. Ojo: los 10 no son tareas. Cuenta cada pedido a la IA: armar una tarea, regenerar una pregunta en «Revisá y aprobá», corregir tipos y los diagnósticos. Una docente que arma 5 tareas y regenera 5 preguntas llega al tope. Hasta que Mauro decida si regenerar descuenta, el kit no dice «10 tareas».
 - Nada sobre cursos de un instituto adherido: ahí las tareas no les llegan a las alumnas (C347, abierta).
 - El informe para imprimir o Moodle como si vinieran sin pagar: son de un plan pago [^7].
 - «Corrige todo solo», «te ahorra X horas», «sin límites»: no está medido o no es así.
@@ -20,7 +20,7 @@ No se puede:
 
 ## Público sugerido
 
-- Argentina. Docentes de **secundario** con uno o más cursos.
+- Argentina. Docentes de **secundario**. Sin pagar entra con link **un solo curso**: en el segundo, el alumno ve «Este curso todavía no recibe alumnos por link. Avisale a tu docente.», y en el primero, el alumno 36 ve «Este curso está completo.».
 - Intereses: «Educación», «Docentes», «Educación secundaria», «Google Classroom». Sin listas ni datos de contacto.
 - Edad 25 a 55. Celular primero (4:5 y 9:16).
 - Sin remarketing: `/cursos` no tiene píxel.
@@ -35,7 +35,7 @@ No se puede:
 
 ## Ángulo 2 · «Tu curso entra con un link»
 
-- **Texto principal (Borrador L66):** Mandás la tarea y pasás un link. Cada alumno entra con su nombre, sin crear una cuenta, y la resuelve desde el celular. Si se traba, puede pedir una pista.
+- **Texto principal (Borrador L66):** Mandás la tarea y pasás un link. Cada alumno entra con su nombre, sin crear una cuenta, y la resuelve desde el celular. En las tareas de práctica, si se traba, puede pedir una pista.
 - **Título (≤ 40):** `Tu curso entra con un link` (26)
 - **Descripción (≤ 30):** `Sin crear cuentas` (17)
 - **Captura:** pendiente. La pantalla del link del curso a 390 px, con un grupo de ejemplo [^3].
@@ -74,15 +74,38 @@ Dominio: `https://maestria-edu.vercel.app` (el de `lib/sitio.ts`). Ruta: `/curso
 
 | Decisión | Opciones | Mi sugerencia |
 |---|---|---|
-| Qué se promete sin pagar (O4) | (a) decir «un curso de hasta 35, sin pagar», que es lo que hace hoy el código; (b) no decir nada | (a): sin una palabra sobre el costo, quien llega no sabe si puede probar |
+| Qué se promete sin pagar (O4) | (a) decir «un curso de hasta 35, sin pagar». Es lo que el código ya le da hoy a quien entra por `/cursos`, se diga o no, aunque el comentario de `CURSOS_LANDING` diga que está sin decidir; (b) no decir nada | (a): sin una palabra sobre el costo, quien llega no sabe si puede probar |
 | Píxel y canal propio de `/cursos` (punto 8) | (a) píxel como en `/profes`; (b) medir solo por UTM en la base | Hoy es (b): Meta no puede optimizar por registro |
 | Ángulo para arrancar | 1, 2 o 3 | 2: el link sin cuenta es lo que se entiende en un segundo |
 
 ## Falta antes de publicar
 
-1. Capturas 1080 × 1350 y 1080 × 1920 de la app local con staging.
-2. LCP de `/cursos` a 390 con red lenta: `node scripts/qa/medir-lcp.mjs --rutas=/cursos` sobre el build.
+1. Las capturas de la tabla de abajo (L67-5), todavía sin correr.
+2. LCP de `/cursos` y `/profes` a 390 con red lenta, sobre el build (abajo), todavía sin correr.
 3. La respuesta de Mauro a O4 y al punto 8.
+
+## Capturas y peso (L67-5): cómo se corren
+
+Antes, en tres terminales o en segundo plano (las levanta el lead):
+
+1. El build en :3200, ya compilado: `MAESTRIA_RAIZ_ENV="<repo principal>" node scripts/qa/prod-contra-staging.mjs --puerto=3200 --sin-ia`
+2. El ingreso de desarrollo en :3100 (`npm run dev:staging` en ese puerto): el build no tiene `/sign-in/dev`.
+
+`<repo principal>` es la carpeta que tiene `.env.staging.local`. El script siembra una docente, un curso «2.º B» y ocho alumnos ficticios (`eqa-l67-…`), y los borra al terminar. Cada comando deja las dos medidas, 1080 × 1350 (`-feed45`) y 1080 × 1920 (`-story916`), en la carpeta de `--salida`, fuera del repo (es obligatoria).
+
+| Captura que pide el kit | Ángulo | Pantalla | Archivos | Comando |
+|---|---|---|---|---|
+| «Revisá y aprobá» de una tarea, con sus botones por pregunta | 1 | `/teacher?seccion=tareas&revisar=<borrador>` | `a1-programa-*.png` | `MAESTRIA_RAIZ_ENV="<repo principal>" npx tsx scripts/qa/capturas-cursos.ts --env=staging --salida="<carpeta temporal>/l67-5" --solo=revisar` |
+| El link del curso, con un grupo de ejemplo | 2 | `/teacher/grupos/<id>` | `a2-link-*.png` | `MAESTRIA_RAIZ_ENV="<repo principal>" npx tsx scripts/qa/capturas-cursos.ts --env=staging --salida="<carpeta temporal>/l67-5" --solo=link` |
+| La pestaña de temas del curso, con datos de ejemplo | 3 | `/teacher/grupos/<id>?pestana=temas` | `a3-temas-*.png` | `MAESTRIA_RAIZ_ENV="<repo principal>" npx tsx scripts/qa/capturas-cursos.ts --env=staging --salida="<carpeta temporal>/l67-5" --solo=temas` |
+
+Sin `--solo` salen las tres de una vez. El ancho es 360 px a densidad 3 (no 390) para que la imagen mida exactamente 1080. La dirección del link se escribe con la del sitio en lugar de `localhost:3200`.
+
+Peso de carga, sobre el mismo build (solo lee; no necesita :3100):
+
+`node scripts/qa/medir-lcp.mjs --base=http://localhost:3200 --rutas=/cursos,/profes`
+
+Meta: LCP de 2,5 s o menos a 390 con red lenta.
 
 ## Notas al pie: de dónde sale cada afirmación
 

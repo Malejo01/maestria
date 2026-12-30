@@ -39,7 +39,7 @@ Terminal 1, build y servidor en `:3200`, sin claves de IA:
 
 ```bash
 export META_PIXEL_ID=1234567890 MAESTRIA_BANCO_DEL_PROGRAMA=1 MAESTRIA_PORTAL_INSTITUCION=1 MAESTRIA_INSTITUCIONES=1
-npm run build && MAESTRIA_RAIZ_ENV="C:/Programacion/Math Malejo/MalejoMath" node scripts/qa/prod-contra-staging.mjs --puerto=3200 --sin-ia
+npm run build && MAESTRIA_RAIZ_ENV="<carpeta principal del repo>" node scripts/qa/prod-contra-staging.mjs --puerto=3200 --sin-ia
 ```
 
 Terminal 2, después del chequeo, en cuatro bloques de a uno (L67-1). Playwright ordena los archivos por nombre dentro de una corrida: por eso van separados. Cada bloque usa su propia carpeta de salida.
@@ -49,7 +49,7 @@ Terminal 2, después del chequeo, en cuatro bloques de a uno (L67-1). Playwright
 npx tsx scripts/qa/chequeo-de-anuncios.ts --base=http://localhost:3200 --con-pixel --portal=instituto-demo
 
 export E2E_BASE=http://localhost:3200 E2E_INGRESO=http://localhost:3100 E2E_META_PIXEL_ID=1234567890
-SALIDA="C:/Users/lizar/AppData/Local/Temp/l67-contra-build"
+SALIDA="<carpeta temporal>/l67-contra-build"
 correr() { n=$1; shift; npx playwright test "$@" --workers=1 --reporter=list --output="$SALIDA/$n"; }
 
 # 1 · Páginas de anuncio y píxel (H1, H4)
