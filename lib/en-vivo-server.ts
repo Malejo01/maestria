@@ -168,7 +168,7 @@ async function leerProgresoDeLaTarea(assignmentId: number): Promise<{ conProgres
 }
 
 /**
- * La docente mira «en vivo» y la pantalla pregunta cada 10 s: el cuestionario (~20 KB) casi nunca cambia mientras rinden. Se trae una
+ * La docente mira «en vivo» y la pantalla pregunta cada 10 s: el cuestionario casi nunca cambia mientras rinden. Se trae una
  * vez y, después, sólo su huella: si cambió (editó una pregunta), se vuelve a leer.
  */
 const cuestionarios = new Map<number, { huella: string; preguntas: ReturnType<typeof preguntasGuardadas> }>()

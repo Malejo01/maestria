@@ -135,7 +135,7 @@ interface FilaDeReporte {
   question_index: string | null
   grupo: string | null
   cuestionario: string | null
-  /** La reportada, elegida en la consulta: por id y, si no está, por su lugar. Traer el cuestionario entero por fila pesaba ~20 KB cada uno. */
+  /** La reportada, elegida en la consulta: por id y, si no está, por su lugar. Antes venía el cuestionario entero en cada fila. */
   pregunta: Question | null
   email?: string | null
   resuelto_el?: string | null
