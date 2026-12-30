@@ -83,7 +83,7 @@ test.describe('BU1 · píxel de Meta', () => {
     const intentos = await bloquearMeta(context)
     await page.goto('/profes?utm_source=instagram&utm_medium=paid&utm_content=a1-falta-feed45')
     await expect.poll(() => eventos(page)).toContain('PageView')
-    await page.locator('[data-empezar-profes]').click()
+    await page.locator('[data-empezar-profes]').first().click()
     await expect(page).toHaveURL(/\/sign-in\?.*origen=profes/)
     await expect.poll(() => eventos(page)).toContain('PageView')
     // La cookie de origen ya quedó puesta; /sign-in sin el parámetro no carga nada.

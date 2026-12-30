@@ -51,7 +51,7 @@ describe('C675 · sin grupos y con cursos con link abiertos', () => {
     const grupos = d.querySelector('[aria-labelledby="coordinacion-cursos"]')!
     expect(antes(totales, grupos)).toBe(true)
     expect(grupos.textContent).toBe(c.cursosTitulo + c.cursosVacioEnUnaLinea)
-    expect(d.textContent).toContain(c.detalle)
+    expect(d.textContent).toContain(c.detalleConTotales)
   })
 
   it('sin cursos con link abiertos, queda como estaba', async () => {

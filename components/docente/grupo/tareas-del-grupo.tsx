@@ -7,6 +7,10 @@ import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { tareaDeLaUrl } from '@/lib/quien-hizo'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
+import { avisoSinMoodle } from '@/lib/puede-exportar'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { useToast } from '@/hooks/use-toast'
+import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -24,7 +28,7 @@ import { formatDateTime, formatScore } from '@/components/classroom-report-parts
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
 import { useOrigen } from '@/hooks/use-origen'
-import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, FECHA_DE_LA_TAREA, NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
+import { ASIGNACIONES_INDIVIDUALES, AVISOS_DE_EXITO, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, FECHA_DE_LA_TAREA, NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { CambiarLaFecha } from './cambiar-la-fecha'
@@ -114,6 +118,19 @@ export function TareasDelGrupo({
   const [ocupada, setOcupada] = useState<number | null>(null)
   // W2: la copia que se está mandando a otro grupo.
   const [copia, setCopia] = useState<TeacherQuiz | null>(null)
+  const { toast } = useToast()
+  // L59 (K13): en el gratis no hay Moodle, como en «Mis tareas».
+  async function exportar(formato: FormatoMoodle) {
+    if (!copia) return
+    try {
+      const sinMoodle = await avisoSinMoodle(copia.teacherProgramId)
+      if (sinMoodle) return void toast(sinMoodle)
+      const archivo = await exportarParaMoodleAlPedirlo(copia, formato)
+      toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(archivo) })
+    } catch (error) {
+      toast({ title: ERRORES.exportarMoodle.titulo, description: textoDelError(error, ERRORES.exportarMoodle.detalle) })
+    }
+  }
   // EQB6.2 · La tarea que se está duplicando (el pedido tarda unos segundos) y adónde vuelve el foco al cerrar el diálogo.
   const [duplicando, setDuplicando] = useState<number | null>(null)
   const duplicandoRef = useRef(false)
@@ -654,7 +671,7 @@ export function TareasDelGrupo({
           if (!abre) alCerrarLaCopia()
         }}
         quiz={copia}
-        onExportMoodle={(formato) => copia && void exportarParaMoodleAlPedirlo(copia, formato)}
+        onExportMoodle={(formato) => void exportar(formato)}
       />
     </section>
   )

@@ -39,7 +39,7 @@ describe('prendida', () => {
   })
 
   it('devuelve solo números, aunque la fila trajera de más, y la consulta no selecciona a nadie', async () => {
-    sqlMock.mockResolvedValueOnce([{ alumnos: 12, practicas: 30, promedio: '7.4', name: 'Ana Sembrada', email: 'ana@ejemplo.test' }])
+    sqlMock.mockResolvedValueOnce([{ cursos: 3, cursos_con_practica: 3, cursos_con_nota: 3, alumnos: 12, practicas: 30, promedio: '7.4', name: 'Ana Sembrada', email: 'ana@ejemplo.test' }])
     const r = await totalesDeLink('coord')
     expect(r).toEqual({ abiertos: 0, alumnos: 12, practicas: 30, promedio: 7.4 })
     expect(JSON.stringify(r)).not.toMatch(/Sembrada|ejemplo\.test/)

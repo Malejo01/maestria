@@ -51,7 +51,7 @@ describe('alCerrarElCurso', () => {
   })
   it('con otro curso abierto sobre el mismo programa no se mueve nadie', async () => {
     m.cursos.mockResolvedValue([{ id: 1, programaId: 5 }, { id: 2, programaId: 5 }])
-    expect(await alCerrarElCurso('doc', null, 1)).toEqual({ pasan: 0, total: 0, materia: '', corto: null })
+    expect(await alCerrarElCurso('doc', null, 1)).toEqual({ pasan: 0, total: 0, materia: '', fuera: 0, corto: null })
     expect(m.lugares).not.toHaveBeenCalled()
   })
   it('pasado el piloto (nada queda afuera del plan) no se mueve nadie', async () => {

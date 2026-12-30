@@ -5,6 +5,7 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { coordinacionYaAsignada } from '@/lib/invitacion-de-coordinacion-server'
 import { CoordinacionOcupada } from '@/components/institucion/coordinacion-ocupada'
 import { InvitacionConCuentaDeAlumno } from '@/components/institucion/invitacion-con-cuenta-de-alumno'
@@ -74,7 +75,7 @@ export default async function UnirseAInstitucionPage({ params }: { params: Promi
         <InvitacionConCuentaDeAlumno nombre={invitacion.nombre} />
       ) : invitacion ? (
         // CW7 · El encabezado lo dibuja AceptarInvitacion: al sumarse se reemplaza por el aviso, que pasa a ser el h1.
-        <AceptarInvitacion token={token} nombre={invitacion.nombre} coordinacion={invitacion.coordinacion === true} />
+        <AceptarInvitacion token={token} nombre={invitacion.nombre} coordinacion={invitacion.coordinacion === true} conTotales={totalesDeLinkActivos()} />
       ) : yaDocenteDe ? (
         <YaSosDocente institucion={yaDocenteDe.nombre} conCursos={yaDocenteDe.conCursos} coordinacion={yaDocenteDe.coordinacion} />
       ) : (

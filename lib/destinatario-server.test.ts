@@ -175,7 +175,8 @@ describe('CZ2 · con la 079, los resultados de la duplicada pasan a la materia d
     expect(m.sentencias[juntar()]).not.toMatch(/autodidacta_usos|trabajos_entregados|opiniones_materia|quiz_attempts/)
     for (const tabla of ['autodidacta_usos', 'trabajos_entregados', 'opiniones_materia']) {
       const t = m.sentencias.filter((s) => s.startsWith(`UPDATE ${tabla}`) && !s.startsWith('UPDATE autodidacta_usos u SET program_id'))
-      expect(t).toEqual([`UPDATE ${tabla} SET user_id = ? WHERE user_id = ?`])
+      const soloHoy = tabla === 'autodidacta_usos' ? " AND (tipo = 'diagnostico' OR creado_el >= ?::timestamptz)" : ''
+      expect(t).toEqual([`UPDATE ${tabla} SET user_id = ? WHERE user_id = ?${soloHoy}`])
     }
   })
   it('con la 079, lo de siempre sigue: archiva y mueve las materias y los resultados por user_id', async () => {
@@ -188,11 +189,11 @@ describe('CZ2 · con la 079, los resultados de la duplicada pasan a la materia d
     await traspasarDeInvitadoACuenta('invitado-1', 'cuenta-1')
     expect(m.sentencias.some((s) => s.includes('movido_de') && !s.includes('information_schema'))).toBe(false)
     expect(m.sentencias.filter((s) => /^UPDATE (teacher_programs|autodidacta_|trabajos_|opiniones_)/.test(s))).toEqual([
-      'UPDATE autodidacta_usos u SET program_id = e.id FROM teacher_programs g, teacher_programs e WHERE u.user_id = ? AND u.tipo = \'diagnostico\' AND u.program_id = g.id AND g.user_id = ? AND g.personal = TRUE AND g.programa_compartido_id IS NOT NULL AND e.personal = TRUE AND e.status = \'active\' AND e.programa_compartido_id = g.programa_compartido_id AND e.id <> g.id AND (e.user_id = ? OR (e.user_id = ? AND NOT EXISTS ( SELECT 1 FROM teacher_programs y WHERE y.user_id = ? AND y.personal = TRUE AND y.status = \'active\' AND y.programa_compartido_id = g.programa_compartido_id ))) AND NOT EXISTS ( SELECT 1 FROM autodidacta_usos x WHERE x.user_id = e.user_id AND x.program_id = e.id AND x.tipo = u.tipo AND x.creado_el = u.creado_el )',
+      'UPDATE autodidacta_usos u SET program_id = e.id FROM teacher_programs g, teacher_programs e WHERE u.user_id = ? AND (u.tipo = \'diagnostico\' OR u.creado_el >= ?::timestamptz) AND u.program_id = g.id AND g.user_id = ? AND g.personal = TRUE AND g.programa_compartido_id IS NOT NULL AND e.personal = TRUE AND e.status = \'active\' AND e.programa_compartido_id = g.programa_compartido_id AND e.id <> g.id AND (e.user_id = ? OR (e.user_id = ? AND NOT EXISTS ( SELECT 1 FROM teacher_programs y WHERE y.user_id = ? AND y.personal = TRUE AND y.status = \'active\' AND y.programa_compartido_id = g.programa_compartido_id ))) AND NOT EXISTS ( SELECT 1 FROM autodidacta_usos x WHERE x.user_id = e.user_id AND x.program_id = e.id AND x.tipo = u.tipo AND x.creado_el = u.creado_el )',
       "UPDATE teacher_programs g SET status = 'archived', updated_at = NOW() WHERE g.user_id = ? AND g.personal = TRUE AND g.status = 'active' AND g.programa_compartido_id IS NOT NULL AND EXISTS ( SELECT 1 FROM teacher_programs e WHERE e.user_id = ? AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id )",
       'UPDATE teacher_programs SET user_id = ?, updated_at = NOW() WHERE user_id = ? AND personal = TRUE',
       'UPDATE autodidacta_resultados SET user_id = ? WHERE user_id = ?',
-      'UPDATE autodidacta_usos SET user_id = ? WHERE user_id = ?',
+      "UPDATE autodidacta_usos SET user_id = ? WHERE user_id = ? AND (tipo = 'diagnostico' OR creado_el >= ?::timestamptz)",
       'UPDATE trabajos_entregados SET user_id = ? WHERE user_id = ?',
       'UPDATE opiniones_materia SET user_id = ? WHERE user_id = ?',
     ])

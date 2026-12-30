@@ -1,28 +1,34 @@
-import { describe, expect, it, vi } from 'vitest'
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
+import { exportarParaMoodleAlPedirlo } from './exportar-moodle-perezoso'
 
-const cargas = vi.hoisted(() => ({ n: 0 }))
-const exportar = vi.hoisted(() => vi.fn((_q: unknown, f: string) => `archivo.${f}`))
-
-vi.mock('@/lib/moodle-xml', () => {
-  cargas.n += 1
-  return { exportarParaMoodle: exportar }
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
-describe('exportarParaMoodleAlPedirlo (LS346)', () => {
-  it('no carga el exportador hasta que se lo pide, y después delega con los mismos argumentos', async () => {
-    const { exportarParaMoodleAlPedirlo } = await import('./exportar-moodle-perezoso')
-    expect(cargas.n).toBe(0)
-    const quiz = { id: 'q' } as never
-    await expect(exportarParaMoodleAlPedirlo(quiz, 'gift')).resolves.toBe('archivo.gift')
-    expect(exportar).toHaveBeenCalledWith(quiz, 'gift')
-    expect(cargas.n).toBe(1)
+const responder = (status: number, cuerpo: unknown) => {
+  const pedido = vi.fn(async () => new Response(JSON.stringify(cuerpo), { status }))
+  vi.stubGlobal('fetch', pedido)
+  return pedido
+}
+
+describe('exportarParaMoodleAlPedirlo (L59 K13)', () => {
+  it('pide el archivo al servidor, lo baja y devuelve su nombre', async () => {
+    const pedido = responder(200, { nombre: 'tarea.txt', contenido: '::a', tipo: 'text/plain' })
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    await expect(exportarParaMoodleAlPedirlo({ id: 7 } as never, 'gift')).resolves.toBe('tarea.txt')
+    expect(pedido).toHaveBeenCalledWith('/api/teacher/quizzes/7/moodle?formato=gift')
+    expect(click).toHaveBeenCalledTimes(1)
   })
 
-  it('si el exportador falla, el error le llega a quien lo pidió', async () => {
-    const { exportarParaMoodleAlPedirlo } = await import('./exportar-moodle-perezoso')
-    exportar.mockImplementationOnce(() => {
-      throw new Error('Moodle no lo importaría: x')
-    })
-    await expect(exportarParaMoodleAlPedirlo({} as never, 'xml')).rejects.toThrow('Moodle no lo importaría')
+  it('si el plan no lo incluye o el servidor falla, el error le llega a quien lo pidió', async () => {
+    responder(402, { error: 'x' })
+    await expect(exportarParaMoodleAlPedirlo({ id: 7 } as never, 'xml')).rejects.toThrow(MENSAJE_CON_UN_PLAN)
+    responder(422, { error: 'Moodle no lo importaría: x' })
+    await expect(exportarParaMoodleAlPedirlo({ id: 7 } as never, 'xml')).rejects.toThrow('Moodle no lo importaría')
   })
 })

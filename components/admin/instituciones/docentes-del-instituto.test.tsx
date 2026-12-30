@@ -29,7 +29,7 @@ afterEach(() => {
 const montar = (invitaciones = INVITACIONES) => render(<DocentesDelInstituto institucionId={4} invitaciones={invitaciones} docentes={DOCENTES} />)
 
 describe('DocentesDelInstituto', () => {
-  it('lista las docentes, marca la coordinación y no ofrece «Quitar»', () => {
+  it('lista las docentes, marca la coordinación y, sin id de cuenta, no ofrece «Quitar»', () => {
     montar()
     expect(screen.getByText('Docente Uno')).toBeTruthy()
     expect(screen.getByText(T.gestion.docentes.coordinacion)).toBeTruthy()

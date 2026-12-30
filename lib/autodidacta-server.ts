@@ -620,6 +620,13 @@ async function tiposConservadosDelMes(userId: string, programId: number, ahora: 
   }
 }
 
+/** L59 (K1) · Cuántos simulacros generó esta cuenta hoy (día argentino), en todas sus materias. */
+export async function simulacrosDeHoy(userId: string, ahora: Date = new Date()): Promise<number> {
+  const desde = `${diaArgentino(ahora)}T00:00:00-03:00`
+  const [fila] = (await sql`SELECT COUNT(*)::int AS n FROM autodidacta_usos WHERE user_id = ${userId} AND tipo = 'simulacro' AND creado_el >= ${desde}`) as { n: number }[]
+  return Number(fila?.n ?? 0)
+}
+
 /** E2 · Anota un cuestionario generado (para contar lo gratis). Sin la 041, nada. */
 export async function registrarUso(userId: string, programId: number, tipo: TipoDeResultado): Promise<void> {
   try {

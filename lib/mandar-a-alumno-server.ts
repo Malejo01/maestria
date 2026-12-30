@@ -7,7 +7,7 @@
 
 import { sql } from '@/lib/db'
 import { tieneLa052 } from '@/lib/destinatarios-server'
-import { bloqueoIndividual } from '@/lib/planes-server'
+import { bloqueoIndividual, bloqueoParaMandar } from '@/lib/planes-server'
 
 type Fila = Record<string, unknown>
 
@@ -23,6 +23,8 @@ export interface GruposParaMandar {
   disponible: boolean
   /** Falso en el plan Aula. */
   permitido: boolean
+  /** L59 (K11): el plan venció: no se manda. */
+  vencido?: boolean
   grupos: GrupoParaMandar[]
 }
 
@@ -56,9 +58,12 @@ export async function leerGruposParaMandar(teacher: { id: string; email: string 
     alumnoId: 'userId' in destino ? destino.userId : null,
     invitacionId: 'invitacionId' in destino ? destino.invitacionId : null,
   })
+  // L59 (K11): vencido no manda; la pantalla lo dice en lugar de ofrecerlo.
+  const vencido = (await bloqueoParaMandar(teacher.id, teacher.email, { alumnoId: 'userId' in destino ? destino.userId : null, invitacionId: 'invitacionId' in destino ? destino.invitacionId : null })) !== null
   return {
     disponible: true,
-    permitido: bloqueo === null,
+    permitido: bloqueo === null && !vencido,
+    ...(vencido ? { vencido: true } : {}),
     grupos: filas.map((f) => ({
       classroomId: Number(f.grupo_id),
       nombre: String(f.grupo),

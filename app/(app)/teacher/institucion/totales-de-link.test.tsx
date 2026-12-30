@@ -20,7 +20,7 @@ import Page from './page'
 import { INSTITUCION } from '@/lib/textos'
 
 const c = INSTITUCION.coordinacion
-const SEMBRADA = { alumnos: 12, practicas: 30, promedio: '7.4', name: 'Ana Sembrada', email: 'ana.sembrada@ejemplo.test' }
+const SEMBRADA = { cursos: 3, cursos_con_practica: 3, cursos_con_nota: 3, alumnos: 12, practicas: 30, promedio: '7.4', name: 'Ana Sembrada', email: 'ana.sembrada@ejemplo.test' }
 
 afterEach(() => {
   cleanup()

@@ -32,7 +32,8 @@ import {
   type InvitacionPendiente,
 } from '@/lib/invitacion-al-entrar-server'
 import { hayInvitadoConEseNombre } from '@/lib/links-personales-server'
-import { CURSO_POR_LINK, ERRORES_API, NOMBRE_REPETIDO } from '@/lib/textos'
+import { soloEntraPorElInstituto } from '@/lib/grupo-del-curso-server'
+import { CURSO_DEL_INSTITUTO, CURSO_POR_LINK, ERRORES_API, NOMBRE_REPETIDO } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -139,6 +140,22 @@ export async function POST(req: Request) {
       invitacion = invitacionPorNombre(pendientes, requestedName || (viewer?.displayName ?? ''))
     }
     const nombreDeInvitacion = invitacion?.nombre ?? ''
+
+    // L59 (K9): al grupo de un curso del instituto no se entra con el código suelto. La invitación manda. Sin cuenta, sin nombre
+    // y con invitaciones esperando, primero se pide el nombre (puede ser el de una de ellas).
+    const faltaElNombre = !viewer && !requestedName && pendientes.length > 0
+    if (
+      !invitacion &&
+      !faltaElNombre &&
+      (await soloEntraPorElInstituto({
+        docenteId: String(classroom.teacher_id),
+        materiaId: Number(classroom.teacher_program_id),
+        classroomId: Number(classroom.id),
+        userId: viewer?.id ?? null,
+      }))
+    ) {
+      return NextResponse.json({ error: CURSO_DEL_INSTITUTO.soloPorElInstituto, soloPorElInstituto: true }, { status: 403 })
+    }
 
     // Already identified (Google account or an existing guest cookie).
     if (viewer) {

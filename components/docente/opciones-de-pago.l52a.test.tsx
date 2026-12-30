@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { OpcionesDePago } from './opciones-de-pago'
-import { PLAN } from '@/lib/textos'
+import { PLAN, PAGAR } from '@/lib/textos'
 import type { OpcionDePago } from '@/lib/planes'
 
 const T = PLAN.opciones
@@ -23,9 +23,9 @@ describe('L52 · C621 · sin link de pago', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('con checkout pero sin ningún precio cargado, el texto de siempre', () => {
+  it('con checkout pero sin ningún precio cargado, todavía no está a la venta (L59 K16)', () => {
     render(<OpcionesDePago opcion={{ nivel: 1, cupo: 5, mensual: null, pase: null, checkout: true }} />)
-    expect(screen.getByText(T.sinPago)).toBeTruthy()
+    expect(screen.getByText(PAGAR.sinPrecio)).toBeTruthy()
   })
 
   it('con link, los botones de siempre', () => {

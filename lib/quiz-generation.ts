@@ -1203,6 +1203,8 @@ export interface QuizRequestParams {
    * sin esto, se garantizan los `explicitQuestionTypes`.
    */
   tiposAGarantizar?: QuestionType[]
+  /** L59 (K3) · Los únicos tipos que pueden salir (sin pase). Lo pone la ruta en el servidor, NUNCA sale del cuerpo. */
+  soloTipos?: readonly QuestionType[]
 }
 
 export type ResolveQuizRequestResult =
@@ -1539,13 +1541,15 @@ export async function generateQuiz(
     grado,
     carrera,
     difficulty,
-    explicitQuestionTypes,
     rejectionNote,
     perfilAlumnos,
     evitar,
     tiposPorDefecto,
-    tiposAGarantizar,
+    soloTipos,
   } = params
+  const permitido = (tipo: QuestionType) => !soloTipos || soloTipos.includes(tipo)
+  const explicitQuestionTypes = params.explicitQuestionTypes.filter(permitido)
+  const tiposAGarantizar = params.tiposAGarantizar?.filter(permitido)
 
   const topicsText = topics.map((t: { id: string; name: string }) => `- ${t.name}`).join('\n')
   const previousQuestionList = Array.isArray(previousQuestions) ? previousQuestions : []
@@ -1608,7 +1612,7 @@ export async function generateQuiz(
   // sólo si alguna unidad es cuantitativa o si una persona la tildó a mano.
   // U1: tampoco `calculated` si todas las unidades son conceptuales (A1): no
   // se fuerza, se avisa.
-  const finalQuestionTypes = sinTiposDeCalculo(
+  const tiposDeLaMezcla = sinTiposDeCalculo(
     tiposPermitidos(
       resolveQuestionTypes(explicitQuestionTypes, mezclaBase(modoDeLaTanda === 'teorico' ? 'teorico' : 'practico')),
       areaCtx.caracteres,
@@ -1616,6 +1620,8 @@ export async function generateQuiz(
     ),
     areaCtx.caracteres,
   )
+  const permitidos = tiposDeLaMezcla.filter(permitido)
+  const finalQuestionTypes: QuestionType[] = permitidos.length > 0 ? permitidos : ['multiple_choice']
 
   // La mezcla se recorta a los tipos que finalmente se van a usar y se
   // renormaliza. Un tipo que el usuario tildó y el programa no pondera entra

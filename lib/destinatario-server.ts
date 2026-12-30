@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { diaArgentino } from '@/lib/autodidacta'
 import { tieneLa052 } from '@/lib/destinatarios-server'
 import { tieneLa076 } from '@/lib/cursos-institucion-server'
 import { tieneLa079 } from '@/lib/valvulas-institucion'
@@ -66,6 +67,8 @@ type Paso = () => ReturnType<typeof sql>
 /** DC1 · Las sentencias de las materias personales, en el orden del traspaso. Perezosas: quien las llama decide cuándo salen. */
 function pasosDeMaterias(guestId: string, userId: string, conCursos: boolean, conResultados: boolean): Paso[] {
   const pasos: Paso[] = []
+  // L59 (K4) · El día de hoy en Argentina: de la práctica de invitada solo cuenta la de hoy.
+  const hoy = `${diaArgentino(new Date())}T00:00:00-03:00`
   if (conCursos) {
     pasos.push(
       () => sql`
@@ -96,7 +99,7 @@ function pasosDeMaterias(guestId: string, userId: string, conCursos: boolean, co
     () => sql`
       UPDATE autodidacta_usos u SET program_id = e.id
       FROM teacher_programs g, teacher_programs e
-      WHERE u.user_id = ${guestId} AND u.tipo = 'diagnostico' AND u.program_id = g.id
+      WHERE u.user_id = ${guestId} AND (u.tipo = 'diagnostico' OR u.creado_el >= ${hoy}::timestamptz) AND u.program_id = g.id
         AND g.user_id = ${guestId} AND g.personal = TRUE AND g.programa_compartido_id IS NOT NULL
         AND e.personal = TRUE AND e.status = 'active' AND e.programa_compartido_id = g.programa_compartido_id AND e.id <> g.id
         AND (e.user_id = ${userId} OR (e.user_id = ${guestId} AND NOT EXISTS (
@@ -130,7 +133,8 @@ function pasosDeMaterias(guestId: string, userId: string, conCursos: boolean, co
   )
   pasos.push(() => sql`UPDATE teacher_programs SET user_id = ${userId}, updated_at = NOW() WHERE user_id = ${guestId} AND personal = TRUE`)
   pasos.push(() => sql`UPDATE autodidacta_resultados SET user_id = ${userId} WHERE user_id = ${guestId}`)
-  pasos.push(() => sql`UPDATE autodidacta_usos SET user_id = ${userId} WHERE user_id = ${guestId}`)
+  // L59 (K4): las prácticas y simulacros de días anteriores no cuentan en el cupo de la cuenta (quedan sin mover).
+  pasos.push(() => sql`UPDATE autodidacta_usos SET user_id = ${userId} WHERE user_id = ${guestId} AND (tipo = 'diagnostico' OR creado_el >= ${hoy}::timestamptz)`)
   pasos.push(() => sql`UPDATE trabajos_entregados SET user_id = ${userId} WHERE user_id = ${guestId}`)
   pasos.push(() => sql`UPDATE opiniones_materia SET user_id = ${userId} WHERE user_id = ${guestId}`)
   return pasos

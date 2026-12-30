@@ -88,6 +88,8 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
   const [salio, setSalio] = useState(false)
   /** L54 (C662): era de un curso que se cerró. */
   const [cerrado, setCerrado] = useState(Boolean(inicial && !inicial.curso && 'cerrado' in inicial && inicial.cerrado))
+  /** L59 (O2): en un curso cerrado, si suma en los totales conservados; null si no hay casilla. */
+  const [suma, setSuma] = useState<boolean | null>(inicial && !inicial.curso && 'sumaEnTotales' in inicial ? (inicial.sumaEnTotales ?? null) : null)
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
   /** Recién sumada: arriba, con el aviso. */
   const [reciente, setReciente] = useState(leidoDeEntrada?.nuncaDecidio ?? false)
@@ -125,9 +127,12 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     // Con la lectura del servidor (aunque diga «sin curso») no se pide: la pantalla la trae con el primer HTML.
     if (inicial) return
     let vigente = true
-    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso; cerrado?: boolean }>(url).then((res) => {
+    void pedirJson<{ curso: { nombre: string; docente: string; activo?: boolean } | null; compartir?: boolean; respondio?: boolean; comoTeVe?: AlumnoDelCurso; sugerencia?: SugerenciaDelCurso; cerrado?: boolean; sumaEnTotales?: boolean }>(url).then((res) => {
       if (!vigente || 'error' in res) return
-      if (res.data.cerrado) return setCerrado(true)
+      if (res.data.cerrado) {
+        setSuma(res.data.sumaEnTotales ?? null)
+        return setCerrado(true)
+      }
       const l = deLaLectura(res.data)
       if (!l) return
       setCurso(l.curso)
@@ -176,6 +181,17 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
     setCurso({ ...curso, compartir: res.data.compartir })
     setAviso(res.data.compartir ? (aLaVista && comoTeVe ? T.avisoSiConFila : T.avisoSi) : T.avisoNo)
     avisoRef.current?.focus()
+  }
+
+  async function cambiarSuma(sumar: boolean) {
+    if (guardando) return
+    setGuardando(true)
+    setError(false)
+    const res = await pedirJson<{ sumaEnTotales: boolean }>(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sumaEnTotales: sumar }) })
+    setGuardando(false)
+    if ('error' in res) return setError('guardar')
+    cambiadasEnEstaPestana.add(materiaId)
+    setSuma(res.data.sumaEnTotales)
   }
 
   async function salir() {
@@ -283,9 +299,23 @@ export function CompartirConElDocente({ materiaId, alPracticar, hizoDiagnostico 
       </Boton>
     </section>
   ) : cerrado ? (
-    <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto" data-curso-cerrado>
-      {`${CURSOS_INSTITUTO.cerrado.titulo}. ${CURSOS_INSTITUTO.cerrado.detalle}`}
-    </p>
+    <div className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-curso-cerrado>
+      <p className="cuerpo-s text-texto">{`${CURSOS_INSTITUTO.cerrado.titulo}. ${CURSOS_INSTITUTO.cerrado.detalle}`}</p>
+      {suma !== null && (
+        <>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input type="checkbox" className="size-5 shrink-0 accent-[var(--accion)]" checked={suma} disabled={guardando} onChange={(e) => void cambiarSuma(e.target.checked)} />
+            <span className="cuerpo-s font-semibold text-texto">{CURSOS_INSTITUTO.cerrado.totales.casilla}</span>
+          </label>
+          <p className="nota text-texto-suave" role="status">{suma ? CURSOS_INSTITUTO.cerrado.totales.suma : CURSOS_INSTITUTO.cerrado.totales.noSuma}</p>
+          {error && (
+            <p role="alert" className="cuerpo-s text-flojo">
+              {T.error}
+            </p>
+          )}
+        </>
+      )}
+    </div>
   ) : null
 
   return (

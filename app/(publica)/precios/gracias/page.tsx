@@ -25,7 +25,7 @@ export default async function GraciasPage({ searchParams }: { searchParams: Prom
 
   const titulo = !pago ? T.gracias.noEncontrado : pago.vencido ? T.gracias.vencido : pago.estado === 'aprobado' ? T.gracias.aprobado : pago.estado === 'pendiente' ? T.gracias.pendiente : pago.estado === 'cancelado' ? T.gracias.cancelado : T.gracias.rechazado
   const esPase = pago?.plan === 'pase_alumno' && pago.materia
-  const detalle = !pago ? null : pago.vencido ? T.gracias.vencidoDetalle : pago.estado === 'aprobado' ? (esPase ? T.gracias.aprobadoPase : T.gracias.aprobadoDetalle) : pago.estado === 'pendiente' ? T.gracias.pendienteDetalle : pago.estado === 'cancelado' ? T.gracias.canceladoDetalle : T.gracias.rechazadoDetalle
+  const detalle = !pago ? null : pago.vencido ? T.gracias.vencidoDetalle : pago.estado === 'aprobado' ? (esPase ? T.gracias.aprobadoPase : T.gracias.aprobadoDetalle) : pago.estado === 'pendiente' ? T.enRevision : pago.estado === 'cancelado' ? T.gracias.canceladoDetalle : T.gracias.rechazadoDetalle
   const enProceso = pago?.estado === 'pendiente' && !pago.vencido
   // L52 (C628b): rechazado, cancelado o vencido se arma de nuevo desde acá.
   const reintento = pago && !enProceso && pago.estado !== 'aprobado' ? pago.reintento : undefined

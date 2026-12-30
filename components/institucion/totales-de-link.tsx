@@ -17,6 +17,7 @@ export function TotalesDeLink({ totales }: { totales: TotalesDeLosLinks }) {
       <h2 id={idTitulo} className="titulo-m text-texto">{t.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{t.detalle}</p>
       <p className="cuerpo-s font-semibold text-texto">{t.abiertos(totales.abiertos)}</p>
+      {totales.cerrados && totales.alumnos !== null ? <p className="cuerpo-s text-texto-suave">{t.cerrados(totales.cerrados)}</p> : null}
       {totales.alumnos === null ? (
         <p className="cuerpo-s text-texto-suave">{t.vacio}</p>
       ) : (

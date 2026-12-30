@@ -9,6 +9,7 @@ import { DocentesDelInstituto } from '@/components/admin/instituciones/docentes-
 import { ComoVaElInstituto } from '@/components/admin/instituciones/como-va-el-instituto'
 import { getAdminViewer } from '@/lib/auth-session'
 import { cursosAbiertosPorPrograma } from '@/lib/cerrar-cursos-server'
+import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { captureRouteFailure } from '@/lib/observability'
 import { comoVaElInstituto, type FilaDelInstituto } from '@/lib/como-va-el-instituto-server'
 import { fechaLargaAR } from '@/lib/fecha-ar'
@@ -142,6 +143,7 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
               institucionId={inst.id}
               origen={base}
               puedeInvitarCoordinacion={puedeInvitarCoordinacion}
+              conTotales={totalesDeLinkActivos()}
               invitaciones={docentesDelInst.invitaciones.map((i) => ({ coordinacion: deCoordinacion.includes(i.id), id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
               docentes={docentesDelInst.docentes.map((d) => {
                 const esCoordinacion = d.rol === 'coordinacion'

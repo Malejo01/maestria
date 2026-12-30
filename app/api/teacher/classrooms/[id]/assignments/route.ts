@@ -5,12 +5,14 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS, ERRORES_API, FECHA_DE_LA_TAREA } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS, ERRORES_API, FECHA_DE_LA_TAREA, FUERA_DEL_CUPO } from '@/lib/textos'
 import { cierreYaPasado } from '@/lib/fecha-de-cierre'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
 import { crearTareaParaAlumnos } from '@/lib/destinatarios-server'
 import { leerDestinatariosDelPedido, respuestaDelMotivo } from '@/lib/destinatarios-pedido'
-import { bloqueoIndividual } from '@/lib/planes-server'
+import { quedaAfuera } from '@/lib/fuera-del-cupo'
+import { fueraDelCupoDelGrupo } from '@/lib/fuera-del-cupo-server'
+import { bloqueoIndividual, bloqueoParaMandar } from '@/lib/planes-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import {
   getClassroomAssignments,
@@ -50,6 +52,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     )
   }
 }
+
+const nadieConCupo = () => NextResponse.json({ error: FUERA_DEL_CUPO.nadie, codigo: 'fueraDelCupo' }, { status: 409 })
 
 /**
  * POST — publish a saved cuestionario into the aula.
@@ -96,6 +100,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!esIdDeLaBase(teacherQuizId)) {
       return NextResponse.json({ error: ERRORES_API.noReconocemosLaTarea }, { status: 400 })
     }
+
+    // L59 (K11): con el plan vencido no se manda nada guardado.
+    const vencido = await bloqueoParaMandar(teacher.id, teacher.email, { grupoId: classroomId })
+    if (vencido) return vencido
 
     // AS2: `destinatarios` opcional. Si viene, la tarea es sólo para esos alumnos.
     const destinatarios = leerDestinatariosDelPedido(body?.destinatarios)
@@ -170,13 +178,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // AS2: mandarla sólo a algunos alumnos. Quién es del grupo y del docente lo valida
     // `crearTareaParaAlumnos`; el plan Aula no manda a alumnos sueltos (402).
     if (destinatarios.alumnos) {
+      const pedidos = destinatarios.alumnos
       const bloqueo = await bloqueoIndividual(teacher.id, teacher.email, { grupoId: classroomId })
       if (bloqueo) return bloqueo
+      // L59 (O3): con un plan pago pasado de cupo, a los de afuera no les llega.
+      const fuera = await fueraDelCupoDelGrupo(teacher.id, teacher.email, classroomId)
+      const reciben = fuera ? pedidos.filter((a) => !quedaAfuera(fuera, a)) : pedidos
+      if (reciben.length === 0 && pedidos.length > 0) return nadieConCupo()
+      const excluidos = pedidos.length - reciben.length
       const creada = await crearTareaParaAlumnos(
         teacher.id,
         classroomId,
         { teacherQuizId, opensAt: opensAt ?? null, dueAt: dueAt ?? null, maxAttempts: maxAttempts ?? null, sumarSiYaEsta: body.sumar === true },
-        destinatarios.alumnos,
+        reciben,
       )
       if (!creada.ok) {
         const { status, error, codigo } = respuestaDelMotivo(creada.motivo)
@@ -184,7 +198,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
       return NextResponse.json({
         assignment: { id: creada.assignmentId, classroom_id: classroomId, teacher_quiz_id: teacherQuizId },
-        destinatarios: destinatarios.alumnos.length,
+        destinatarios: reciben.length,
+        ...(excluidos > 0 ? { fueraDelCupo: excluidos } : {}),
         assignments: await getClassroomAssignments(classroomId),
       })
     }
@@ -208,6 +223,44 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (individual && quizRows[0].tipo === 'diagnostico') {
       return NextResponse.json({ error: TAREA_PARA_VARIOS.diagnosticoIndividual, codigo: 'yaIndividual' }, { status: 409 })
     }
+    // L59 (O3): una tarea nueva para el grupo (o una individual que se abre) se guarda para la lista de los que
+    // tienen cupo, solo si hay alguien afuera. Una que el grupo ya tenía no se toca.
+    const fuera = previa.length === 0 || individual ? await fueraDelCupoDelGrupo(teacher.id, teacher.email, classroomId) : null
+    if (fuera) {
+      if (fuera.adentro.length === 0) return nadieConCupo()
+      if (individual) {
+        await sql`
+          UPDATE classroom_assignments
+          SET opens_at = ${opensAt ?? null}, due_at = ${dueAt ?? null}, max_attempts = ${maxAttempts ?? null}, updated_at = NOW()
+          WHERE id = ${previa[0].id}
+        `
+      }
+      const creada = await crearTareaParaAlumnos(
+        teacher.id,
+        classroomId,
+        individual
+          ? { teacherQuizId, sumarSiYaEsta: true }
+          : { teacherQuizId, opensAt: opensAt ?? null, dueAt: dueAt ?? null, maxAttempts: maxAttempts ?? null },
+        fuera.adentro,
+      )
+      if (!creada.ok) {
+        const { status, error, codigo } = respuestaDelMotivo(creada.motivo)
+        return NextResponse.json({ error, ...(codigo ? { codigo } : {}) }, { status })
+      }
+      return NextResponse.json({
+        assignment: {
+          id: creada.assignmentId,
+          classroom_id: classroomId,
+          teacher_quiz_id: teacherQuizId,
+          opens_at: opensAt ?? null,
+          due_at: dueAt ?? null,
+          max_attempts: maxAttempts ?? null,
+        },
+        fueraDelCupo: fuera.userIds.length + fuera.invitacionIds.length,
+        assignments: await getClassroomAssignments(classroomId),
+      })
+    }
+
     // Sólo con `individual` se nombran las columnas: sin la 028 no existen.
     let rows = individual
       ? await sql`

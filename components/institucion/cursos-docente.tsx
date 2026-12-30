@@ -412,7 +412,7 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
       <ConfirmarAccion
         abierto={aCerrar !== null}
         titulo={T.docente.cerrar.titulo(aCerrar?.nombre ?? '')}
-        detalle={coordinacionVeTotales ? `${T.docente.cerrar.detalle} ${T.docente.cerrar.dejaDeContar}` : T.docente.cerrar.detalle}
+        detalle={coordinacionVeTotales ? `${T.docente.cerrar.detalle} ${T.docente.cerrar.sigueContando}` : T.docente.cerrar.detalle}
         textoConfirmar={T.docente.cerrar.confirmar}
         textoCancelar={T.docente.cerrar.cancelar}
         textoOcupado={T.docente.cerrar.cerrando}
@@ -436,6 +436,12 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
               <p className="cuerpo-s text-texto">{T.docente.cerrar.pasanAlPlan(alPlan.pasan, alPlan.materia)}</p>
               {alPlan.corto && (
                 <>
+                  {alPlan.fuera > 0 && (
+                    <p className="cuerpo-s font-semibold text-texto">
+                      {T.docente.cerrar.fueraDelCupo(alPlan.fuera)}
+                      {alPlan.corto.tipo === 'gratis' && ` ${alPlan.conOtrosCursos ? T.docente.cerrar.sinTareasFueraDelInstituto : T.docente.cerrar.sinTareas}`}
+                    </p>
+                  )}
                   <p className="cuerpo-s font-semibold text-texto">
                     {alPlan.corto.tipo === 'cupo' ? T.docente.cerrar.cortoPorCupo(alPlan.corto.cupo, alPlan.total) : T.docente.cerrar.cortoEnElGratis(alPlan.corto.particulares, alPlan.corto.porCurso)}
                   </p>

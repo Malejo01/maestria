@@ -9,7 +9,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/planes-server', () => ({ bloqueoIndividual: m.bloqueoIndividual }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoIndividual: m.bloqueoIndividual, bloqueoParaMandar: vi.fn(async () => null) }))
 vi.mock('@/lib/reparto-practica-server', () => ({ aprobarPractica: m.aprobarPractica, leerReparto: m.leerReparto }))
 
 import { NextResponse } from 'next/server'

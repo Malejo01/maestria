@@ -55,7 +55,7 @@ function LineaDeCursos({ cursos }: { cursos: CursosDeLaDocenteVista }) {
 
 /**
  * CW1 · La ficha del instituto del portal: quién lo integra, las invitaciones sin usar (revocar, con confirmación) y el botón
- * que genera un link nuevo. Sin «Quitar»: solo la coordinación quita (supuesto 12). Nunca recibe un token ni un hash, y no
+ * que genera un link nuevo. L59 (O1): el admin puede quitar a un docente (no a la coordinación). Nunca recibe un token ni un hash, y no
  * muestra cursos ni alumnos. Sin movimiento propio: no hay animaciones que atender para `useReducedMotion`.
  */
 export function DocentesDelInstituto({
@@ -64,6 +64,7 @@ export function DocentesDelInstituto({
   docentes,
   origen,
   puedeInvitarCoordinacion = false,
+  conTotales = false,
 }: {
   institucionId: number
   /** DE3 · El origen del portal para el link de la invitación (el `base` de la ficha). Sin él, el de esta ventana. */
@@ -72,6 +73,8 @@ export function DocentesDelInstituto({
   docentes: DocenteDelInstitutoVista[]
   /** L57 (C681): sin coordinación y con la 093. */
   puedeInvitarCoordinacion?: boolean
+  /** L59 (O1, C679): la coordinación ve totales de los cursos con link. */
+  conTotales?: boolean
 }) {
   const router = useRouter()
   const idDelTitulo = useId()
@@ -89,6 +92,28 @@ export function DocentesDelInstituto({
   const [aviso, setAviso] = useState<string | null>(null)
   // CW7 · Con un link nuevo a la vista no se dice «No hay invitaciones sin usar», aunque la lista tarde en recargar.
   const [hayLinkNuevo, setHayLinkNuevo] = useState(false)
+
+  // L59 (O1)
+  const [porQuitar, setPorQuitar] = useState<{ id: string; nombre: string; abiertos: number | null } | null>(null)
+  const [quitando, setQuitando] = useState(false)
+  const [falloAlQuitar, setFalloAlQuitar] = useState(false)
+
+  async function quitar(docente: { id: string; nombre: string }) {
+    setQuitando(true)
+    setFalloAlQuitar(false)
+    try {
+      const res = await fetch(`/api/admin/instituciones/portal/${institucionId}/docentes/${encodeURIComponent(docente.id)}`, { method: 'DELETE' })
+      // 404: ya no es parte del instituto; se recarga la lista.
+      if (!res.ok && res.status !== 404) throw new Error(String(res.status))
+      if (res.ok) setAviso(g.confirmar.listo(docente.nombre))
+      setPorQuitar(null)
+      router.refresh()
+    } catch {
+      setFalloAlQuitar(true)
+    } finally {
+      setQuitando(false)
+    }
+  }
 
   // DE3 (C252) · `Anuncio` solo se oye cuando el texto cambia: el aviso se vacía y el mismo texto entra en el cuadro siguiente.
   const cuadro = useRef<number | null>(null)
@@ -166,6 +191,13 @@ export function DocentesDelInstituto({
                   {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}
                 </span>
                 {d.cursos && (!d.esCoordinacion || d.cursos.abiertos > 0) && <LineaDeCursos cursos={d.cursos} />}
+                {d.id && !d.esCoordinacion && (
+                  <div className="mt-2">
+                    <Boton variante="secundario" aria-label={g.docentes.quitarA(d.nombre)} disabled={quitando} onClick={() => setPorQuitar({ id: d.id!, nombre: d.nombre, abiertos: d.cursos?.abiertos ?? null })}>
+                      {g.docentes.quitar}
+                    </Boton>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -211,6 +243,21 @@ export function DocentesDelInstituto({
       </div>
 
       <Anuncio texto={aviso} />
+      <ConfirmarAccion
+        abierto={porQuitar !== null}
+        titulo={g.confirmar.titulo(porQuitar?.nombre ?? '')}
+        detalle={`${g.confirmar.detalleAdmin(porQuitar?.abiertos ?? null)}${conTotales && porQuitar?.abiertos !== 0 ? ` ${g.confirmar.detalleTotales}` : ''}`}
+        textoConfirmar={g.confirmar.confirmar}
+        textoCancelar={g.confirmar.cancelar}
+        textoOcupado={g.confirmar.quitando}
+        ocupado={quitando}
+        error={falloAlQuitar ? g.docentes.error : null}
+        alCancelar={() => {
+          setPorQuitar(null)
+          setFalloAlQuitar(false)
+        }}
+        alConfirmar={() => porQuitar && void quitar(porQuitar)}
+      />
       <ConfirmarAccion
         abierto={porRevocar !== null}
         titulo={g.pendientes.revocarDialogo.titulo(porRevocar?.creada ?? '')}

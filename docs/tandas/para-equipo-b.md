@@ -306,3 +306,9 @@ Propuesta:
 Hay que revisar lo mismo con el piloto, donde hoy tendría que salir del banco.
 
 A, por su lado, va a hacer que el servidor frene una práctica libre que viene de una materia autodidacta sin cupo, siempre que se pueda saber de dónde viene. Si prefieren tocarlo ustedes del lado del cliente, avisen por `para-equipo-a.md`.
+
+## 29/12 · L59 (K9): el grupo de un curso del instituto no se abre con el código suelto
+
+Decisión de Mauro (K9). `POST /api/classrooms/join` ahora puede contestar 403 con `{ error, soloPorElInstituto: true }`. Entra quien ya está en el grupo, quien vino por el link del curso o quien tiene invitación por nombre de ese grupo. El resto no se suma.
+
+A tocó solo la ruta. La pantalla `/aula/{codigo}` es de ustedes: hoy muestra el texto de `error`. Si quieren un estado propio (sin el campo de nombre, por ejemplo), usen `soloPorElInstituto`. El texto está en `CURSO_DEL_INSTITUTO` (`lib/textos.ts`), en Borrador.

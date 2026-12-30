@@ -38,7 +38,7 @@
  * bloques: 1 bloque son 5 alumnos en total.
  */
 
-import type { Modalidad } from '@/lib/modalidad'
+import { usaCursos, type Modalidad } from '@/lib/modalidad'
 import { contar } from '@/lib/textos'
 
 export type EstadoPlan = 'exento' | 'prueba' | 'activo' | 'gratis' | 'vencido'
@@ -303,7 +303,8 @@ export function estadoDelPlan(datos: DatosDelPlan, env: Entorno = process.env): 
   if (!terminoElPeriodo(datos, env)) return nivel === 0 ? 'prueba' : 'activo'
   // B1: con los lugares por tipo, el gratis es "2 particulares + 1 curso de
   // hasta 35". Sin ellos, la regla de antes. Las dos aceptan a quien ya cabía.
-  if (datos.lugares) return cabeEnElGratis(datos.lugares, env) ? 'gratis' : 'vencido'
+  // L59 (K10): la particular no tiene curso gratis (ese es del instituto): todos sus alumnos cuentan contra el cupo.
+  if (datos.lugares && usaCursos(datos.modalidad ?? null)) return cabeEnElGratis(datos.lugares, env) ? 'gratis' : 'vencido'
   return datos.alumnosActuales <= cupoGratis(env) ? 'gratis' : 'vencido'
 }
 

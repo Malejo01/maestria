@@ -14,7 +14,7 @@ vi.mock('@/lib/db', () => ({
   }),
 }))
 vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052: async () => m.la052 }))
-vi.mock('@/lib/planes-server', () => ({ bloqueoIndividual: vi.fn(async () => m.bloqueo) }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoParaMandar: vi.fn(async () => null), bloqueoIndividual: vi.fn(async () => m.bloqueo) }))
 
 import { leerGruposParaMandar, leerTareasParaMandar } from './mandar-a-alumno-server'
 

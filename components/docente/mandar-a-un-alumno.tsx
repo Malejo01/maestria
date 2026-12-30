@@ -17,7 +17,7 @@ import { leLlega, type DestinoDeLaTarea } from '@/components/docente/le-llega'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { errorParaLaParticular, esTextoFijoAlMandar } from '@/lib/destinatarios-pedido'
-import { MANDAR_A_ALUMNOS as T, vocabularioDe } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS as T, vocabularioDe, PLAN } from '@/lib/textos'
 import type { Modalidad } from '@/lib/modalidad'
 import { fetchCompartido, pedirJson } from '@/lib/pedir-json'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
@@ -76,7 +76,7 @@ export function MandarAUnAlumno({
   /** AS8b · Los ids de las tareas guardadas que el alumno ya hizo (los sabe la ficha): se marcan «Ya la hizo». */
   tareasHechas?: readonly number[]
   /** BD4 · Lo que la ficha ya leyó en el servidor: los botones están desde el primer pintado y no corren a los demás. */
-  inicial?: { disponible: boolean; permitido: boolean; grupos: GrupoDelAlumno[]; tareas: TareaGuardada[] }
+  inicial?: { disponible: boolean; permitido: boolean; vencido?: boolean; grupos: GrupoDelAlumno[]; tareas: TareaGuardada[] }
   /** BS0b1 · Con la 075 y un alumno invitado: al mandar la tarea se ofrece «Copiar link para {nombre}». */
   linkPersonal?: { classroomId: number } | null
   alCrearLink?: (link: string) => void
@@ -87,6 +87,7 @@ export function MandarAUnAlumno({
   const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>(inicial ? 'listo' : 'cargando')
   const [disponible, setDisponible] = useState<boolean | null>(inicial ? inicial.disponible : null)
   const [permitido, setPermitido] = useState(inicial ? inicial.permitido : true)
+  const [vencido, setVencido] = useState(Boolean(inicial?.vencido))
   const [grupos, setGrupos] = useState<GrupoDelAlumno[]>(inicial?.grupos ?? [])
   const [tareas, setTareas] = useState<TareaGuardada[]>(inicial?.tareas ?? [])
   // EQC9.1 · Lo elegido a mano; sin eso, el grupo de la materia que pidió la ficha (`armarHref`) y, sin eso, el primero.
@@ -117,6 +118,7 @@ export function MandarAUnAlumno({
         if (!vigente) return
         setDisponible(Boolean(datos?.disponible))
         setPermitido(datos?.permitido !== false)
+        setVencido(Boolean(datos?.vencido))
         setGrupos(datos?.grupos ?? [])
       })
       .catch(() => {
@@ -217,7 +219,7 @@ export function MandarAUnAlumno({
 
   if (!puedeMandar) {
     // EQB17.3: solo cuando lo que oculta el botón es el plan (con la 052 y con grupo). Sin `order-*`: se ve donde está en el DOM (LS453).
-    const loOcultaElPlan = Boolean(disponible) && !permitido && grupos.length > 0
+    const loOcultaElPlan = Boolean(disponible) && !permitido && !vencido && grupos.length > 0
     return (
       <>
         {hrefDeArmar && (
@@ -226,6 +228,8 @@ export function MandarAUnAlumno({
           </Boton>
         )}
         {loOcultaElPlan && <p className="nota w-full text-texto-suave">{T.ficha.soloPlanParticular}</p>}
+        {/* L59 (K11) */}
+        {vencido && <p className="nota w-full text-texto-suave">{PLAN.vencimiento.lineaResumida}</p>}
       </>
     )
   }

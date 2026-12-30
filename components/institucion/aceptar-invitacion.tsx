@@ -11,7 +11,7 @@ import { CUENTA, INSTITUCION as T } from '@/lib/textos'
  * CW7 · Con `nombre`, dibuja también el encabezado de la invitación (h1 y párrafo de privacidad), que desaparece al sumarse:
  * el h1 pasa a ser el aviso «Listo, ya sos docente de …».
  */
-export function AceptarInvitacion({ token, nombre, coordinacion = false }: { token: string; /** El instituto al que invitan: si falta, no se dibuja el encabezado. */ nombre?: string; /** L57 (C681): el link suma como coordinación. */ coordinacion?: boolean }) {
+export function AceptarInvitacion({ token, nombre, coordinacion = false, conTotales = false }: { /** L59 (K5): la coordinación ve totales de los cursos con link. */ conTotales?: boolean; token: string; /** El instituto al que invitan: si falta, no se dibuja el encabezado. */ nombre?: string; /** L57 (C681): el link suma como coordinación. */ coordinacion?: boolean }) {
   const k = T.unirse.coordinacion
   const [quedoCoordinando, setQuedoCoordinando] = useState(false)
   const [estado, setEstado] = useState<'quieto' | 'sumando' | 'error' | 'ya_integra' | 'invalida' | 'cuenta_de_alumno' | 'ya_tiene_coordinacion'>('quieto')
@@ -66,8 +66,7 @@ export function AceptarInvitacion({ token, nombre, coordinacion = false }: { tok
       {!institucion && nombre !== undefined && (
         <header className="space-y-2">
           <h1 className="titulo-l text-texto">{coordinacion ? k.titulo(nombre) : T.unirse.titulo(nombre)}</h1>
-          {/* L57 · El de coordinación dice qué ve de los alumnos: es de privacidad y sale sin detalle hasta que lo apruebe Mauro. */}
-          {!coordinacion && <p className="cuerpo-s text-texto-suave">{T.unirse.detalle}</p>}
+          <p className="cuerpo-s text-texto-suave">{coordinacion ? k.detalle : conTotales ? `${T.unirse.detalle} ${T.unirse.detalleTotales}` : T.unirse.detalle}</p>
         </header>
       )}
       <div aria-live="polite" className="empty:sr-only" data-aviso-union>

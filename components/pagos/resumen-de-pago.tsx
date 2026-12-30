@@ -114,6 +114,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   /** BO2 · En el camino manual del pase, el enlace queda deshabilitado hasta tildar (el servidor no lo puede exigir: se paga afuera). */
   const sinTildar = pideDeclaracion && !declaro
   const cobro = resumen?.cobro
+  const sinPrecio = Boolean(resumen && !cobro)
   const descuento = resumen?.codigo?.ok ? resumen.codigo.porcentaje : null
 
   return (
@@ -152,6 +153,8 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       )}
       {resumen && !cobro && <p className="cuerpo-s text-flojo">{T.sinPrecio}</p>}
 
+      {/* L59 (K16): sin precio no hay nada que descontar: no se pide código. */}
+      {!sinPrecio && (
       <form onSubmit={aplicar} className="flex flex-col gap-1">
         {/* LS130b · Un `label` es inline: dentro de un contenedor flex-col se estiraría a todo el ancho (y mediría 4 px más). `self-start` lo deja del tamaño de su texto, como antes. */}
         <label htmlFor="codigo" className="cuerpo-s self-start font-semibold text-texto">
@@ -186,6 +189,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
           )}
         </div>
       </form>
+      )}
 
       {resumen?.canje && cobro && (
         <div className="space-y-2" data-canje="">
@@ -208,7 +212,13 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         </div>
       )}
 
-      {resumen?.manual && (
+      {sinPrecio && resumen?.manual?.whatsapp && (
+        <EnlaceDePago href={resumen.manual.whatsapp} bloqueado={false} variante="secundario">
+          {T.escribile}
+        </EnlaceDePago>
+      )}
+
+      {!sinPrecio && resumen?.manual && (
         <div className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pago-manual="">
           <p className="cuerpo-s text-texto">{T.sinCheckout}</p>
           {pideDeclaracion && casillaDeDeclaracion}

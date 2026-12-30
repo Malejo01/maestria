@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Boton } from '@/components/sistema/boton'
 import { Opcion } from '@/components/sistema/opcion'
 import { QuestionTypeSelector } from '@/components/question-type-selector'
+import { QUESTION_TYPE_OPTIONS } from '@/lib/question-types'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { CANTIDADES_DE_PRACTICA, cantidadEscrita, rotuloDeUnidad, temasParaPracticar, tiposPorDefectoDeLaMateria, numericaDisponible, type EstadoDelTema } from '@/lib/autodidacta'
@@ -70,6 +71,7 @@ export function PracticarAMedida({
   conDatos = true,
   tituloOculto = false,
   enPlegado = false,
+  soloTipos,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[]; caracter?: unknown; caracterManual?: unknown }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -105,6 +107,8 @@ export function PracticarAMedida({
   tituloOculto?: boolean
   /** C476 · Dentro de un plegado, que ya es la caja: el formulario va sin borde ni relleno propios. */
   enPlegado?: boolean
+  /** L59 (K3) · Sin pase: los únicos tipos que se ofrecen (lo mismo que deja el servidor). */
+  soloTipos?: readonly QuestionType[]
 }) {
   const base = useId()
   const todosLosIds = useMemo(() => unidades.flatMap((u) => u.topics.map((t) => t.id)), [unidades])
@@ -130,7 +134,8 @@ export function PracticarAMedida({
   const cantidadMala = !esTP && cantidad === null
   // BW2: la numérica solo si alguna unidad con temas elegidos es cuantitativa (el criterio del servidor).
   const conNumerica = numericaDisponible(area, aElegir)
-  const tiposAlPedir = useMemo(() => tipos.filter((t) => conNumerica || t !== 'numeric'), [tipos, conNumerica])
+  const noDisponibles = useMemo<QuestionType[]>(() => [...(conNumerica ? [] : ['numeric' as const]), ...(soloTipos ? QUESTION_TYPE_OPTIONS.map((o) => o.value).filter((t) => !soloTipos.includes(t)) : [])], [conNumerica, soloTipos])
+  const tiposAlPedir = useMemo(() => tipos.filter((t) => !noDisponibles.includes(t)), [tipos, noDisponibles])
   const sinTipos = !esTP && tiposAlPedir.length === 0
   const cuantosTemas = aElegir.reduce((n, u) => n + u.topics.length, 0)
 
@@ -341,7 +346,7 @@ export function PracticarAMedida({
         <fieldset className="space-y-2">
           <legend className="etiqueta mb-1 text-texto-suave">{T.tiposLegend}</legend>
           <p className="nota text-texto-suave">{T.tiposAyuda}</p>
-          <QuestionTypeSelector variante="alumno" permiteVacio ocultos={conNumerica ? [] : ['numeric']} value={tiposAlPedir} onChange={setTipos} />
+          <QuestionTypeSelector variante="alumno" permiteVacio ocultos={noDisponibles} value={tiposAlPedir} onChange={setTipos} />
           {sinTipos && (
             <p id={`${base}-pista-tipos`} className="nota text-texto-suave">
               {T.sinTipos}

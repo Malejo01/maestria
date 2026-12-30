@@ -272,14 +272,20 @@ export async function liberarGeneracion(practicaId: number): Promise<void> {
   await sql`UPDATE reparto_practicas SET generando_desde = NULL WHERE id = ${practicaId} AND teacher_quiz_id IS NULL`
 }
 
-export type ResultadoDeAprobarPractica = 'mandada' | 'ya_mandada' | 'no_es_tuyo' | 'sin_generar' | 'sin_aprobar' | 'sin_alumnos' | 'no_se_pudo'
+export type ResultadoDeAprobarPractica = 'mandada' | 'ya_mandada' | 'no_es_tuyo' | 'sin_generar' | 'sin_aprobar' | 'sin_alumnos' | 'no_se_pudo' | 'fuera_del_cupo'
 
 /**
  * La tarea, recién cuando la docente aprobó el cuestionario: se vuelve a
  * comprobar acá, no se confía en el cliente. Va SÓLO a los alumnos de la
  * práctica que siguen en el grupo. Repetirla no duplica la tarea.
  */
-export async function aprobarPractica(teacherId: string, repartoId: number, practicaId: number): Promise<ResultadoDeAprobarPractica> {
+export async function aprobarPractica(
+  teacherId: string,
+  repartoId: number,
+  practicaId: number,
+  /** L59 (O3): los del grupo que quedan fuera del cupo, y a cuántos de esta práctica se dejó afuera. */
+  cupo?: { fuera: string[]; alDejarAfuera?: (n: number) => void },
+): Promise<ResultadoDeAprobarPractica> {
   const filas = (await sql`
     SELECT p.id, p.user_ids, p.teacher_quiz_id, p.assignment_id, r.classroom_id
     FROM reparto_practicas p JOIN repartos_de_practica r ON r.id = p.reparto_id
@@ -302,14 +308,17 @@ export async function aprobarPractica(teacherId: string, repartoId: number, prac
     WHERE m.classroom_id = ${Number(f.classroom_id)} AND m.status = 'active' AND m.user_id <> (SELECT teacher_id FROM classrooms WHERE id = m.classroom_id) AND m.user_id = ANY(${(f.user_ids as string[]) ?? []}::text[])
   `) as Fila[]
   if (quedan.length === 0) return 'sin_alumnos'
+  const reciben = quedan.filter((q) => !cupo?.fuera.includes(String(q.user_id)))
+  if (reciben.length === 0) return 'fuera_del_cupo'
 
   const resultado = await crearTareaParaAlumnos(
     teacherId,
     Number(f.classroom_id),
     { teacherQuizId: Number(f.teacher_quiz_id) },
-    quedan.map((q) => ({ userId: String(q.user_id) })),
+    reciben.map((q) => ({ userId: String(q.user_id) })),
   )
   if (!resultado.ok) return resultado.motivo === 'yaAsignada' ? 'ya_mandada' : 'no_se_pudo'
+  if (reciben.length < quedan.length) cupo?.alDejarAfuera?.(quedan.length - reciben.length)
   await sql`UPDATE reparto_practicas SET assignment_id = ${resultado.assignmentId}, asignada_el = NOW() WHERE id = ${practicaId}`
   return 'mandada'
 }

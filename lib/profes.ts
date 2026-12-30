@@ -10,7 +10,7 @@ import { normalizarRef, normalizarUtm } from '@/lib/origen'
 
 export const DESTINO_DEL_DOCENTE = '/teacher'
 
-/** `/sign-in?rol=docente&callbackUrl=/teacher` más el `origen` y el `ref` que traía la página, ya limpios. */
+/** `/sign-in?rol=docente&callbackUrl=/teacher` más el `origen`, el `ref` y las UTM que traía la página, ya limpios. */
 export function linkParaEmpezar(params: URLSearchParams | null | undefined): string {
   // BJ1: no se fija la modalidad: la bienvenida pregunta «¿Cómo das clases?» (Particulares, En un curso, Las dos).
   const destino = new URLSearchParams({ rol: 'docente', callbackUrl: DESTINO_DEL_DOCENTE })
@@ -21,6 +21,11 @@ export function linkParaEmpezar(params: URLSearchParams | null | undefined): str
   destino.set('origen', /^[a-z]{2,12}$/.test(origen) ? origen : 'profes')
   const ref = params ? normalizarRef(params.get('ref')) : null
   if (ref) destino.set('ref', ref)
+  // L60-5: las UTM también viajan, por si la cookie de origen no se escribió.
+  for (const clave of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+    const valor = normalizarUtm(params?.get(clave))
+    if (valor) destino.set(clave, valor)
+  }
   return `/sign-in?${destino.toString()}`
 }
 

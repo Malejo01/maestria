@@ -193,7 +193,7 @@ describe('BI7b · sin precio cargado', () => {
     const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
     expect(r.canje).toBe(false)
     expect(r.cobro).toBeNull()
-    expect(await pedir('INSTITUTO-27')).toEqual({ ok: false, error: 'Ese plan todavía no tiene precio cargado.' })
+    expect(await pedir('INSTITUTO-27')).toEqual({ ok: false, error: 'Este plan todavía no está a la venta. Escribinos y te lo habilitamos.' })
     expect(reservarUso).not.toHaveBeenCalled()
   })
   it('código del 100 % no vigente: no canjea ni dice que cubre', async () => {
@@ -236,8 +236,21 @@ describe('BI7b · sin precio, lo que no canjea', () => {
     vi.stubEnv('MAESTRIA_PRECIO_PARTICULAR_BASICO', '')
     buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, aplica: 'particular', forma: 'mensual' }, primerUsoDeLaPersona: null })
     const r = await iniciarCheckout({ userId: 'agus', email: null, pedido: { plan: 'particular', forma: 'mensual', cantidad: 1 } as never, textoDelCodigo: 'X', urlBase: 'http://localhost:3000' })
-    expect(r).toEqual({ ok: false, error: 'Ese plan todavía no tiene precio cargado.' })
+    expect(r).toEqual({ ok: false, error: 'Este plan todavía no está a la venta. Escribinos y te lo habilitamos.' })
     expect(reservarUso).not.toHaveBeenCalled()
+  })
+})
+
+describe('L59 (K16) · sin precio', () => {
+  it('aun con checkout, el resumen trae cómo escribirnos', async () => {
+    vi.stubEnv('MAESTRIA_PRECIO_PARTICULAR_BASICO', '')
+    vi.stubEnv('MAESTRIA_PRECIO_MENSUAL_BLOQUE', '')
+    vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'TEST-1')
+    buscarCodigo.mockResolvedValue(null)
+    const r = await resumenDelPago('agus', { plan: 'particular', forma: 'mensual', cantidad: 1 } as never, '')
+    expect(r.cobro).toBeNull()
+    expect(r.manual).not.toBeNull()
+    expect(r.manual?.link).toBeNull()
   })
 })
 

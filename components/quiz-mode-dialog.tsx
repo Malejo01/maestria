@@ -20,7 +20,7 @@ import { QuestionTypeSelector } from '@/components/question-type-selector'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { QUESTION_TYPE_OPTIONS } from '@/lib/question-types'
-import { MODO_Y_CANTIDAD, PAGINA_DEL_GRUPO, DIALOGO_DE_ENFOQUE as DE } from '@/lib/textos'
+import { DIFICULTAD_AL_GENERAR, type Dificultad, MODO_Y_CANTIDAD, PAGINA_DEL_GRUPO, DIALOGO_DE_ENFOQUE as DE } from '@/lib/textos'
 import {
   atajosEnRango,
   cantidadValida,
@@ -69,6 +69,9 @@ interface QuizModeDialogProps {
   showQuestionTypeSelector?: boolean
   questionTypes?: QuestionType[]
   onQuestionTypesChange?: (next: QuestionType[]) => void
+  /** L59 (K17): la dificultad de la docente. Sin `onDificultadChange` no hay selector. */
+  dificultad?: Dificultad
+  onDificultadChange?: (next: Dificultad) => void
   /** Ronda T · F8: los tipos como en Moodle (sólo el docente). */
   conMasTipos?: boolean
   /** BO4b · Si la docente ya tocó los tipos (lo lleva el padre, que sobrevive al cierre del diálogo). */
@@ -134,6 +137,8 @@ function QuizModeDialogConEstado({
   showQuestionTypeSelector = false,
   questionTypes = ['multiple_choice'],
   onQuestionTypesChange,
+  dificultad = 'intermedio',
+  onDificultadChange,
   conMasTipos = false,
   tiposTocados,
   area,
@@ -436,6 +441,31 @@ function QuizModeDialogConEstado({
             })}
           </div>
           </>
+          )}
+
+          {onDificultadChange && !soloLoCargado && !fuente?.sinEnfoque && (
+            <fieldset className="min-w-0">
+              <legend className="mb-2 block cuerpo-s font-semibold text-texto">{DIFICULTAD_AL_GENERAR.titulo}</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {(Object.keys(DIFICULTAD_AL_GENERAR.opciones) as Dificultad[]).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={dificultad === d}
+                    disabled={isLoading}
+                    onClick={() => onDificultadChange(d)}
+                    className={cn(
+                      'inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border-2 px-1 cuerpo-s font-semibold transition-colors',
+                      'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50',
+                      dificultad === d ? 'border-accion bg-accion-tenue text-texto' : 'border-borde bg-superficie-tarjeta text-texto-suave hover:border-accion',
+                    )}
+                  >
+                    {dificultad === d && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                    {DIFICULTAD_AL_GENERAR.opciones[d]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
           )}
 
           {showQuestionTypeSelector && !soloLoCargado && (

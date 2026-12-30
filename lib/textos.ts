@@ -96,6 +96,8 @@ export const INGRESO = {
   /** El rebote desde /practicar: decir por qué se pide la cuenta. */
   paraPracticar: 'Para practicar por tu cuenta necesitás una cuenta. Es gratis.',
   conGoogle: 'Continuar con Google',
+  /** Borrador L60 · Adentro de la app de Instagram o Facebook, donde Google no deja entrar. */
+  googleNoAbre: 'Si Google no abre, entrá con tu email o abrí esta página en tu navegador.',
   abriendoGoogle: 'Abriendo Google…',
   /** AQ4: lo que dice /sign-in cuando Auth.js lo vuelve a abrir con `?error=`. */
   errores: {
@@ -347,7 +349,8 @@ export const PRIMEROS_PASOS = {
     },
     cuestionario: {
       titulo: 'Armá y revisá una tarea',
-      detalle: 'Elegís los temas, MaestrIA arma las preguntas y vos las mirás antes de aprobarlas. Nada le llega a tu alumno sin tu OK.',
+      /** Borrador L60 (la última oración). */
+      detalle: 'Elegís los temas, MaestrIA arma las preguntas y vos las mirás antes de aprobarlas. Las tareas salen solo con tu OK.',
       globo: 'Marcá los temas y tocá este botón: MaestrIA arma las preguntas para que las mires.',
       sinObjetivo: 'Primero elegí tu materia y marcá algunos temas. Cuando los marques, acá aparece «Generar la tarea». Si todavía no cargaste tu temario, empezá por el paso 1.',
     },
@@ -700,6 +703,12 @@ export const MURO = {
   sinDebito: 'Sin débito automático: si no renovás, tus fichas quedan guardadas.',
   cargando: 'Mirando lo que practicaron…',
 } as const
+
+/** L59 (K9) · Borrador L59 (K9). El grupo de un curso del instituto no recibe a quien trae solo el código. */
+export const CURSO_DEL_INSTITUTO = {
+  soloPorElInstituto:
+    'Este grupo es de un curso de un instituto y no se entra solo con el código. Pedile a tu docente el link del curso o que te sume por tu nombre.',
+}
 
 /**
  * EQB27.1 · Docente de curso en el plan gratis: lo que tiene tope es la carga por nombre; el curso entra completo por su link.
@@ -3436,8 +3445,9 @@ export const PLAN = {
       `El plan gratis llega hasta ${contar(cupo, 'alumno', 'alumnos')}. Para sumar a uno más pasá ${aNivel(nivel)}: son ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total, no se suman a los ${cupo} gratis.`,
     /** H7: el tope de cuestionarios del gratis. */
     tituloCuestionarios: (generados: number, tope: number) => `Armaste ${generados} de ${contar(tope, 'tarea', 'tareas')}`,
-    detalleCuestionarios: (tope: number, nivel: number | null) =>
-      `El plan gratis arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} armás sin ese tope.`}`,
+    /** Borrador L59 (K18): qué es un bloque, con el número del plan. */
+    detalleCuestionarios: (tope: number, nivel: number | null, cupoDelNivel = 0) =>
+      `El plan gratis arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} (el plan pago para hasta ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total) armás sin ese tope.`}`,
     vencido: (cupoGratis: number) =>
       /* Borrador L52 (C623). */
       `Tu plan venció, así que por ahora no se puede generar, crear materias o grupos, ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
@@ -3601,6 +3611,31 @@ export const GUARDADO_DEL_RESULTADO = {
 } as const
 
 /** O12: el embudo del docente (solo admin). */
+/** Aprobado por el consejo (L60) · Los dos públicos que suma /admin/embudo. */
+export const EMBUDO_PUBLICOS = {
+  total: 'Total',
+  vacio: 'Todavía no hay nadie.',
+  publicos: {
+    autodidacta: {
+      titulo: 'Autodidacta («Me preparo solo»)',
+      detalle: 'Por semana de registro y canal: cuántos hicieron cada paso y qué parte de los registrados es. Solo conteos, sin nombres ni emails. Entra quien cargó una materia propia.',
+    },
+    curso: {
+      titulo: 'Docente de curso',
+      detalle: 'Por semana de registro y canal. Entran los docentes con plan Aula, con un curso del instituto o que no marcaron «clases particulares».',
+    },
+  },
+  pasos: {
+    registro: 'Se registraron',
+    diagnostico: 'Hicieron el diagnóstico',
+    dosPracticas: 'Hicieron 2 prácticas',
+    pase: 'Tienen o tuvieron pase',
+    curso: 'Crearon un curso',
+    tarea: 'Mandaron una tarea',
+    primerAlumno: 'Un alumno la hizo',
+  },
+} as const
+
 export const EMBUDO = {
   titulo: 'Embudo de docentes',
   detalle: 'En qué paso está cada docente y desde cuándo. Sale de las tablas de la app. Los trabados más de 3 días en un paso van arriba, con su email, para contactarlos.',
@@ -4068,6 +4103,10 @@ export const AUTODIDACTA = {
   ajustesYCalendario: 'Ajustes y calendario',
   /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
   cuentaComoGratis: 'Cuenta como una de tus prácticas gratis.',
+  /** L59 (K1) · Antes de armar un simulacro. La pregunta, aprobada por Mauro (K1); los botones, Borrador L59 (K1). */
+  confirmarSimulacro: { titulo: (n: number) => `¿Armamos un simulacro de ${n} preguntas?`, si: 'Armar el simulacro', no: 'Cancelar' },
+  /** Borrador L59 (K1) */
+  topeDeSimulacros: 'Ya hiciste los 2 simulacros de hoy. Mañana podés hacer más.',
   diaDeSimulacro: 'Simulacro',
   /** CK7a · Sin pase, el día de simulacro del plan se lee como repaso. */
   diaDeRepaso: 'Repaso',
@@ -4384,7 +4423,7 @@ export const PEDIDO_LISTO = {
 /** BV3 y BV4 · El portal del instituto (`/i/<slug>`): la portada y la entrada sin cuenta. Voseo, para adultos. */
 export const PORTAL = {
   portada: {
-    /** Borrador L50 (C609). */
+    /** Aprobado por Mauro (K19). */
     sinCuenta: 'Elegí tu materia y respondé preguntas de su programa, con la explicación de cada una. No hace falta cuenta.',
     /** Borrador L50 (C607). */
     vacio: 'Este instituto todavía no cargó materias. Mandanos el programa de la tuya y la subimos.',
@@ -4865,7 +4904,10 @@ export const PAGAR = {
   seguro: 'El pago lo procesa Mercado Pago. MaestrIA no ve ni guarda los datos de tu tarjeta.',
   entrar: 'Entrá con tu cuenta de docente para pagar',
   sinCheckout: 'Por ahora el pago es con el link de Mercado Pago.',
-  sinPrecio: 'Ese plan todavía no tiene precio cargado.',
+  /** Borrador L59 (K16) */
+  sinPrecio: 'Este plan todavía no está a la venta. Escribinos y te lo habilitamos.',
+  /** Borrador L59 (K15) */
+  enRevision: 'Tu pago está en revisión. Si en 5 días no se acredita, escribinos y lo resolvemos.',
   montoCero: 'Con ese código no hay nada que pagar: escribile a Mauro y te lo acredita.',
   pedidoInvalido: 'Ese plan no existe.',
   /** COM4c: el pase del instituto durante el piloto. */
@@ -4889,7 +4931,6 @@ export const PAGAR = {
     aprobado: 'Listo, tu pago se acreditó',
     aprobadoDetalle: 'Ya podés seguir con tu plan. Se ve en tu avatar, arriba a la derecha.',
     pendiente: 'Tu pago está en proceso',
-    pendienteDetalle: 'Apenas Mercado Pago lo confirme, se acredita solo. No hace falta que hagas nada.',
     rechazado: 'El pago no se pudo hacer',
     rechazadoDetalle: 'Mercado Pago lo rechazó. Podés probar otra vez con otro medio de pago.',
     /** Borrador L52 (C628a) · Cancelado no es rechazado. */
@@ -5704,11 +5745,12 @@ export const PORTADA = {
  */
 export const PROFES = {
   titulo: (cupoGratis: number) => `Empezá gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}.`,
-  bajada: 'Nada le llega a tu alumno sin tu OK.',
+  /** Borrador L60 (L60-5): en bajada, puntos, ángulos, pantallas y descripción, nada que la app no haga. */
+  bajada: 'Las tareas salen solo con tu OK.',
   puntos: [
     'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-    'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
-    'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
+    'Revisás las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
+    'Cada lunes ves en MaestrIA quién practicó, quién no y qué les falta a quienes practicaron.',
   ],
   /** BU2: título y bajada por ángulo del kit de anuncios; entran por `utm_content` (`a1-…`) o `?a=1|2|3`. Lo demás de la página es igual. */
   /**
@@ -5719,34 +5761,33 @@ export const PROFES = {
   angulos: {
     a1: {
       titulo: 'Llegá a clase sabiendo qué le falta.',
-      bajada: 'De cada alumno ves lo que domina y lo que tiene que reforzar.',
+      bajada: 'De cada alumno ves qué le sale y qué le cuesta.',
       pasos: [
         'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-        'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
-        'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno, y llegás a clase sabiendo qué reforzar.',
+        'Revisás las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
+        'Cada lunes ves quién practicó y quién no, y llegás a clase sabiendo qué reforzar.',
       ],
     },
     a2: {
-      titulo: 'Nada le llega a tu alumno sin tu OK.',
-      bajada: 'Revisás cada pregunta antes de que la vea.',
+      titulo: 'Las tareas salen solo con tu OK.',
+      bajada: 'Revisás las preguntas de cada tarea antes de mandarla.',
       pasos: [
         'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-        'Aprobás, editás o descartás cada pregunta. Si el alumno se traba, recibe una pista, nunca la respuesta.',
-        'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
+        'Aprobás, editás o quitás cada pregunta. Si el alumno se traba, puede pedir una pista para seguir.',
+        'Cada lunes ves en MaestrIA quién practicó, quién no y qué les falta a quienes practicaron.',
       ],
     },
     a3: {
       titulo: 'Cada lunes, quién practicó y quién no.',
-      bajada: 'Y qué tema le falta a cada uno, sin planillas.',
+      bajada: 'Y qué les falta a quienes practicaron, sin planillas.',
       pasos: [
         'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-        'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
+        'Revisás las preguntas antes de mandar la tarea. Si se traba, el alumno puede pedir una pista para seguir.',
         'Mientras practican ves cómo van, en vivo: quién empezó, quién terminó y las respuestas a medida que llegan.',
       ],
     },
   },
   empezar: (cupoGratis: number) => `Empezar gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}`,
-  verPrecios: 'Ver precios',
   /** El ancla, chica y abajo. Con el precio del bloque si está cargado; sin la variable, sin número. */
   ancla: (monto: string | null, cupoGratis: number, alumnosPorBloque: number) =>
     monto
@@ -5776,20 +5817,20 @@ export const PROFES = {
     paraHoy: {
       titulo: 'Para hoy',
       detalle: 'Qué tarea mandar, a quién y qué tema falta.',
-      alt: 'La pantalla Para hoy de MaestrIA: las tareas sugeridas para cada grupo y los alumnos que tienen que practicar un tema.',
+      alt: 'La pantalla Para hoy de MaestrIA: exámenes que se acercan, quién no practicó y el resumen de la semana.',
     },
     revision: {
       titulo: 'Revisás cada pregunta',
-      detalle: 'Aprobás, editás o descartás antes de que le llegue a nadie.',
+      detalle: 'Aprobás, editás o quitás antes de mandar la tarea.',
       alt: 'La revisión de preguntas de MaestrIA: cada pregunta generada con su respuesta y los botones para aprobarla, editarla o descartarla.',
     },
     enVivo: {
       titulo: 'Ves cómo van, en vivo',
-      detalle: 'Quién empezó, quién terminó y en qué tema se traba.',
+      detalle: 'Quién empezó, quién terminó y en qué pregunta se equivoca.',
       alt: 'El seguimiento en vivo de una tarea en MaestrIA: la lista de alumnos con su avance y las respuestas a medida que llegan.',
     },
   },
-  descripcion: 'Empezá gratis con 2 alumnos. Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK. Cada lunes ves en MaestrIA quién practicó y qué le falta.',
+  descripcion: 'Empezá gratis con 2 alumnos. Subís tu programa, MaestrIA arma las preguntas y las tareas salen solo con tu OK. Cada lunes ves en MaestrIA quién practicó y quién no.',
 } as const
 
 /**
@@ -5800,7 +5841,8 @@ export const COMPARTIR = {
   lema: 'Tareas y práctica para cualquier materia',
   profes: {
     titular: (cupoGratis: number) => `Empezá gratis con ${contar(cupoGratis, 'alumno', 'alumnos')}`,
-    bajada: 'Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK.',
+    /** Borrador L60. */
+    bajada: 'Subís tu programa, MaestrIA arma las preguntas y las tareas salen solo con tu OK.',
   },
   precios: {
     titular: 'Precios de MaestrIA',
@@ -6546,6 +6588,13 @@ export const FICHA_PREPARACION = {
 } as const
 
 /** AD3a · Mandar «al grupo» una tarea que ya se mandó a algunos alumnos. */
+/** L59 (O3) · Al mandar una tarea con un plan pago pasado de cupo. Borrador L59 (O3). */
+export const FUERA_DEL_CUPO = {
+  aviso: (n: number) =>
+    n === 1 ? '1 alumno queda fuera del cupo y no recibe esta tarea.' : `${n} alumnos quedan fuera del cupo y no reciben esta tarea.`,
+  nadie: 'No se mandó: quienes elegiste quedan fuera del cupo. Ampliá tu plan para mandarles tareas nuevas.',
+}
+
 export const TAREA_PARA_VARIOS = {
   yaMandada: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todo el grupo, retirala primero.',
   /** EQB18.1b · Decisión 20: la docente particular. */
@@ -7706,6 +7755,13 @@ export const REVISAR_CUESTIONARIO = {
 } as const
 
 /** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
+/** L59 (K17) · Aprobado por Mauro (K17). La dificultad que elige la docente al generar. */
+export const DIFICULTAD_AL_GENERAR = {
+  titulo: 'Dificultad',
+  opciones: { basico: 'Básica', intermedio: 'Intermedia', avanzado: 'Avanzada' },
+} as const
+export type Dificultad = keyof typeof DIFICULTAD_AL_GENERAR.opciones
+
 export const MODO_Y_CANTIDAD = {
   grupoDeModos: 'Enfoque del cuestionario',
   /** EQB9.4b · Lo ve la docente; el alumno ve `grupoDeModos`. */
@@ -8282,6 +8338,8 @@ export const INSTITUCION = {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
     /** Borrador (L29), C455: en esta pantalla se dice «grupo». */
     detalle: 'Los grupos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
+    /** Aprobado por Mauro (K5): en lugar de `detalle`, con MAESTRIA_COORDINACION_TOTALES_LINK=1. */
+    detalleConTotales: 'Los grupos y los cursos con link de tus docentes, en conjunto. Solo totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
     /** Borrador L54 (C665): la pantalla tiene «Generar link» y «Quitar»; lo de solo lectura son los números. */
     soloLectura: 'Los grupos y los totales son solo de lectura. Por privacidad, lo que viene de un grupo con menos de 5 alumnos se muestra en rangos, no en números exactos.',
@@ -8312,15 +8370,18 @@ export const INSTITUCION = {
       /** Borrador L54 (C664): solo el número, también con menos de 5 alumnos. */
       abiertos: (n: number) => `Cursos con link abiertos: ${n}`,
       detalle: 'Sin nombres ni mails de alumnos. Cuenta a quienes eligieron compartir su avance, en cursos donde comparten 5 o más.',
-      vacio: 'Todavía no hay un curso con link donde compartan 5 alumnos o más.',
+      /** Aprobado por Mauro (K6): con menos de 3 cursos que llegan al mínimo. */
+      vacio: 'Todavía no hay suficientes cursos para mostrar totales.',
+      /** Borrador L59 (K8): los cursos cerrados que están sumados. */
+      cerrados: (n: number) => (n === 1 ? 'Incluye 1 curso cerrado.' : `Incluye ${n} cursos cerrados.`),
       /** Borrador L51 (C619): el total suma solo los cursos donde comparten 5 o más. */
       alumnos: 'Alumnos en cursos con 5 o más',
       practicas: 'Prácticas hechas',
       promedio: 'Nota promedio',
       /** Borrador L51 (C619): la nota va de 0 a 10. */
       nota: (promedio: string) => `${promedio} de 10`,
-      /** Borrador L51 (C619). */
-      sinDato: 'Se muestra cuando 5 o más practicaron',
+      /** Borrador L59 (K6): cada número pide 3 cursos. */
+      sinDato: 'Se muestra cuando 5 o más practicaron en 3 cursos',
     },
     oculto: 'Oculto',
     ocultoAccesible: 'Oculto por privacidad',
@@ -8417,6 +8478,9 @@ export const INSTITUCION = {
       quitando: 'Quitando…',
       /** Borrador L46 (C580). */
       listo: (nombre: string) => `Listo, quitaste a ${nombre} del instituto.`,
+      /** Borrador L59 (O1): el diálogo del admin. `n` son sus cursos abiertos; null si no se pudieron contar. */
+      detalleAdmin: (n: number | null) =>
+        `${n === null ? 'Sus cursos del instituto se cierran para siempre' : n === 0 ? 'No tiene cursos abiertos en el instituto' : n === 1 ? 'Se cierra 1 curso para siempre' : `Se cierran ${n} cursos para siempre`}${n === 0 ? '' : ': los alumnos salen, dejan de compartir su avance y el link deja de servir'}. Conserva sus grupos y sus alumnos.`,
     },
   },
   unirse: {
@@ -8425,14 +8489,16 @@ export const INSTITUCION = {
     /** Aprobado por el consejo (L57): lo que lee quien abre un link de coordinación. */
     coordinacion: {
       titulo: (nombre: string) => `Te invitaron a coordinar ${nombre}`,
-      // Borrador L57 (privacidad, espera a Mauro). NO se muestra: por eso no es una clave. El detalle propuesto es
-      // «Vas a poder invitar y quitar docentes y ver los totales del instituto, sin nombres de alumnos ni sus respuestas.»
+      /** Aprobado por Mauro (K5). */
+      detalle: 'Vas a poder invitar y quitar docentes y ver los totales del instituto, sin nombres de alumnos ni sus respuestas.',
       listo: (nombre: string) => `Listo, ya coordinás ${nombre}.`,
       ir: 'Ir a la coordinación',
       yaTiene: 'Este instituto ya tiene coordinación, así que este link no se puede usar. Pedí una invitación de docente.',
     },
     titulo: (nombre: string) => `Te invitaron a ${nombre}`,
     detalle: 'Quien administra el instituto en MaestrIA va a ver el conjunto de tus grupos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus grupos siguen siendo tuyos.',
+    /** Aprobado por Mauro (K5): solo con MAESTRIA_COORDINACION_TOTALES_LINK=1, después de `detalle`. */
+    detalleTotales: 'De los cursos con link ve solo totales, sin nombres de alumnos.',
     boton: 'Sumarme',
     sumando: 'Sumándote…',
     /** Borrador L46 (C581). */
@@ -8517,7 +8583,8 @@ export const EMBUDO_ANGULOS = {
   columnas: { angulo: 'Ángulo', registros: 'Registros', activados: 'Activados', pagos: 'Pagos', gasto: 'Gasto', costoPorRegistro: 'Por registro', costoPorActivado: 'Por activado', costoPorPago: 'Por pago' },
   nombres: {
     a1: 'A1 · Llegá a clase sabiendo qué le falta',
-    a2: 'A2 · Nada le llega a tu alumno sin tu OK',
+    /** Borrador L60. */
+    a2: 'A2 · Las tareas salen solo con tu OK',
     a3: 'A3 · Cada lunes, quién practicó y quién no',
     'sin-angulo': 'Sin ángulo (otros links)',
   },
@@ -9671,6 +9738,12 @@ export const CURSOS_INSTITUTO = {
   cerrado: {
     titulo: 'Este curso se cerró',
     detalle: 'Tu docente ya no ve tu avance. Tus resultados siguen siendo tuyos.',
+    /** Borrador L59 (O2): la casilla que queda para quien sumaba en los totales al cierre. */
+    totales: {
+      casilla: 'Seguir sumando en los totales de la coordinación',
+      suma: 'Son números de todos los cursos juntos: la coordinación no ve tu nombre ni tus respuestas.',
+      noSuma: 'Tu práctica ya no suma en esos totales.',
+    },
   },
   /** La pantalla de la docente: /teacher/institucion/cursos. */
   docente: {
@@ -9755,8 +9828,14 @@ export const CURSOS_INSTITUTO = {
       boton: 'Cerrar curso',
       titulo: (nombre: string) => `¿Cerrar el curso «${nombre}»?`,
       detalle: 'El link deja de servir y todos tus alumnos salen del curso: dejás de ver su avance. Sus resultados siguen siendo suyos. Un curso cerrado no se vuelve a abrir.',
-      /** Borrador L54 · C663: se suma al detalle solo si la coordinación ve totales de los cursos con link. */
-      dejaDeContar: 'La coordinación deja de contar este curso en sus totales.',
+      /** Borrador L59 (K8): se suma al detalle solo si la coordinación ve totales de los cursos con link. */
+      sigueContando: 'La coordinación lo sigue contando en sus totales, marcado como cerrado.',
+      /** Borrador L59 (K12). */
+      fueraDelCupo: (n: number) => (n === 1 ? '1 alumno queda fuera del cupo.' : `${n} alumnos quedan fuera del cupo.`),
+      /** Borrador L59 (K12): solo en el gratis, donde pasarse del cupo vence el plan y frena el envío. */
+      sinTareas: 'Hasta que amplíes el plan no vas a poder mandar tareas nuevas.',
+      /** Borrador L59 (K12): en lugar de `sinTareas` si le quedan otros cursos del instituto abiertos (a esos sí les puede mandar). */
+      sinTareasFueraDelInstituto: 'Hasta que amplíes el plan no vas a poder mandar tareas nuevas fuera de los cursos del instituto.',
       confirmar: 'Sí, cerrar el curso',
       cancelar: 'Cancelar',
       cerrando: 'Cerrando…',

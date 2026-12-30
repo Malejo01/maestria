@@ -13,7 +13,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { abrirStream, esRespuestaDeStream, type AperturaDeStream } from '@/lib/generacion-alumno'
 import { TIPO_NDJSON } from '@/lib/stream-generacion'
-import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar, seOfreceElPase } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar, seOfreceElPase, TIPOS_SIN_PASE } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuestionType, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PASES_DEL_INSTITUTO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
@@ -55,6 +55,7 @@ import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practic
 import { fechaCortaAR, fechaCompletaDeDiaAR, fechaLargaDeDiaAR } from '@/lib/fecha-ar'
 import { BorradorDePractica } from '@/components/quiz-borrador'
 import { useAntesDePracticar } from '@/components/antes-de-practicar'
+import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { PracticarSinPrograma } from '@/components/autodidacta/practicar-sin-programa'
 import { tomarPedidoDeDiagnostico } from '@/lib/abrir-diagnostico'
 import { BorradorDelTrabajoPractico } from '@/components/autodidacta/borrador-del-trabajo-practico'
@@ -168,6 +169,9 @@ export default function MateriaAutodidactaPage() {
   const { antes, aviso: avisoDeLoEmpezado } = useAntesDePracticar(`materia-${id}`, () => setLlegoConTema(false))
   // Con `?practicar=` el que pregunta es ese aviso: el de la entrada no se dibuja debajo (serían dos diálogos).
   const [llegoConTema, setLlegoConTema] = useState(false)
+  // L59 (K1): el simulacro se confirma antes de generarlo; al cancelar el foco vuelve al botón.
+  const [simulacroPorConfirmar, setSimulacroPorConfirmar] = useState<{ cantidad: number; armar: () => void } | null>(null)
+  const botonDelSimulacro = useRef<HTMLElement | null>(null)
 
   // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
   const temaPedido = useRef<string | null>(null)
@@ -328,7 +332,10 @@ export default function MateriaAutodidactaPage() {
 
   // El simulacro no se guarda (ver `idDeBorrador`): no pisa nada.
   function empezar(...pedido: Parameters<typeof generar>) {
-    if (pedido[1] === 'simulacro') return void generar(...pedido)
+    if (pedido[1] === 'simulacro') {
+      botonDelSimulacro.current = botonApretado.current
+      return setSimulacroPorConfirmar({ cantidad: pedido[3], armar: () => void generar(...pedido) })
+    }
     antes(() => void generar(...pedido))
   }
 
@@ -518,6 +525,7 @@ export default function MateriaAutodidactaPage() {
   const sugerenciaPrincipal = !portal && !yaRindio && !(conResultados && fechaPorPedir) && materia.hizoDiagnostico && !hayPrimarioDelDia && puedeGenerar(acceso, 'practica') && !topeDe('medida')
   const practicar = ({ tituloOculto = false, enPlegado = false } = {}) => (
     <PracticarAMedida
+      soloTipos={acceso.pase ? undefined : TIPOS_SIN_PASE}
       tituloOculto={tituloOculto}
       enPlegado={enPlegado}
       conTema={Boolean(portal)}
@@ -599,6 +607,22 @@ export default function MateriaAutodidactaPage() {
       {/* CL1: lo empezado en esta materia (práctica o diagnóstico) se ofrece al entrar: no genera nada ni descuenta un uso. */}
       <BorradorDePractica id={`materia-${materia.id}`} callado={llegoConTema} />
       {avisoDeLoEmpezado}
+      <ConfirmarAccion
+        abierto={simulacroPorConfirmar !== null}
+        titulo={simulacroPorConfirmar ? T.confirmarSimulacro.titulo(simulacroPorConfirmar.cantidad) : ''}
+        textoConfirmar={T.confirmarSimulacro.si}
+        textoCancelar={T.confirmarSimulacro.no}
+        confirmarComo="principal"
+        alConfirmar={() => {
+          simulacroPorConfirmar?.armar()
+          setSimulacroPorConfirmar(null)
+        }}
+        alCancelar={() => setSimulacroPorConfirmar(null)}
+        alCerrarFoco={(e) => {
+          e.preventDefault()
+          botonDelSimulacro.current?.focus()
+        }}
+      />
       {/* CM1: lo mismo con el trabajo práctico empezado (después del cuestionario, si hay los dos): seguir no genera nada. */}
       <BorradorDelTrabajoPractico
         materiaId={materia.id}

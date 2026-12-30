@@ -1,3 +1,6 @@
+import { crearTareaParaAlumnos } from '@/lib/destinatarios-server'
+import { quedaAfuera } from '@/lib/fuera-del-cupo'
+import type { RepartoDelGrupo } from '@/lib/fuera-del-cupo-server'
 import { sql } from '@/lib/db'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { tipoPorTitulo } from '@/lib/diagnostico-alumnos'
@@ -296,7 +299,7 @@ export async function guardarParaAprobar(params: {
   return Number(filas[0].id)
 }
 
-export type ResultadoDeAprobar = 'asignado' | 'ya_asignado' | 'no_es_tuyo' | 'sin_aprobar'
+export type ResultadoDeAprobar = 'asignado' | 'ya_asignado' | 'no_es_tuyo' | 'sin_aprobar' | 'fuera_del_cupo'
 
 /**
  * AD1: la asignación, recién cuando la docente aprobó. Pide que el
@@ -313,8 +316,10 @@ export async function aprobarYAsignar(params: {
   teacherId: string
   diagnostico: DiagnosticoGuardado
   quizId: number
+  /** L59 (O3): quiénes del grupo quedan fuera del cupo y quiénes sí reciben. */
+  fuera?: RepartoDelGrupo | null
 }): Promise<ResultadoDeAprobar> {
-  const { teacherId, diagnostico, quizId } = params
+  const { teacherId, diagnostico, quizId, fuera } = params
   const quiz = (await sql`
     SELECT status FROM teacher_quizzes
     WHERE id = ${quizId} AND user_id = ${teacherId} AND diagnostico_id = ${diagnostico.id} AND tipo = 'diagnostico'
@@ -338,6 +343,22 @@ export async function aprobarYAsignar(params: {
   const cerrado = Number(hermanas[0]?.total ?? 0) > 0 && Number(hermanas[0]?.vencidas) === Number(hermanas[0]?.total)
 
   const destinatario = diagnostico.destinatario
+  if (fuera) {
+    if (destinatario ? quedaAfuera(fuera, destinatario) : fuera.adentro.length === 0) return 'fuera_del_cupo'
+    if (!destinatario) {
+      // Para la lista de los que tienen cupo (052), con lo mismo que abajo: un intento, cerrado si ya se cerró.
+      const lista = await crearTareaParaAlumnos(
+        teacherId,
+        diagnostico.classroomId,
+        { teacherQuizId: quizId, dueAt: cerrado ? new Date() : null, maxAttempts: 1 },
+        fuera.adentro,
+      )
+      if (lista.ok) return 'asignado'
+      if (lista.motivo === 'yaAsignada') return 'ya_asignado'
+      throw new Error(`No se pudo asignar el diagnóstico: ${lista.motivo}`)
+    }
+  }
+
   // UNIQUE (classroom_id, teacher_quiz_id): dos «Aprobar» a la vez no duplican ni dan 500.
   const creada = (await sql`
     INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts,

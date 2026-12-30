@@ -27,10 +27,10 @@ import { perfilSinRomper } from '@/lib/fichas-server'
 import { getViewer } from '@/lib/auth-session'
 import { liberarPracticaExtra, marcarPracticaExtraGenerada, paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
-import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
+import { accesoParaGenerar, registrarUso, simulacrosDeHoy } from '@/lib/autodidacta-server'
 import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
 import { grupoDeLaMateriaDelPortal, viewerParaMateriaDe } from '@/lib/portal-materia-server'
-import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
+import { puedeGenerar, TIPOS_SIN_PASE, type TipoDeResultado, pilotoVigente, SIMULACROS_POR_DIA } from '@/lib/autodidacta'
 import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PRACTICA_TEMAS, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { sql } from '@/lib/db'
 import { fechaLargaDeDiaAR } from '@/lib/fecha-ar'
@@ -180,8 +180,19 @@ export async function POST(req: Request) {
         }
         return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
       }
+      // L59 (K1): durante el piloto, 2 simulacros por día y por cuenta. Antes del guard: al tope no se le pide nada a la IA.
+      if (tipo === 'simulacro' && pilotoVigente(process.env, new Date())) {
+        // Válvula: si no se puede contar, se genera (queda anotado).
+        const hechos = await simulacrosDeHoy(viewer.id).catch((error) => {
+          captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'simulacros_de_hoy' })
+          return 0
+        })
+        if (hechos >= SIMULACROS_POR_DIA) return Response.json({ questions: [], error: AUTODIDACTA.topeDeSimulacros, motivo: 'tope_simulacros' }, { status: 429 })
+      }
       autodidacta = { userId: viewer.id, programId: params.teacherProgramId, tipo }
       paseVigenteDeLaCuenta = acceso.acceso.pase !== null
+      // L59 (K3): sin pase no hay respuesta corta, en la IA ni en el banco.
+      if (!paseVigenteDeLaCuenta) params = { ...params, soloTipos: TIPOS_SIN_PASE }
     }
   }
 

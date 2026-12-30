@@ -73,6 +73,8 @@ describe('LS275 · /admin y /api/admin chequean por su cuenta', () => {
       'app/api/admin/planes/fundadora/route.ts': ['docenteId'],
       // alumnoId es un campo de la fila que se lee (decide si se muestra el nombre), no algo que venga en el pedido: el GET no lee cuerpo.
       'app/api/admin/opiniones/route.ts': ['alumnoId'],
+      // Aprobado por Mauro (O1/K7), 29/12: `userId` es el docente que el admin saca de ESE instituto (se busca por institución + user_id).
+      'app/api/admin/instituciones/portal/[id]/docentes/[userId]/route.ts': ['userId'],
     }
     for (const ruta of rutas.map(rel)) {
       const fuente = readFileSync(path.join(RAIZ, ruta), 'utf8')

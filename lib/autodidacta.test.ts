@@ -146,13 +146,13 @@ describe('E2 · el pase por materia', () => {
     expect(paseVigente('2027-02-01', new Date('2027-02-01T23:30:00-03:00'))).toBe(true)
   })
 
-  it('gratis: el diagnóstico (dos intentos) y dos prácticas; ningún simulacro', () => {
+  it('gratis: un diagnóstico (L59, K2) y dos prácticas; ningún simulacro', () => {
     const nuevo = accesoALaMateria({ paseHasta: null, usos: {}, hoy: HOY })
-    expect(nuevo).toEqual({ pase: null, quedan: { diagnostico: 2, practica: 2, simulacro: 0 } })
+    expect(nuevo).toEqual({ pase: null, quedan: { diagnostico: 1, practica: 2, simulacro: 0 } })
     expect(puedeGenerar(nuevo, 'practica')).toBe(true)
     expect(puedeGenerar(nuevo, 'simulacro')).toBe(false)
     const usado = accesoALaMateria({ paseHasta: null, usos: { diagnostico: 1, practica: 2 }, hoy: HOY })
-    expect(usado.quedan).toEqual({ diagnostico: 1, practica: 0, simulacro: 0 })
+    expect(usado.quedan).toEqual({ diagnostico: 0, practica: 0, simulacro: 0 })
     expect(puedeGenerar(usado, 'practica')).toBe(false)
   })
 

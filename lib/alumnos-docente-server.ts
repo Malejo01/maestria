@@ -167,7 +167,7 @@ export async function leerTemas(teacherId: string, soloDe: string | null = null,
 }
 
 /** Lo que se cuenta para el cupo, sin los grupos que no entran en el plan (L40-c: los de un curso del instituto en el piloto). */
-async function lugaresCrudos(teacherId: string, sinGrupos: readonly number[]) {
+export async function lugaresCrudos(teacherId: string, sinGrupos: readonly number[]) {
   const [miembros, invitaciones, quitados] = await Promise.all([
     leerMiembros(teacherId),
     leerInvitaciones(teacherId),

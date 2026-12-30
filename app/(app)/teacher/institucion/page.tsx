@@ -90,7 +90,7 @@ export default async function InstitucionPage() {
       </Link>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{c.titulo(vista.institucion.nombre)}</h1>
-        <p className="cuerpo-s text-texto-suave">{c.detalle}</p>
+        <p className="cuerpo-s text-texto-suave">{totalesDeLinkActivos() ? c.detalleConTotales : c.detalle}</p>
         <p className="nota text-texto-suave">{c.soloLectura}</p>
         <p className="nota text-texto-suave">{c.quienHaceQue}</p>
         {(!sinOtrosDocentes || conCursosPropios) && (

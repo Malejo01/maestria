@@ -19,7 +19,7 @@ import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe } from '@/lib/textos'
+import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO } from '@/lib/textos'
 import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -37,6 +37,7 @@ import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
+import { moodleConPlanPago as avisaPlanPago } from '@/lib/puede-exportar'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { useAppStore } from '@/lib/store'
 import { yaMandadaAlGrupo, type MandadaA } from '@/lib/tarea-docente'
@@ -182,6 +183,8 @@ function ShareQuizDialogConEstado({
   // LS22 · Sin alumnos (o con uno solo) no hay radios a los que llevar el foco: va a la acción principal.
   const botonMandar = useRef<HTMLButtonElement>(null)
   const [mandadaA, setMandadaA] = useState<string[] | null>(null)
+  // L59 (O3): cuántos quedaron fuera del cupo y no la reciben.
+  const [fueraDelCupo, setFueraDelCupo] = useState(0)
   // EQB20.2 · La apertura con la que se mandó, sólo si todavía no llegó.
   const [abreDespues, setAbreDespues] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState('')
@@ -416,6 +419,7 @@ function ShareQuizDialogConEstado({
       setAbreDespues(abreEl && new Date(abreEl) > new Date() ? abreEl : null)
       setMensaje(noRecibe(destino) ? '' : texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
+      setFueraDelCupo(data?.fueraDelCupo ?? 0)
       setMandada(true)
       // CG6 · «Mandada a…» de Guardadas al día sin releer. EQB16.2b: vale lo que tenga la lista, aunque `quiz` haya llegado sin el dato
       // (un `mandadas: []` viejo haría que el próximo «Mandar» borre las fechas). Sin el dato en la lista, no se inventa.
@@ -537,6 +541,12 @@ function ShareQuizDialogConEstado({
                   : sinNadie ? T.lista.sinAlumnos.detalle : paraTodos ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
+
+            {fueraDelCupo > 0 && (
+              <p className="nota text-texto" role="status">
+                {FUERA_DEL_CUPO.aviso(fueraDelCupo)}
+              </p>
+            )}
 
             {sinLink ? (
               avisoSinLink
@@ -883,7 +893,7 @@ function ShareQuizDialogConEstado({
             )}
 
             <div className="border-t border-borde pt-2">
-              <ExportarMoodle como="enlace" conPlanPago={moodleConPlanPago} onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
+              <ExportarMoodle como="enlace" conPlanPago={moodleConPlanPago || (materiaId !== null && avisaPlanPago(planDelDocente, materiaId))} onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
             </div>
           </div>
         )}

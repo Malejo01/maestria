@@ -1,7 +1,6 @@
 import { formatearPesos } from '@/lib/numeros'
 import { hayVideo } from '@/components/profes/hay-video'
 import Image from 'next/image'
-import Link from 'next/link'
 import { Logo } from '@/components/sistema/logo'
 import { TarjetaDeEjemplo } from '@/components/profes/tarjeta-de-ejemplo'
 import { VideoDelReel } from '@/components/profes/video-del-reel'
@@ -99,13 +98,13 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
       </section>
 
       <div className="flex flex-col items-center gap-3">
-        <Link href="/precios?para=profes" className="cuerpo-s font-semibold text-accion underline-offset-4 hover:underline">
-          {T.verPrecios}
-        </Link>
         <p className="nota text-center text-texto-suave" data-ancla>
           {T.ancla(bloque === null ? null : formatearPesos(bloque), gratis, ALUMNOS_POR_BLOQUE)}
         </p>
       </div>
+
+      {/* L60-5: el mismo y único llamado, también al final de la página. */}
+      <EmpezarProfes texto={T.empezar(gratis)} />
     </div>
   )
 }

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { formatearPesos } from '@/lib/numeros'
 import { Boton } from '@/components/sistema/boton'
 import { type OpcionDePago } from '@/lib/planes'
-import { PLAN } from '@/lib/textos'
+import { PAGAR, PLAN } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 
@@ -29,6 +29,11 @@ export function OpcionesDePago({ opcion, className }: { opcion: OpcionDePago | n
         <Link href="/precios">{T.verPlanesYPrecios}</Link>
       </Boton>
     )
+  }
+
+  // L59 (K16): un nivel sin ningún precio no se paga «con el link»: todavía no está a la venta.
+  if (opcion && !opcion.mensual && !opcion.pase) {
+    return <p className={cn('nota text-texto-suave', className)}>{PAGAR.sinPrecio}</p>
   }
 
   if (!opcion || (!mensual && !pase)) {

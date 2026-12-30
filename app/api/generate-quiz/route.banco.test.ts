@@ -37,7 +37,7 @@ vi.mock('@/lib/db', () => ({ sql: h.sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: h.getViewer }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: h.bloqueoParaGenerar }))
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper: h.perfilSinRomper }))
-vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar: h.accesoParaGenerar, registrarUso: h.registrarUso }))
+vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar: h.accesoParaGenerar, registrarUso: h.registrarUso, simulacrosDeHoy: vi.fn(async () => 0) }))
 vi.mock('@/lib/portal-materia-server', () => ({ viewerParaMateriaDe: h.viewerParaMateriaDe, grupoDeLaMateriaDelPortal: h.grupoDeLaMateriaDelPortal }))
 vi.mock('@/lib/cobro-del-diagnostico-server', () => ({ firmarCobro: h.firmarCobro }))
 vi.mock('@/lib/programas-compartidos-banco-server', () => ({
@@ -439,7 +439,7 @@ describe('COM2d · si el banco falla, se genera como hoy', () => {
 
   it('un tipo tildado que no es de la mezcla de la materia no se sirve del banco', async () => {
     h.generateQuiz.mockResolvedValue({ ok: true, questions: [] })
-    await POST(request({ autodidactaTipo: 'practica', questionTypes: ['essay'] }, null))
+    await POST(request({ autodidactaTipo: 'practica', questionTypes: ['numeric'] }, null))
     expect(h.generateQuiz).toHaveBeenCalledTimes(1)
     expect(h.guardAiCall).toHaveBeenCalledTimes(1)
   })

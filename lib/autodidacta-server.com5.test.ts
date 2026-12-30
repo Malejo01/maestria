@@ -118,8 +118,8 @@ describe('COM5 · cuándo no hay tope del básico', () => {
     delete process.env.MAESTRIA_BASICO_TOPE
     const r = await sinBasico()
     expect(r.acceso.basico).toBeUndefined()
-    // GRATIS (2 y 2) menos los usos de siempre (1 diagnóstico y 2 prácticas).
-    expect(r.acceso.quedan).toEqual({ diagnostico: 1, practica: 0, simulacro: 0 })
+    // GRATIS (1 y 2, L59) menos los usos de siempre (1 diagnóstico y 2 prácticas).
+    expect(r.acceso.quedan).toEqual({ diagnostico: 0, practica: 0, simulacro: 0 })
     expect(delMes()).toBeUndefined()
   })
 

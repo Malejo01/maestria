@@ -9,6 +9,7 @@ import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
+import { avisoSinMoodle } from '@/lib/puede-exportar'
 import { useToast } from '@/hooks/use-toast'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { pedirJson } from '@/lib/pedir-json'
@@ -58,6 +59,9 @@ export function MandarTareaAlGrupo({
     if (!elegida || exportando) return
     setExportando(true)
     try {
+      // L59 (K13): en el gratis no hay Moodle, como en «Mis tareas».
+      const sinMoodle = await avisoSinMoodle(materiaId)
+      if (sinMoodle) return void toast(sinMoodle)
       const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${elegida.id}`)
       if ('error' in respuesta || !respuesta.data.quiz) {
         toast({ title: T.noSePudoExportar, description: T.noSeLeyoLaTarea })

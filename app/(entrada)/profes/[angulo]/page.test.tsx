@@ -31,7 +31,7 @@ describe('/profes por ángulo (BU2)', () => {
 
   it.each([
     ['a1', 'Llegá a clase sabiendo qué le falta.'],
-    ['a2', 'Nada le llega a tu alumno sin tu OK.'],
+    ['a2', 'Las tareas salen solo con tu OK.'],
     ['a3', 'Cada lunes, quién practicó y quién no.'],
   ])('%s: el título del kit en el h1 y su bajada', async (angulo, titulo) => {
     await montar(angulo)
@@ -47,7 +47,7 @@ describe('/profes por ángulo (BU2)', () => {
     const { container } = await montar('a2')
     expect(container.querySelectorAll('ol > li')).toHaveLength(puntosBase)
     expect(container.querySelectorAll('h1')).toHaveLength(1)
-    const href = screen.getByRole('link', { name: 'Empezar gratis con 2 alumnos' }).getAttribute('href') ?? ''
+    const href = screen.getAllByRole('link', { name: 'Empezar gratis con 2 alumnos' })[0].getAttribute('href') ?? ''
     expect(new URL(href, 'https://x.test').searchParams.get('origen')).toBe('meta')
     expect(container.querySelector('[data-ancla]')).toBeTruthy()
     expect(container.querySelector('[data-tarjeta-ejemplo]')).toBeTruthy()
@@ -75,7 +75,7 @@ describe('/profes por ángulo (BU2)', () => {
       titulos.add(String(m.title))
     }
     expect(titulos.size).toBe(3)
-    expect([...titulos][1]).toBe('Nada le llega a tu alumno sin tu OK')
+    expect([...titulos][1]).toBe('Las tareas salen solo con tu OK')
   })
 })
 

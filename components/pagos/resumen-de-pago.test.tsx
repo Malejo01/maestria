@@ -51,7 +51,7 @@ describe('ResumenDePago · LS118b · la región viva existe antes del resultado 
     expect(region.parentElement?.className).toMatch(/flex-col/)
     // LS130b · El `label` (inline) no se estira a todo el ancho en el flex-col: mide lo que su texto, como antes.
     expect(container.querySelector('label[for="codigo"]')?.className).toContain('self-start')
-    pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: false, motivo: 'no_existe' } } } as never)
+    pedirMock.mockResolvedValueOnce({ data: { cobro: { descripcion: 'Particular', montoLista: 20000, monto: 20000, dias: 30 }, codigo: { ok: false, motivo: 'no_existe' } } } as never)
     fireEvent.change(container.querySelector('#codigo') as HTMLInputElement, { target: { value: 'NOEXISTE' } })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     await waitFor(() => expect(region.textContent).not.toBe(''))
@@ -126,14 +126,14 @@ describe('ResumenDePago · LS412 · el código que no sirve', () => {
     await waitFor(() => expect(pedirMock).toHaveBeenCalledTimes(1))
     const campo = container.querySelector('#codigo') as HTMLInputElement
     expect(campo.getAttribute('aria-invalid')).toBe('false')
-    pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: false, motivo: 'Ese código no existe.' } } } as never)
+    pedirMock.mockResolvedValueOnce({ data: { cobro: { descripcion: 'Particular', montoLista: 20000, monto: 20000, dias: 30 }, codigo: { ok: false, motivo: 'Ese código no existe.' } } } as never)
     fireEvent.change(campo, { target: { value: 'NOEXISTE' } })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('true'))
     expect(document.getElementById(campo.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Ese código no existe.')
     // CK5 · El foco lo pone otro `useEffect` (después del que pinta `aria-invalid`): se espera lo que se afirma, no se lo lee en el mismo tick.
     await waitFor(() => expect(document.activeElement).toBe(campo))
-    pedirMock.mockResolvedValueOnce({ data: { cobro: null, codigo: { ok: true, texto: 'BUENO', porcentaje: 10 } } } as never)
+    pedirMock.mockResolvedValueOnce({ data: { cobro: { descripcion: 'Particular', montoLista: 20000, monto: 20000, dias: 30 }, codigo: { ok: true, texto: 'BUENO', porcentaje: 10 } } } as never)
     fireEvent.change(campo, { target: { value: 'BUENO' } })
     fireEvent.submit(container.querySelector('form') as HTMLFormElement)
     await waitFor(() => expect(campo.getAttribute('aria-invalid')).toBe('false'))

@@ -174,12 +174,13 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
   }
   // BI7b: la lista inventada (sin precio) solo sirve para canjear; si no se canjea, es «precio a confirmar».
   if (!canje && cobro && cobro.montoLista === 0) cobro = null
-  const manual = conCheckout || canje
+  // L59 (K16): sin precio también hace falta cómo escribirnos, haya o no checkout.
+  const manual = (conCheckout && cobro) || canje
     ? null
     : {
         link: pedido.plan === 'particular' ? linkDePago(pedido.forma, pedido.cantidad as NivelPlan) : null,
         whatsapp:
-          codigo?.ok || pedido.plan !== 'particular'
+          codigo?.ok || pedido.plan !== 'particular' || !cobro
             ? linkDeWhatsApp(T.mensajeWhatsApp(cobro?.descripcion ?? '', codigo?.ok ? codigo.texto : null))
             : null,
       }

@@ -8,9 +8,10 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { TeacherQuizReview } from '@/components/docente/revision-perezosa'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { TextoSinAlumnosDelReparto } from '@/components/docente/reparto/texto-sin-alumnos'
+import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
-import { REPARTO } from '@/lib/textos'
+import { REPARTO, FUERA_DEL_CUPO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
@@ -44,6 +45,7 @@ export function AprobarPractica({
   // LS371: «Aprobar y mandar» no se manda dos veces mientras el pedido viaja.
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { toast } = useToast()
   const sinAlumnos = useContext(TextoSinAlumnosDelReparto)
 
   async function abrir() {
@@ -62,7 +64,7 @@ export function AprobarPractica({
     if (mandando) return
     setMandando(true)
     setError(null)
-    const respuesta = await pedirJson<{ ok: boolean }>(`/api/teacher/grupos/${grupoId}/reparto/${repartoId}/aprobar`, {
+    const respuesta = await pedirJson<{ ok: boolean; fueraDelCupo?: number }>(`/api/teacher/grupos/${grupoId}/reparto/${repartoId}/aprobar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ practicaId }),
@@ -76,6 +78,8 @@ export function AprobarPractica({
       setError(mensaje === REPARTO.errores.sinAlumnos ? sinAlumnos : mensaje)
       return
     }
+    // L59 (O3): el aviso va en un toast porque esta fila se vuelve a leer.
+    if (respuesta.data.fueraDelCupo) toast({ description: FUERA_DEL_CUPO.aviso(respuesta.data.fueraDelCupo) })
     setTarea(null)
     alAprobar()
   }

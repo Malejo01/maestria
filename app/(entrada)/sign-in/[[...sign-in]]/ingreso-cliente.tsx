@@ -34,17 +34,18 @@ import { ENTRADA, INGRESO, INSTITUCION } from '@/lib/textos'
  *
  * Google va primero; si el servidor tiene el correo configurado (AH1), debajo
  * aparece «Entrar con mi email» con código de 6 dígitos.
+ * L60-7: adentro de la app de Instagram o Facebook (`enApp`) se invierte: el email va primero.
  */
-export function IngresoCliente({ conEmail }: { conEmail: boolean }) {
+export function IngresoCliente({ conEmail, enApp = false }: { conEmail: boolean; enApp?: boolean }) {
   return (
     // useSearchParams obliga a un límite de Suspense para poder prerenderizar.
-    <Suspense fallback={<Ingreso rol={null} callbackUrl="/" conEmail={conEmail} />}>
-      <IngresoDesdeLaUrl conEmail={conEmail} />
+    <Suspense fallback={<Ingreso rol={null} callbackUrl="/" conEmail={conEmail} enApp={enApp} />}>
+      <IngresoDesdeLaUrl conEmail={conEmail} enApp={enApp} />
     </Suspense>
   )
 }
 
-function IngresoDesdeLaUrl({ conEmail }: { conEmail: boolean }) {
+function IngresoDesdeLaUrl({ conEmail, enApp }: { conEmail: boolean; enApp: boolean }) {
   const params = useSearchParams()
   const rol = params.get('rol')
   // AC1: la modalidad que trae el link (portada, /profes) sobrevive al ingreso
@@ -58,6 +59,7 @@ function IngresoDesdeLaUrl({ conEmail }: { conEmail: boolean }) {
       rol={esRolElegido(rol) ? rol : null}
       callbackUrl={safeCallbackUrl(params.get('callbackUrl'))}
       conEmail={conEmail}
+      enApp={enApp}
       errorDeAuth={textoDeErrorDeIngreso(params.get('error'), conEmail)}
     />
   )
@@ -67,11 +69,13 @@ function Ingreso({
   rol,
   callbackUrl,
   conEmail,
+  enApp,
   errorDeAuth,
 }: {
   rol: RolElegido | null
   callbackUrl: string
   conEmail: boolean
+  enApp: boolean
   errorDeAuth?: string
 }) {
   const router = useRouter()
@@ -95,6 +99,32 @@ function Ingreso({
   const conEmailAbierto = pasoDelEmail !== 'cerrado'
   const pidiendoCodigo = pasoDelEmail === 'codigo'
 
+  // L60-7: el orden no cambia mientras la pantalla está abierta, así que el formulario del email no se vuelve a montar.
+  const emailPrimero = enApp && conEmail
+  const porGoogle = !pidiendoCodigo && (
+    <>
+      <Boton ancho variante={emailPrimero || conEmailAbierto ? 'secundario' : 'principal'} onClick={entrarConGoogle} disabled={abriendo}>
+        {abriendo && <Cargando />}
+        {abriendo ? INGRESO.abriendoGoogle : INGRESO.conGoogle}
+      </Boton>
+      {sinRed && (
+        <p role="alert" className="nota mt-2 text-flojo">
+          {INGRESO.email.sinConexion}
+        </p>
+      )}
+    </>
+  )
+  const porEmail = (
+    <IngresoConEmail
+      callbackUrl={callbackUrl}
+      principal={emailPrimero}
+      alCambiarDePaso={setPasoDelEmail}
+      alEntrar={() => {
+        if (rol) guardarRolElegido(rol)
+      }}
+    />
+  )
+
   // Con sesión abierta no hay nada que hacer acá.
   useEffect(() => {
     if (status === 'authenticated') router.replace(callbackUrl)
@@ -116,30 +146,23 @@ function Ingreso({
         </p>
       )}
 
-      {!pidiendoCodigo && (
-        <>
-          <Boton ancho variante={conEmailAbierto ? 'secundario' : 'principal'} onClick={entrarConGoogle} disabled={abriendo}>
-            {abriendo && <Cargando />}
-            {abriendo ? INGRESO.abriendoGoogle : INGRESO.conGoogle}
-          </Boton>
-          {sinRed && (
-            <p role="alert" className="nota mt-2 text-flojo">
-              {INGRESO.email.sinConexion}
-            </p>
-          )}
-        </>
+      {enApp && !pidiendoCodigo && (
+        <p data-google-no-abre className="cuerpo-s mb-4 rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto">
+          {INGRESO.googleNoAbre}
+        </p>
       )}
 
-      {conEmail && (
+      {emailPrimero ? (
         <>
+          {porEmail}
           {!pidiendoCodigo && <Separador>{INGRESO.email.separador}</Separador>}
-          <IngresoConEmail
-            callbackUrl={callbackUrl}
-            alCambiarDePaso={setPasoDelEmail}
-            alEntrar={() => {
-              if (rol) guardarRolElegido(rol)
-            }}
-          />
+          {porGoogle}
+        </>
+      ) : (
+        <>
+          {porGoogle}
+          {conEmail && !pidiendoCodigo && <Separador>{INGRESO.email.separador}</Separador>}
+          {conEmail && porEmail}
         </>
       )}
 

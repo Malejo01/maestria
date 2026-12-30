@@ -20,8 +20,8 @@ describe('C663 · el diálogo de cerrar', () => {
     await userEvent.click(screen.getByRole('button', { name: T.docente.cerrar.boton }))
     return screen.getByRole('alertdialog')
   }
-  it('si la coordinación ve totales, dice que deja de contarlo', async () => {
-    expect((await abrir(true)).textContent).toContain(`${T.docente.cerrar.detalle} La coordinación deja de contar este curso en sus totales.`)
+  it('si la coordinación ve totales, dice que lo sigue contando (L59, K8)', async () => {
+    expect((await abrir(true)).textContent).toContain(`${T.docente.cerrar.detalle} La coordinación lo sigue contando en sus totales, marcado como cerrado.`)
   })
   it('si no los ve, no lo menciona', async () => {
     expect((await abrir(false)).textContent).not.toContain('coordinación')

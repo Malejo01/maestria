@@ -124,10 +124,9 @@ describe('aceptar un link de coordinación', () => {
     responder(200, { institucion: 'Instituto eqa', coordinacion: true })
     render(<AceptarInvitacion token="t" nombre="Instituto eqa" coordinacion />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(T.unirse.coordinacion.titulo('Instituto eqa'))
-    // El detalle dice qué ve la coordinación de los alumnos: es texto de privacidad y no se muestra hasta que lo apruebe Mauro.
-    expect(screen.queryByText(/totales del instituto|nombres de alumnos/)).toBeNull()
+    // L59 (K5): aprobado por Mauro, dice qué ve la coordinación de los alumnos. El de docente no va acá.
+    expect(document.querySelector('header')!.textContent).toBe(T.unirse.coordinacion.titulo('Instituto eqa') + T.unirse.coordinacion.detalle)
     expect(screen.queryByText(T.unirse.detalle)).toBeNull()
-    expect(document.querySelector('header')!.textContent).toBe(T.unirse.coordinacion.titulo('Instituto eqa'))
     fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
     expect((await screen.findByRole('heading', { level: 1, name: T.unirse.coordinacion.listo('Instituto eqa') })).textContent).toBeTruthy()
     expect(screen.getByRole('link', { name: T.unirse.coordinacion.ir }).getAttribute('href')).toBe('/teacher/institucion')

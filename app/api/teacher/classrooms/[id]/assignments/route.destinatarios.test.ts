@@ -11,7 +11,7 @@ const { sqlMock, getTeacherViewer, getOwnedClassroom, crearTareaParaAlumnos, blo
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/planes-server', () => ({ bloqueoIndividual }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoParaMandar: vi.fn(async () => null), bloqueoIndividual }))
 vi.mock('@/lib/destinatarios-server', () => ({ crearTareaParaAlumnos }))
 vi.mock('@/lib/classrooms-server', () => ({
   getOwnedClassroom,

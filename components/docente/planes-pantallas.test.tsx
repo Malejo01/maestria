@@ -6,7 +6,7 @@ import { EstadoDelPlan, queMostrar } from './estado-del-plan'
 import { OpcionesDePago } from './opciones-de-pago'
 import { PantallaDeLimite } from './pantalla-de-limite'
 import { cuerpoDeBloqueo, opcionDePago, type ResumenDelPlan } from '@/lib/planes'
-import { PLAN } from '@/lib/textos'
+import { PLAN, PAGAR } from '@/lib/textos'
 
 // AB6: el muro lee la evidencia y el resumen de pago; acá no hace falta que respondan.
 vi.mock('@/lib/pedir-json', () => ({ pedirJson: () => new Promise(() => {}) }))
@@ -75,9 +75,9 @@ describe('OpcionesDePago', () => {
     expect(screen.getByRole('link', { name: /Pagar el mes/ })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Pagar el pase/ })).toBeNull()
   })
-  it('sin ningún link, lo dice y no rompe', () => {
+  it('sin ningún precio, lo dice y no rompe (L59 K16)', () => {
     render(<OpcionesDePago opcion={opcionDePago(3, {})} />)
-    expect(screen.getByText(PLAN.opciones.sinPago)).toBeTruthy()
+    expect(screen.getByText(PAGAR.sinPrecio)).toBeTruthy()
   })
 })
 

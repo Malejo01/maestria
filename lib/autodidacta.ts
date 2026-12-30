@@ -316,6 +316,9 @@ export function temasDelDiagnostico<T>(unidades: readonly { topics: readonly T[]
   return con.flatMap((u, i) => posicionesRepartidas(u.topics.length, cuota[i]).map((j) => u.topics[j]))
 }
 
+/** L59 (K1) · El tope diario de simulacros por cuenta durante el piloto. */
+export const SIMULACROS_POR_DIA = 2
+
 /** Los simulacros que se ofrecen: cantidad de preguntas y minutos. */
 export const SIMULACROS = [
   { preguntas: 10, minutos: 15 },
@@ -324,11 +327,14 @@ export const SIMULACROS = [
 ] as const
 
 /**
- * Ronda T · E2 — El pase por materia. Gratis: subir el programa, el
- * diagnóstico (dos intentos de generarlo, por si se corta) y dos prácticas.
+ * Ronda T · E2 — El pase por materia. Gratis: subir el programa, un
+ * diagnóstico (L59, K2) y dos prácticas.
  * Con el pase de esa materia, todo hasta el examen + 7 días.
  */
-export const GRATIS: Record<TipoDeResultado, number> = { diagnostico: 2, practica: 2, simulacro: 0 }
+export const GRATIS: Record<TipoDeResultado, number> = { diagnostico: 1, practica: 2, simulacro: 0 }
+
+/** L59 (K3) · Sin pase no hay respuesta corta (la corrige la IA): solo estos tipos, en el pedido y en el banco. */
+export const TIPOS_SIN_PASE: readonly QuestionType[] = ['multiple_choice', 'true_false', 'numeric']
 export const DIAS_DE_GRACIA_DEL_PASE = 7
 
 /** Hasta qué día vale un pase que se paga hoy: examen + 7 (si el examen ya pasó, hoy + 7). */

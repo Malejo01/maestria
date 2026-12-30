@@ -6,7 +6,7 @@ const { sqlMock, getTeacherViewer } = vi.hoisted(() => ({ sqlMock: vi.fn(), getT
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
-vi.mock('@/lib/planes-server', () => ({ bloqueoIndividual: vi.fn(async () => null) }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoParaMandar: vi.fn(async () => null), bloqueoIndividual: vi.fn(async () => null) }))
 vi.mock('@/lib/hitos-server', () => ({ marcarHitoDespues: vi.fn() }))
 vi.mock('@/lib/borrador-docente-server', () => ({ frenoPorBorrador: vi.fn(async () => null), cuestionarioEsBorrador: vi.fn(async () => false) }))
 vi.mock('@/lib/invitaciones-pendientes-server', () => ({ pendientesDelGrupo: vi.fn(async () => []) }))

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
+import { cambiarSumaEnTotales } from '@/lib/curso-cerrado-server'
 import { cambiarConsentimientoDelCurso, cursosDisponibles, salir } from '@/lib/cursos-institucion-server'
 import { leerCursoDeLaMateria } from '@/lib/curso-de-la-materia-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
@@ -14,7 +15,11 @@ export const dynamic = 'force-dynamic'
 const noEncontrado = () => new NextResponse(null, { status: 404 })
 
 /** L40-d · `version`: la del texto que mostró la tarjeta (ausente en un cliente viejo). */
-const Cuerpo = z.object({ compartir: z.boolean(), version: z.string().max(60).optional() }).strict()
+const Cuerpo = z.union([
+  z.object({ compartir: z.boolean(), version: z.string().max(60).optional() }).strict(),
+  // L59 (O2): la casilla de un curso cerrado.
+  z.object({ sumaEnTotales: z.boolean() }).strict(),
+])
 
 async function quien(params: Promise<{ id: string }>) {
   const viewer = await getViewer()
@@ -27,6 +32,7 @@ async function quien(params: Promise<{ id: string }>) {
  * GET → { curso: null } | { curso: { nombre, docente, activo, coordina }, compartir, respondio }   (E11: coordina = la docente del curso es la coordinación del instituto, y la alumna lee la variante del consentimiento)   (CI3: + sugerencia = { temas, hasta } de la docente, compartan o no, si hay una vigente con temas de esta materia; CG5: + comoTeVe = la fila que ve la docente, si el curso está abierto y con docente; compartir = lo que se comparte HOY, con la versión actual del texto;
  *   activo = el curso sigue abierto y con docente: si no, solo se puede salir)
  * PUT { compartir, version? } → el consentimiento hacia la docente del curso (su texto lo nombra); 409 `texto_cambio` si la versión leída ya no vale. DELETE → «Salir del curso».
+ * PUT { sumaEnTotales } (L59, O2) → en un curso cerrado, seguir o dejar de sumar en los totales que se conservan; 404 si no hay nada que decidir.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await cursosDisponibles())) return noEncontrado()
@@ -53,6 +59,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   const leido = Cuerpo.safeParse(cuerpo)
   if (!leido.success) return NextResponse.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   try {
+    if ('sumaEnTotales' in leido.data) {
+      const suma = await cambiarSumaEnTotales(viewer.id, id, leido.data.sumaEnTotales)
+      return suma === null ? noEncontrado() : NextResponse.json({ sumaEnTotales: suma })
+    }
     const r = await cambiarConsentimientoDelCurso(viewer.id, id, leido.data.compartir, leido.data.version)
     if (r === 'ajena' || r === 'sin_curso') return noEncontrado()
     if (r === 'texto_cambio') return NextResponse.json({ error: T.consentimiento.textoCambio, codigo: r }, { status: 409 })

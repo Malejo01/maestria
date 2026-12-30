@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
-import { MANDAR_A_ALUMNOS as T, REVISA_Y_APROBA, vocabularioDe } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS as T, PLAN, REVISA_Y_APROBA, vocabularioDe } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
@@ -529,5 +529,16 @@ describe('EQC9.4 · cambia el alumno sin que se vuelva a montar', () => {
     })
     expect(screen.getByText('Tarea de Física')).toBeTruthy()
     expect((screen.getByRole('button', { name: T.ficha.mandar('Beto') }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+/** L59 (K11) · Con el plan vencido no se ofrece mandar: se dice. */
+describe('MandarAUnAlumno con el plan vencido', () => {
+  it('no hay botón de mandar y dice que venció', async () => {
+    alumno = { disponible: true, permitido: false, vencido: true, grupos: [GRUPO_A] }
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
+    await screen.findByText(PLAN.vencimiento.lineaResumida)
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+    expect(screen.queryByText(T.ficha.soloPlanParticular)).toBeNull()
   })
 })

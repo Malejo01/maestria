@@ -4,7 +4,9 @@ import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aprobarYAsignar, leerDiagnostico } from '@/lib/diagnostico-server'
-import { ERRORES_API } from '@/lib/textos'
+import { bloqueoParaMandar } from '@/lib/planes-server'
+import { fueraDelCupoDelGrupo } from '@/lib/fuera-del-cupo-server'
+import { ERRORES_API, FUERA_DEL_CUPO } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,12 +35,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const diagnostico = await leerDiagnostico(teacher.id, diagnosticoId)
     if (!diagnostico) return NextResponse.json({ error: ERRORES_API.diagnosticoNoEsTuyo }, { status: 404 })
-    const resultado = await aprobarYAsignar({ teacherId: teacher.id, diagnostico, quizId: pedido.data.quizId })
+    // L59 (K11): aprobar acá es mandar.
+    const vencido = await bloqueoParaMandar(teacher.id, teacher.email, { grupoId: diagnostico.classroomId })
+    if (vencido) return vencido
+    // L59 (O3): a los que quedan fuera del cupo no les llega.
+    const fuera = await fueraDelCupoDelGrupo(teacher.id, teacher.email, diagnostico.classroomId)
+    const resultado = await aprobarYAsignar({ teacherId: teacher.id, diagnostico, quizId: pedido.data.quizId, ...(fuera ? { fuera } : {}) })
+    if (resultado === 'fuera_del_cupo') return NextResponse.json({ error: FUERA_DEL_CUPO.nadie, codigo: 'fueraDelCupo' }, { status: 409 })
+    const excluidos = resultado === 'asignado' && fuera && !diagnostico.destinatario ? fuera.userIds.length + fuera.invitacionIds.length : 0
     if (resultado === 'no_es_tuyo') return NextResponse.json({ error: ERRORES_API.eseCuestionarioNoEsDeEste2 }, { status: 404 })
     if (resultado === 'sin_aprobar') {
       return NextResponse.json({ error: ERRORES_API.faltaAprobarElCuestionarioAntesDe }, { status: 409 })
     }
-    return NextResponse.json({ ok: true, resultado })
+    return NextResponse.json({ ok: true, resultado, ...(excluidos > 0 ? { fueraDelCupo: excluidos } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/aprobar', operation: 'POST' })
     return NextResponse.json(

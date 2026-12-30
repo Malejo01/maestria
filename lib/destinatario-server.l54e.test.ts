@@ -17,12 +17,12 @@ describe('consultasDelTraspasoDeInvitado · los usos de la materia que se archiv
     expect(muda).toBeGreaterThanOrEqual(0)
     expect(muda).toBeLessThan(archiva)
     expect(todas[muda].texto).toContain('e.programa_compartido_id = g.programa_compartido_id')
-    expect(todas[muda].valores).toEqual(['invitada-1', 'invitada-1', 'cuenta-1', 'invitada-1', 'cuenta-1'])
+    expect(todas[muda].valores).toEqual(['invitada-1', expect.stringMatching(/T00:00:00-03:00$/), 'invitada-1', 'cuenta-1', 'invitada-1', 'cuenta-1'])
   })
 
-  it('solo los de diagnóstico: los de práctica y simulacro no cambian de materia (el cupo queda como antes)', () => {
+  it('los de diagnóstico y, de práctica y simulacro, solo los de hoy (L59, K4)', () => {
     const muda = sentencias(true).find((s) => /UPDATE autodidacta_usos u SET program_id/.test(s.texto))!
-    expect(muda.texto).toContain("WHERE u.user_id = ? AND u.tipo = 'diagnostico' AND u.program_id = g.id")
+    expect(muda.texto).toContain("WHERE u.user_id = ? AND (u.tipo = 'diagnostico' OR u.creado_el >= ?::timestamptz) AND u.program_id = g.id")
   })
 
   it('también el de una materia de la invitada ya ARCHIVADA (la unión de dos invitadas), sin salir de sus condiciones', () => {

@@ -72,7 +72,7 @@ vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar }))
 
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper }))
 
-vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso }))
+vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso, simulacrosDeHoy: vi.fn(async () => 0) }))
 
 vi.mock('@/lib/portal-materia-server', () => ({ viewerParaMateriaDe, grupoDeLaMateriaDelPortal }))
 

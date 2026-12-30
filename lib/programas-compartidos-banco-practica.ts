@@ -21,7 +21,7 @@ import {
 import { enunciadosRespondidosEnTareas } from '@/lib/programas-compartidos-banco-tareas-server'
 import type { GeneratedQuestion, QuizRequestParams } from '@/lib/quiz-generation'
 import { TIPOS_VERIFICABLES } from '@/lib/verificar-pregunta'
-import type { ProgramUnit } from '@/lib/types'
+import type { ProgramUnit, QuestionType } from '@/lib/types'
 
 /**
  * COM2d · La práctica gratis sale del banco del programa (C264, C265, C267). La decisión es de `fuenteDeLaPractica`;
@@ -126,13 +126,17 @@ export async function servirDelBanco(ctx: ContextoDelBanco, userId: string, para
   if (temas.length === 0) return { ok: false, previasExtra: [] }
 
   // Un tipo tildado que no es de la mezcla de la materia no se sirve del banco: se genera como hoy.
-  const mezcla = tiposPorDefectoDeLaMateria(ctx.area)
-  if (params.explicitQuestionTypes.some((t) => !mezcla.includes(t))) return { ok: false, previasExtra: [] }
+  // L59 (K3): sin pase (`soloTipos`) no se sirven otros tipos, ni pedidos a mano.
+  const permitido = (t: QuestionType) => !params.soloTipos || params.soloTipos.includes(t)
+  const deLaMezcla = tiposPorDefectoDeLaMateria(ctx.area).filter(permitido)
+  const mezcla: QuestionType[] = deLaMezcla.length > 0 ? deLaMezcla : ['multiple_choice']
+  const pedidos = params.explicitQuestionTypes.filter(permitido)
+  if (pedidos.some((t) => !mezcla.includes(t))) return { ok: false, previasExtra: [] }
 
   const claves = [...new Set(temas.map((t) => claveDeTema(t.name)))]
   const stock: PreguntaDelBanco[] = (await Promise.all(claves.map((c) => preguntasDelTema(ctx.programaId, c)))).flat()
   const servidas = await servidasDe(userId, ctx.programaId)
-  const tipos = params.explicitQuestionTypes.length > 0 ? params.explicitQuestionTypes : mezcla
+  const tipos = pedidos.length > 0 ? pedidos : mezcla
 
   // L11-1: lo que ya respondió en una tarea (quizás salida de este banco) tampoco se le vuelve a servir.
   // C335: solo con el banco en Armar prendido; sin esa llave no se lee nada.

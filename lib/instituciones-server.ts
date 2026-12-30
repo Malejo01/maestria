@@ -468,6 +468,27 @@ export async function quitarDocente(userId: string, docenteId: string): Promise<
   const objetivo = filas[0] ? { userId: filas[0].user_id, rol: filas[0].rol } : null
   if (!objetivo) return 'no_existe'
   if (!sePuedeQuitarA({ userId, rol: mia.rol }, objetivo)) return 'no_permitido'
+  return sacarDocente(mia.id, docenteId)
+}
+
+/**
+ * L59 (O1) · Lo mismo, hecho por el admin desde la ficha del instituto (la ruta ya chequeó que lo sea). `no_existe` si esa
+ * cuenta no es de ESE instituto; a la coordinación tampoco la quita.
+ */
+export async function quitarDocenteComoAdmin(institucionId: number, docenteId: string): Promise<Exclude<ResultadoDeQuitar, null>> {
+  if (!institucionesActivas() || !(await tieneLa066())) return 'no_existe'
+  const [fila] = (await sql`
+    SELECT user_id, rol FROM miembros_institucion
+    WHERE institucion_id = ${institucionId} AND user_id = ${docenteId}
+    LIMIT 1
+  `) as { user_id: string; rol: RolEnInstitucion }[]
+  if (!fila) return 'no_existe'
+  if (fila.rol !== 'docente') return 'no_permitido'
+  return sacarDocente(institucionId, docenteId)
+}
+
+/** La baja de un docente ya autorizada. */
+async function sacarDocente(institucionId: number, docenteId: string): Promise<'quitada' | 'no_existe'> {
   // BZ2 · Con la 076, irse del instituto cierra los cursos de la docente: UNA transacción (el driver HTTP de Neon no tiene
   // transacciones interactivas, así que va como lista), para que no quede un curso abierto sin docente del instituto ni
   // materias con un consentimiento hacia alguien que ya no está. Sin la 076, solo la membresía, como antes.
@@ -477,15 +498,15 @@ export async function quitarDocente(userId: string, docenteId: string): Promise<
       sql`
         UPDATE teacher_programs SET curso_id = NULL, compartir_con_profe = FALSE,
           retirado_en = CASE WHEN compartir_con_profe THEN NOW() ELSE retirado_en END
-        WHERE curso_id IN (SELECT id FROM cursos_institucion WHERE docente_id = ${docenteId} AND institucion_id = ${mia.id})
+        WHERE curso_id IN (SELECT id FROM cursos_institucion WHERE docente_id = ${docenteId} AND institucion_id = ${institucionId})
       `,
       sql`
         UPDATE cursos_institucion SET cerrado_el = NOW(), revocado_el = NOW()
-        WHERE docente_id = ${docenteId} AND institucion_id = ${mia.id} AND cerrado_el IS NULL
+        WHERE docente_id = ${docenteId} AND institucion_id = ${institucionId} AND cerrado_el IS NULL
       `,
       sql`
         DELETE FROM miembros_institucion
-        WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
+        WHERE institucion_id = ${institucionId} AND user_id = ${docenteId} AND rol = 'docente'
         RETURNING user_id
       `,
     ])) as { user_id: string }[][]
@@ -493,7 +514,7 @@ export async function quitarDocente(userId: string, docenteId: string): Promise<
   } else {
     borradas = (await sql`
       DELETE FROM miembros_institucion
-      WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
+      WHERE institucion_id = ${institucionId} AND user_id = ${docenteId} AND rol = 'docente'
       RETURNING user_id
     `) as { user_id: string }[]
   }

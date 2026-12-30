@@ -3,7 +3,7 @@ import type { Question, TeacherQuiz } from '@/lib/types'
 import { valoresDelConjunto } from '@/lib/calculada'
 import { fraccionesVariasCorrectas } from '@/lib/tipos-moodle'
 import { esFactorizacion, formasDeFactorizacion } from '@/lib/factorizacion'
-import { buildCategoryPath, buildMoodleBaseName, exportQuizToMoodleGift, normalizeLogicalNotation, normalizeMathJaxDelimiters } from '@/lib/moodle-export'
+import { buildCategoryPath, buildMoodleBaseName, buildMoodleFileName, convertQuizToGift, normalizeLogicalNotation, normalizeMathJaxDelimiters } from '@/lib/moodle-export'
 import { validarMoodleXml } from '@/lib/moodle-xml-validar'
 
 /**
@@ -309,16 +309,20 @@ function descargar(contenido: string, nombre: string, tipo: string): void {
 }
 
 /**
- * F1 · Baja el cuestionario para Moodle en el formato elegido. El XML se valida
- * antes de bajarlo: si Moodle no lo importaría, no se baja y se dice por qué.
- * Devuelve el nombre del archivo.
+ * F1 · El archivo para Moodle en el formato elegido, sin bajarlo (sirve en el servidor, L59 K13). El XML se valida: si Moodle no
+ * lo importaría, no se entrega y se dice por qué.
  */
-export function exportarParaMoodle(quiz: TeacherQuiz, formato: FormatoMoodle): string {
-  if (formato === 'gift') return exportQuizToMoodleGift(quiz)
+export function archivoParaMoodle(quiz: TeacherQuiz, formato: FormatoMoodle): { nombre: string; contenido: string; tipo: string } {
+  if (formato === 'gift') return { nombre: buildMoodleFileName(quiz), contenido: convertQuizToGift(quiz), tipo: 'text/plain' }
   const xml = convertQuizToMoodleXml(quiz)
   const problemas = validarMoodleXml(xml)
   if (problemas.length > 0) throw new Error(`Moodle no lo importaría: ${problemas[0]}`)
-  const nombre = buildMoodleXmlFileName(quiz)
-  descargar(xml, nombre, 'application/xml')
+  return { nombre: buildMoodleXmlFileName(quiz), contenido: xml, tipo: 'application/xml' }
+}
+
+/** Arma el archivo y lo baja. Devuelve el nombre. */
+export function exportarParaMoodle(quiz: TeacherQuiz, formato: FormatoMoodle): string {
+  const { nombre, contenido, tipo } = archivoParaMoodle(quiz, formato)
+  descargar(contenido, nombre, tipo)
   return nombre
 }

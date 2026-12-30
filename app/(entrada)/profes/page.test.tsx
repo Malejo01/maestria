@@ -26,10 +26,10 @@ describe('/profes (AA3 + AB2)', () => {
   it('título, bajada y los tres puntos de la oferta v3', () => {
     render(<ProfesPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Empezá gratis con 2 alumnos.' })).toBeTruthy()
-    expect(screen.getByText('Nada le llega a tu alumno sin tu OK.')).toBeTruthy()
+    expect(screen.getByText('Las tareas salen solo con tu OK.')).toBeTruthy()
     expect(within(screen.getByRole('list', { name: 'Empezá gratis con 2 alumnos.' })).getAllByRole('listitem')).toHaveLength(3)
     expect(screen.getByText(/Subís tu programa en PDF, Word o una foto desde tu cuenta/)).toBeTruthy()
-    expect(screen.getByText(/la aprobás en un clic/)).toBeTruthy()
+    expect(screen.getByText(/Revisás las preguntas antes de mandar la tarea/)).toBeTruthy()
     expect(screen.getByText(/Cada lunes ves en MaestrIA quién practicó/)).toBeTruthy()
   })
 
@@ -52,7 +52,7 @@ describe('/profes (AA3 + AB2)', () => {
   it('el botón «Empezar gratis con 2 alumnos» conserva origen y ref', () => {
     params.valor = new URLSearchParams('origen=meta&ref=AD-prueba')
     render(<ProfesPage />)
-    const href = screen.getByRole('link', { name: 'Empezar gratis con 2 alumnos' }).getAttribute('href') ?? ''
+    const href = screen.getAllByRole('link', { name: 'Empezar gratis con 2 alumnos' })[0].getAttribute('href') ?? ''
     const p = new URL(href, 'https://x.test')
     expect(p.pathname).toBe('/sign-in')
     expect(p.searchParams.get('rol')).toBe('docente')
@@ -92,12 +92,11 @@ describe('/profes (AA3 + AB2)', () => {
     expect(container.querySelector('[data-cargamelo]')).toBeNull()
   })
 
-  it('sin public/profes/reel.mp4, el póster en lugar del video; y el link a precios', () => {
+  it('sin public/profes/reel.mp4, el póster en lugar del video', () => {
     const { container } = render(<ProfesPage />)
     expect(container.querySelector('video')).toBeNull()
     expect(container.querySelector('img[src*="reel-poster"][alt=""]')).not.toBeNull()
     expect(screen.getByText(/30 segundos: generar, revisar, mandar y ver en vivo/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ver precios' }).getAttribute('href')).toBe('/precios?para=profes')
   })
 
   it('AU1 · con public/profes/reel.mp4, el video (sin cargar hasta verse)', () => {

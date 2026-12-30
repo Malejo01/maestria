@@ -21,7 +21,7 @@ export function textosDelLimite(bloqueo: CuerpoDeBloqueo): { titulo: string; det
   if (plan.motivo === 'tope_cuestionarios') {
     return {
       titulo: T.tituloCuestionarios(plan.cuestionarios ?? plan.topeCuestionarios, plan.topeCuestionarios),
-      detalle: T.detalleCuestionarios(plan.topeCuestionarios, siguiente?.nivel ?? null),
+      detalle: T.detalleCuestionarios(plan.topeCuestionarios, siguiente?.nivel ?? null, siguiente ? cupoDeNivel(siguiente.nivel) : 0),
     }
   }
   if (plan.motivo === 'solo_particular') {

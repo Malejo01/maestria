@@ -311,6 +311,17 @@ export async function bloqueoParaGenerar(
 }
 
 /**
+ * L59 (K11) · Para mandar una tarea ya guardada: con el plan vencido, el 402 (ver y exportar siguen). null si puede, o si es de un
+ * curso del instituto.
+ */
+export async function bloqueoParaMandar(teacherId: string, email: string | null, curso?: Curso): Promise<NextResponse | null> {
+  const { datos } = await leerPlan(teacherId, email, new Date())
+  if (estadoDelPlan(datos) !== 'vencido') return null
+  if (await esDelCurso(teacherId, curso)) return null
+  return NextResponse.json(cuerpoDeBloqueo(await resumenDelPlan(teacherId, email), 'vencido'), { status: 402 })
+}
+
+/**
  * Para sumar UN alumno particular (con invitación): null si hay lugar, o el
  * 402 (vencido, sin cupo, o B1: "con el plan Particular" en el Aula). En el
  * gratis cuentan sólo los particulares (los del curso no ocupan esos 2).

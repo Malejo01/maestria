@@ -2,7 +2,7 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe } from '@/lib/textos'
+import { AVISOS_DE_EXITO, contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T, ELEGIR_TEMAS_DE_LA_MATERIA as ETM, TEXTOS_SUELTOS, PAGINA_DEL_GRUPO, BANCO_EN_ARMAR, vocabularioDe, type Dificultad } from '@/lib/textos'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { listaEnFrase } from '@/lib/elegir-alumnos'
 import { temaCorto } from '@/lib/alumnos-docente'
@@ -26,6 +26,7 @@ import { QuizModeDialog } from './quiz-mode-dialog-perezoso'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
+import { avisoSinMoodle } from '@/lib/puede-exportar'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
 import { useToast } from '@/hooks/use-toast'
@@ -142,6 +143,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   const [tocoLosTipos, setTocoLosTipos] = useState(false)
   const [pendingSharedQuiz, setPendingSharedQuiz] = useState<TeacherQuiz | null>(null)
   const [isExportingMoodle, setIsExportingMoodle] = useState(false)
+  // L59 (K17): la dificultad que elige la docente; dura mientras la pantalla esté abierta.
+  const [dificultad, setDificultad] = useState<Dificultad>('intermedio')
   const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({})
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const { toast } = useToast()
@@ -632,7 +635,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       nivel: practica.nivel,
       grado: practica.grado,
       carrera: practica.carrera,
-      difficulty: currentQuiz?.config?.difficulty || 'intermedio',
+      difficulty: esDocente ? dificultad : currentQuiz?.config?.difficulty || 'intermedio',
       topics: selectedTopics,
       mode,
       questionCount,
@@ -713,6 +716,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
 
     try {
       setIsExportingMoodle(true)
+      const sinMoodle = await avisoSinMoodle(pendingSharedQuiz.teacherProgramId)
+      if (sinMoodle) return void toast(sinMoodle)
       const fileName = await exportarParaMoodleAlPedirlo(pendingSharedQuiz, formato)
       toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
       setShowShareDialog(false)
@@ -1138,6 +1143,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         repasoLlegaron={repasoLlegaron}
         fuente={fuenteDelDialogo}
         showQuestionTypeSelector
+        dificultad={dificultad}
+        onDificultadChange={esDocente ? setDificultad : undefined}
         conMasTipos={esDocente}
         tiposTocados={tocoLosTipos}
         questionTypes={selectedQuestionTypes}

@@ -27,11 +27,14 @@ export function IngresoConEmail({
   callbackUrl,
   alEntrar,
   alCambiarDePaso,
+  principal = false,
 }: {
   callbackUrl: string
   alEntrar: () => void
   /** AQ4: para que la pantalla ponga a Google como alternativa mientras se escribe el email o el código. */
   alCambiarDePaso?: (paso: PasoDeIngresoConEmail) => void
+  /** L60-7: adentro de Instagram o Facebook este es el camino que anda. */
+  principal?: boolean
 }) {
   const [paso, setPasoLocal] = useState<Paso>('cerrado')
   function setPaso(nuevo: Paso) {
@@ -126,7 +129,7 @@ export function IngresoConEmail({
 
   if (paso === 'cerrado') {
     return (
-      <Boton ancho variante="secundario" onClick={() => setPaso('email')}>
+      <Boton ancho variante={principal ? 'principal' : 'secundario'} onClick={() => setPaso('email')}>
         {T.abrir}
       </Boton>
     )
