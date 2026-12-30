@@ -6266,7 +6266,7 @@ export const CORTAS_REVISADAS = {
   sinDatoDeLaIa: 'No quedó guardado lo que dijo la IA.',
   /** Respuestas anteriores a que se guardara el motivo (y tareas sin la migración 070). */
   sinMotivo: 'El motivo no quedó guardado.',
-  sinCorreccionDeLaIa: 'La IA no llegó a corregirla: hoy no suma ni resta en la nota.',
+  sinCorreccionDeLaIa: 'La IA no llegó a corregirla: todavía no cuenta en la nota. Cuando la corrijas, puede subirla o bajarla.',
   tuCorreccion: 'Tu corrección',
   valoraciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
   /** EQB2.3 · El botón de elegir dice lo que pasa con la nota; «Revisada por vos: Parcial» sigue corto. */
