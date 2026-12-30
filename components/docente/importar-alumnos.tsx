@@ -6,6 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TablaConScroll } from '@/components/sistema/tabla-con-scroll'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { MandarElLinkDelCurso, useGruposDelCurso } from '@/components/docente/grupo-del-curso'
 import { AccionesDelLink, useCursosAbiertos } from '@/components/docente/acciones-del-link'
 import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { cursoQueRecibe } from '@/lib/recibe-por-link'
@@ -97,6 +98,8 @@ export function ImportarAlumnos({
     [grupoId, nombreDelGrupo, otrosGrupos],
   )
   const nombreDestino = grupos.find((g) => g.id === destino)?.name ?? nombreDelGrupo
+  // L59 (K9): a un grupo de un curso del instituto no se cargan nombres (esa invitación casi no se puede usar).
+  const esDelCurso = Boolean(useGruposDelCurso(abierto)?.grupos.includes(destino))
   // EQB20.2 · El plan no suma alumnos sueltos: no es falta de cupo. Llega en la lectura (`limite`) o en el 402 al importar,
   // del que `pedirJson` sólo deja el `error`: se compara con la misma constante que manda el servidor.
   const soloConLink = lectura?.limite?.plan?.motivo === 'solo_particular' || error === MENSAJE_SOLO_PARTICULAR
@@ -201,6 +204,25 @@ export function ImportarAlumnos({
   }
 
   const campo = 'cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-control bg-superficie-tarjeta px-2 text-texto'
+  const selectorDeGrupo = grupos.length > 1 && (
+          <label className="flex flex-col gap-1">
+            <span className="nota font-semibold text-texto-suave">{particular ? T.grupoParticular : v(T.grupo)}</span>
+            <select
+              className={campo}
+              value={destino}
+              onChange={(e) => {
+                setLectura(null)
+                setDestino(Number(e.target.value))
+              }}
+            >
+              {grupos.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )
 
   return (
     <>
@@ -211,7 +233,15 @@ export function ImportarAlumnos({
         <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="break-words">{T.titulo(nombreDestino)}</DialogTitle>
-            <DialogDescription>{soloConLink ? T.soloConLink : T.detalle}</DialogDescription>
+            {esDelCurso ? (
+              <DialogDescription asChild>
+                <div>
+                  <MandarElLinkDelCurso />
+                </div>
+              </DialogDescription>
+            ) : (
+              <DialogDescription>{soloConLink ? T.soloConLink : T.detalle}</DialogDescription>
+            )}
           </DialogHeader>
 
           {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el resultado entra adentro: una región que nace con el texto no se anuncia. */}
@@ -242,33 +272,14 @@ export function ImportarAlumnos({
             </div>
             )}
           </div>
-          {!resultado && soloConLink && (
+          {!resultado && (soloConLink || esDelCurso) && (
             <DialogFooter>
               <Boton onClick={() => abrirOCerrar(false)}>{T.cerrar}</Boton>
             </DialogFooter>
           )}
-          {!resultado && !soloConLink && (
+          {!resultado && !soloConLink && selectorDeGrupo}
+          {!resultado && !soloConLink && !esDelCurso && (
             <>
-              {grupos.length > 1 && (
-                <label className="flex flex-col gap-1">
-                  <span className="nota font-semibold text-texto-suave">{particular ? T.grupoParticular : v(T.grupo)}</span>
-                  <select
-                    className={campo}
-                    value={destino}
-                    onChange={(e) => {
-                      setLectura(null)
-                      setDestino(Number(e.target.value))
-                    }}
-                  >
-                    {grupos.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-
               <div className="flex flex-col gap-1">
                 <label htmlFor={`${id}-lista`} className="nota font-semibold text-texto-suave">
                   {T.pegar.etiqueta}

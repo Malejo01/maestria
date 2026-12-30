@@ -31,6 +31,8 @@ import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
 import { NO_ENCONTRADA_DOCENTE, faltaCorregirDe, FALTA_CORREGIR, MENSAJES_WHATSAPP, NOTA_PARCIAL, TEMA_CON_MATERIA } from '@/lib/textos'
+import { linkParaRecordar } from '@/lib/compartir-tarea'
+import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { CopiarLinkPersonal } from '@/components/docente/copiar-link-personal'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -86,9 +88,15 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
   const [noEncontrado, setNoEncontrado] = useState(false)
   const [ahora, setAhora] = useState<Date | null>(inicial ? new Date(inicial.ahora) : null)
   const origen = useOrigen()
+  // L59 (K9): ¿la tarea pendiente es de un grupo de un curso del instituto?
+  const pendienteDelCurso = useEsGrupoDelCurso(ficha?.tareaPendiente?.codigo)
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // BS0b1: el link personal que la docente acaba de copiar; el mensaje de «Recordarle» lo usa en vez del link del grupo.
   const [linkPersonalCopiado, setLinkPersonalCopiado] = useState<string | null>(null)
+  // L59 (K9): el link personal no depende del código, sirve también en un curso del instituto. null: no hay link para mandar.
+  const linkDeRecordar = ficha?.tareaPendiente
+    ? (linkPersonalCopiado ?? linkParaRecordar(origen, { codigo: ficha.tareaPendiente.codigo, asignacionId: ficha.tareaPendiente.asignacionId, delCurso: Boolean(pendienteDelCurso) }))
+    : null
   // EQC8.5: con los links apagados, el recordado ya no sirve: «Recordarle» vuelve al del grupo hasta que se copie otro.
   const olvidarLinkPersonal = () => setLinkPersonalCopiado(null)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió
@@ -283,9 +291,10 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
               <CopiarLinkPersonal classroomId={inicial.linkPersonal.classroomId} userId={ficha.userId} nombre={ficha.nombre} alCrear={setLinkPersonalCopiado} alApagar={olvidarLinkPersonal} />
             )}
             {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
-            {ficha.tareaPendiente && (
+            {ficha.tareaPendiente && linkDeRecordar === null && <MandarElLinkDelCurso />}
+            {ficha.tareaPendiente && linkDeRecordar !== null && (
               // EQB21.2 · Sin el dominio todavía (servidor e hidratación) no se ve ni se puede tocar.
-              <span className={origen ? 'contents' : 'invisible'}>
+              <span className={origen && (linkPersonalCopiado || pendienteDelCurso !== undefined) ? 'contents' : 'invisible'}>
                 <BotonWhatsApp
                   compacto
                   etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
@@ -293,7 +302,7 @@ export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: st
                     nombre: ficha.nombre,
                     tarea: ficha.tareaPendiente.tarea,
                     hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                    link: linkPersonalCopiado ?? `${origen}/aula/${ficha.tareaPendiente.codigo}`,
+                    link: linkDeRecordar,
                     otras: ficha.tareaPendiente.otras?.map((t) => ({ tarea: t.tarea, hasta: t.hasta ? new Date(t.hasta) : null })),
                     sugerirCuenta: ficha.sinCuenta,
                   })}

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 
@@ -24,6 +25,12 @@ const abrir = (donde: string) => {
 }
 
 describe('L60-2 · sesión en la entrada', () => {
+  it('el layout es de servidor: solo la condición de la sesión va en un componente de cliente', () => {
+    expect(readFileSync('app/(entrada)/layout.tsx', 'utf8')).not.toMatch(/'use client'|usePathname/)
+    expect(readFileSync('components/entrada/segun-la-pagina.tsx', 'utf8')).toMatch(/^'use client'/)
+    expect(readFileSync('components/entrada/segun-la-pagina.tsx', 'utf8')).not.toMatch(/marco-de-entrada/)
+  })
+
   it.each(['/profes', '/profes/a2', '/alumnos', '/institutos', '/cursos'])('%s no la monta ni la lee', (donde) => {
     const { container } = abrir(donde)
     expect(container.querySelector('[data-proveedor]')).toBeNull()

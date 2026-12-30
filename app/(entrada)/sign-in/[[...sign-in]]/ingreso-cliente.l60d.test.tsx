@@ -43,7 +43,7 @@ describe('L60-7 · /sign-in adentro de una app de Meta', () => {
   })
   it('sin email disponible: solo la línea, arriba de Google', () => {
     render(<IngresoCliente conEmail={false} enApp />)
-    expect(vaAntes(screen.getByText(LINEA), google())).toBe(true)
+    expect(vaAntes(screen.getByText(INGRESO.googleNoAbreSinEmail), google())).toBe(true)
     expect(screen.queryByRole('button', { name: INGRESO.email.abrir })).toBeNull()
     expect(google().className).toContain('bg-accion ')
   })

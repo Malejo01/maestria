@@ -94,6 +94,8 @@ describe('scripts/anonymize-staging.ts', () => {
       'instituciones.slug', 'instituciones.descripcion',
       // 083 (COM8a): el email de quien pidió que le avisen
       'avisos_de_pedido.email',
+      // 094 (L62-6): para quién es la invitación (puede nombrar a una persona); las filas se borran enteras
+      'invitaciones_institucion.para_quien',
     ])
     const columnas = new Set<string>()
     // De la 063 en adelante, sin tope: una migración nueva con texto libre sin clasificar hace fallar este test.

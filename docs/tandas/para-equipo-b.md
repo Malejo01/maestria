@@ -309,9 +309,9 @@ A, por su lado, va a hacer que el servidor frene una práctica libre que viene d
 
 ## 29/12 · L59 (K9): el grupo de un curso del instituto no se abre con el código suelto
 
-Decisión de Mauro (K9). `POST /api/classrooms/join` ahora puede contestar 403 con `{ error, soloPorElInstituto: true }`. Entra quien ya está en el grupo, quien vino por el link del curso o quien tiene invitación por nombre de ese grupo. El resto no se suma.
+Decisión de Mauro (K9). `POST /api/classrooms/join` contesta 403 con `{ error, soloPorElInstituto: true }` a quien trae solo el código. Entra quien ya está en el grupo o quien vino por el link del curso. La invitación por nombre no alcanza (revisión, decisión del consejo, para revisar por Mauro): sin el link del curso, el `GET` devuelve `pendientes: []` y el `POST` contesta el mismo 403, con o sin `invitacionId`.
 
-**Cambio de la revisión (decisión del consejo, para revisar por Mauro):** la invitación por nombre ya no alcanza sola. Sin el link del curso, el `GET` devuelve `pendientes: []` y el `POST` contesta el mismo 403, con o sin `invitacionId`.
+Por eso A ya no ofrece en esos grupos sumar por nombre (agregar alumno, importar lista) ni copiar `/aula/<código>`: dice «Este grupo es de un curso del instituto: mandales el link del curso.» (Borrador L59, K9). El link del curso no se puede volver a leer (queda hasheado). Los recordatorios de tarea de A llevan `/aulas?tarea=<asignación>`. El link personal (`/aula/p/<token>`) sigue igual.
 
 A tocó solo la ruta. La pantalla `/aula/{codigo}` es de ustedes: hoy muestra el texto de `error`. Si quieren un estado propio (sin el campo de nombre, por ejemplo), usen `soloPorElInstituto`. El texto está en `CURSO_DEL_INSTITUTO` (`lib/textos.ts`), en Borrador.
 
@@ -346,4 +346,11 @@ Qué usar:
 
 Ejemplo: `components/autodidacta/tope-del-basico.tsx`.
 
-**30/12 · §K9, el link que copia la docente:** en un grupo de un curso del instituto ya no se ofrece `/aula/<código>` para sumar gente (agregar alumno, importar, la página y la tarjeta del grupo, la planilla). Dice «Este grupo es de un curso del instituto: mandales el link del curso.» (Borrador L59, K9). El link del curso no se puede volver a leer (queda hasheado). Los recordatorios de tarea siguen con `/aula/<código>`: quien ya está en el grupo entra igual.
+## §43 · A reserva la 094 (L62-6)
+
+30/12. A toma la migración **094** (`scripts/094-rotulo-de-invitacion.sql`): una columna opcional, `invitaciones_institucion.para_quien`, para el rótulo «¿Para quién es?» de las invitaciones de docente. Si necesitan una migración, la próxima libre es la **095**.
+
+## §44 · 30/12 · L59 (K9): el link de la tarea en los recordatorios por mail
+
+En un grupo de un curso del instituto, quien trae solo `/aula/<código>` ya no entra (403). El diálogo de mandar de A ahora pone `/aulas?tarea=<asignación>` (`linkDeLaTarea`, lib/compartir-tarea.ts), con «Entrá con la cuenta con la que te sumaste al curso.».
+Los recordatorios por mail son de B y no los tocamos. lib/avisos-alumno ya usa `hrefDeTarea`; todavía arman `/aula/<código>` lib/mails-bienvenida-server.ts (cerca de la línea 193) y lib/avisos-ay.ts (cerca de la 61). Para estos grupos conviene `hrefDeTarea`. Para saber si el grupo es de un curso: `codigosDeGruposDelCurso(docenteId)` en lib/grupo-del-curso-server.ts.

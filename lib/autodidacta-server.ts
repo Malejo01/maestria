@@ -620,11 +620,27 @@ async function tiposConservadosDelMes(userId: string, programId: number, ahora: 
   }
 }
 
-/** L59 (K1) · Cuántos simulacros generó esta cuenta hoy (día argentino), en todas sus materias. */
-export async function simulacrosDeHoy(userId: string, ahora: Date = new Date()): Promise<number> {
+/**
+ * L59 (K1) · Toma uno de los simulacros del día (día argentino, en todas las materias de la cuenta) ANTES de generar: cuenta y
+ * anota en una sola transacción, con candado por cuenta, así dos pedidos en paralelo no pasan el tope. Devuelve el id del uso
+ * anotado, o 'tope'. Si después no se entrega nada, se devuelve con `liberarSimulacro`.
+ */
+export async function reservarSimulacro(userId: string, programId: number, tope: number, ahora: Date = new Date()): Promise<number | 'tope'> {
   const desde = `${diaArgentino(ahora)}T00:00:00-03:00`
-  const [fila] = (await sql`SELECT COUNT(*)::int AS n FROM autodidacta_usos WHERE user_id = ${userId} AND tipo = 'simulacro' AND creado_el >= ${desde}`) as { n: number }[]
-  return Number(fila?.n ?? 0)
+  const candado = sql`SELECT pg_advisory_xact_lock(hashtextextended(${`simulacro:${userId}`}::text, 0))`
+  const alta = sql`
+    INSERT INTO autodidacta_usos (user_id, program_id, tipo)
+    SELECT ${userId}, ${programId}, 'simulacro'
+    WHERE (SELECT COUNT(*)::int FROM autodidacta_usos WHERE user_id = ${userId} AND tipo = 'simulacro' AND creado_el >= ${desde}) < ${tope}::int
+    RETURNING id
+  `
+  const resultados = (await sql.transaction([candado, alta])) as { id: number }[][]
+  const fila = resultados[1]?.[0]
+  return fila ? Number(fila.id) : 'tope'
+}
+
+export async function liberarSimulacro(usoId: number): Promise<void> {
+  await sql`DELETE FROM autodidacta_usos WHERE id = ${usoId}`
 }
 
 /** E2 · Anota un cuestionario generado (para contar lo gratis). Sin la 041, nada. */

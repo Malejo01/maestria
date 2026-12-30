@@ -1,11 +1,12 @@
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { Boton } from '@/components/sistema/boton'
+import { EmpezarInstitutos } from '@/components/institutos/empezar-institutos'
 import { Logo } from '@/components/sistema/logo'
 import { INSTITUTOS_LANDING as T } from '@/lib/textos'
 
 /**
  * L61-3 (M2) · El cuerpo de /institutos, para directivos, con el molde de /profes y /alumnos. Sin píxel. `whatsapp` es null sin
- * el número de contacto; `pilotoHasta`, cuando no hay fecha o ya pasó.
+ * el número de contacto (entonces el botón va al alta de docente: la página nunca queda sin llamada); `pilotoHasta`, cuando no hay fecha o ya pasó.
  */
 export function PaginaInstitutos({ whatsapp, pilotoHasta }: { whatsapp: string | null; pilotoHasta: string | null }) {
   return (
@@ -25,12 +26,14 @@ export function PaginaInstitutos({ whatsapp, pilotoHasta }: { whatsapp: string |
       </ul>
 
       <div className="flex flex-col gap-2">
-        {whatsapp && (
+        {whatsapp ? (
           <Boton asChild ancho className="gap-1.5">
             <EnlaceExterno href={whatsapp} destino="WhatsApp">
               {T.escribinos}
             </EnlaceExterno>
           </Boton>
+        ) : (
+          <EmpezarInstitutos texto={T.probar} />
         )}
         {pilotoHasta && <p className="nota text-center text-texto">{T.piloto(pilotoHasta)}</p>}
       </div>

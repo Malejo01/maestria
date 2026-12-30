@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
 import { pedirJson } from '@/lib/pedir-json'
 import { TOPE_NOMBRE_MATERIA } from '@/lib/programas-compartidos'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
@@ -39,6 +40,8 @@ export function CargarAMano() {
           <span className="nota text-texto-suave">{T.aMano.etiqueta}</span>
           <input
             id={id}
+            {...propsDeError(id, error)}
+            aria-required="true"
             value={nombre}
             maxLength={TOPE_NOMBRE_MATERIA}
             onChange={(e) => setNombre(e.target.value)}
@@ -50,7 +53,7 @@ export function CargarAMano() {
         </Boton>
       </div>
       {error && (
-        <p role="alert" className="cuerpo-s text-flojo">
+        <p id={idDelError(id)} role="alert" className="cuerpo-s text-flojo">
           {error}
         </p>
       )}

@@ -2,13 +2,12 @@ import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { sql } from '@/lib/db'
 import { esDocenteDeCurso, PASOS_AUTODIDACTA, PASOS_DE_CURSO, type PersonaDelPublico } from '@/lib/embudo-publicos'
 import { aIso } from '@/lib/a-iso'
+import { faltaLaTabla } from '@/lib/valvula-de-migracion'
 
 /**
  * L60-4 · Los pasos de cada público, de tablas que ya existen. Admins, invitados y lo `ejemplo` no cuentan. Ninguna consulta
  * pide nombres; el email se lee solo para sacar a los admins y no sale de acá.
  */
-const sinLaTabla = (error: unknown) => (error as { code?: string })?.code === '42P01'
-
 type Base = { id: string; email: string | null; registro: string | Date; origen: string | null }
 
 type FilaAutodidacta = Base & { diagnostico: boolean; practicas: number; pase: boolean }
@@ -41,7 +40,7 @@ export async function autodidactasDelEmbudo(): Promise<PersonaDelPublico<(typeof
           AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false) = false)
     `) as unknown as Promise<FilaAutodidacta[]>
   const filas = await leer(true).catch((error) => {
-    if (!sinLaTabla(error)) throw error
+    if (!faltaLaTabla(error)) throw error
     return leer(false)
   })
   return filas
@@ -83,7 +82,7 @@ export async function docentesDeCursoDelEmbudo(): Promise<PersonaDelPublico<(typ
       WHERE u.role = 'DOCENTE' AND COALESCE(u.is_guest, false) = false AND COALESCE((to_jsonb(u) ->> 'ejemplo')::boolean, false) = false
     `) as unknown as Promise<FilaDocente[]>
   const filas = await leer(true).catch((error) => {
-    if (!sinLaTabla(error)) throw error
+    if (!faltaLaTabla(error)) throw error
     return leer(false)
   })
   return filas

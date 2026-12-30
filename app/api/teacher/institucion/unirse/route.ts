@@ -5,6 +5,7 @@ import { cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { institucionDeLaInvitacion, puedeSumarseComoDocente, rolDeLaCuenta, unirseConInvitacion } from '@/lib/instituciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { INSTITUCION } from '@/lib/textos'
+import { borrarParaQuienDeLaUsada } from '@/lib/rotulo-de-invitacion-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,8 @@ export async function POST(req: Request) {
     }
     const resultado = await unirseConInvitacion(teacher.id, token)
     if (resultado.ok) {
+      // L62-6 · El rótulo puede nombrar a una persona: no sobrevive a la invitación. Nunca rompe la aceptación.
+      await borrarParaQuienDeLaUsada(token)
       const cursos = await cursosDisponibles().catch(() => false)
       return NextResponse.json({ institucion: resultado.institucion, cursos, ...(resultado.coordinacion ? { coordinacion: true } : {}) })
     }

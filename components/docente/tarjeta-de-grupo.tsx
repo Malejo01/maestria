@@ -96,7 +96,7 @@ export function TarjetaDeGrupo({
     <MandarElLinkDelCurso />
   ) : (
     // EQB22.2 · Sin el dominio todavía, la fila ocupa su lugar pero no se ve ni se toca.
-    <div className={cn('relative z-10 flex flex-wrap items-center gap-2', BOTONES_QUE_PARTEN, !origen && 'invisible')}>
+    <div className={cn('relative z-10 flex flex-wrap items-center gap-2', BOTONES_QUE_PARTEN, (!origen || delCurso === undefined) && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"

@@ -1,5 +1,5 @@
 import { expect, test, type ConsoleMessage } from '@playwright/test'
-import { aparece, elegirYGenerar, entrarConId, guardarYSeguir, marca, sqlDeStaging } from './ayudas'
+import { aparece, contenido, elegirYGenerar, entrarConId, guardarYSeguir, marca, sqlDeStaging } from './ayudas'
 import { borrarTodo, simularGeneracionConStream } from './ar1-ayudas'
 import { carpetaDeCapturas } from './capturas'
 
@@ -70,7 +70,7 @@ test('L61 · del anuncio a la primera tarea mandada, sin un error', async ({ pag
   await sinErrores('01-anuncio')
 
   // ── 2 · «Empezar gratis» → /sign-in con origen y UTM ────────────────────
-  const empezar = page.locator('[data-empezar-profes]').first()
+  const empezar = contenido(page).locator('[data-empezar-profes]').first()
   await expect(empezar).toHaveText(/^Empezar gratis/)
   await empezar.click()
   await page.waitForURL(/\/sign-in\?/)
@@ -97,6 +97,8 @@ test('L61 · del anuncio a la primera tarea mandada, sin un error', async ({ pag
   if (await aparece(soyDocente, 5_000)) await soyDocente.click()
   await page.getByRole('radio', { name: /Doy clases en un curso/ }).click()
   await page.waitForURL(/\/teacher/, { timeout: 60_000 })
+  // La URL cambia antes de que termine la navegación (`router.refresh`): se espera el panel dibujado, o el `goto` de abajo la corta.
+  await expect(contenido(page).locator('[data-sin-materia]')).toBeVisible({ timeout: 60_000 })
   expect(await cookieDeOrigen()).toMatch(COOKIE)
   await sinErrores('03-entro')
 

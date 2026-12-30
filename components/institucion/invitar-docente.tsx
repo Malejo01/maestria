@@ -1,9 +1,11 @@
 'use client'
 
 import { fechaLargaAR } from '@/lib/fecha-ar'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { INVITACIONES_DE_LA_COORDINACION, alRevocarInvitacion, publicarLinkALaVista, quedanOtrasPendientes, sumarPendiente } from '@/components/institucion/link-a-la-vista'
+import { idDelError, propsDeError } from '@/lib/campo-con-error'
+import { LARGO_MAXIMO_PARA_QUIEN } from '@/lib/rotulo-de-invitacion'
 import { INSTITUCION as T } from '@/lib/textos'
 
 /**
@@ -22,6 +24,7 @@ export function InvitarDocente({
   alGenerar,
   origen,
   conCoordinacion = false,
+  conRotulo = false,
 }: {
   /** CW1 · El admin genera el link por su propia ruta. Por defecto, la de la coordinación. */
   endpoint?: string
@@ -33,7 +36,13 @@ export function InvitarDocente({
   origen?: string
   /** L57 (C681) · Solo el admin, en un instituto sin coordinación: ofrece además el link que suma como coordinación. */
   conCoordinacion?: boolean
+  /** L62-6 · Con la 094: se ofrece «¿Para quién es?». */
+  conRotulo?: boolean
 } = {}) {
+  const [paraQuien, setParaQuien] = useState('')
+  const idDelRotulo = useId()
+  // El 400 del servidor es solo por el rótulo: se dice en ese campo.
+  const [errorDelRotulo, setErrorDelRotulo] = useState<string | null>(null)
   const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope' | 'coordinada'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string; id: number | null; habiaOtro: boolean; coordinacion: boolean } | null>(null)
   const [copiado, setCopiado] = useState(false)
@@ -82,14 +91,23 @@ export function InvitarDocente({
     setEstado('generando')
     setCopiado(false)
     setNoSeCopio(false)
+    setErrorDelRotulo(null)
     try {
-      const res = await fetch(endpoint, coordinacion ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rol: 'coordinacion' }) } : { method: 'POST' })
+      const rotulo = conRotulo ? paraQuien.trim() : ''
+      const cuerpo = { ...(coordinacion ? { rol: 'coordinacion' } : {}), ...(rotulo ? { paraQuien: rotulo } : {}) }
+      const res = await fetch(endpoint, Object.keys(cuerpo).length > 0 ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) } : { method: 'POST' })
       if (res.status === 409) {
         // Por código y no por texto: una pestaña abierta antes de un cambio de textos no debe decir otra cosa.
         const codigo = ((await res.json().catch(() => null)) as { codigo?: string } | null)?.codigo
         setLink(null)
         if (codigo === 'ya_tiene_coordinacion') setYaCoordinado(true)
         setEstado(codigo === 'ya_tiene_coordinacion' ? 'coordinada' : codigo === 'tope' ? 'tope' : 'error')
+        return
+      }
+      if (res.status === 400 && rotulo) {
+        setErrorDelRotulo(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? T.invitar.error)
+        setLink(null)
+        setEstado('quieto')
         return
       }
       if (!res.ok) throw new Error(String(res.status))
@@ -106,6 +124,7 @@ export function InvitarDocente({
         coordinacion,
       })
       setEstado('quieto')
+      setParaQuien('')
       alGenerar?.()
     } catch {
       setLink(null)
@@ -131,9 +150,35 @@ export function InvitarDocente({
     <section aria-labelledby={idDelTitulo ?? 'invitar-docente'} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-invitar-docente>
       <h2 id={idDelTitulo ?? 'invitar-docente'} className="cuerpo-l text-texto">{T.invitar.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.invitar.detalle}</p>
-      <Boton ref={botonDeGenerar} variante="secundario" className="self-start" onClick={() => void generar()} disabled={estado === 'generando'}>
+      {/* LS452 · Con el campo a la vista, Enter genera el link de docente. */}
+      <form
+        className="flex flex-col gap-3"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          void generar()
+        }}
+      >
+      {conRotulo && (
+        <div className="space-y-1">
+          <label htmlFor={idDelRotulo} className="cuerpo-s text-texto">{T.invitar.paraQuien}</label>
+          <input
+            id={idDelRotulo}
+            value={paraQuien}
+            onChange={(e) => setParaQuien(e.target.value)}
+            maxLength={LARGO_MAXIMO_PARA_QUIEN}
+            autoComplete="off"
+            {...propsDeError(idDelRotulo, errorDelRotulo, `${idDelRotulo}-ayuda`)}
+            className="cuerpo-s min-h-11 w-full rounded-md border border-borde-control bg-superficie-base px-3 text-texto"
+          />
+          <p id={`${idDelRotulo}-ayuda`} className="nota text-texto-suave">{T.invitar.paraQuienAyuda}</p>
+          {errorDelRotulo && <p id={idDelError(idDelRotulo)} role="alert" className="cuerpo-s text-flojo">{errorDelRotulo}</p>}
+        </div>
+      )}
+      <Boton ref={botonDeGenerar} type="submit" variante="secundario" className="self-start" disabled={estado === 'generando'}>
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}
       </Boton>
+      </form>
       {conCoordinacion && !yaCoordinado && (
         <Boton ref={botonDeCoordinacion} variante="secundario" className="self-start" onClick={() => void generar(true)} disabled={estado === 'generando'}>
           {T.invitar.botonCoordinacion}

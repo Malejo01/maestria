@@ -34,11 +34,19 @@ const TABLA: Record<string, Fila> = {
     cliente: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'),
     servidores: [{ campo: 'nombre del curso', valor: constante('lib/cursos-institucion.ts', 'LARGO_MAXIMO_NOMBRE_DE_CURSO'), aplicadoEn: { archivo: 'app/api/teacher/institucion/cursos/route.ts', contiene: '.max(LARGO_MAXIMO_NOMBRE_DE_CURSO)' } }],
   },
+  // L62-6 · «¿Para quién es?» de las invitaciones de docente.
+  'components/institucion/invitar-docente.tsx|LARGO_MAXIMO_PARA_QUIEN': {
+    cliente: constante('lib/rotulo-de-invitacion.ts', 'LARGO_MAXIMO_PARA_QUIEN'),
+    servidores: [{ campo: 'para quién es la invitación', valor: constante('lib/rotulo-de-invitacion.ts', 'LARGO_MAXIMO_PARA_QUIEN'), aplicadoEn: { archivo: 'lib/rotulo-de-invitacion.ts', contiene: 'textoSeguro({ max: LARGO_MAXIMO_PARA_QUIEN })' } }],
+  },
   // CN2 · «Buscar por nombre» del seguimiento del curso: filtra en el cliente las filas que ya se ven.
   'components/institucion/cursos-de-la-coordinacion.tsx|80': { fuera: 'CP2 · Filtro de búsqueda de la coordinación: se aplica en el navegador sobre filas ya cargadas; no se manda ni se guarda.' },
   'components/institucion/seguimiento/seguimiento-del-curso.tsx|80': { fuera: 'Filtro de búsqueda del seguimiento del curso: se aplica en el navegador sobre filas ya cargadas; no se manda ni se guarda.' },
   // K20 · «Cargar a mano» un programa.
-  'components/admin/cargar-a-mano.tsx|TOPE_NOMBRE_MATERIA': { fuera: ADMIN },
+  'components/admin/cargar-a-mano.tsx|TOPE_NOMBRE_MATERIA': {
+    cliente: constante('lib/programas-compartidos.ts', 'TOPE_NOMBRE_MATERIA'),
+    servidores: [{ campo: 'nombre de la materia cargada a mano', valor: constante('lib/programas-compartidos.ts', 'TOPE_NOMBRE_MATERIA'), aplicadoEn: { archivo: 'lib/programas-compartidos.ts', contiene: 'nombre.length > TOPE_NOMBRE_MATERIA' } }],
+  },
   // ─── Docente ───────────────────────────────────────────────────────────────
   'components/docente/agregar-alumno.tsx|80': {
     cuenta: 2,

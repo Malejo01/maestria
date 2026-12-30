@@ -26,6 +26,12 @@ function despuesDeResponder(tarea: () => Promise<unknown>, operation: string) {
   }
 }
 
+/** L62 · Los nombres que siembran «Cargar a mano» y el editor: con ellos no se publica. */
+function tieneRelleno(unidades: readonly { name: string; topics: readonly { name: string }[] }[]): boolean {
+  const relleno = [T.aMano.unidadSembrada, T.aMano.temaSembrado].map((t) => t.toLowerCase())
+  return unidades.some((u) => [u, ...u.topics].some((x) => relleno.includes(x.name.trim().toLowerCase())))
+}
+
 const NO_ENCONTRADO = () => NextResponse.json({ error: ERRORES_API.noEncontrado }, { status: 404 })
 
 const cuerpo = z.object({
@@ -91,6 +97,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
       if (!datos.ok) return NextResponse.json({ error: datos.error }, { status: 400 })
       const unidades = temario === undefined ? ({ ok: true, unidades: actual.temario } as const) : validarTemario(temario)
       if (!unidades.ok) return NextResponse.json({ error: unidades.error }, { status: 400 })
+      // Guardar uno ya publicado también es publicar.
+      const sePublica = estado === 'publicado' || (!estado && actual.estado === 'publicado')
+      if (sePublica && tieneRelleno(unidades.unidades)) return NextResponse.json({ error: T.errores.textoDeRelleno }, { status: 400 })
       const guardado = await actualizarPrograma(actual.id, datos.datos, unidades.unidades, version)
       if (guardado === 'sin_migracion') return NextResponse.json({ error: T.faltaMigracion }, { status: 409 })
       if (guardado === 'no_existe') return NextResponse.json({ error: T.errores.noExiste }, { status: 404 })
@@ -101,6 +110,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
     if (estado === 'publicado' && !edita) {
       const guardadas = validarTemario(actual.temario)
       if (!guardadas.ok) return NextResponse.json({ error: guardadas.error }, { status: 400 })
+      if (tieneRelleno(guardadas.unidades)) return NextResponse.json({ error: T.errores.textoDeRelleno }, { status: 400 })
     }
 
     if (estado) {

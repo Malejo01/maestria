@@ -718,7 +718,7 @@ export interface FichaAlumno {
   /** EQC8.4 · Todos los grupos de este docente donde está. */
   grupos: number[]
   /** LS6 · La tarea más reciente que tiene sin hacer (para «Recordarle»); null si no tiene pendientes. */
-  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string; classroomId: number; otras?: { tarea: string; hasta: string | null }[] } | null
+  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string; classroomId: number; asignacionId?: number; otras?: { tarea: string; hasta: string | null }[] } | null
 }
 
 /**
@@ -755,7 +755,7 @@ export async function leerTareaPendiente(teacherId: string, userId: string): Pro
     materias.add(Number(f.materia_id))
     otras.push({ tarea: String(f.title), hasta: hasta(f) })
   }
-  return { tarea: String(fila.title), hasta: hasta(fila), codigo: String(fila.join_code), classroomId: Number(fila.classroom_id), ...(otras.length ? { otras } : {}) }
+  return { tarea: String(fila.title), hasta: hasta(fila), codigo: String(fila.join_code), classroomId: Number(fila.classroom_id), asignacionId: Number(fila.id), ...(otras.length ? { otras } : {}) }
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */

@@ -1,4 +1,5 @@
 import { resolveDbTarget } from '../lib/db-target'
+import { soloLectura, sql } from '../../lib/db'
 import { isAdminEmail } from '../../lib/ai-rate-limit'
 import { diaArgentino } from '../../lib/autodidacta'
 import { cohortesPorSemanaYCanal } from '../../lib/embudo-hitos'
@@ -41,7 +42,8 @@ async function run() {
   const semanas = Number(argumento('semanas') ?? 4)
   if (!Number.isInteger(semanas) || semanas < 1 || semanas > 52) throw new Error('--semanas va de 1 a 52.')
 
-  const target = await resolveDbTarget({ action: 'resumen de los lunes (solo lectura)', destructive: true })
+  await resolveDbTarget({ action: 'resumen de los lunes (solo lectura)', destructive: true })
+  soloLectura() // Todo lo que sigue, embudos incluidos, va en transacciones READ ONLY.
   const desdeSemana = lunesDe(new Date(ahora.getTime() - (semanas - 1) * 7 * 86_400_000))
 
   const docentes = await docentesConHitos()
@@ -61,17 +63,12 @@ async function run() {
 
   console.log(`\n── Pagos aprobados, del ${ventana.desde} al ${ventana.hasta} (sin canjes en $0 ni cuentas de admin)`)
   try {
-    const [crudos] = (await target.sql.transaction(
-      (txn) => [
-        txn`
-          SELECT (p.acreditado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS dia, p.plan, p.monto, u.email
-          FROM pagos p LEFT JOIN users u ON u.id = p.user_id
-          WHERE p.estado = 'aprobado' AND p.monto > 0
-            AND (p.acreditado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN ${ventana.desde}::date AND ${ventana.hasta}::date
-        `,
-      ],
-      { readOnly: true },
-    )) as unknown as [{ dia: string; plan: string; monto: number; email: string | null }[]]
+    const crudos = (await sql`
+      SELECT (p.acreditado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS dia, p.plan, p.monto, u.email
+      FROM pagos p LEFT JOIN users u ON u.id = p.user_id
+      WHERE p.estado = 'aprobado' AND p.monto > 0
+        AND (p.acreditado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN ${ventana.desde}::date AND ${ventana.hasta}::date
+    `) as { dia: string; plan: string; monto: number; email: string | null }[]
     const pagos = pagosPorDiaYPlan(crudos.filter((p) => !isAdminEmail(p.email)).map((p) => ({ dia: p.dia, plan: p.plan, monto: Number(p.monto) })))
     if (pagos.filas.length > 0) console.table(pagos.filas)
     console.log(`Total: ${pagos.pagos} pagos, $${pagos.monto}.`)

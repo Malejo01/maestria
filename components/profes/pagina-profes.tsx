@@ -46,6 +46,9 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
         <p className="cuerpo-l font-semibold text-texto">{bajada}</p>
       </header>
 
+      {/* ux65-c: arriba de los pasos, para que en un celular bajo (390×700, dentro de Instagram) el aviso de cookies no lo tape. */}
+      <EmpezarProfes texto={T.empezar(gratis)} />
+
       <ol role="list" className="flex flex-col gap-3" aria-label={titulo}>
         {pasos.map((punto, i) => (
           <li key={punto} className="flex gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -59,8 +62,6 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
           </li>
         ))}
       </ol>
-
-      <EmpezarProfes texto={T.empezar(gratis)} />
 
       <TarjetaDeEjemplo />
 

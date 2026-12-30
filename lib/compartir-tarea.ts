@@ -21,6 +21,8 @@ export interface DatosDelMensaje {
   hasta: Date | null
   /** Desde cuándo la ve el alumno; sólo se dice si todavía no llegó. */
   desde?: Date | null
+  /** L59 (K9) · El último renglón, si el de siempre («no necesitás cuenta») no vale. */
+  pie?: string
 }
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -40,7 +42,7 @@ export function deQueEs(temas: string[], materia: string): string {
   return materia
 }
 
-export function armarMensaje({ nombre, temas, materia, link, hasta, desde }: DatosDelMensaje, ahora: Date = new Date()): string {
+export function armarMensaje({ nombre, temas, materia, link, hasta, desde, pie }: DatosDelMensaje, ahora: Date = new Date()): string {
   const primerNombre = nombre?.trim().split(/\s+/)[0]
   const saludo = primerNombre ? `Hola ${primerNombre}` : 'Hola'
   const plazo = hasta ? ` Tenés tiempo hasta ${fechaParaMensaje(hasta)}.` : ''
@@ -50,8 +52,20 @@ export function armarMensaje({ nombre, temas, materia, link, hasta, desde }: Dat
   return [
     `${saludo}, te dejo una tarea de ${deQueEs(temas, materia)}.${apertura}${plazo}`,
     link,
-    'Entrás con tu nombre, no necesitás cuenta.',
+    pie ?? 'Entrás con tu nombre, no necesitás cuenta.',
   ].join('\n')
+}
+
+/** L59 (K9) · La tarea en Mis tareas, sin el código del grupo. La misma ruta que `hrefDeTarea` (lib/avisos-alumno.ts). */
+export const linkDeLaTarea = (origen: string, asignacionId: number) => `${origen}/aulas?tarea=${asignacionId}`
+
+/**
+ * L59 (K9) · El link que se manda al recordar una tarea: el del código del grupo o, si es de un curso del instituto, el de la
+ * tarea. null: es de un curso y no se sabe la asignación; no hay link para mandar.
+ */
+export function linkParaRecordar(origen: string, { codigo, asignacionId, delCurso }: { codigo: string; asignacionId?: number | null; delCurso: boolean }): string | null {
+  if (!delCurso) return `${origen}/aula/${codigo}`
+  return asignacionId ? linkDeLaTarea(origen, asignacionId) : null
 }
 
 /** Link que abre WhatsApp con el mensaje ya escrito, para elegir a quién mandárselo. */

@@ -16,6 +16,7 @@ import { fechaLargaAR } from '@/lib/fecha-ar'
 import { institucionesActivas } from '@/lib/instituciones'
 import { cursosDeLasDocentes, docentesDelInstituto, invitacionesDelInstituto, type CursosDeUnaDocente } from '@/lib/instituciones-admin-server'
 import { hayInvitacionDeCoordinacion, idsDeInvitacionesDeCoordinacion } from '@/lib/invitacion-de-coordinacion-server'
+import { rotulosDeInvitaciones } from '@/lib/rotulo-de-invitacion-server'
 import { portalGlobalActivo } from '@/lib/portal-institucion'
 import { institutoDeLosProgramas, obtenerInstitucion } from '@/lib/portal-institucion-server'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
@@ -97,6 +98,8 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
 
   // L57 (C681) · Sin la 093 las dos lecturas dicen que no hay nada.
   const deCoordinacion = docentesDelInst?.invitaciones ? await idsDeInvitacionesDeCoordinacion(id_) : []
+  // L62-6 · null sin la 094: no se pide ni se muestra el rótulo.
+  const rotulos = docentesDelInst?.invitaciones ? await rotulosDeInvitaciones(id_) : null
   const puedeInvitarCoordinacion = Boolean(docentesDelInst?.docentes && !docentesDelInst.docentes.some((d) => d.rol === 'coordinacion') && (await hayInvitacionDeCoordinacion()))
 
   return (
@@ -117,6 +120,12 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
           <Link href={`/admin/instituciones/${inst.id}/informe`} className="cuerpo-s flex min-h-11 w-fit items-center font-semibold text-accion hover:underline" data-enlace-informe>
             {INFORME_DEL_PILOTO.enlace}
           </Link>
+        )}
+        {/* L59 (K7) · A 390 «Quitar» queda muy abajo. */}
+        {!faltaLa074 && docentesDelInst?.invitaciones && docentesDelInst.docentes && (
+          <a href="#docentes" className="cuerpo-s flex min-h-11 w-fit items-center font-semibold text-accion hover:underline">
+            {T.irADocentes}
+          </a>
         )}
       </header>
       {faltaLa074 ? (
@@ -139,26 +148,29 @@ export default async function InstitucionAdminPage({ params }: { params: Promise
           {/* COM4b · Las mesas y los cuatrimestres. Sin la 081 la sección avisa que falta; el calendario ficticio de un test llega por `inst`. */}
           <CalendarioDelInstituto institucionId={inst.id} calendario={inst.calendario ?? []} conCalendario={inst.conCalendario !== false} />
           {docentesDelInst && docentesDelInst.invitaciones && docentesDelInst.docentes && !faltaLa074 && (
-            <DocentesDelInstituto
-              institucionId={inst.id}
-              origen={base}
-              puedeInvitarCoordinacion={puedeInvitarCoordinacion}
-              conTotales={totalesDeLinkActivos()}
-              invitaciones={docentesDelInst.invitaciones.map((i) => ({ coordinacion: deCoordinacion.includes(i.id), id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
-              docentes={docentesDelInst.docentes.map((d) => {
-                const esCoordinacion = d.rol === 'coordinacion'
-                const c = cursosPorDocente?.find((x) => x.userId === d.userId)
-                return {
-                  id: d.userId,
-                  nombre: d.nombre,
-                  esCoordinacion,
-                  // E11: la coordinación lleva la línea solo si da clases (tiene cursos). Sin lectura de cursos, sin línea.
-                  ...(cursosPorDocente && (!esCoordinacion || c)
-                    ? { cursos: { abiertos: c?.abiertos ?? 0, conLinkVigente: c?.conLinkVigente ?? 0, seSumaron: c?.seSumaron ?? 0, comparten: c?.comparten ?? 0 } }
-                    : {}),
-                }
-              })}
-            />
+            <div id="docentes" className="scroll-mt-20">
+              <DocentesDelInstituto
+                conRotulo={rotulos !== null}
+                institucionId={inst.id}
+                origen={base}
+                puedeInvitarCoordinacion={puedeInvitarCoordinacion}
+                conTotales={totalesDeLinkActivos()}
+                invitaciones={docentesDelInst.invitaciones.map((i) => ({ coordinacion: deCoordinacion.includes(i.id), paraQuien: rotulos?.[i.id], id: i.id, creada: fechaLargaAR(i.creadaEl), vence: fechaLargaAR(i.venceEl), vencida: i.estado === 'vencida' }))}
+                docentes={docentesDelInst.docentes.map((d) => {
+                  const esCoordinacion = d.rol === 'coordinacion'
+                  const c = cursosPorDocente?.find((x) => x.userId === d.userId)
+                  return {
+                    id: d.userId,
+                    nombre: d.nombre,
+                    esCoordinacion,
+                    // E11: la coordinación lleva la línea solo si da clases (tiene cursos). Sin lectura de cursos, sin línea.
+                    ...(cursosPorDocente && (!esCoordinacion || c)
+                      ? { cursos: { abiertos: c?.abiertos ?? 0, conLinkVigente: c?.conLinkVigente ?? 0, seSumaron: c?.seSumaron ?? 0, comparten: c?.comparten ?? 0 } }
+                      : {}),
+                  }
+                })}
+              />
+            </div>
           )}
         </>
       )}

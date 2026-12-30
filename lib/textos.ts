@@ -98,6 +98,8 @@ export const INGRESO = {
   conGoogle: 'Continuar con Google',
   /** Borrador L60 · Adentro de la app de Instagram o Facebook, donde Google no deja entrar. */
   googleNoAbre: 'Si Google no abre, entrá con tu email o abrí esta página en tu navegador.',
+  /** Borrador L60 · Lo mismo cuando no hay ingreso por email. */
+  googleNoAbreSinEmail: 'Si Google no abre, abrí esta página en tu navegador: tocá los tres puntos y elegí «Abrir en el navegador».',
   abriendoGoogle: 'Abriendo Google…',
   /** AQ4: lo que dice /sign-in cuando Auth.js lo vuelve a abrir con `?error=`. */
   errores: {
@@ -710,6 +712,12 @@ export const CURSO_DEL_INSTITUTO = {
   mandarElLinkDelCurso: 'Este grupo es de un curso del instituto: mandales el link del curso.',
   soloPorElInstituto:
     'Este grupo es de un curso de un instituto y no se entra solo con el código. Pedile a tu docente el link del curso.',
+  /** Borrador L59 (K9). Al mandar una tarea: el link lleva a la tarea en Mis tareas, para quien ya está en el curso. */
+  porLaTarea: {
+    link: 'Link de la tarea',
+    detalle: 'Pasales el link: entran con la cuenta con la que se sumaron al curso.',
+    pie: 'Entrá con la cuenta con la que te sumaste al curso.',
+  },
 }
 
 /**
@@ -3617,6 +3625,8 @@ export const GUARDADO_DEL_RESULTADO = {
 export const EMBUDO_PUBLICOS = {
   total: 'Total',
   vacio: 'Todavía no hay nadie.',
+  /** Borrador L60 · Con filtro de campaña o anuncio: «Me preparo solo» no tiene esos datos. */
+  sinFiltro: 'Este cuadro no se puede filtrar por campaña.',
   publicos: {
     autodidacta: {
       titulo: 'Autodidacta («Me preparo solo»)',
@@ -3639,6 +3649,8 @@ export const EMBUDO_PUBLICOS = {
 } as const
 
 export const EMBUDO = {
+  /** Borrador L60 · El índice de arriba, para no recorrer la página entera en el celular. */
+  indice: { titulo: 'En esta página', pasos: 'Docentes por paso' },
   titulo: 'Embudo de docentes',
   detalle: 'En qué paso está cada docente y desde cuándo. Sale de las tablas de la app. Los trabados más de 3 días en un paso van arriba, con su email, para contactarlos.',
   pasos: {
@@ -4973,6 +4985,8 @@ export const PAGAR = {
 /** BV2 · /admin/instituciones: el instituto del portal (nombre, link, carreras, programas asignados y la llave). Solo admin. */
 export const ADMIN_INSTITUCIONES = {
   titulo: 'Instituciones',
+  // Borrador L59.
+  irADocentes: 'Ir a docentes',
   detalle: 'El portal de cada instituto: su link, sus carreras y los programas que se ven. Se prende cuando está listo.',
   faltaMigracion: 'Falta correr la migración 074 en esta base.',
   noSePudo: 'No se pudieron leer las instituciones.',
@@ -5326,6 +5340,8 @@ export const PROGRAMAS_ADMIN = {
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
     cambioAjeno: 'Alguien cambió este programa. Recargá la página para ver lo último.',
     cuerpoGrande: 'Los cambios son demasiado grandes.',
+    // Borrador L62.
+    textoDeRelleno: 'Antes de publicar, cambiá «Unidad nueva» y «Tema nuevo» por los nombres reales.',
   },
   /** El texto que Mauro pega en WhatsApp. */
   mensajeWhatsApp: (nombre: string, link: string) =>
@@ -5784,10 +5800,10 @@ export const PROFES = {
     },
     a2: {
       titulo: 'Las tareas salen solo con tu OK.',
-      bajada: 'Revisás las preguntas de cada tarea antes de mandarla.',
+      bajada: 'Podés revisar las preguntas de cada tarea antes de mandarla.',
       pasos: [
         'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
-        'Aprobás, editás o quitás cada pregunta. Si el alumno se traba, puede pedir una pista para seguir.',
+        'Podés aprobar, editar o quitar cada pregunta. Si el alumno se traba, puede pedir una pista para seguir.',
         'Cada lunes ves en MaestrIA quién practicó, quién no y qué les falta a quienes practicaron.',
       ],
     },
@@ -5830,13 +5846,13 @@ export const PROFES = {
     titulo: 'Lo que vas a ver',
     paraHoy: {
       titulo: 'Para hoy',
-      detalle: 'Qué tarea mandar, a quién y qué tema falta.',
+      detalle: 'Exámenes que se acercan, quién entregó y quién no practicó.',
       alt: 'La pantalla Para hoy de MaestrIA: exámenes que se acercan, quién no practicó y el resumen de la semana.',
     },
     revision: {
       titulo: 'Revisás cada pregunta',
       detalle: 'Aprobás, editás o quitás antes de mandar la tarea.',
-      alt: 'La revisión de preguntas de MaestrIA: cada pregunta generada con su respuesta y los botones para aprobarla, editarla o descartarla.',
+      alt: 'La revisión de preguntas de MaestrIA: cada pregunta generada con su respuesta y los botones para aprobarla, editarla o quitarla.',
     },
     enVivo: {
       titulo: 'Ves cómo van, en vivo',
@@ -5878,10 +5894,12 @@ export const INSTITUTOS_LANDING = {
   queIncluye: 'Qué incluye',
   puntos: [
     'Una página de tu instituto con los programas de sus materias.',
-    'Cada programa tiene su banco de preguntas para practicar.',
+    'Los alumnos practican con preguntas de cada programa.',
     'La coordinación ve los totales de los cursos, sin nombres de alumnos.',
   ],
   escribinos: 'Escribinos por WhatsApp',
+  /** Borrador L61: el botón cuando no hay número de WhatsApp (va al alta de docente). */
+  probar: 'Probalo con tu equipo',
   mensajeWhatsApp: 'Hola, quiero saber cómo sumar mi instituto a MaestrIA.',
   piloto: (hasta: string) => `El piloto es gratis hasta el ${hasta}.`,
   descripcion: 'Los programas de tu instituto en una página propia, con práctica para cada materia y totales para la coordinación.',
@@ -6652,6 +6670,8 @@ export const TAREA_PARA_VARIOS = {
   yaMandadaParticular: 'Esta tarea ya se mandó a algunos alumnos. Podés mandársela a los que faltan de la materia.',
   /** Borrador L62 (O3) */
   mandarALosQueFaltan: 'Mandala a los que faltan',
+  /** Borrador L62 · Junto al botón, si la docente había tocado las fechas en el diálogo. */
+  conLasFechasQueTenia: 'Se manda con las fechas que ya tenía.',
   /** EQB18.2: un diagnóstico de un solo alumno no se abre al resto. */
   diagnosticoIndividual: 'Este diagnóstico es de un solo alumno. Para mandarlo a todo el grupo, retiralo primero.',
   diagnosticoIndividualParticular: 'Este diagnóstico es de un solo alumno. Para mandarlo a todos los de la materia, retiralo primero.',
@@ -8480,6 +8500,9 @@ export const INSTITUCION = {
     vence: (fecha: string) => `Vence el ${fecha}.`,
     /** Aprobado por el consejo (L56): al generar otro con uno a la vista. */
     anteriorSigue: 'El link anterior sigue valiendo hasta que lo revoques o venza.',
+    /** Borrador L62 · El rótulo opcional de la invitación. */
+    paraQuien: '¿Para quién es? (opcional)',
+    paraQuienAyuda: 'Para reconocerla en la lista. No va en el link.',
     error: 'No pudimos generar el link. Probá de nuevo en un rato.',
     tope: 'Ya hay 20 invitaciones sin usar. Esperá a que se usen o venzan para generar otra.',
   },
@@ -8498,6 +8521,8 @@ export const INSTITUCION = {
       vencida: 'Vencida',
       /** Aprobado por el consejo (L56): marca la fila del link que está a la vista. */
       recienGenerada: 'La que acabás de generar',
+      /** Borrador L62 */
+      paraQuien: (nombre: string) => `Para: ${nombre}`,
       /** Aprobado por el consejo (L57). */
       deCoordinacion: 'De coordinación',
       revocar: 'Revocar',
@@ -8528,8 +8553,8 @@ export const INSTITUCION = {
       titulo: (nombre: string) => `¿Quitar a ${nombre} del instituto?`,
       /** Borrador (L37), C508 */
       detalle: 'Conserva sus grupos y sus alumnos. Sus cursos del instituto (los que tienen link) se cierran para siempre: los alumnos salen del curso, dejan de compartir su avance y el link deja de servir.',
-      /** Aprobado por el consejo (L56), C679: solo con MAESTRIA_COORDINACION_TOTALES_LINK=1, después de `detalle`. */
-      detalleTotales: 'Sus cursos dejan de contar en los totales de la coordinación.',
+      /** Borrador L62 (antes C679; ux65-c): solo con MAESTRIA_COORDINACION_TOTALES_LINK=1, después de `detalle`. */
+      detalleTotales: 'Los cursos del instituto dejan de contar en los totales de la coordinación.',
       cancelar: 'Cancelar',
       confirmar: 'Sí, quitar',
       quitando: 'Quitando…',
@@ -10421,7 +10446,9 @@ export const INFORME_DEL_PILOTO = {
   },
   faltaMigracion: 'Falta correr la migración 071 para armar el informe.',
   /** Borrador L62 (L62-5). */
-  actividad: { titulo: 'El instituto', docentes: 'Docentes', abiertos: 'Cursos abiertos hoy', cerrados: 'Cursos cerrados en el período', tareas: 'Tareas mandadas en el período' },
+  sinDatoCursos: 'sin dato (falta la 076)',
+  sinDatoTareas: 'sin dato (los cursos no están activados)',
+  actividad: { titulo: 'El instituto', docentes: 'Docentes', abiertos: 'Cursos abiertos hoy', cerrados: 'Cursos cerrados en el período', tareas: 'Tareas mandadas en el período', notaTareas: 'Cuenta las tareas de los grupos armados desde el programa del instituto.' },
   vacio: 'Ninguna materia de este instituto empezó en este período.',
   materias: 'Materias',
   columnas: {
@@ -10860,5 +10887,5 @@ export const CURSOS_LANDING = {
   ],
   empezar: 'Armar la práctica de mi curso',
   planAula: (porCurso: number) =>
-    `El plan Aula suma el informe del curso para imprimir y la exportación a Moodle, en cursos de hasta ${porCurso} alumnos.`,
+    `El plan Aula suma el informe del curso para imprimir y la exportación a Moodle, en cursos de hasta ${contar(porCurso, 'alumno', 'alumnos')}.`,
 } as const

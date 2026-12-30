@@ -70,7 +70,7 @@ describe.each(casos)('L60-7b · $nombre', ({ montar, google, link, destino }) =>
   })
   it('adentro y sin email: la línea y Google igual', () => {
     render(montar('sin-email'))
-    expect(screen.getByText(LINEA)).toBeTruthy()
+    expect(screen.getByText(/abrí esta página en tu navegador: tocá los tres puntos/)).toBeTruthy()
     expect(document.querySelector('[data-ingreso-por-email]')).toBeNull()
   })
 })

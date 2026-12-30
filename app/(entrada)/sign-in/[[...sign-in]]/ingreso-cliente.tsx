@@ -157,7 +157,7 @@ function Ingreso({
       )}
 
       {enApp && !pidiendoCodigo && (
-        <GoogleNoAbre className="mb-4" />
+        <GoogleNoAbre conEmail={conEmail} className="mb-4" />
       )}
 
       {emailPrimero ? (

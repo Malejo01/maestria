@@ -27,6 +27,8 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { pedirJson } from '@/lib/pedir-json'
+import { linkParaRecordar } from '@/lib/compartir-tarea'
+import { useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { useOrigen } from '@/hooks/use-origen'
 import { ASIGNACIONES_INDIVIDUALES, AVISOS_DE_EXITO, DUPLICAR_TAREA, ERRORES, ETIQUETAS_ACCESIBLES, FECHA_DE_LA_TAREA, NOTA_PARCIAL, PAGINA_DEL_GRUPO, SIN_DESTINATARIOS, type Vocabulario } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
@@ -238,9 +240,11 @@ export function TareasDelGrupo({
   )
   // EQB22.2 · Sin el dominio todavía no se arma el mensaje: los botones que lo usan llegan con la lista, ya hidratados.
   const origen = useOrigen()
+  // L59 (K9): en un grupo de un curso del instituto el recordatorio lleva el link de la tarea.
+  const delCurso = useEsGrupoDelCurso(codigo)
   const recordatorioDe = (tarea: TareaDelInforme) =>
-    codigo && origen
-      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${origen}/aula/${codigo}` }
+    codigo && origen && delCurso !== undefined
+      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: linkParaRecordar(origen, { codigo, asignacionId: tarea.id, delCurso }) ?? '' }
       : undefined
   const router = useRouter()
   const ruta = usePathname()

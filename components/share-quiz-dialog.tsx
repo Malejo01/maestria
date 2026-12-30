@@ -20,7 +20,7 @@ import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO, TAREA_PARA_VARIOS, CURSO_DEL_INSTITUTO } from '@/lib/textos'
 import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -28,7 +28,8 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { aQuienLlego } from '@/lib/elegir-alumnos'
 import type { MisAlumnos } from '@/lib/alumnos-docente-server'
-import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
+import { aQuienSaludar, armarMensaje, linkDeLaTarea, linkDeWhatsApp } from '@/lib/compartir-tarea'
+import { MandarElLinkDelCurso } from '@/components/docente/grupo-del-curso'
 import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -189,6 +190,8 @@ function ShareQuizDialogConEstado({
   // EQB20.2 · La apertura con la que se mandó, sólo si todavía no llegó.
   const [abreDespues, setAbreDespues] = useState<string | null>(null)
   const [mensaje, setMensaje] = useState('')
+  // L59 (K9): mandada a un grupo de un curso del instituto: el link de la tarea ('' si no lo hay). null: grupo común.
+  const [linkDelCurso, setLinkDelCurso] = useState<string | null>(null)
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
   const materiaId = quiz?.teacherProgramId ?? null
@@ -384,6 +387,8 @@ function ShareQuizDialogConEstado({
     let destino = grupo
     try {
       destino ??= await crearElGrupo()
+      // L59 (K9): se pregunta junto con el envío; si falla, el grupo se trata como común.
+      const losDelCurso = pedirJson<{ codigos?: string[] }>('/api/teacher/grupos-del-curso')
       const res = await fetch(`/api/teacher/classrooms/${destino.id}/assignments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -414,11 +419,17 @@ function ShareQuizDialogConEstado({
       const cierra = aLosQueFaltan ? vigenteHasta : cierraEl
       // A una sola persona elegida se la saluda por su nombre de pila, igual que a un grupo de uno.
       const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
+      const cursos = await losDelCurso
+      const esDelCurso = 'data' in cursos && Boolean(cursos.data?.codigos?.includes(destino.join_code))
+      const idDeLaTarea: unknown = data?.assignment?.id
+      const delCurso = !esDelCurso ? null : idDeLaTarea ? linkDeLaTarea(window.location.origin, Number(idDeLaTarea)) : ''
+      setLinkDelCurso(delCurso)
       const texto = armarMensaje({
         nombre: quien.todoElGrupo ? aQuienSaludar(alumnos ?? []) : unica,
         temas: temasDeLaTarea,
         materia: quiz.subjectName,
-        link: linkDe(destino),
+        link: delCurso ?? linkDe(destino),
+        ...(delCurso === null ? {} : { pie: CURSO_DEL_INSTITUTO.porLaTarea.pie }),
         hasta: aLosQueFaltan ? (cierra ? new Date(cierra) : null) : aFecha(hasta),
         desde: abre ? new Date(abre) : null,
       })
@@ -546,6 +557,8 @@ function ShareQuizDialogConEstado({
                   ? paraTodos
                     ? `${soloAlumno || sinNadie ? T.lista.programada.pasarElLinkAUno : T.lista.programada.pasarElLink} ${todaviaNo}`
                     : todaviaNo
+                  : linkDelCurso !== null
+                  ? linkDelCurso && CURSO_DEL_INSTITUTO.porLaTarea.detalle
                   : sinNadie ? T.lista.sinAlumnos.detalle : paraTodos ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
@@ -555,20 +568,22 @@ function ShareQuizDialogConEstado({
 
             {sinLink ? (
               avisoSinLink
+            ) : linkDelCurso === '' ? (
+              <MandarElLinkDelCurso />
             ) : (
               <>
               <div>
                 <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                  {soloAlumno ? T.lista.paraUno.link(soloAlumno) : modalidadDelDialogo === 'particular' ? T.lista.linkDeMateria : v(T.lista.link)}
+                  {linkDelCurso ? CURSO_DEL_INSTITUTO.porLaTarea.link : soloAlumno ? T.lista.paraUno.link(soloAlumno) : modalidadDelDialogo === 'particular' ? T.lista.linkDeMateria : v(T.lista.link)}
                 </label>
                 <input
                   id={`${id}-link`}
                   readOnly
-                  value={link}
+                  value={linkDelCurso ?? link}
                   onFocus={(evento) => evento.currentTarget.select()}
                   className={`${CAMPO} h-14 bg-superficie-base text-[1.0625rem] font-semibold`}
                 />
-                <Boton ancho className="mt-2" onClick={() => copiar(link, 'link')}>
+                <Boton ancho className="mt-2" onClick={() => copiar(linkDelCurso ?? link, 'link')}>
                   {copiado === 'link' ? (
                     <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                   ) : (
@@ -627,9 +642,11 @@ function ShareQuizDialogConEstado({
                 </p>
               )}
 
-              <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
-                {modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
-              </p>
+              {linkDelCurso === null && (
+                <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
+                  {modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
+                </p>
+              )}
               </>
             )}
 
@@ -680,7 +697,11 @@ function ShareQuizDialogConEstado({
                       aria-pressed={grupoId === opcion.id}
                       className="aria-pressed:border-texto"
                       onClick={() => {
-                        if (opcion.id !== grupoId) levantarElLimite()
+                        if (opcion.id !== grupoId) {
+                          levantarElLimite()
+                          // L62-3: «Mandala a los que faltan» es del grupo que la rechazó.
+                          if (error?.codigo === 'yaMandada') setError(null)
+                        }
                         setGrupoId(opcion.id)
                       }}
                     >
@@ -886,9 +907,12 @@ function ShareQuizDialogConEstado({
                         </p>
                       )}
                       {error?.codigo === 'yaMandada' && quien.todoElGrupo && (
-                        <Boton variante="secundario" disabled={mandando} onClick={() => void mandar(true)}>
-                          {TAREA_PARA_VARIOS.mandarALosQueFaltan}
-                        </Boton>
+                        <>
+                          <Boton variante="secundario" disabled={mandando} onClick={() => void mandar(true)}>
+                            {TAREA_PARA_VARIOS.mandarALosQueFaltan}
+                          </Boton>
+                          {(desdeElegido !== null || hastaElegido !== null) && <p className="nota text-texto-suave">{TAREA_PARA_VARIOS.conLasFechasQueTenia}</p>}
+                        </>
                       )}
                     </div>
                   )

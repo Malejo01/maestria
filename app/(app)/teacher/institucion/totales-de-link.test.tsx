@@ -4,6 +4,8 @@ import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const sqlMock = vi.hoisted(() => vi.fn())
+// L62-6 · El rótulo de las invitaciones tiene sus tests (l62c): acá, como sin la 094.
+vi.mock('@/lib/rotulo-de-invitacion-server', () => ({ rotulosDeInvitaciones: async () => null }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'coord' }) }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: async () => true, cursosDeLaDocente: async () => [] }))

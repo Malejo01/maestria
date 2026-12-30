@@ -18,6 +18,8 @@ const m = vi.hoisted(() => ({
     throw new Error('NEXT_NOT_FOUND')
   }),
 }))
+// L62-6 · El rótulo de las invitaciones tiene sus tests (l62c): acá, como sin la 094.
+vi.mock('@/lib/rotulo-de-invitacion-server', () => ({ rotulosDeInvitaciones: async () => null }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: 'localhost' }) }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: m.admin }))
@@ -127,6 +129,17 @@ describe('/admin/instituciones/[id] (CW1)', () => {
     const html = renderToStaticMarkup(await Pagina({ params }))
     expect(html).toContain('data-docentes')
     expect((m.docentesProps.mock.calls[0][0] as { docentes: { id: string }[] }).docentes[0].id).toBe('secreto-1')
+  })
+
+  it('L59 · arriba, un link que baja a la sección de docentes', async () => {
+    const html = renderToStaticMarkup(await Pagina({ params }))
+    expect(html).toMatch(/<a[^>]*href="#docentes"[^>]*>Ir a docentes<\/a>/)
+    expect(html).toMatch(/<div id="docentes"[^>]*><div data-docentes/)
+  })
+
+  it('L59 · sin la sección de docentes, no hay link', async () => {
+    m.docentes.mockRejectedValue(new Error('x'))
+    expect(renderToStaticMarkup(await Pagina({ params }))).not.toContain('#docentes')
   })
 
   it('si la lectura de docentes falla: la sección no se dibuja, el resto sí, y el error queda registrado', async () => {

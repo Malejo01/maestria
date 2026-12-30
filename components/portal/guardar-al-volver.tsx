@@ -64,7 +64,7 @@ export function GuardarAlVolver({ slug, ingresoEnApp = null }: { slug: string; i
         {T.titulo}
       </h2>
       <p className="cuerpo-s text-texto">{T.detalle}</p>
-      {ingresoEnApp && <GoogleNoAbre />}
+      {ingresoEnApp && <GoogleNoAbre conEmail={ingresoEnApp === 'con-email'} />}
       <div className="flex flex-wrap gap-2">
         {ingresoEnApp === 'con-email' ? (
           <EntrarPorEmail href={linkAlIngreso(rutaDeVuelta(`/i/${slug}`))} />

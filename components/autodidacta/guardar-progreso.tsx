@@ -59,7 +59,7 @@ export function GuardarProgreso({ volverA }: { volverA?: string } = {}) {
     <section aria-label={T.guardarRegion} className="relative space-y-2 rounded-lg border border-borde bg-accion-tenue p-4" data-guardar-progreso="">
       <h2 className="titulo-m pr-12 text-texto">{T.guardarTitulo}</h2>
       <p className="cuerpo-s text-texto">{T.guardarDetalle}</p>
-      {ingresoEnApp && <GoogleNoAbre />}
+      {ingresoEnApp && <GoogleNoAbre conEmail={ingresoEnApp === 'con-email'} />}
       {ingresoEnApp === 'con-email' ? (
         <EntrarPorEmail href={linkAlIngreso(rutaDeVuelta(volverA))} />
       ) : (
@@ -99,7 +99,7 @@ export function AvisoDeAvanceEnElNavegador({ volverA }: { volverA?: string } = {
     <motion.section initial={sinMovimiento ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: sinMovimiento ? 0 : 0.2 }} aria-label={T.guardarRegion} className="flex flex-col gap-3 rounded-lg border border-borde bg-accion-tenue p-4 sm:flex-row sm:items-center sm:justify-between" data-avance-en-el-navegador="">
       <p className="cuerpo-s text-texto">{T.avanceSoloEnElNavegador}</p>
       <div className="flex shrink-0 flex-col gap-2">
-        {ingresoEnApp && <GoogleNoAbre className="max-w-56" />}
+        {ingresoEnApp && <GoogleNoAbre conEmail={ingresoEnApp === 'con-email'} className="max-w-56" />}
         {ingresoEnApp === 'con-email' ? (
           <EntrarPorEmail variante="secundario" href={linkAlIngreso(rutaDeVuelta(volverA))} />
         ) : (

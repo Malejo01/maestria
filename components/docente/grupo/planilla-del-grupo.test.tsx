@@ -135,12 +135,13 @@ describe('PlanillaDelGrupo — confirmaciones y vacío (AG4, AG5)', () => {
     vi.unstubAllGlobals()
   })
 
-  it('sin alumnos: abierto ofrece copiar el link; cerrado explica y no lo ofrece', () => {
+  it('sin alumnos: abierto ofrece copiar el link; cerrado explica y no lo ofrece', async () => {
     const vacia = (cerrado: boolean) => (
       <PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} cerrado={cerrado} />
     )
     const { rerender } = render(vacia(false))
-    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeTruthy()
+    // L59 (K9): aparece cuando se sabe que no es un grupo de un curso del instituto.
+    expect(await screen.findByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeTruthy()
     rerender(vacia(true))
     expect(screen.queryByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeNull()
     expect(screen.getByText(PAGINA_DEL_GRUPO.planilla.vacio.cerrado)).toBeTruthy()

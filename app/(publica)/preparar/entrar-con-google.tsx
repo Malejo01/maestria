@@ -39,7 +39,7 @@ export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta, programa = nul
   if (ingresoEnApp === 'con-email') {
     return (
       <div className="w-full space-y-2">
-        <GoogleNoAbre />
+        <GoogleNoAbre conEmail />
         <EntrarPorEmail href={hrefDeRespaldo} className="w-full" />
       </div>
     )
@@ -47,7 +47,7 @@ export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta, programa = nul
 
   return (
     <div className="w-full space-y-2">
-      {ingresoEnApp && <GoogleNoAbre />}
+      {ingresoEnApp && <GoogleNoAbre conEmail={false} />}
       <Boton asChild className="w-full" disabled={abriendo}>
         <Link href={hrefDeRespaldo} onClick={alTocar} aria-disabled={abriendo}>
           {abriendo && <Cargando />}

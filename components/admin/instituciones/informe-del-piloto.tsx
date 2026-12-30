@@ -107,6 +107,7 @@ function Actividad({ a }: { a: ActividadDelInstituto }) {
         <Dato etiqueta={T.actividad.cerrados}>{curso('cerrados')}</Dato>
         <Dato etiqueta={T.actividad.tareas}>{numero(a.tareas)}</Dato>
       </dl>
+      <p className="nota text-texto-suave">{T.actividad.notaTareas}</p>
     </section>
   )
 }

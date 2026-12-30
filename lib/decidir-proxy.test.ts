@@ -232,3 +232,33 @@ describe('CW2 · el proxy y la docente nueva (cuenta sin rol)', () => {
     expect(decidirProxy(pedido('/teacher/institucion/unirse/abc')).status).toBe(307)
   })
 })
+
+describe('L62-7 · sin sesión, lo que no existe es 404 y no el ingreso', () => {
+  const es404 = (ruta: string) => {
+    const r = decidirProxy(pedido(ruta))
+    expect(r.headers.get('x-middleware-rewrite'), ruta).toBe(`${origen}/_no-existe`)
+    expect(r.headers.get('location'), ruta).toBeNull()
+    // Nunca `next()`: no se sirve la ruta pedida.
+    expect(r.headers.get('x-middleware-next'), ruta).toBeNull()
+  }
+
+  it.each(['/profe', '/alumno', '/instituto', '/teachershop', '/cuentas', '/practicar-ya', '/_no-existe', '/Profe', '//profe'])('%s: 404', es404)
+
+  const PROTEGIDAS = ['/teacher', '/cuenta', '/admin', '/practicar', '/tips']
+  const variantes = PROTEGIDAS.flatMap((p) => [p, `${p}/algo`, `/${p}`, p.toUpperCase()])
+  it.each(variantes)('%s: al ingreso, con la ruta de vuelta', (ruta) => {
+    const r = decidirProxy(pedido(ruta))
+    expect(r.status).toBe(307)
+    const destino = new URL(r.headers.get('location')!)
+    expect(destino.pathname).toBe('/sign-in')
+    expect(destino.searchParams.get('callbackUrl')).toBe(ruta)
+  })
+
+  it('una API que no existe sigue dando 401, no 404', () => {
+    expect(decidirProxy(pedido('/api/no-existe')).status).toBe(401)
+  })
+
+  it('con sesión, una ruta que no existe sigue de largo (Next da su 404)', () => {
+    expect(decidirProxy(pedido('/profe', { user: { role: 'DOCENTE' } })).headers.get('x-middleware-rewrite')).toBeNull()
+  })
+})

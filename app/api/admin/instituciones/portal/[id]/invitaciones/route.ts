@@ -4,6 +4,8 @@ import { leerCuerpoJson } from '@/lib/cuerpo-json'
 import { institucionesActivas } from '@/lib/instituciones'
 import { crearInvitacionDeCoordinacion } from '@/lib/invitacion-de-coordinacion-server'
 import { crearInvitacionDelAdmin } from '@/lib/instituciones-admin-server'
+import { leerParaQuien } from '@/lib/rotulo-de-invitacion'
+import { guardarParaQuien } from '@/lib/rotulo-de-invitacion-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { INSTITUCION } from '@/lib/textos'
 import { idDeLaUrl, pedidoInvalido } from '../../respuestas'
@@ -24,9 +26,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!admin) return new NextResponse(null, { status: 404 })
   const id = idDeLaUrl((await params).id)
   if (id === null) return noEncontrado()
-  // L57 (C681) · Sin cuerpo, de docente como siempre. `rol` es lo único que se lee.
-  const rol = (await leerCuerpoJson(req))?.rol ?? 'docente'
+  // L57 (C681) · Sin cuerpo, de docente como siempre. Se leen `rol` y, con la 094, el rótulo (L62-6).
+  const cuerpo = await leerCuerpoJson(req)
+  const rol = cuerpo?.rol ?? 'docente'
   if (rol !== 'docente' && rol !== 'coordinacion') return pedidoInvalido()
+  const paraQuien = leerParaQuien(cuerpo)
+  if (!paraQuien.ok) return NextResponse.json({ error: paraQuien.error }, { status: 400 })
   try {
     const r = rol === 'coordinacion' ? await crearInvitacionDeCoordinacion(id, admin.id) : await crearInvitacionDelAdmin(id, admin.id)
     if (!r.ok) {
@@ -34,6 +39,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (r.motivo === 'tope') return NextResponse.json({ error: INSTITUCION.invitar.tope, codigo: 'tope' }, { status: 409 })
       return noEncontrado()
     }
+    if (paraQuien.valor && r.id !== undefined) await guardarParaQuien(id, r.id, paraQuien.valor)
     return NextResponse.json({ id: r.id, token: r.token, venceEl: r.venceEl.toISOString() })
   } catch (error) {
     // Sin el token: el error es de la base y no lo lleva.

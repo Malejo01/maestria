@@ -73,14 +73,19 @@ export interface ProgramaParaCurso {
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
 
 /** Los cursos abiertos de la docente que todavía se pueden ver (sigue en el instituto y el programa cumple: los demás darían 404). Sin conteos ni nombres de alumnos: acá no se muestra quién se sumó (eso es BZ3, y solo de quienes comparten). */
-export async function cursosDeLaDocente(docenteId: string): Promise<CursoDeLaDocente[]> {
+export async function cursosDeLaDocente(docenteId: string, periodo?: { desde: string; hasta: string }): Promise<CursoDeLaDocente[]> {
+  // L62-5: con período, los abiertos en algún momento de esos días (hora argentina), aunque ya estén cerrados y su programa archivado.
+  const desde = periodo?.desde ?? null
+  const hasta = periodo?.hasta ?? null
   const filas = (await sql`
     SELECT c.id, c.nombre, c.programa_compartido_id, p.nombre AS programa, c.creado_el, c.vence_el,
            (c.token_hash IS NOT NULL AND c.revocado_el IS NULL AND c.vence_el > NOW()) AS link_vigente
     FROM cursos_institucion c
     JOIN miembros_institucion m ON m.user_id = c.docente_id AND m.institucion_id = c.institucion_id AND m.rol IN ('docente', 'coordinacion')
-    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.institucion_id = c.institucion_id AND p.nivel = 'Superior' AND p.estado = 'publicado'
-    WHERE c.docente_id = ${docenteId} AND c.cerrado_el IS NULL
+    JOIN programas_compartidos p ON p.id = c.programa_compartido_id AND p.nivel = 'Superior' AND (c.cerrado_el IS NOT NULL OR (p.institucion_id = c.institucion_id AND p.estado = 'publicado'))
+    WHERE c.docente_id = ${docenteId}
+      AND (c.cerrado_el IS NULL OR (c.cerrado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date >= ${desde}::date)
+      AND (${hasta}::date IS NULL OR (c.creado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date <= ${hasta}::date)
     ORDER BY c.creado_el DESC
     LIMIT 100
   `) as Record<string, unknown>[]

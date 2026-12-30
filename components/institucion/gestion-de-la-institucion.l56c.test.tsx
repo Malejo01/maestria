@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 import { GestionDeLaInstitucion } from './gestion-de-la-institucion'
 
 const g = INSTITUCION.gestion
-const AVISO = 'Sus cursos dejan de contar en los totales de la coordinación.'
+const AVISO = 'Los cursos del instituto dejan de contar en los totales de la coordinación.'
 
 afterEach(cleanup)
 

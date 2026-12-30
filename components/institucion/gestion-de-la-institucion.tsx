@@ -15,6 +15,8 @@ export interface InvitacionPendienteVista {
   vencida: boolean
   /** L57 (C681): el link suma como coordinación. */
   coordinacion?: boolean
+  /** L62-6: «¿Para quién es?». */
+  paraQuien?: string
 }
 
 export interface DocenteVista {
@@ -135,6 +137,7 @@ export function GestionDeLaInstitucion({
               <li key={inv.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-invitacion={inv.id}>
                 <div className="space-y-0.5">
                   <p className="cuerpo-s font-semibold text-texto">{inv.vencida ? g.pendientes.vencida : g.pendientes.vigente}</p>
+                  {inv.paraQuien && <p className="cuerpo-s text-texto [overflow-wrap:anywhere]">{g.pendientes.paraQuien(inv.paraQuien)}</p>}
                   <p className="nota text-texto-suave">{g.pendientes.creada(inv.creada)}, {g.pendientes.vence(inv.vence)}.</p>
                   {inv.coordinacion && <p className="nota text-texto">{g.pendientes.deCoordinacion}</p>}
                   {inv.id === recienGenerada && <p className="nota font-semibold text-texto">{g.pendientes.recienGenerada}</p>}

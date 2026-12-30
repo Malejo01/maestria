@@ -23,11 +23,11 @@ import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
 import { EmbudoPorAngulo } from '@/components/admin/embudo-por-angulo'
-import { EmbudoDePublico } from '@/components/admin/embudo-publicos'
+import { EmbudoDePublico, PublicoSinFiltro } from '@/components/admin/embudo-publicos'
 import { PASOS_AUTODIDACTA, PASOS_DE_CURSO } from '@/lib/embudo-publicos'
 import { autodidactasDelEmbudo, docentesDeCursoDelEmbudo } from '@/lib/embudo-publicos-server'
 import { tieneLa067 } from '@/lib/hitos-server'
-import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F } from '@/lib/textos'
+import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F, EMBUDO_ANGULOS, EMBUDO_PUBLICOS, GASTO_IA } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
 
 /**
@@ -102,9 +102,25 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
   const resto = docentes.filter((d) => !d.trabado)
   const conteo = conteoPorPaso(docentes)
   const total = docentes.length || 1
+  // ux65-c (L60): un link por cuadro, con la misma condición con la que se dibuja y en el mismo orden.
+  const hay = docentes.length > 0
+  const cuadros: [boolean, string, string][] = [
+    [hay, 'embudo-pasos', T.indice.pasos],
+    [hay, 'embudo-trabados', T.trabados(trabados.length)],
+    [hay, 'embudo-por-canal', ORIGEN.porCanal],
+    [hay && !!paraElCriterio, 'embudo-criterio', CV.titulo],
+    [hay && !!paraElCriterio, 'embudo-meta', CV.meta.titulo],
+    [hay && resto.length > 0, 'embudo-resto', T.resto],
+    [hitos !== undefined && gastos !== undefined, 'embudo-cohortes', H.titulo],
+    [!!hitos && gastos !== undefined, 'embudo-angulos', EMBUDO_ANGULOS.titulo],
+    [!!autodidactas, 'embudo-autodidacta', EMBUDO_PUBLICOS.publicos.autodidacta.titulo],
+    [!!deCurso, 'embudo-curso', EMBUDO_PUBLICOS.publicos.curso.titulo],
+    [mails !== undefined, 'embudo-mails', T.mails.titulo],
+    [gasto !== null, 'gasto-ia', GASTO_IA.panel.titulo],
+  ]
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 [&_[id]]:scroll-mt-28 md:[&_[id]]:scroll-mt-4">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -112,11 +128,21 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
 
       <FiltroDelEmbudoForm filtro={filtro} opciones={opciones} aplicado={idsFiltrados !== null} />
 
+      <nav aria-label={T.indice.titulo} data-indice>
+        <ul role="list" className="flex flex-wrap gap-x-4">
+          {cuadros.filter(([seDibuja]) => seDibuja).map(([, id, texto]) => (
+            <li key={id}>
+              <a href={`#${id}`} className="cuerpo-s inline-flex min-h-11 items-center text-accion underline underline-offset-2">{texto}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       {docentes.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{idsFiltrados !== null ? F.sinResultados : T.vacio}</p>
       ) : (
         <>
-          <ol role="list" className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+          <ol id="embudo-pasos" role="list" className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
             {PASOS.map((p) => (
               <li key={p} className="flex items-center gap-3">
                 <span className="nota w-44 shrink-0 text-texto sm:w-56">{T.pasos[p]}</span>
@@ -129,7 +155,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
           </ol>
 
           <section className="rounded-lg border border-borde bg-superficie-tarjeta">
-            <h2 className="cuerpo border-b border-borde px-4 py-3 font-bold text-texto">{T.trabados(trabados.length)}</h2>
+            <h2 id="embudo-trabados" className="cuerpo border-b border-borde px-4 py-3 font-bold text-texto">{T.trabados(trabados.length)}</h2>
             {trabados.length === 0 ? (
               <p className="cuerpo-s px-4 py-3 text-texto-suave">{T.sinTrabados}</p>
             ) : (
@@ -180,7 +206,7 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
 
           {resto.length > 0 && (
             <section className="rounded-lg border border-borde bg-superficie-tarjeta">
-              <h2 className="cuerpo border-b border-borde px-4 py-3 font-bold text-texto">{T.resto}</h2>
+              <h2 id="embudo-resto" className="cuerpo border-b border-borde px-4 py-3 font-bold text-texto">{T.resto}</h2>
               <ul role="list">{resto.map((d) => <Fila key={d.id} d={d} />)}</ul>
             </section>
           )}
@@ -188,7 +214,8 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
       )}
       {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} cargados={listado ?? []} hoy={lunesDe(new Date())} />}
       {hitos && gastos !== undefined && <EmbudoPorAngulo docentes={hitos} gastos={gastos ?? []} tieneLa067={conLa067} conFiltro={idsFiltrados !== null} />}
-      {autodidactas && <EmbudoDePublico publico="autodidacta" pasos={PASOS_AUTODIDACTA} personas={filtrarPorIds(autodidactas, (p) => p.id, idsFiltrados)} />}
+      {/* Los ids del filtro salen de los hitos de docente: a un autodidacta no lo alcanzan. */}
+      {autodidactas && (idsFiltrados === null ? <EmbudoDePublico publico="autodidacta" pasos={PASOS_AUTODIDACTA} personas={autodidactas} /> : <PublicoSinFiltro publico="autodidacta" />)}
       {deCurso && <EmbudoDePublico publico="curso" pasos={PASOS_DE_CURSO} personas={filtrarPorIds(deCurso, (p) => p.id, idsFiltrados)} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
       {gasto !== null && <GastoDeIA filas={gasto} hoy={diaArgentino(new Date())} />}

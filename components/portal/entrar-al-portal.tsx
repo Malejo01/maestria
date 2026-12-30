@@ -41,7 +41,7 @@ function YaTengoCuenta({ slug, abierto, ocupado, alCambiar, ingresoEnApp }: { sl
   if (ingresoEnApp === 'con-email') {
     return (
       <>
-        <GoogleNoAbre />
+        <GoogleNoAbre conEmail />
         {abierto && (
           <Link href={linkAlIngreso(vueltaAlPaso(slug))} data-ingreso-por-email className={CLASE_ENLACE}>
             {PORTAL.portada.yaTengoCuenta}
@@ -52,7 +52,7 @@ function YaTengoCuenta({ slug, abierto, ocupado, alCambiar, ingresoEnApp }: { sl
   }
   return (
     <>
-      {ingresoEnApp && <GoogleNoAbre />}
+      {ingresoEnApp && <GoogleNoAbre conEmail={false} />}
       <button type="button" className={CLASE_ENLACE} disabled={ocupado || abriendo} onClick={entrar}>
         {abriendo ? INGRESO.abriendoGoogle : PORTAL.portada.yaTengoCuenta}
       </button>

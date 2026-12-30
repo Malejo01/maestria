@@ -131,7 +131,7 @@ export function SumarseAlCurso({
         <>
           <h1 id={idTitulo} className="titulo-m break-words text-texto">{T.sumarse.invitadoTitulo(curso, materia)}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
-          {ingresoEnApp && <GoogleNoAbre />}
+          {ingresoEnApp && <GoogleNoAbre conEmail={ingresoEnApp === 'con-email'} />}
           {ingresoEnApp === 'con-email' ? (
             <EntrarPorEmail href={linkAlIngreso(`/i/${slug}/c/${token}`)} />
           ) : (

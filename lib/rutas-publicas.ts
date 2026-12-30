@@ -55,8 +55,21 @@ export const RUTAS_PUBLICAS = [
   '/api/avisos-mail/baja', // AI1: el one-click de List-Unsubscribe-Post (mismo token)
 ] as const
 
+/**
+ * L62-7 · Las pantallas que sin sesión mandan al ingreso. Fuera de acá (y de las públicas), sin sesión es 404: ante una
+ * dirección mal escrita no tiene sentido pedir que entre. Una ruta protegida que falte acá queda cerrada igual (404);
+ * tests/rutas-publicas-o-protegidas.test.ts exige que cada pantalla esté en una de las dos listas.
+ */
+export const PREFIJOS_PROTEGIDOS = ['/teacher', '/cuenta', '/admin', '/practicar', '/tips'] as const
+
+/** `pathname` normalizado (`rutaNormalizada`): sin `//`, `%xx` ni mayúsculas. */
+export function esRutaProtegida(pathname: string): boolean {
+  return PREFIJOS_PROTEGIDOS.some((ruta) => pathname === ruta || pathname.startsWith(ruta + '/'))
+}
+
 export function esRutaPublica(pathname: string): boolean {
-  return RUTAS_PUBLICAS.some((ruta) => pathname === ruta || pathname.startsWith(ruta + '/'))
+  // L62-7: la portada es exacta. Como prefijo, «/» + «/» volvía pública cualquier ruta que empezara con `//`.
+  return RUTAS_PUBLICAS.some((ruta) => pathname === ruta || (ruta !== '/' && pathname.startsWith(ruta + '/')))
 }
 
 /**

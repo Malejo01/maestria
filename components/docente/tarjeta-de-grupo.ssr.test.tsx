@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { TarjetaDeGrupo } from './tarjeta-de-grupo'
 
@@ -28,9 +28,11 @@ describe.each([false, true])('EQB22.2 · el link de la tarjeta (particular: %s) 
     expect(caja.querySelector('code')!.closest('.invisible')).toBeTruthy()
   })
 
-  it('ya montado, lleva el dominio y se ve', () => {
+  it('ya montado, lleva el dominio y se ve', async () => {
+    // L59 (K9): se ve recién cuando se sabe que el grupo no es de un curso del instituto.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ codigos: [] }))))
     render(<ul>{elemento}</ul>)
     const link = screen.getByText(`${window.location.origin}/aula/ABC234`)
-    expect(link.closest('.invisible')).toBeNull()
+    await waitFor(() => expect(link.closest('.invisible')).toBeNull())
   })
 })

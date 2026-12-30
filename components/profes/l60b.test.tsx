@@ -55,3 +55,14 @@ describe('L60-2 · capturas', () => {
     }
   })
 })
+
+describe('ux65-c · el llamado de arriba', () => {
+  it('va entre la bajada y los tres pasos, y se repite al final', () => {
+    const { container } = render(<PaginaProfes />)
+    const botones = [...container.querySelectorAll('[data-empezar-profes]')]
+    expect(botones).toHaveLength(2)
+    const pasos = container.querySelector('ol')!
+    expect(botones[0].compareDocumentPosition(pasos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(pasos.compareDocumentPosition(botones[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})

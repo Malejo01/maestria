@@ -4,22 +4,38 @@ import { useEffect, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import { CURSO_DEL_INSTITUTO } from '@/lib/textos'
 
-/** L59 (K9) · ¿Este código es de un grupo de un curso del instituto? Hasta saberlo (o si falla), no. */
-export function useEsGrupoDelCurso(codigo: string | null | undefined): boolean {
-  const [codigos, setCodigos] = useState<string[]>([])
-  // Sin código todavía no se pregunta nada.
-  const hayCodigo = Boolean(codigo)
+/** L59 (K9) · Lo de la docente que es de un curso del instituto (GET /api/teacher/grupos-del-curso). */
+export interface GruposDelCurso {
+  codigos: string[]
+  grupos: number[]
+  materias: number[]
+}
+
+const NINGUNO: GruposDelCurso = { codigos: [], grupos: [], materias: [] }
+
+/** undefined: todavía se está preguntando. Sin preguntar, o si falla, ninguno. */
+export function useGruposDelCurso(preguntar: boolean): GruposDelCurso | undefined {
+  const [leido, setLeido] = useState<GruposDelCurso>()
   useEffect(() => {
-    if (!hayCodigo) return
+    if (!preguntar) return
     let vigente = true
-    void pedirJson<{ codigos?: string[] }>('/api/teacher/grupos-del-curso').then((res) => {
-      if (vigente && 'data' in res && Array.isArray(res.data?.codigos)) setCodigos(res.data.codigos)
+    void pedirJson<Partial<GruposDelCurso>>('/api/teacher/grupos-del-curso').then((res) => {
+      if (!vigente) return
+      const d = 'data' in res ? res.data : undefined
+      setLeido({ codigos: d?.codigos ?? [], grupos: d?.grupos ?? [], materias: d?.materias ?? [] })
     })
     return () => {
       vigente = false
     }
-  }, [hayCodigo])
-  return Boolean(codigo) && codigos.includes(codigo as string)
+  }, [preguntar])
+  return preguntar ? leido : NINGUNO
+}
+
+/** ¿Este código es de un grupo de un curso del instituto? undefined: todavía no se sabe, y no hay que mostrar nada para copiar. */
+export function useEsGrupoDelCurso(codigo: string | null | undefined): boolean | undefined {
+  const delCurso = useGruposDelCurso(Boolean(codigo))
+  if (!codigo) return false
+  return delCurso?.codigos.includes(codigo)
 }
 
 /** Va donde estaba el link `/aula/<código>`: el link del curso no se puede volver a leer (queda hasheado). */

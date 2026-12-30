@@ -217,12 +217,12 @@ describe('PlanillaDelGrupo · «Importar una lista» según el plan', () => {
   const planilla = (permiteSueltos?: boolean | null) =>
     render(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="3.º A" codigo="ABC234" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} permiteSueltos={permiteSueltos} />)
 
-  it('sin alumnos sueltos no se ofrece y dice cómo entran', () => {
+  it('sin alumnos sueltos no se ofrece y dice cómo entran', async () => {
     planilla(false)
     expect(screen.queryByRole('button', { name: 'Importar una lista' })).toBeNull()
     expect(screen.getByText(IMPORTAR_ALUMNOS.soloConLink)).toBeTruthy()
     // Sin alumnos, el botón de copiar es el del estado vacío: uno solo.
-    expect(screen.getAllByRole('button', { name: /Copiar/ })).toHaveLength(1)
+    expect(await screen.findAllByRole('button', { name: /Copiar/ })).toHaveLength(1)
   })
 
   it('con alumnos sueltos se ofrece como siempre', () => {

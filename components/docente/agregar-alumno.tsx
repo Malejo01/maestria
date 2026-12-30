@@ -1,6 +1,6 @@
 'use client'
 
-import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
+import { MandarElLinkDelCurso, useEsGrupoDelCurso, useGruposDelCurso } from '@/components/docente/grupo-del-curso'
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Check, ChevronDown, Copy } from 'lucide-react'
@@ -351,12 +351,36 @@ export function AgregarAlumno({
   }
 
   const link = listo ? `${window.location.origin}/aula/${listo.codigo}` : ''
+  // L59 (K9): en una materia de un curso del instituto el alta por nombre casi no sirve (la invitación no abre sin el link del curso).
+  const soloPorElCurso = Boolean(useGruposDelCurso(abierto)?.materias.includes(existente?.id ?? 0))
   const delCurso = useEsGrupoDelCurso(listo?.codigo)
 
   const opcionDeMateria = (materia: MateriaDelDocente) => (
     <option key={materia.id} value={materia.id}>
       {etiquetaDeMateria(materia, lista)}
     </option>
+  )
+
+  const selectorDeMateria = (
+    <div>
+      <label htmlFor={`${id}-materia`} className={ETIQUETA}>
+        {T.materia.etiqueta}
+      </label>
+      <select
+        id={`${id}-materia`}
+        value={esNueva ? 'nueva' : typeof materiaElegida === 'number' ? materiaElegida : ''}
+        onChange={(evento) => elegirMateria(evento.target.value)}
+        aria-required="true"
+        aria-invalid={!esNueva && Boolean(errores.materia)}
+        aria-describedby={!esNueva && errores.materia ? `${id}-materia-error` : undefined}
+        className={CAMPO}
+      >
+        {materiaElegida === null && <option value="">{T.materia.elegir}</option>}
+        {ordenadas.map(opcionDeMateria)}
+        {hayLa051 && <option value="nueva">{T.materia.otra}</option>}
+      </select>
+      {!esNueva && <ErrorDeCampo id={`${id}-materia-error`} texto={errores.materia} />}
+    </div>
   )
 
   async function copiar() {
@@ -391,7 +415,7 @@ export function AgregarAlumno({
             <DialogDescription className="text-texto-suave">{T.listo.detalle}</DialogDescription>
 
             <div className="flex flex-col gap-3">
-              {delCurso ? (
+              {delCurso === undefined ? null : delCurso ? (
                 <MandarElLinkDelCurso />
               ) : (
                 <>
@@ -452,6 +476,20 @@ export function AgregarAlumno({
               )}
             </div>
           </>
+        ) : soloPorElCurso ? (
+          <>
+            <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+            <DialogDescription asChild>
+              <div>
+                <MandarElLinkDelCurso />
+              </div>
+            </DialogDescription>
+            {/* Con otra materia posible, se puede cambiar y vuelve el formulario. */}
+            {(lista.length > 1 || hayLa051) && selectorDeMateria}
+            <Boton variante="secundario" onClick={() => cerrar(false)}>
+              {T.listo.cerrar}
+            </Boton>
+          </>
         ) : (
           <>
             <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
@@ -481,25 +519,7 @@ export function AgregarAlumno({
                 <ErrorDeCampo id={`${id}-nombre-error`} texto={errores.nombre} />
               </div>
 
-              <div>
-                <label htmlFor={`${id}-materia`} className={ETIQUETA}>
-                  {T.materia.etiqueta}
-                </label>
-                <select
-                  id={`${id}-materia`}
-                  value={esNueva ? 'nueva' : typeof materiaElegida === 'number' ? materiaElegida : ''}
-                  onChange={(evento) => elegirMateria(evento.target.value)}
-                  aria-required="true"
-                  aria-invalid={!esNueva && Boolean(errores.materia)}
-                  aria-describedby={!esNueva && errores.materia ? `${id}-materia-error` : undefined}
-                  className={CAMPO}
-                >
-                  {materiaElegida === null && <option value="">{T.materia.elegir}</option>}
-                  {ordenadas.map(opcionDeMateria)}
-                  {hayLa051 && <option value="nueva">{T.materia.otra}</option>}
-                </select>
-                {!esNueva && <ErrorDeCampo id={`${id}-materia-error`} texto={errores.materia} />}
-              </div>
+              {selectorDeMateria}
 
               {pideCurso && (
                 <div>

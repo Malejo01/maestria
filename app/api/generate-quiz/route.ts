@@ -28,7 +28,7 @@ import { getViewer } from '@/lib/auth-session'
 import { materiasPropiasDelPedido } from '@/lib/revancha-sin-materia-server'
 import { liberarPracticaExtra, marcarPracticaExtraGenerada, paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
-import { accesoParaGenerar, registrarUso, simulacrosDeHoy } from '@/lib/autodidacta-server'
+import { accesoParaGenerar, liberarSimulacro, registrarUso, reservarSimulacro } from '@/lib/autodidacta-server'
 import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
 import { grupoDeLaMateriaDelPortal, viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { puedeGenerar, TIPOS_SIN_PASE, type TipoDeResultado, pilotoVigente, SIMULACROS_POR_DIA } from '@/lib/autodidacta'
@@ -158,7 +158,7 @@ export async function POST(req: Request) {
   // E2: la materia personal del modo autodidacta. Sólo la usa su dueño, con lo
   // gratis (diagnóstico y dos prácticas) o con el pase; y la IA va a su propio
   // tope ('autodidacta'), con el gasto anotado por alumno.
-  let autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } | null = null
+  let autodidacta: UsoAutodidacta | null = null
   // COM2d: lo que decide si la práctica sale del banco del programa (una cuenta con pase vigente genera como siempre).
   let paseVigenteDeLaCuenta = false
   if (params.teacherProgramId) {
@@ -176,15 +176,18 @@ export async function POST(req: Request) {
         return rechazoSinCupo(acceso.acceso.basico, tipo)
       }
       // L59 (K1): durante el piloto, 2 simulacros por día y por cuenta. Antes del guard: al tope no se le pide nada a la IA.
+      let reserva: number | undefined
       if (tipo === 'simulacro' && pilotoVigente(process.env, new Date())) {
-        // Válvula: si no se puede contar, se genera (queda anotado).
-        const hechos = await simulacrosDeHoy(viewer.id).catch((error) => {
-          captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'simulacros_de_hoy' })
-          return 0
-        })
-        if (hechos >= SIMULACROS_POR_DIA) return Response.json({ questions: [], error: AUTODIDACTA.topeDeSimulacros, motivo: 'tope_simulacros' }, { status: 429 })
+        // El cupo se toma ahora (atómico). Válvula: si no se puede, se genera y se anota al entregar, como siempre.
+        try {
+          const uso = await reservarSimulacro(viewer.id, params.teacherProgramId, SIMULACROS_POR_DIA)
+          if (uso === 'tope') return Response.json({ questions: [], error: AUTODIDACTA.topeDeSimulacros, motivo: 'tope_simulacros' }, { status: 429 })
+          reserva = uso
+        } catch (error) {
+          captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'reservar_simulacro' })
+        }
       }
-      autodidacta = { userId: viewer.id, programId: params.teacherProgramId, tipo }
+      autodidacta = { userId: viewer.id, programId: params.teacherProgramId, tipo, ...(reserva !== undefined ? { reserva } : {}) }
       paseVigenteDeLaCuenta = acceso.acceso.pase !== null
       // L59 (K3): sin pase no hay respuesta corta, en la IA ni en el banco.
       if (!paseVigenteDeLaCuenta) params = { ...params, soloTipos: TIPOS_SIN_PASE }
@@ -248,7 +251,10 @@ export async function POST(req: Request) {
     materiaId: autodidacta ? null : materiaDelRegistro,
     errorBody: () => ({ questions: [] }),
   })
-  if (!guard.ok) return guard.response
+  if (!guard.ok) {
+    await devolverCupo(autodidacta)
+    return guard.response
+  }
 
   // Una request puede disparar hasta tres tandas (y el modo mixto, dos series
   // de tres). El límite cuenta la request; el costo tiene que sumarlas todas.
@@ -291,6 +297,7 @@ export async function POST(req: Request) {
     if (!result.ok) {
       // Los tokens ya se gastaron aunque el resultado no sirva: se cierra la
       // fila con lo consumido, no se descarta.
+      await devolverCupo(autodidacta)
       await guard.finish(sumUsage(...usageParts))
       return Response.json({ questions: [], error: result.message }, { status: 409 })
     }
@@ -303,7 +310,7 @@ export async function POST(req: Request) {
     // (`/api/autodidacta/[id]/uso`, o `resultados`). Práctica y simulacro siguen contando al generar, como siempre.
     let cobro: Awaited<ReturnType<typeof firmarCobro>> | null = null
     if (autodidacta?.tipo === 'diagnostico') cobro = await firmarCobro(autodidacta.userId, autodidacta.programId)
-    else if (autodidacta) await registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
+    else if (autodidacta && autodidacta.reserva === undefined) await registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
     // U1: los tipos pedidos que no salieron, con el porqué (la interfaz avisa).
     return Response.json({
       questions: result.questions,
@@ -311,6 +318,7 @@ export async function POST(req: Request) {
       ...(cobro ? { cobro } : {}),
     })
   } catch (error) {
+    await devolverCupo(autodidacta)
     // La fila queda en 'error' y sigue contando: si Gemini alcanzó a responder
     // antes de romperse, ese consumo ya se facturó (LS414: y queda anotado).
     await guard.fail(sumUsage(...usageParts))
@@ -352,6 +360,18 @@ export async function POST(req: Request) {
   }
 }
 
+type UsoAutodidacta = { userId: string; programId: number; tipo: TipoDeResultado; /** El simulacro ya anotado antes de generar (K1). */ reserva?: number }
+
+/** K1 · No se entregó nada: el simulacro del día vuelve. Nunca rompe la respuesta. */
+async function devolverCupo(uso: UsoAutodidacta | null): Promise<void> {
+  if (uso?.reserva === undefined) return
+  try {
+    await liberarSimulacro(uso.reserva)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'liberar_simulacro' })
+  }
+}
+
 /** El 402 de una materia de «Me preparo solo» sin cupo. El simulacro es del pase: va con el de siempre. */
 function rechazoSinCupo(basico: Parameters<typeof puedeGenerar>[0]['basico'], tipo: TipoDeResultado): Response {
   if (basico && tipo !== 'simulacro') {
@@ -375,7 +395,7 @@ function respuestaEnVivo(ctx: {
   observar: Parameters<typeof generateQuiz>[2]
   usageParts: (AiSdkUsage | undefined)[]
   cuentas: { crudas: number; descartadas: number }
-  autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } | null
+  autodidacta: UsoAutodidacta | null
   /** El pedido del navegador: si se va, no se piden más lotes. */
   signal?: AbortSignal
   /** COM2d: el banco del programa al que se repone lo verificado. */
@@ -428,7 +448,7 @@ function respuestaEnVivo(ctx: {
               recibidas++
               if (ctx.bancoParaReponer) emitidasParaElBanco.push({ pregunta: pregunta as unknown as Record<string, unknown>, ...(sinVerificar ? { sinVerificar: true } : {}) })
               // CQ1: el diagnóstico no se anota acá (se cobra al responder).
-              if (autodidacta && autodidacta.tipo !== 'diagnostico' && !usoAnotado) {
+              if (autodidacta && autodidacta.tipo !== 'diagnostico' && autodidacta.reserva === undefined && !usoAnotado) {
                 const { userId, programId, tipo } = autodidacta
                 // Un fallo al anotar no rompe el stream: se reintenta una vez y, si sigue, se captura (sin datos del alumno) y se cierra con `fin`.
                 usoAnotado = registrarUso(userId, programId, tipo)
@@ -475,6 +495,7 @@ function respuestaEnVivo(ctx: {
       } finally {
         // AS0: las filas del verificador se anotan aunque `generateQuiz` haya lanzado.
         await Promise.allSettled([...anotaciones, ...(usoAnotado ? [usoAnotado] : [])])
+        if (recibidas === 0) await devolverCupo(autodidacta)
         cerrado = true
         try {
           controller.close()

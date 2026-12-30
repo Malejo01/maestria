@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { TareasDelGrupo } from './tareas-del-grupo'
 import type { TareaDelInforme } from './use-informe-del-grupo'
@@ -42,9 +42,9 @@ describe('EQB22.2 · el link del recordatorio no depende de window al hidratar',
     expect(conWindow).toContain('data-link="sin-recordatorio"')
   })
 
-  it('ya montado, el recordatorio lleva el dominio', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  it('ya montado, el recordatorio lleva el dominio', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) => (url === '/api/teacher/grupos-del-curso' ? Promise.resolve(new Response('{"codigos":[]}')) : new Promise<Response>(() => {}))))
     const { container } = render(elemento)
-    expect(container.querySelector('[data-link]')!.getAttribute('data-link')).toBe(`${window.location.origin}/aula/ABC234`)
+    await waitFor(() => expect(container.querySelector('[data-link]')!.getAttribute('data-link')).toBe(`${window.location.origin}/aula/ABC234`))
   })
 })

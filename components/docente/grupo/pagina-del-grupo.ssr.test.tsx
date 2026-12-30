@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
 
@@ -42,10 +42,11 @@ describe.each(['curso', 'particular'])('EQB22.2 · el link de la página del gru
     expect(caja.querySelector('code')!.closest('.invisible')).toBeTruthy()
   })
 
-  it('ya montado, lleva el dominio y se ve', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  it('ya montado, lleva el dominio y se ve', async () => {
+    // L59 (K9): se ve recién cuando se sabe que el grupo no es de un curso; el resto de las lecturas queda colgado.
+    vi.stubGlobal('fetch', vi.fn((url: string) => (url === '/api/teacher/grupos-del-curso' ? Promise.resolve(new Response('{"codigos":[]}')) : new Promise<Response>(() => {}))))
     render(elemento())
     const link = screen.getByText(`${window.location.origin}/aula/ABC123`)
-    expect(link.closest('.invisible')).toBeNull()
+    await waitFor(() => expect(link.closest('.invisible')).toBeNull())
   })
 })

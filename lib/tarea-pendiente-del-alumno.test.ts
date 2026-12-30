@@ -49,7 +49,7 @@ describe('leerTareaPendiente', () => {
 
   it('una tarea del grupo sin hacer cuenta', async () => {
     db.tareas = [{ id: 1, ...base }]
-    expect(await leerTareaPendiente('d1', 'ana')).toMatchObject({ tarea: 'Tarea 1', codigo: 'ABC234' })
+    expect(await leerTareaPendiente('d1', 'ana')).toMatchObject({ tarea: 'Tarea 1', codigo: 'ABC234', asignacionId: expect.any(Number) })
   })
   it('una tarea de la 052 para otros alumnos no cuenta; para este, sí', async () => {
     db.tareas = [{ id: 1, ...base, paraVarios: ['beto', 'cami'] }]

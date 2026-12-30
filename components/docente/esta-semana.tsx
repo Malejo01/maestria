@@ -10,13 +10,14 @@ import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-prog
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
+import { aQuienSaludar, armarMensaje, linkDeWhatsApp, linkParaRecordar } from '@/lib/compartir-tarea'
+import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
-import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES, TEMA_CON_MATERIA } from '@/lib/textos'
+import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES, TEMA_CON_MATERIA, CURSO_DEL_INSTITUTO } from '@/lib/textos'
 import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
 import { useOrigen } from '@/hooks/use-origen'
@@ -62,18 +63,24 @@ export function EstaSemana({
   }, [])
 
   const origen = useOrigen()
+  // L59 (K9): en un grupo de un curso del instituto el mensaje lleva el link de la tarea; sin él, no hay mensaje.
+  const delCurso = useEsGrupoDelCurso(datos?.ultimaTarea?.codigo)
+  const sinLinkDelCurso = Boolean(delCurso) && !datos?.ultimaTarea?.asignacionId
   const mensaje = useMemo(() => {
     const tarea = datos?.ultimaTarea
     if (!tarea) return null
+    const link = linkParaRecordar(origen, { codigo: tarea.codigo, asignacionId: tarea.asignacionId, delCurso: Boolean(delCurso) })
+    if (link === null) return null
     return armarMensaje({
+      ...(delCurso ? { pie: CURSO_DEL_INSTITUTO.porLaTarea.pie } : {}),
       nombre: aQuienSaludar(tarea.alumnos),
       temas: tarea.temas,
       materia: tarea.materia,
-      link: `${origen}/aula/${tarea.codigo}`,
+      link,
       hasta: tarea.hasta ? new Date(tarea.hasta) : null,
       desde: tarea.desde ? new Date(tarea.desde) : null,
     })
-  }, [datos, origen])
+  }, [datos, origen, delCurso])
 
   // AG4 · Nunca en blanco: si falla la lectura o todavía no hay alumnos, lo dice y ofrece el paso.
   if (!datos && fallo) {
@@ -183,8 +190,10 @@ export function EstaSemana({
                 {sinEntrar.length === 1 ? T.verSuLink : T.verSusLinks}
               </Link>
             </Boton>
+          ) : resumen.nadie && sinLinkDelCurso ? (
+            <MandarElLinkDelCurso />
           ) : resumen.nadie && mensaje ? (
-            <div className={cn('contents', !origen && 'invisible')}>
+            <div className={cn('contents', (!origen || delCurso === undefined) && 'invisible')}>
               <Boton onClick={() => void copiar(mensaje, 'link')}>
                 {/* LS153 · Ya entraron y no practicaron: se lo recuerdan, no se les reenvía una invitación que ya usaron. */}
                 <span aria-live="polite">{copiado === 'link' ? T.copiado : T.recordar}</span>
@@ -269,7 +278,8 @@ function ListaDeCursos({ cursos }: { cursos: CursoDeLaSemana[] }) {
 function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
   const tarea = curso.tarea
   const origen = useOrigen()
-  const link = `${origen}/aula/${tarea?.codigo ?? ''}`
+  const delCurso = useEsGrupoDelCurso(tarea?.codigo)
+  const link = tarea ? linkParaRecordar(origen, { codigo: tarea.codigo, asignacionId: tarea.id, delCurso: Boolean(delCurso) }) : null
   // EQB40.3 · Si no falta nadie, no se ofrece ver quién falta.
   const ver = curso.noEntregaron > 0 ? T.cursos.verQuien : ESTA_SEMANA_SIN_FALTANTES.verQuien
   return (
@@ -287,8 +297,9 @@ function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
               {ver}
             </Link>
           </Boton>
-          {curso.noEntregaron > 0 && (
-            <span className={origen ? 'contents' : 'invisible'}>
+          {curso.noEntregaron > 0 && link === null && <MandarElLinkDelCurso />}
+          {curso.noEntregaron > 0 && link !== null && (
+            <span className={origen && delCurso !== undefined ? 'contents' : 'invisible'}>
               <BotonWhatsApp
                 etiqueta={T.cursos.recordarles}
                 para={curso.nombre}

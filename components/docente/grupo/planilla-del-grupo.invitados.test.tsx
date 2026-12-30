@@ -95,8 +95,8 @@ describe('PlanillaDelGrupo · sin alumnos y sin recibir por link', () => {
     expect(screen.queryByText(PAGINA_DEL_GRUPO.planilla.vacio.detalle('XYZ789'))).toBeNull()
   })
 
-  it('el que recibe, como antes', () => {
+  it('el que recibe, como antes', async () => {
     vacia(false)
-    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeTruthy()
   })
 })

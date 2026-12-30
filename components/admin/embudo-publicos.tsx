@@ -4,6 +4,16 @@ import { cohortesDePublico, type PasoDePublico, type PersonaDelPublico } from '@
 import { NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { EMBUDO_HITOS as H, EMBUDO_PUBLICOS as T, etiquetaDeTabla } from '@/lib/textos'
 
+/** L60-4 · En el lugar de un cuadro que el filtro de campaña o anuncio no alcanza: se dice, en vez de mostrarlo vacío. */
+export function PublicoSinFiltro({ publico }: { publico: keyof typeof T.publicos }) {
+  return (
+    <section aria-labelledby={`embudo-${publico}`} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-publico={publico}>
+      <h2 id={`embudo-${publico}`} className="cuerpo font-bold text-texto">{T.publicos[publico].titulo}</h2>
+      <p className="cuerpo-s text-texto-suave">{T.sinFiltro}</p>
+    </section>
+  )
+}
+
 /** L60-4 · Un público del embudo: el total por paso y las cohortes por semana × canal. Solo conteos, nunca personas. */
 export function EmbudoDePublico<P extends PasoDePublico>({ publico, pasos, personas }: { publico: keyof typeof T.publicos; pasos: readonly P[]; personas: readonly PersonaDelPublico<P>[] }) {
   const t = T.publicos[publico]

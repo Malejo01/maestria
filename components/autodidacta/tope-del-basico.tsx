@@ -34,7 +34,7 @@ export function TopeDelBasico({ texto, invitado, volverA, cajaDePases }: { texto
       {invitado && (
         <>
           <p className="cuerpo-s text-texto">{PASES_DEL_INSTITUTO.caja.invitado}</p>
-          {ingresoEnApp && <GoogleNoAbre />}
+          {ingresoEnApp && <GoogleNoAbre conEmail={ingresoEnApp === 'con-email'} />}
           {ingresoEnApp === 'con-email' ? (
             <EntrarPorEmail href={linkAlIngreso(rutaDeVuelta(volverA))} />
           ) : (

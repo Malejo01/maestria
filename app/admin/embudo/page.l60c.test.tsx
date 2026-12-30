@@ -21,6 +21,8 @@ vi.mock('@/lib/embudo-hitos-server', () => ({
 vi.mock('@/components/admin/gasto-anuncios', () => ({ CargarGasto: () => null }))
 vi.mock('@/components/admin/embudo-por-angulo', () => ({ EmbudoPorAngulo: () => null }))
 const n = vi.hoisted(() => ({ autodidactas: vi.fn(), curso: vi.fn() }))
+import { idsDelFiltro } from '@/lib/embudo-hitos-server'
+import { EMBUDO_PUBLICOS } from '@/lib/textos'
 vi.mock('@/lib/embudo-publicos-server', () => ({ autodidactasDelEmbudo: n.autodidactas, docentesDeCursoDelEmbudo: n.curso }))
 
 import EmbudoAdminPage from './page'
@@ -39,6 +41,19 @@ describe('L60-4 · /admin/embudo', () => {
     const doc = await dibujar()
     expect(doc.querySelector('[data-publico="autodidacta"] [data-total] [data-paso="dosPracticas"]')!.textContent).toBe('1 (100 %)')
     expect(doc.querySelector('[data-publico="curso"]')).not.toBeNull()
+  })
+
+  it('con filtro por campaña, «Me preparo solo» dice que no se puede filtrar en vez de salir vacío', async () => {
+    vi.mocked(idsDelFiltro).mockResolvedValueOnce(new Set(['otro']))
+    const doc = await dibujar()
+    expect(doc.querySelector('[data-publico="autodidacta"] table')).toBeNull()
+    expect(doc.querySelector('[data-publico="autodidacta"]')!.textContent).toContain(EMBUDO_PUBLICOS.sinFiltro)
+    expect(doc.querySelector('[data-publico="autodidacta"]')!.textContent).not.toContain(EMBUDO_PUBLICOS.vacio)
+    expect(doc.querySelector('[data-publico="curso"]')!.textContent).not.toContain(EMBUDO_PUBLICOS.sinFiltro)
+  })
+
+  it('sin filtro no dice nada de eso', async () => {
+    expect((await dibujar()).body.textContent).not.toContain(EMBUDO_PUBLICOS.sinFiltro)
   })
 
   it('si una consulta falla, ese cuadro no aparece y la página sigue', async () => {

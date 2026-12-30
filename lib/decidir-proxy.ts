@@ -3,7 +3,7 @@ import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { reescrituraDeProfes } from '@/lib/profes'
 import { rutaNormalizada } from '@/lib/ruta-normalizada'
 import { esLinkDeInvitacionDeInstituto } from '@/lib/ruta-de-invitacion'
-import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
+import { esRutaDeApi, esRutaProtegida, esRutaPublica } from '@/lib/rutas-publicas'
 import { ERRORES_API } from '@/lib/textos'
 import { esInformeDeFamilia, esLinkDeCurso, esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
 
@@ -31,6 +31,10 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
     // como si fuera JSON): responde 401 con un código estable que el cliente reconoce.
     if (esRutaDeApi(nextUrl.pathname)) {
       return NextResponse.json({ error: 'sesion_vencida' }, { status: 401 })
+    }
+    // L62-7: lo que no es público ni protegido no existe. Se reescribe a la 404 (nunca `next()`: no se sirve nada).
+    if (!esRutaProtegida(rutaNormalizada(nextUrl.pathname))) {
+      return NextResponse.rewrite(new URL('/_no-existe', nextUrl.origin))
     }
     const signInUrl = new URL('/sign-in', nextUrl.origin)
     signInUrl.searchParams.set('callbackUrl', nextUrl.pathname)

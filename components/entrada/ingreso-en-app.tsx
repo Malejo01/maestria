@@ -18,10 +18,10 @@ export function IngresoEnAppProvider({ valor, children }: { valor: IngresoEnApp;
 export const useIngresoEnApp = (): IngresoEnApp => useContext(Contexto)
 
 /** L60-7 · La línea de quien abrió la página adentro de Instagram o Facebook. */
-export function GoogleNoAbre({ className = '' }: { className?: string }) {
+export function GoogleNoAbre({ conEmail, className = '' }: { conEmail: boolean; className?: string }) {
   return (
     <p data-google-no-abre className={`cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto ${className}`}>
-      {INGRESO.googleNoAbre}
+      {conEmail ? INGRESO.googleNoAbre : INGRESO.googleNoAbreSinEmail}
     </p>
   )
 }

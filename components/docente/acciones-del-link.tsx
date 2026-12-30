@@ -56,7 +56,7 @@ export function AccionesDelLink({
 
   return (
     // EQB21.2 · Sin el dominio todavía (servidor e hidratación) ocupa su lugar pero no se ve ni se toca.
-    <span className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')} data-acciones-del-link>
+    <span className={cn('flex flex-wrap items-center gap-2', (!origen || delCurso === undefined) && 'invisible')} data-acciones-del-link>
       {!soloCopiar && <BotonWhatsApp sinCopiar etiqueta={L.whatsApp} para={nombre} mensaje={mensaje ?? L.mensajeWhatsApp(primero, link)} />}
       <Boton variante={soloCopiar ? 'principal' : 'secundario'} className={soloCopiar && 'h-auto min-h-11 whitespace-normal py-2'} onClick={() => void copiar()}>
         {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}

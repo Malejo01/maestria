@@ -41,15 +41,22 @@ export async function soloEntraPorElInstituto(classroomId: number, userId: strin
   }
 }
 
-/** L59 (K9) · Los códigos de los grupos de la docente que son de un curso del instituto: su link es el del curso, no `/aula/<código>`. */
-export async function codigosDeGruposDelCurso(docenteId: string): Promise<string[]> {
+/** L59 (K9) · Lo de la docente que es de un curso del instituto: ahí no se suma por `/aula/<código>` ni por nombre. */
+export interface GruposDelCurso {
+  codigos: string[]
+  grupos: number[]
+  materias: number[]
+}
+
+export async function gruposDelCursoDeLaDocente(docenteId: string): Promise<GruposDelCurso> {
+  const nada: GruposDelCurso = { codigos: [], grupos: [], materias: [] }
   try {
-    const { grupos } = await gruposDeSusCursos(docenteId)
-    if (grupos.length === 0) return []
+    const { grupos, materias } = await gruposDeSusCursos(docenteId)
+    if (grupos.length === 0) return { ...nada, materias }
     const filas = (await sql`SELECT join_code FROM classrooms WHERE teacher_id = ${docenteId} AND id = ANY(${grupos}::int[])`) as { join_code: string }[]
-    return filas.map((f) => String(f.join_code))
+    return { codigos: filas.map((f) => String(f.join_code)), grupos, materias }
   } catch (error) {
-    captureRouteFailure(error, { endpoint: 'lib/grupo-del-curso-server', operation: 'codigosDeGruposDelCurso' })
-    return []
+    captureRouteFailure(error, { endpoint: 'lib/grupo-del-curso-server', operation: 'gruposDelCursoDeLaDocente' })
+    return nada
   }
 }

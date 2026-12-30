@@ -70,6 +70,7 @@ describe('LS314 · leerEstaSemana: la salida', () => {
       materia: 'Matemática',
       temas: ['Fracciones'],
       codigo: 'ABC234',
+      asignacionId: expect.any(Number),
       hasta: null,
       desde: null,
       alumnos: [{ nombre: 'Ana' }, { nombre: 'Beto' }],

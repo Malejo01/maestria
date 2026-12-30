@@ -61,7 +61,7 @@ test('L61 · de /alumnos al plan, sin errores y sin píxel', async ({ page, cont
   await sinErrores('01-anuncio')
 
   // ── 2 · «Empezar gratis» → ingreso de alumno con vuelta a /preparar ─────
-  await page.locator('[data-empezar-alumnos]').click()
+  await contenido(page).locator('[data-empezar-alumnos]').click()
   await page.waitForURL(/\/sign-in\?/)
   expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
     rol: 'alumno',

@@ -3,16 +3,18 @@
  * la dirección de --base (dev server de STAGING: `npm run dev:staging`). IA SIEMPRE simulada
  * (page/context.route de /api/generate-quiz): USD 0. Datos 100 % ficticios.
  *
- *   cd <worktree> && npx tsx scripts/qa/medios-profes.ts --env=staging [--limpiar] [--salida=public/profes]
+ *   cd <worktree> && npx tsx scripts/qa/medios-profes.ts --base=http://localhost:3100 [--limpiar] [--salida=public/profes]
+ *
+ * Sin `--env` va a staging (es lo único que acepta).
  *
  * Qué hace:
- *   1. crea una docente `stg-au1-doc-<sufijo>` (@staging.invalid, plan pago nivel 3, ya registrada)
+ *   1. crea una docente `eqa-au1-doc-<sufijo>` (@staging.invalid, plan pago nivel 3, ya registrada)
  *   2. crea su materia (Matemática, 2.º año, plan oficial) por la interfaz
  *   3. agrega 4 alumnos particulares (API) con examen próximo y los hace entrar por el link (4 contextos)
  *   4. genera, guarda y manda una primera tarea; dos alumnos la hacen (uno pide pista)  ->  para-hoy.webp
  *   5. REEL (contexto con recordVideo, 1280x720): generar -> revisar (revision.webp) -> Listo: guardar ->
  *      Mandar la tarea -> los alumnos responden -> seguimiento en vivo (en-vivo.webp)  ->  reel.mp4 + reel-poster.webp
- *   6. borra TODO lo que creó (siempre, también si algo falla). `--limpiar` sólo borra restos (`stg-au1-*`).
+ *   6. borra TODO lo que creó (siempre, también si algo falla). `--limpiar` sólo borra restos (`eqa-au1-*`).
  */
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- script de QA fuera del build; el nocheck cubre todo el archivo y no tiene equivalente con expect-error
 // @ts-nocheck — script de QA con Playwright y SQL dinámicos; se corre con tsx, no entra en el build.
@@ -35,7 +37,7 @@ if (!BASE) {
 const SALIDA = path.resolve(RAIZ, (process.argv.find((a) => a.startsWith('--salida=')) ?? '--salida=public/profes').slice(9))
 const TMP = process.env.AU1_TMP ?? path.join(RAIZ, '.au1-tmp')
 const SUFIJO = Date.now().toString(36)
-const PREFIJO_ID = 'stg-au1-'
+const PREFIJO_ID = 'eqa-au1-'
 const DOCENTE_ID = `${PREFIJO_ID}doc-${SUFIJO}`
 const MATERIA = 'Matemática 2.º año'
 const CANTIDAD = 6
@@ -72,6 +74,8 @@ async function ocultarAvisosDeDesarrollo(contexto) {
 }
 
 async function simularGeneracion(contexto) {
+  // El resto de las rutas de IA se cortan: nada de esto gasta.
+  await contexto.route(/\/api\/(explain-error|quiz\/(grade-short-answer|pista|revancha)|curriculum\/parse-program|ayuda\/como-hago)/, (r) => r.abort())
   await contexto.route('**/api/generate-quiz', async (ruta) => {
     const preguntas = PREGUNTAS.slice(0, CANTIDAD)
     const acepta = (ruta.request().headers()['accept'] ?? '').toLowerCase()
@@ -91,7 +95,7 @@ async function simularGeneracion(contexto) {
 // ── Base de staging (se niega a tocar otra cosa) ───────────────────────────────────────────
 async function sqlDeStaging() {
   // Siempre por resolveDbTarget (scripts/lib/db-target.ts), con --env=staging exigido.
-  if (!process.argv.includes('--env=staging')) throw new Error('Falta --env=staging: este script sólo corre contra staging')
+  if (!process.argv.some((a) => a.startsWith('--env=')) && !process.env.DB_TARGET) process.argv.push('--env=staging')
   const { sql, environment } = await resolveDbTarget({ action: 'medios de /profes (AU1)' })
   if (environment !== 'staging') throw new Error('Sólo contra una base marcada staging')
   return sql
@@ -197,8 +201,20 @@ async function mandarLaTarea(page, ritmo = 0) {
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.waitFor({ timeout: 30_000 })
   await pausa(ritmo)
-  await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await page.getByText('La tarea ya está en el grupo.').waitFor({ timeout: 60_000 })
+  // AC2: nada se manda sin aprobar. Si el diálogo lo pide, se revisa, se aprueba y se vuelve a mandar.
+  const faltaAprobar = page.locator('[data-falta-aprobar]')
+  const boton = page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' })
+  await faltaAprobar.or(boton).first().waitFor({ timeout: 30_000 })
+  if (await faltaAprobar.isVisible()) {
+    await faltaAprobar.getByRole('link').or(faltaAprobar.getByRole('button', { name: /aprob/i })).first().click()
+    await page.getByRole('button', { name: 'Aprobar y mandar', exact: true }).click({ timeout: 60_000 })
+    const igual = page.locator('[data-confirmar-sin-revisar]').getByRole('button', { name: /mandar/i })
+    if (await igual.isVisible({ timeout: 3_000 }).catch(() => false)) await igual.click()
+    await boton.waitFor({ timeout: 60_000 })
+  }
+  await pausa(ritmo)
+  await boton.click()
+  await page.getByText(/La tarea ya está (en|para) /).first().waitFor({ timeout: 60_000 })
   await pausa(ritmo)
 }
 
@@ -208,6 +224,8 @@ async function alumnoEntra(contexto, codigo, nombre) {
   await pagina.goto(`${BASE}/aula/${codigo}`)
   await pagina.getByRole('button', { name: new RegExp(`^Soy ${nombre}`) }).click()
   await pagina.waitForURL(/\/aulas/, { timeout: 60_000 })
+  // El diálogo de la primera vez tapa la pantalla.
+  if (await pagina.locator('[data-primera-vez="true"]').first().waitFor({ timeout: 5_000 }).then(() => true, () => false)) await pagina.keyboard.press('Escape')
   return pagina
 }
 
@@ -226,7 +244,12 @@ async function responder(pagina, numero, bien) {
   const verificar = pagina.getByRole('button', { name: /^Verificar/ })
   if (await verificar.isVisible({ timeout: 1_500 }).catch(() => false)) await verificar.click()
   const siguiente = pagina.getByRole('button', { name: /^(Siguiente|Ver resultados|Terminar)/ }).first()
-  await siguiente.waitFor({ timeout: 15_000 })
+  await siguiente.waitFor({ timeout: 15_000 }).catch(async (error) => {
+    // Qué había en pantalla cuando no apareció.
+    await pagina.screenshot({ path: path.join(TMP, 'responder.png') })
+    log('botones', await pagina.getByRole('button').allInnerTexts())
+    throw error
+  })
   await siguiente.click()
 }
 
@@ -278,7 +301,7 @@ async function main() {
     const page = await ctx.newPage()
     await page.addLocatorHandler(page.getByRole('button', { name: 'Empezar los 30 días' }), async (b) => b.click())
     await page.goto(`${BASE}/teacher`)
-    await esperar(page.locator('[data-accesos-grandes]'), 60_000)
+    await esperar(page.getByRole('heading', { name: /Hoy/ }), 60_000)
     log('docente adentro')
     await crearMateria(page)
     log('materia creada')

@@ -33,15 +33,18 @@ export async function cursosSinPlanOFalla(docenteId: string, ahora: Date = new D
   return leerSinPlan(docenteId, ahora, true)
 }
 
+/** L62-5 · `incluirCerrados`: en vez de los abiertos hoy, los abiertos en algún momento entre `desde` y `hasta` (el informe del piloto). */
+export type PeriodoConCerrados = { incluirCerrados: true; desde: string; hasta: string }
+
 /**
  * L59 (K9) · Las materias y los grupos de sus cursos abiertos, haya piloto o no (no habla del plan). Con `programaId`, solo los de
  * ese programa. Con los cursos apagados, nada; si la lectura falla, lanza.
  */
-export async function gruposDeSusCursos(docenteId: string, programaId?: number): Promise<SinPlan> {
-  return leerSinPlan(docenteId, new Date(), false, { sinMirarElPiloto: true, programaId })
+export async function gruposDeSusCursos(docenteId: string, programaId?: number, periodo?: PeriodoConCerrados): Promise<SinPlan> {
+  return leerSinPlan(docenteId, new Date(), false, { sinMirarElPiloto: true, programaId, periodo })
 }
 
-async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false, opciones: { sinMirarElPiloto?: boolean; programaId?: number } = {}): Promise<SinPlan> {
+async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false, opciones: { sinMirarElPiloto?: boolean; programaId?: number; periodo?: PeriodoConCerrados } = {}): Promise<SinPlan> {
   // Lo barato primero: sin la variable de cursos o fuera del piloto no se consulta nada.
   if (!cursosActivos(process.env) || (!opciones.sinMirarElPiloto && cuentaParaElPlanDeLaDocente({ delInstituto: true }, process.env, ahora))) return NADA
   if (!(await cursosDisponibles())) {
@@ -50,7 +53,8 @@ async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false
     if (fila?.tabla) throw new Error('No se pudo comprobar la función de cursos')
     return NADA
   }
-  const programas = (await cursosDeLaDocente(docenteId)).map((c) => c.programaId).filter((id) => opciones.programaId === undefined || id === opciones.programaId)
+  const cursos = opciones.periodo ? await cursosDeLaDocente(docenteId, opciones.periodo) : await cursosDeLaDocente(docenteId)
+  const programas = cursos.map((c) => c.programaId).filter((id) => opciones.programaId === undefined || id === opciones.programaId)
   if (programas.length === 0) return NADA
   const filas = (await sql`
     SELECT p.id AS materia_id, c.id AS grupo_id

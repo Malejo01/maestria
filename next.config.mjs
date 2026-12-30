@@ -1,4 +1,4 @@
-import { withSentryConfig } from '@sentry/nextjs'
+import { withSentryConfig } from '@sentry/nextjs/config'
 import { encabezadosDeSeguridad } from './lib/encabezados-de-seguridad.mjs'
 
 // L13.5-b: en un worktree `node_modules` es una junction a la carpeta principal y turbopack necesita

@@ -40,6 +40,8 @@ export interface TareaParaReenviar {
   materia: string
   temas: string[]
   codigo: string
+  /** L59 (K9) · Para el link de la tarea en un grupo de un curso del instituto. */
+  asignacionId?: number
   hasta: string | null
   /** EQB20.4 · Desde cuándo la ven (ISO); el mensaje sólo lo dice si todavía no llegó. */
   desde?: string | null
@@ -301,6 +303,7 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
       materia: String(fila.subject_name),
       temas: temasDe(fila.selected_topics),
       codigo: String(fila.join_code),
+      asignacionId: Number(fila.tarea_id),
       hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null,
       // EQB20.4 · Una programada se sigue ofreciendo (su link ya sirve para entrar): el mensaje dice desde cuándo la ven.
       desde: fila.opens_at ? new Date(fila.opens_at as string).toISOString() : null,

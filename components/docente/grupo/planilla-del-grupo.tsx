@@ -333,7 +333,7 @@ export function PlanillaDelGrupo({
           {/* Sin alumnos, el botón de copiar ya está en el estado vacío. */}
           {delCurso ? (
             todas.length > 0 && <MandarElLinkDelCurso />
-          ) : todas.length > 0 && (
+          ) : delCurso === false && todas.length > 0 && (
             <Boton variante="secundario" onClick={() => void copiarLink()}>
               <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>
             </Boton>
@@ -352,12 +352,12 @@ export function PlanillaDelGrupo({
       {todas.length === 0 ? (
         <EstadoVacio
           titulo={T.vacio.titulo}
-          detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : delCurso ? undefined : sinLink ? T.vacio.detalleSinLink : T.vacio.detalle(codigo)}
+          detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : delCurso ? undefined : sinLink ? T.vacio.detalleSinLink : delCurso === false ? T.vacio.detalle(codigo) : undefined}
           accion={
             !cerrado && delCurso ? (
               <MandarElLinkDelCurso />
             ) : !cerrado &&
-            !sinLink && (
+            delCurso === false && !sinLink && (
               <Boton variante="secundario" onClick={() => void copiarLink()}>
                 <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>
               </Boton>

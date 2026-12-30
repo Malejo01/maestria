@@ -1,59 +1,95 @@
-// Tanda BF · BF1 — LCP de una página pública en celular (390×844), contra un build de producción.
-// Mediana de N cargas en frío, con la CPU 4x más lenta (CDP) y PerformanceObserver largest-contentful-paint.
-//   npm run build && npx next start -p 3100     (en otra terminal; ojo con el entorno del .env)
-//   BASE=http://localhost:3100 node scripts/qa/medir-lcp.mjs /profes [/ /precios] [--veces=7 --cpu=4 --ancho=390 --alto=844]
-// El objetivo de /profes es ≤ 2500 ms. Sale con código 1 si la mediana lo supera (LIMITE=2500 para cambiarlo).
+/**
+ * L60-2 · LCP de las páginas de anuncio en un celular, sin Lighthouse: Chromium con 390×844 a DPR 3, red tipo Slow 4G
+ * (1,6 Mbps de bajada, 150 ms) y CPU 4× por CDP. Cada corrida es en frío (contexto nuevo, sin caché). Solo lee.
+ *
+ *   node scripts/qa/medir-lcp.mjs [--base=http://localhost:3100] [--corridas=5] [--rutas=/profes,/alumnos]
+ *
+ * Los números valen contra el build (`next start`): en `next dev` el JS pesa varias veces más. El TBT es aproximado (lo que
+ * cada tarea larga pasa de 50 ms, desde el primer pintado hasta 3 s después de `load`), no el de Lighthouse.
+ */
 import { chromium } from '@playwright/test'
 
-const args = process.argv.slice(2)
-const opcion = (n, d) => Number(args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d)
-const rutas = args.filter((a) => !a.startsWith('--'))
-if (!rutas.length) rutas.push('/profes')
-const BASE = process.env.BASE
-if (!BASE) {
-  console.error('Falta BASE: la dirección se pide siempre, no hay valor por defecto (por ejemplo BASE=http://localhost:3100; :3000 solo si lo escribís).')
-  process.exit(1)
-}
-const veces = opcion('veces', 7)
-const cpu = opcion('cpu', 4)
-const ancho = opcion('ancho', 390)
-const alto = opcion('alto', 844)
-const limite = Number(process.env.LIMITE ?? 2500)
+const arg = (nombre, porDefecto) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3) ?? porDefecto
+const BASE = arg('base', 'http://localhost:3100').replace(/\/+$/, '')
+const CORRIDAS = Math.max(1, Number(arg('corridas', '5')) || 5)
+const RUTAS = arg('rutas', '/profes,/alumnos,/institutos,/cursos').split(',').filter(Boolean)
 
-const navegador = await chromium.launch()
-let fallo = false
-for (const ruta of rutas) {
-  const valores = []
-  let elemento = '?'
-  for (let i = 0; i < veces; i++) {
-    const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
+const RED = { offline: false, latency: 150, downloadThroughput: 1_600_000 / 8, uploadThroughput: 750_000 / 8 }
+const CPU = 4
+const CELULAR = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'es-AR' }
+
+/** Corre en la página, antes que todo. */
+function observar() {
+  const m = (window.__medida = { lcp: 0, elemento: '', fcp: 0, largas: [] })
+  new PerformanceObserver((lista) => {
+    for (const e of lista.getEntries()) {
+      m.lcp = e.startTime
+      const el = e.element
+      const archivo = e.url ? e.url.split('/').pop() : ''
+      const texto = el && !archivo ? (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40) : ''
+      m.elemento = [el?.tagName.toLowerCase() ?? '(ya no está)', archivo || (texto && `«${texto}»`)].filter(Boolean).join(' ')
+    }
+  }).observe({ type: 'largest-contentful-paint', buffered: true })
+  new PerformanceObserver((lista) => {
+    for (const e of lista.getEntries()) if (e.name === 'first-contentful-paint') m.fcp = e.startTime
+  }).observe({ type: 'paint', buffered: true })
+  new PerformanceObserver((lista) => {
+    for (const e of lista.getEntries()) m.largas.push([e.startTime, e.duration])
+  }).observe({ type: 'longtask', buffered: true })
+}
+
+async function medir(navegador, ruta) {
+  const contexto = await navegador.newContext(CELULAR)
+  try {
     const pagina = await contexto.newPage()
     const cdp = await contexto.newCDPSession(pagina)
-    if (cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu })
-    await pagina.addInitScript(() => {
-      window.__lcp = 0
-      window.__lcpEl = '?'
-      new PerformanceObserver((l) => {
-        for (const e of l.getEntries()) {
-          window.__lcp = e.startTime
-          window.__lcpEl = e.element ? `${e.element.tagName.toLowerCase()} ${(e.element.textContent ?? '').trim().slice(0, 40)}` : (e.url ?? '?')
-        }
-      }).observe({ type: 'largest-contentful-paint', buffered: true })
-    })
-    await pagina.goto(`${BASE}${ruta}`, { waitUntil: 'load', timeout: 120000 })
-    await pagina.waitForTimeout(1500)
-    // El LCP se fija con la primera interacción: se simula un toque fuera de cualquier enlace.
-    await pagina.mouse.click(1, 1).catch(() => {})
-    const r = await pagina.evaluate(() => ({ lcp: window.__lcp, el: window.__lcpEl }))
-    valores.push(r.lcp)
-    elemento = r.el
+    let bytes = 0
+    cdp.on('Network.loadingFinished', (e) => (bytes += e.encodedDataLength))
+    await cdp.send('Network.enable')
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
+    await cdp.send('Network.emulateNetworkConditions', RED)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU })
+    await pagina.addInitScript(observar)
+    const respuesta = await pagina.goto(`${BASE}${ruta}`, { waitUntil: 'load', timeout: 120_000 })
+    if (!respuesta?.ok()) throw new Error(`${ruta}: HTTP ${respuesta?.status()}`)
+    await pagina.waitForTimeout(3_000)
+    const m = await pagina.evaluate(() => window.__medida)
+    const tbt = m.largas.filter(([inicio]) => inicio >= m.fcp).reduce((suma, [, duracion]) => suma + Math.max(0, duracion - 50), 0)
+    return { fcp: m.fcp, lcp: m.lcp, tbt, kb: bytes / 1024, elemento: m.elemento }
+  } finally {
     await contexto.close()
   }
-  valores.sort((a, b) => a - b)
-  const mediana = valores[Math.floor(valores.length / 2)]
-  const ok = mediana <= limite
-  if (!ok) fallo = true
-  console.log(`${ruta} · ${ancho}×${alto} · CPU ${cpu}x · LCP mediana ${Math.round(mediana)} ms ${ok ? 'OK' : `FUERA (> ${limite})`} (${valores.map((v) => Math.round(v)).join(', ')}) · elemento: ${elemento}`)
 }
-await navegador.close()
-process.exit(fallo ? 1 : 0)
+
+const mediana = (valores) => {
+  const v = [...valores].sort((a, b) => a - b)
+  const medio = Math.floor(v.length / 2)
+  return v.length % 2 ? v[medio] : (v[medio - 1] + v[medio]) / 2
+}
+const masRepetido = (valores) => [...valores].sort((a, b) => valores.filter((x) => x === b).length - valores.filter((x) => x === a).length)[0]
+
+const navegador = await chromium.launch()
+const filas = []
+try {
+  for (const ruta of RUTAS) {
+    // Un pedido sin medir: que el servidor ya tenga la página armada (y en dev, compilada).
+    await fetch(`${BASE}${ruta}`).then((r) => r.arrayBuffer())
+    const corridas = []
+    for (let i = 0; i < CORRIDAS; i++) corridas.push(await medir(navegador, ruta))
+    const de = (clave) => Math.round(mediana(corridas.map((c) => c[clave])))
+    filas.push({
+      ruta,
+      'FCP ms': de('fcp'),
+      'LCP ms': de('lcp'),
+      'LCP min-max': `${Math.round(Math.min(...corridas.map((c) => c.lcp)))}-${Math.round(Math.max(...corridas.map((c) => c.lcp)))}`,
+      'TBT ms': de('tbt'),
+      'KB': de('kb'),
+      'elemento del LCP': masRepetido(corridas.map((c) => c.elemento)),
+    })
+    console.log(`${ruta}: listo`)
+  }
+} finally {
+  await navegador.close()
+}
+console.log(`\n${BASE} · mediana de ${CORRIDAS} corridas en frío · 390×844 DPR 3 · 1,6 Mbps, 150 ms · CPU ${CPU}×`)
+console.table(filas)

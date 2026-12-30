@@ -14,6 +14,27 @@ function connect(): NeonQueryFunction<false, false> {
   return lazySql
 }
 
+let soloLeer = false
+
+/**
+ * L62-4 · Para los scripts de solo lectura: desde acá, toda consulta de este cliente (las propias y las de cualquier módulo que
+ * lo use) va en una transacción READ ONLY, así la base rechaza una escritura aunque alguien la agregue. No se apaga.
+ */
+export function soloLectura(): void {
+  soloLeer = true
+}
+
+/** La consulta sigue siendo la del driver (sirve dentro de `transaction`), pero al esperarla sola sale READ ONLY. */
+function leyendo<T extends object>(consulta: T): T {
+  if (!soloLeer) return consulta
+  const correr = () => connect().transaction([consulta as never], { readOnly: true }).then((r) => (r as unknown[])[0])
+  return Object.assign(consulta, {
+    then: (ok?: (v: unknown) => unknown, mal?: (e: unknown) => unknown) => correr().then(ok, mal),
+    catch: (mal?: (e: unknown) => unknown) => correr().catch(mal),
+    finally: (siempre?: () => void) => correr().finally(siempre),
+  })
+}
+
 /**
  * Cliente lazy: la conexión se abre en la primera consulta, no al importar el
  * módulo, así un import en build time no exige DATABASE_URL.
@@ -26,15 +47,15 @@ function connect(): NeonQueryFunction<false, false> {
  * NeonQueryFunction: `sql.query` tipaba bien y en runtime era undefined.
  */
 export const sql = Object.assign(
-  (...args: unknown[]) => (connect() as (...params: unknown[]) => unknown)(...args),
+  (...args: unknown[]) => leyendo((connect() as (...params: unknown[]) => object)(...args)),
   {
-    query: (text: string, params?: unknown[]) => connect().query(text, params),
+    query: (text: string, params?: unknown[]) => leyendo(connect().query(text, params)),
     // L0: varias consultas que tienen que pasar juntas o no pasar (el "Soy yo"
     // que traspasa la ficha y las asignaciones antes de borrar la invitación).
     // Recibe las consultas SIN await: el driver las manda en un solo pedido.
     // COM7: reenvía también las opciones (`{ readOnly: true }`); antes se perdían.
-    transaction: (...args: Parameters<NeonQueryFunction<false, false>['transaction']>) =>
-      connect().transaction(...args),
+    transaction: (...[consultas, opciones]: Parameters<NeonQueryFunction<false, false>['transaction']>) =>
+      soloLeer ? connect().transaction(consultas, { ...opciones, readOnly: true }) : opciones ? connect().transaction(consultas, opciones) : connect().transaction(consultas),
   },
 ) as NeonQueryFunction<false, false>
 

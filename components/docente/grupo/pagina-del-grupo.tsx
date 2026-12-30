@@ -261,7 +261,7 @@ export function PaginaDelGrupo({
   const filaDelLink = delCurso ? (
     <MandarElLinkDelCurso />
   ) : (
-    <div className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')}>
+    <div className={cn('flex flex-wrap items-center gap-2', (!origen || delCurso === undefined) && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante={sinAlumnos && !sinLink ? 'principal' : 'secundario'}
@@ -290,7 +290,7 @@ export function PaginaDelGrupo({
     <div data-link-del-grupo="" className={cn('flex flex-col gap-2', linkBajoLasPestanas && 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6')}>
       <h2 className="titulo-m text-texto">{MIS_GRUPOS.particular.titulo}</h2>
       {filaDelLink}
-      <p className="cuerpo-s max-w-prose text-texto-suave">{MIS_GRUPOS.particular.explicacion(grupo.codigo)}</p>
+      {!delCurso && <p className={cn('cuerpo-s max-w-prose text-texto-suave', delCurso === undefined && 'invisible')}>{MIS_GRUPOS.particular.explicacion(grupo.codigo)}</p>}
     </div>
   )
 

@@ -172,12 +172,18 @@ export async function tuPlan(userId: string, ahora: Date = new Date()): Promise<
   return { estado, nivel, tipo, venceEl, diasRestantes, pagoEnRevision: await hayPagoEnRevision(userId, ahora) }
 }
 
-/** Sin `mp_payment_id` ni `revisar` es un checkout abandonado (o sin pagar): no hay nada en revisión. */
+/**
+ * Sin `mp_payment_id` ni `revisar` es un checkout abandonado (o sin pagar): no hay nada en revisión. L62: tampoco un cupón en
+ * efectivo sin pagar. Alcanza con una fila: el orden trae primero la de `revisar` (no vence) y después la más nueva.
+ */
 async function hayPagoEnRevision(userId: string, ahora: Date): Promise<boolean> {
   try {
     const filas = (await sql`
       SELECT estado, creado_el, detalle ->> 'revisar' AS revisar FROM pagos
       WHERE user_id = ${userId} AND estado = 'pendiente' AND (mp_payment_id IS NOT NULL OR detalle ->> 'revisar' IS NOT NULL)
+        AND (detalle ->> 'revisar' IS NOT NULL OR detalle ->> 'statusDetail' IS DISTINCT FROM 'pending_waiting_payment')
+      ORDER BY (detalle ->> 'revisar' IS NOT NULL) DESC, creado_el DESC
+      LIMIT 1
     `) as Fila[]
     return filas.some((f) => !pagoVencido({ estado: 'pendiente', creadoEl: f.creado_el as string, revisar: f.revisar }, ahora))
   } catch (error) {

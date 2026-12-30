@@ -22,9 +22,12 @@ const pinta = (props: Partial<Parameters<typeof AgregarAlumno>[0]> = {}) =>
 
 const falso = () => {
   const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ grupo: { codigo: 'ABC123' }, materiaId: 31 }) })
-  vi.stubGlobal('fetch', f)
+  vi.stubGlobal('fetch', conGruposDelCurso(f))
   return f
 }
+/** L59 (K9): el diálogo pregunta al abrir qué es de un curso del instituto; acá, nada, y no cuenta como pedido del alta. */
+const conGruposDelCurso = (f: (url: string, init?: RequestInit) => unknown) => (url: string, init?: RequestInit) =>
+  url === '/api/teacher/grupos-del-curso' ? Promise.resolve(new Response(JSON.stringify({ codigos: [], grupos: [], materias: [] }))) : f(url, init)
 const cuerpoDe = (f: ReturnType<typeof vi.fn>) => JSON.parse(f.mock.calls[0][1].body)
 const escribirNombre = (v = 'Sofía Ramírez') => fireEvent.change(screen.getByLabelText('Nombre y apellido'), { target: { value: v } })
 const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Agregar alumno' }))

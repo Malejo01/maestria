@@ -123,6 +123,7 @@ const VALIDADO_PERO_OPCIONAL: Record<string, { campos: number; motivo: string }>
   'components/docente/editor-preparacion.tsx': { campos: 3, motivo: 'La preparación (materia de examen, otro, fecha) se guarda completa o vacía: cada dato es opcional.' },
   'components/docente/ficha-alumno.tsx': { campos: 1, motivo: 'El contexto del alumno es opcional: vacío lo borra.' },
   'components/entrada/bienvenida.tsx': { campos: 1, motivo: 'El código del grupo es opcional en la bienvenida.' },
+  'components/institucion/invitar-docente.tsx': { campos: 1, motivo: 'L62-6 · «¿Para quién es? (opcional)»: solo se valida lo que se escribe.' },
   'components/pagos/resumen-de-pago.tsx': { campos: 1, motivo: '«Código de descuento (opcional)».' },
   'components/portal/pedir-materia.tsx': { campos: 1, motivo: 'BW1b · «Tu email (opcional)»: solo se valida que parezca una dirección si lo escribió.' },
   'components/share-quiz-dialog.tsx': { campos: 2, motivo: 'El límite de intentos (vacío es sin tope) y «Desde» (opcional): solo se valida lo que se escribe.' },

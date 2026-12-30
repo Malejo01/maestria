@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
 import { fechaParaMensaje } from '@/lib/compartir-tarea'
@@ -330,10 +330,11 @@ describe('EQB21.2 · el primer render no depende de window (hidratación)', () =
   it.each([
     ['«Recordarles» del curso', deCurso],
     ['el recordatorio de «nadie practicó»', nadie],
-  ])('%s: ya montado, el link lleva el dominio y se ve', (_, datos) => {
+  ])('%s: ya montado, el link lleva el dominio y se ve', async (_, datos) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ codigos: [] }))))
     const { container } = render(elemento(datos))
-    const enlace = container.querySelector('a[href^="https://wa.me/"]')!
-    expect(decodeURIComponent(enlace.getAttribute('href')!)).toContain(`${window.location.origin}/aula/ABC234`)
-    expect(enlace.closest('.invisible')).toBeNull()
+    const enlace = () => container.querySelector('a[href^="https://wa.me/"]')!
+    await waitFor(() => expect(enlace().closest('.invisible')).toBeNull())
+    expect(decodeURIComponent(enlace().getAttribute('href')!)).toContain(`${window.location.origin}/aula/ABC234`)
   })
 })
