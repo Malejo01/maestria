@@ -32,7 +32,7 @@ import { LARGOS_DEL_PEDIDO, gradoConocido, nivelConocido, opcionesDentroDelLimit
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { question?: Question; contexto?: ContextoDePista; nivel?: string; grado?: string; materia?: string; duenio?: unknown } | null
   const q = body?.question
-  if (!q || typeof q.question !== 'string' || typeof q.type !== 'string' || q.type === 'essay') {
+  if (!q || typeof q.question !== 'string' || q.question.trim() === '' || typeof q.type !== 'string' || q.type === 'essay') {
     return Response.json({ error: ERRORES_API.noReconocemosLaPregunta }, { status: 400 })
   }
   // LS280: lo que viaja al modelo tiene tope aunque lo mande el cliente (en una tarea la pregunta se vuelve a leer de la

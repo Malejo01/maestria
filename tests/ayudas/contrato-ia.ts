@@ -31,6 +31,9 @@ vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn(), capture
 vi.mock('@/lib/planes-server', async (original) => ({ ...(await original<typeof import('@/lib/planes-server')>()), bloqueoParaGenerar: async () => null }))
 vi.mock('@/lib/autodidacta-server', async (original) => ({ ...(await original<typeof import('@/lib/autodidacta-server')>()), accesoParaGenerar: async () => ({ personal: false }) }))
 
+// La primera vez cada archivo carga la ruta entera (y en jsdom): con la suite cargada pasa de los 15 s de siempre.
+vi.setConfig({ testTimeout: 60_000 })
+
 const RUTAS = {
   '/api/generate-quiz': () => import('@/app/api/generate-quiz/route'),
   '/api/quiz/grade-short-answer': () => import('@/app/api/quiz/grade-short-answer/route'),

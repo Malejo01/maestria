@@ -32,6 +32,11 @@ export async function POST(req: Request) {
     return Response.json({ error: ERRORES_API.paraEsteTipoDePreguntaTodavia }, { status: 400 })
   }
 
+  // L68-1: sin la pregunta, al modelo le llegaba «undefined».
+  if (typeof question !== 'string' || question.trim() === '') {
+    return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
+  }
+
   if (typeof selectedText !== 'string' || typeof correctText !== 'string') {
     return Response.json({ error: ERRORES_API.faltanLaRespuestaElegidaYLa }, { status: 400 })
   }
@@ -44,7 +49,9 @@ export async function POST(req: Request) {
     !textoDentroDelLargo(question, LARGOS_DEL_PEDIDO.enunciado) ||
     !textoDentroDelLargo(topic, LARGOS_DEL_PEDIDO.tema) ||
     !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
-    !textoDentroDelLargo(pedagogyContext, LARGOS_DEL_PEDIDO.contexto)
+    !textoDentroDelLargo(pedagogyContext, LARGOS_DEL_PEDIDO.contexto) ||
+    !textoDentroDelLargo(rawNivel, LARGOS_DEL_PEDIDO.nivelOGrado) ||
+    !textoDentroDelLargo(rawGrado, LARGOS_DEL_PEDIDO.nivelOGrado)
   ) {
     return Response.json({ error: ERRORES_API.pedidoIlegible }, { status: 400 })
   }

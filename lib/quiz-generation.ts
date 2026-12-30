@@ -65,6 +65,7 @@ import {
 } from '@/lib/area-para-generar'
 import { areaParaGenerar } from '@/lib/area-para-generar-server'
 import { MOTIVO_DE_AREA, problemaDeArea } from '@/lib/validar-area'
+import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 import {
   completarTipos,
   planDeTipos,
@@ -1291,8 +1292,14 @@ export function resolveQuizRequest(body: unknown): ResolveQuizRequestResult {
     return { ok: false, error: TOPES.pedidoGrande }
   }
 
+  // L68-1: nivel, año y dificultad también van al prompt, y también tienen tope.
+  if (![rawNivel, rawGrado, rawDifficulty].every((v) => textoDentroDelLargo(v, LARGOS_DEL_PEDIDO.nivelOGrado))) {
+    return { ok: false, error: TOPES.pedidoGrande }
+  }
+
   // LS365: sin materia, temas o modo no hay qué generar (`{}` pasaba, abría un uso de IA y recién después fallaba al recorrer los temas).
-  if (typeof subject !== 'string' || subject.trim() === '' || typeof mode !== 'string' || !Array.isArray(topics) || !topics.every((t) => typeof t === 'object' && t !== null && typeof t.name === 'string')) {
+  // L68-1: una lista de temas vacía, un tema sin nombre o un modo en blanco son lo mismo que no mandarlos.
+  if (typeof subject !== 'string' || subject.trim() === '' || typeof mode !== 'string' || mode.trim() === '' || !Array.isArray(topics) || topics.length === 0 || !topics.every((t) => typeof t === 'object' && t !== null && typeof t.name === 'string' && t.name.trim() !== '')) {
     return { ok: false, error: 'Faltan la materia, los temas o el modo.' }
   }
 

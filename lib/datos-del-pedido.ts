@@ -26,6 +26,8 @@ export const LARGOS_DEL_PEDIDO = {
   opciones: 12,
   /** Tema, materia, tipo de confusión. Es generoso a propósito: un tema de un programa puede ser un párrafo. */
   tema: 1000,
+  /** L68-1 · Nivel, año y dificultad: van al prompt tal como vienen. */
+  nivelOGrado: 100,
   /** Las referencias pedagógicas del grupo y el diagnóstico de la duda. */
   contexto: 3000,
   /** Una pregunta entera (con opciones y explicación) vista como JSON. */

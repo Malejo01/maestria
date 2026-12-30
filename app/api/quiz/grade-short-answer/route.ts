@@ -7,7 +7,7 @@ import { sumUsage, usoDelError, type AiSdkUsage } from '@/lib/ai-usage'
 import { gradeShortAnswerLocally, devolucionLocal } from '@/lib/short-answer-autograde'
 import { modeloPara } from '@/lib/modelos-ia'
 import { corregirCortaConIA } from '@/lib/corregir-corta'
-import { LARGO_MAXIMO_RESPUESTA_CORTA, gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
+import { LARGO_MAXIMO_RESPUESTA_CORTA, LARGOS_DEL_PEDIDO, gradoConocido, nivelConocido, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 /**
@@ -82,13 +82,15 @@ export async function POST(req: Request) {
   const nivel = nivelConocido(cuerpo.nivel)
   const grado = gradoConocido(cuerpo.grado)
 
-  if (typeof question !== 'string' || !Array.isArray(acceptedAnswers) || typeof studentAnswer !== 'string') {
+  // L68-1: en blanco es lo mismo que ausente: sin pregunta, sin respuesta o sin con qué comparar no hay qué corregir.
+  if (typeof question !== 'string' || question.trim() === '' || !Array.isArray(acceptedAnswers) || acceptedAnswers.length === 0 || typeof studentAnswer !== 'string' || studentAnswer.trim() === '') {
     return Response.json({ error: ERRORES_API.revisaLosDatos }, { status: 400 })
   }
   // AL0: lo que escribe el alumno tiene tope; lo demás también, por las dudas.
   if (
     studentAnswer.length > LARGO_MAXIMO_RESPUESTA_CORTA ||
     question.length > 4000 ||
+    !textoDentroDelLargo(materia, LARGOS_DEL_PEDIDO.tema) ||
     acceptedAnswers.length > 30 ||
     acceptedAnswers.some((a: unknown) => typeof a !== 'string' || a.length > 1000)
   ) {
