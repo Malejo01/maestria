@@ -50,7 +50,7 @@ Detalle de `/profes`: es estática y no ve la sesión. El proxy deja una cookie 
 
 1. En el Administrador de eventos, abrí la pestaña **Probar eventos** (Test events). *No verificado: el nombre puede variar.*
 2. Copiá el **código de prueba** (algo como `TEST12345`) y cargalo como `META_TEST_EVENT_CODE` en Vercel; Redeploy.
-3. Del lado del navegador: la pestaña te deja poner la URL de tu sitio y abre una ventana. Entrá a `https://<tu-dominio>/profes?origen=meta&ref=AD-prueba`, **aceptá las cookies** y tiene que aparecer `PageView`. En `/precios?para=profes` aparecen `PageView` y `ViewContent`.
+3. Del lado del navegador: la pestaña te deja poner la URL de tu sitio y abre una ventana. Entrá a `https://maestria-edu.vercel.app/profes?origen=meta&ref=AD-prueba`, **aceptá las cookies** y tiene que aparecer `PageView`. En `/precios?para=profes` aparecen `PageView` y `ViewContent`.
 4. Del lado del servidor: registrate como docente con una cuenta tuya de prueba (aceptando las cookies) y activá una materia; deberían aparecer `CompleteRegistration` y `StartTrial`. `Purchase` solo si hacés un pago real o de prueba de Mercado Pago como docente.
 5. Si abrís la misma URL **sin** aceptar las cookies, o con una sesión de alumno o de invitado, no tiene que aparecer nada. Si aparece, avisá antes de gastar un peso.
 6. Terminadas las pruebas: borrá `META_TEST_EVENT_CODE` y Redeploy.
