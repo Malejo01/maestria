@@ -17,7 +17,7 @@ Cuando un grupo rindió un diagnóstico, MaestrIA puede armar **una práctica po
 
 ## Cuánto cuenta
 
-Cada práctica es **un cuestionario** de los de tu plan: si armás 3, gastás 3. Si no alcanzan, no mandamos prácticas a medias: te decimos cuántos hacen falta y cuántos te quedan; destildá alumnos o esperá al próximo mes.
+Cada práctica es **un cuestionario** de los de tu plan: si armás 3, gastás 3. Si no alcanzan, no mandamos prácticas a medias: te decimos cuántos hacen falta y cuántos te quedan; destildá alumnos.
 
 ## Si te arrepentís
 

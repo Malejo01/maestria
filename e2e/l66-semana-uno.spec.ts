@@ -177,7 +177,7 @@ for (const ancho of [390, 1280] as const) {
       await contenido(page).getByRole('button', { name: 'Crear tarea' }).first().click({ timeout: 60_000 })
       const limite = page.getByRole('dialog')
       await expect(limite.getByText(PLAN.limite.tituloCuestionarios(TOPE, TOPE))).toBeVisible({ timeout: 60_000 })
-      await expect(limite.getByText(/^Desde el .+, MaestrIA vuelve a armarte tareas/)).toBeVisible()
+      await expect(limite.getByText(/^Desde el .+, MaestrIA vuelve a armarte una tarea/)).toBeVisible()
       await expect(limite.getByText(PLAN.limite.mientrasTantoConBanco)).toBeVisible()
       await expect(limite.getByRole('link', { name: PLAN.limite.armarConMiBanco })).toBeVisible()
       await paso('11-tope')

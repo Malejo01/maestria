@@ -5,7 +5,7 @@ orden: 7
 accion: /precios
 accionTexto: Ver los planes
 ---
-Empezás **gratis con 2 alumnos particulares y 1 curso**, para siempre. Sin tarjeta. El plan gratis incluye hasta 10 cuestionarios por mes, y no incluye el informe para imprimir ni la exportación a Moodle. Para sumar más alumnos, elegís un plan pago.
+Empezás **gratis con 2 alumnos particulares y 1 curso**, para siempre. Sin tarjeta. El plan gratis incluye hasta 10 cuestionarios cada 30 días, y no incluye el informe para imprimir ni la exportación a Moodle. Para sumar más alumnos, elegís un plan pago.
 
 El plan Particular tiene devolución del pago si en 14 días ninguno de tus alumnos practicó, y no hay débito automático: si no renovás, tus fichas quedan guardadas.
 

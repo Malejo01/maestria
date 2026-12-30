@@ -1606,6 +1606,7 @@ export const COMPARTIR_TAREA = {
     boton: 'Mandar la tarea',
     mandando: 'Mandando…',
     fallo: 'No pudimos mandarla. Probá de nuevo.',
+    /** Borrador L66 (C596). */
     intentosInvalidos: 'Escribí un número entero, de 1 a 1000.',
     /** C595: se dice debajo de «Desde», antes de mandar. */
     /** Borrador L51 (C641). */
@@ -3498,12 +3499,13 @@ export const PLAN = {
     detalleGratis: (cupo: number, nivel: number, cupoDelNivel: number) =>
       `El plan gratis llega hasta ${contar(cupo, 'alumno', 'alumnos')}. Para sumar a uno más pasá ${aNivel(nivel)}: son ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total, no se suman a los ${cupo} gratis.`,
     /** H7: el tope de cuestionarios del gratis. */
+    /** Borrador L66 (C602). */
     tituloCuestionarios: (generados: number, tope: number) => `Armaste ${generados} de ${contar(tope, 'tarea', 'tareas')}`,
     /** Borrador L59 (K18): qué es un bloque, con el número del plan. */
     detalleCuestionarios: (tope: number, nivel: number | null, cupoDelNivel = 0) =>
       `MaestrIA arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} (el plan pago para hasta ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total) armás sin ese tope.`}`,
     /** Borrador L66 · Cuando ya se sabe en qué momento se libera un lugar de la ventana de 30 días. */
-    vuelveEl: (dia: string, hora: string) => `Desde el ${dia} a las ${hora}, MaestrIA vuelve a armarte tareas.`,
+    vuelveEl: (dia: string, hora: string) => `Desde el ${dia} a las ${hora}, MaestrIA vuelve a armarte una tarea.`,
     /** Borrador L66 · Lo que el tope no frena. */
     mientrasTanto: 'Mientras tanto podés seguir mandando las tareas que ya armaste y ver cómo les fue.',
     /** Borrador L66 · El mismo, solo si tiene 5 o más preguntas en el banco de la materia. */
@@ -6820,12 +6822,14 @@ export const REPARTO = {
     ninguna: 'Destildaste a todos: no queda ninguna práctica para armar.',
   },
   cupo: {
+    /** Borrador L66: el cupo es de 30 días corridos, no del mes. */
     gasta: (n: number, quedan: number | null) =>
       quedan === null
         ? `${n === 1 ? '1 práctica = 1 cuestionario' : `${n} prácticas = ${n} cuestionarios`}.`
-        : `${n === 1 ? '1 práctica = 1 cuestionario' : `${n} prácticas = ${n} cuestionarios`}. Te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes.`,
+        : `${n === 1 ? '1 práctica = 1 cuestionario' : `${n} prácticas = ${n} cuestionarios`}. Te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`}.`,
+    /** Borrador L66. */
     noEntran: (n: number, quedan: number) =>
-      `Para esta propuesta ${n === 1 ? 'hace falta 1 cuestionario' : `hacen falta ${n} cuestionarios`} y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`}. No mandamos prácticas a medias: destildá alumnos hasta que entren, o esperá al próximo mes.`,
+      `Para esta propuesta ${n === 1 ? 'hace falta 1 cuestionario' : `hacen falta ${n} cuestionarios`} y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`}. No mandamos prácticas a medias: destildá alumnos hasta que entren.`,
   },
   confirmar: (practicas: number) => (practicas === 1 ? 'Armar la práctica' : `Armar las ${practicas} prácticas`),
   armando: (hechas: number, total: number) => `Armando la práctica ${hechas + 1} de ${total}…`,
@@ -6871,8 +6875,9 @@ export const REPARTO = {
   errores: {
     sinActualizar: 'Todavía no se puede mandar la práctica por alumno. Probá más tarde.',
     sinPracticas: 'No hay ninguna práctica para armar con esos alumnos.',
+    /** Borrador L66. */
     noEntran: (necesarios: number, quedan: number) =>
-      `${necesarios === 1 ? 'Hace falta 1 cuestionario' : `Hacen falta ${necesarios} cuestionarios`} y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes. No mandamos prácticas a medias: destildá alumnos o esperá al próximo mes.`,
+      `${necesarios === 1 ? 'Hace falta 1 cuestionario' : `Hacen falta ${necesarios} cuestionarios`} y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`}. No mandamos prácticas a medias: destildá alumnos.`,
     noCorresponde: 'Esa práctica no corresponde al temario de la materia.',
     noEsTuya: 'Esa práctica no es tuya.',
     sinGenerar: 'Esa práctica todavía no se armó.',

@@ -21,7 +21,7 @@ afterEach(cleanup)
 describe('PantallaDeLimite · tope de tareas', () => {
   it('con la fecha, la dice en hora de Argentina, y dice qué puede seguir haciendo', () => {
     pintar('2027-01-12T11:07:00.000Z')
-    expect(screen.getByText('Desde el 12 de enero a las 08:07, MaestrIA vuelve a armarte tareas.')).toBeTruthy()
+    expect(screen.getByText('Desde el 12 de enero a las 08:07, MaestrIA vuelve a armarte una tarea.')).toBeTruthy()
     expect(screen.getByText(PLAN.limite.mientrasTanto)).toBeTruthy()
   })
 
