@@ -216,7 +216,7 @@ describe('/teacher · Mis tareas desde el servidor (EQB9.1)', () => {
   const tareas = { seccion: 'tareas' }
   it('con ?seccion=tareas lee las tareas de ESTA docente y se las pasa al panel como JSON plano', async () => {
     const el = await Pagina({ searchParams: Promise.resolve(tareas) })
-    expect(m.tareas).toHaveBeenCalledWith('doc-1')
+    expect(m.tareas).toHaveBeenCalledWith('doc-1', { resumen: true, conMandadas: true })
     expect(el.props.tareasIniciales).toEqual([{ id: 1, title: 'Primer parcial', created_at: '2026-12-01T10:00:00.000Z' }])
   })
   it('dos docentes seguidas: cada una recibe solo lo suyo', async () => {

@@ -44,6 +44,7 @@ export async function GET(req: Request) {
       mode: modeFilter,
       createdAfter,
       resumen: searchParams.get('resumen') === '1',
+      conMandadas: searchParams.get('mandadas') === '1',
     })
     return NextResponse.json({ quizzes })
   } catch (error) {

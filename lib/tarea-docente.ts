@@ -54,7 +54,8 @@ export function tareaDesdeFila(quiz: Record<string, unknown>): TeacherQuiz {
     tipo: quiz.tipo === 'diagnostico' ? 'diagnostico' : 'tarea',
     // AM5: sin la 058 la columna no existe y nada es borrador.
     ...(esBorrador(quiz.borrador) ? { borrador: true } : {}),
-    // CG6: a quién se mandó (solo viene sin `?resumen=1`).
+    ...(typeof quiz.marcadas === 'number' ? { marcadas: quiz.marcadas } : {}),
+    // CG6: a quién se mandó (sin `?resumen=1`, o con `&mandadas=1`).
     ...(mandadasDeFila(quiz.mandadas) ? { mandadas: mandadasDeFila(quiz.mandadas) } : {}),
   }
 }

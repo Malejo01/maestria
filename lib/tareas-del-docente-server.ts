@@ -2,6 +2,10 @@ import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
 import { conEntregasPorCurso } from '@/lib/entregas-por-curso-server'
 import { leerMandadas } from '@/lib/mandadas-server'
+import { contarMarcadas } from '@/lib/corregir-tipos'
+
+/** L69-5: en la lista liviana, a cuántas tareas (las más nuevas) se les cuentan las preguntas de tipo que no encaja. */
+export const TAREAS_CON_MARCADAS = 20
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -43,6 +47,11 @@ export interface FiltrosDeTareas {
   createdAfter?: string | null
   /** `?resumen=1`: la lista sin `questions` ni «mandadas». */
   resumen?: boolean
+  /**
+   * L69-5 · `?resumen=1&mandadas=1`, la lista del panel: sin `questions`, con «mandadas» y con `marcadas` en las
+   * `TAREAS_CON_MARCADAS` más nuevas. De la base salen solo las preguntas de esas, sin la explicación.
+   */
+  conMandadas?: boolean
 }
 
 export type TareaDelDocenteRow = TeacherQuizRow | Omit<TeacherQuizRow, 'questions'> | (TeacherQuizRow & { mandadas: unknown[] })
@@ -71,10 +80,17 @@ export async function leerTareasDelDocente(userId: string, filtros: FiltrosDeTar
   const programa = filtros.programa ?? null
   // LS383: `?resumen=1` es la misma lista sin `questions` (la base ni las lee): para quien solo muestra título y cantidad.
   const resumen = filtros.resumen === true
+  const conMandadas = filtros.conMandadas === true
 
   const rows = (await sql`
     SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count,
-           CASE WHEN ${resumen}::boolean THEN NULL ELSE questions END AS questions,
+           CASE
+             WHEN NOT ${resumen}::boolean THEN questions
+             WHEN ${conMandadas}::boolean AND row_number() OVER (ORDER BY created_at DESC) <= ${TAREAS_CON_MARCADAS}::int THEN (
+               SELECT jsonb_agg(CASE WHEN jsonb_typeof(p) = 'object' THEN p - 'explanation' ELSE p END)
+               FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) AS t(p)
+             )
+           END AS questions,
            pedagogy_context, created_at, updated_at,
            to_jsonb(q) ->> 'tipo' AS tipo,
            to_jsonb(q) ->> 'borrador' AS borrador
@@ -90,14 +106,13 @@ export async function leerTareasDelDocente(userId: string, filtros: FiltrosDeTar
     .filter((quiz) => subjectFilter.length === 0 || (quiz.subject_name || '').toLowerCase().includes(subjectFilter))
     .map((quiz) => {
       if (!resumen) return quiz
-      const { questions: _sinPreguntas, ...sinPreguntas } = quiz
-      void _sinPreguntas
-      return sinPreguntas
+      const { questions, ...sinPreguntas } = quiz
+      return conMandadas && Array.isArray(questions) ? { ...sinPreguntas, marcadas: contarMarcadas(questions) } : sinPreguntas
     })
 
   // CG6 · «Mandada a…»: UNA consulta agrupada con las asignaciones de esta docente (sus grupos y sus tareas), no una por tarea.
   // Fuera de `?resumen=1`. Si falla, la lista sale como siempre (sin la línea).
-  if (resumen || filteredRows.length === 0) return filteredRows
+  if ((resumen && !conMandadas) || filteredRows.length === 0) return filteredRows
   let mandadas = await leerMandadas(userId).catch((error) => {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET mandadas' })
     return null

@@ -259,11 +259,11 @@ FROM teacher_quizzes GROUP BY user_id ORDER BY SUM(octet_length(questions::text)
 - Correr los e2e que tocan lo que cambió, no la carpeta entera; no dejar pestañas ni dev servers abiertos sin uso.
 - Mirar el tráfico en la consola de Neon al empezar cada loop y parar los e2e al llegar a 3 GB.
 
-### Qué cambiar en el código (pendiente, en este orden)
+### Qué cambiar en el código
 
-1. El panel pide la lista con `?resumen=1` (ya existe) y las preguntas solo de la tarea que se abre. «Mis tareas» hoy las usa para contar marcadas y para varias acciones: hay que moverlas.
+1. **Hecho (L69-5):** el panel pide `?resumen=1&mandadas=1` y las preguntas solo de la tarea que se usa; de la base salen las de las 20 más nuevas, sin la explicación, para contar las de tipo que no encaja.
 2. Tope y «ver más» en la lista de tareas y en el banco.
-3. «En vivo»: preguntar primero si algo cambió (último `actualizada_el` y cantidades) antes de releer todo.
+3. «En vivo»: que cada consulta relea menos (lo hace la #607, de B, contra `main`).
 
 ### Opción para Mauro
 

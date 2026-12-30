@@ -171,7 +171,7 @@ describe('EQB9.1 · el hook no repite lo que ya llegó', () => {
     act(() => {
       result.current.setTeacherProgramFilters({ mode: 'practico' })
     })
-    await waitFor(() => expect(deQuizzes()).toEqual(['/api/teacher/quizzes?mode=practico']))
+    await waitFor(() => expect(deQuizzes()).toEqual(['/api/teacher/quizzes?mode=practico&resumen=1&mandadas=1']))
     await waitFor(() => expect(result.current.teacherQuizzes.map((q) => q.title)).toEqual(['Pedida al navegador']))
 
     // Volver a la consulta por defecto tampoco reusa lo de antes: se pide de nuevo.
@@ -183,7 +183,7 @@ describe('EQB9.1 · el hook no repite lo que ya llegó', () => {
 
   it('sin tareas iniciales (falló la lectura del servidor o pasó el tope) el cliente pide como antes', async () => {
     renderHook(() => usePanelDocente())
-    await waitFor(() => expect(deQuizzes()).toEqual(['/api/teacher/quizzes?']))
+    await waitFor(() => expect(deQuizzes()).toEqual(['/api/teacher/quizzes?resumen=1&mandadas=1']))
   })
 
   it('con tareas iniciales vacías tampoco se pide: «no hay tareas» ya es un dato leído', async () => {

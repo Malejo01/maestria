@@ -19,6 +19,7 @@ import { exportarParaMoodleAlPedirlo } from '@/lib/exportar-moodle-perezoso'
 import { parseCreatedFrom, parseNivel } from '@/lib/teacher-programs'
 import type { TeacherProgram, TeacherQuiz } from '@/lib/types'
 import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
+import { conPreguntas } from '@/lib/tarea-completa'
 import { materiaInicialParaArmar } from '@/lib/primer-uso-docente'
 import { temasParaTildar } from '@/lib/calendario-examenes'
 import { fetchCompartido } from '@/lib/pedir-json'
@@ -456,7 +457,7 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
 
     const loadData = async () => {
       try {
-        const savedRes = await fetchCompartido(`/api/teacher/quizzes?${consultaDeTareas}`)
+        const savedRes = await fetchCompartido(`/api/teacher/quizzes?${consultaDeTareas}${consultaDeTareas ? '&' : ''}resumen=1&mandadas=1`)
         const savedData = await savedRes.json().catch(() => ({}))
 
         if (!isMounted) return
@@ -577,11 +578,11 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
 
   // L1: la misma configuración que usan la ficha y el diálogo del diagnóstico.
   const handleRunQuiz = (quiz: TeacherQuiz) => {
-    startQuiz(configDeTarea(quiz), quiz.questions)
+    conPreguntas(quiz, (completa) => startQuiz(configDeTarea(completa), completa.questions), (error) => toast({ variant: 'destructive', title: error }))
   }
 
   const handlePreviewQuiz = (quiz: TeacherQuiz) => {
-    startQuizPreview(configDeTarea(quiz), quiz.questions)
+    conPreguntas(quiz, (completa) => startQuizPreview(configDeTarea(completa), completa.questions), (error) => toast({ variant: 'destructive', title: error }))
   }
 
   const handleExportQuiz = async (quiz: TeacherQuiz, formato: FormatoMoodle = 'xml') => {
@@ -592,7 +593,8 @@ export function usePanelDocente({ tareasIniciales, ahoraDelServidor }: { tareasI
     }
     try {
       setExportingQuizId(quiz.id)
-      const fileName = await exportarParaMoodleAlPedirlo(quiz, formato)
+      const completa = await new Promise<TeacherQuiz>((lista, fallo) => conPreguntas(quiz, lista, (error) => fallo(new Error(error))))
+      const fileName = await exportarParaMoodleAlPedirlo(completa, formato)
       toast({ title: AVISOS_DE_EXITO.exportacion.titulo, description: AVISOS_DE_EXITO.exportacion.archivo(fileName) })
     } catch (error) {
       toast({

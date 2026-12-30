@@ -734,6 +734,8 @@ export interface TeacherQuiz {
   selectedTopics: { id: string; name: string; /** L14-a · La tarea se armó con preguntas del Banco sin elegir tema: no se le pide nada a la IA. */ delBancoSinElegir?: true }[]
   questionCount: number
   questions: Question[]
+  /** L69-5: cuántas tienen un tipo que no encaja, cuando la lista vino sin `questions` (ver lib/tarea-completa.ts). */
+  marcadas?: number
   pedagogyContext?: string
   createdAt: string
   updatedAt: string

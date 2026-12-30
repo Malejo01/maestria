@@ -41,7 +41,7 @@ import { filtrarPorTipo, separarBorradores, type FiltroDeTipo } from '@/lib/tare
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog.lazy'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { useToast } from '@/hooks/use-toast'
-import { contarMarcadas } from '@/lib/corregir-tipos'
+import { conPreguntas, marcadasDe } from '@/lib/tarea-completa'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
 import { BORRADOR, CORREGIR_TIPOS, ERRORES, ETIQUETAS_ACCESIBLES } from '@/lib/textos'
@@ -140,8 +140,16 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
   // AC2: «Mandar» abre la revisión si la tarea está sin aprobar.
   function mandarOAprobar(quiz: (typeof teacherQuizzes)[number]) {
-    if (caminoAlMandar(quiz) === 'revision') setRevisandoQuiz(quiz)
+    if (caminoAlMandar(quiz) === 'revision') abrirRevision(quiz)
     else setSharingQuiz(quiz)
+  }
+
+  // L69-5: la lista viene sin preguntas; lo que las necesita las pide antes de abrirse.
+  function conSusPreguntas(quiz: TeacherQuiz, hacer: (completa: TeacherQuiz) => void) {
+    conPreguntas(quiz, hacer, (error) => toast({ variant: 'destructive', title: error }))
+  }
+  function abrirRevision(quiz: TeacherQuiz) {
+    conSusPreguntas(quiz, setRevisandoQuiz)
   }
 
   const { toast } = useToast()
@@ -171,7 +179,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   const revisarId = Number(revisarCrudo)
   // Sólo corre cuando llega un `?revisar=` nuevo: la lista y el setter se leen en ese momento.
   const tareasRef = useUltimo(teacherQuizzes)
-  const revisarRef = useUltimo(setRevisandoQuiz)
+  const revisarRef = useUltimo(abrirRevision)
   const toastRef = useUltimo(toast)
   const seguirRef = useUltimo(seguirRevisando)
   useEffect(() => {
@@ -514,11 +522,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                         </div>
 
                         {/* N2: lo marcado se corrige de una vez, con antes → después. */}
-                        {contarMarcadas(quiz.questions) > 0 && (
+                        {marcadasDe(quiz) > 0 && (
                           <>
                           <p className="nota text-texto-suave" data-pista-corregir>{CORREGIR_TIPOS.pistaTarjeta}</p>
-                          <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions)), quiz.title)} onClick={() => { setUltimoCorregido(quiz); setCorrigiendo(quiz) }}>
-                            {CORREGIR_TIPOS.boton(contarMarcadas(quiz.questions))}
+                          <Boton variante="secundario" className="self-start border-flojo text-flojo hover:border-flojo hover:text-flojo" aria-label={ETIQUETAS_ACCESIBLES.conContexto(CORREGIR_TIPOS.boton(marcadasDe(quiz)), quiz.title)} onClick={() => conSusPreguntas(quiz, (completa) => { setUltimoCorregido(completa); setCorrigiendo(completa) })}>
+                            {CORREGIR_TIPOS.boton(marcadasDe(quiz))}
                           </Boton>
                           </>
                         )}
@@ -553,7 +561,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                               {/* Una sola acción principal: sin aprobar, «Revisá y aprobá para mandar» ya abre la revisión. */}
                               <MasAccionesDeTarea
                                 quiz={quiz}
-                                onRevisar={necesitaRevision(quiz) ? undefined : () => setRevisandoQuiz(quiz)}
+                                onRevisar={necesitaRevision(quiz) ? undefined : () => abrirRevision(quiz)}
                                 mandada={(quiz.mandadas?.length ?? 0) > 0}
                                 duplicando={duplicando === quiz.id}
                                 exportando={exportingQuizId === quiz.id}
@@ -701,7 +709,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 function OlvidarAprobadasAlMandar({ quiz }: { quiz: TeacherQuiz }) {
   const olvidar = useOlvidarAprobadas()
   useEffect(() => {
-    const alMandar = () => olvidar(conIdsUnicos(quiz.questions))
+    const alMandar = () => conPreguntas(quiz, (completa) => olvidar(conIdsUnicos(completa.questions)), () => {})
     window.addEventListener(EVENTO_TAREA_MANDADA, alMandar)
     return () => window.removeEventListener(EVENTO_TAREA_MANDADA, alMandar)
   }, [quiz, olvidar])
