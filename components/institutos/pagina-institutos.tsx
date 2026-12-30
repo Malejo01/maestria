@@ -1,12 +1,12 @@
 import { EnlaceExterno } from '@/components/sistema/enlace-externo'
 import { Boton } from '@/components/sistema/boton'
+import { EmpezarInstitutos } from '@/components/institutos/empezar-institutos'
 import { Logo } from '@/components/sistema/logo'
-import { LEGAL_CONTACT_EMAIL } from '@/lib/legal-config'
 import { INSTITUTOS_LANDING as T } from '@/lib/textos'
 
 /**
  * L61-3 (M2) · El cuerpo de /institutos, para directivos, con el molde de /profes y /alumnos. Sin píxel. `whatsapp` es null sin
- * el número de contacto (entonces el botón escribe al mail de contacto: el alta de docente no lleva a nada del instituto, ux68); `pilotoHasta`, cuando no hay fecha o ya pasó.
+ * el número de contacto (entonces el botón va al alta de docente: la página nunca queda sin llamada); `pilotoHasta`, cuando no hay fecha o ya pasó.
  */
 export function PaginaInstitutos({ whatsapp, pilotoHasta }: { whatsapp: string | null; pilotoHasta: string | null }) {
   return (
@@ -33,12 +33,10 @@ export function PaginaInstitutos({ whatsapp, pilotoHasta }: { whatsapp: string |
             </EnlaceExterno>
           </Boton>
         ) : (
-          // ux68: el mismo canal que la coordinación usa para activar su portal. La dirección a la vista, para quien no tiene correo configurado.
           <>
-            <Boton asChild ancho>
-              <a href={`mailto:${LEGAL_CONTACT_EMAIL}?subject=${encodeURIComponent(T.asuntoDelEmail)}`}>{T.escribinosPorEmail}</a>
-            </Boton>
-            <p className="nota select-all break-all text-center text-texto">{LEGAL_CONTACT_EMAIL}</p>
+            <EmpezarInstitutos texto={T.probar} />
+            {/* ux68: el alta de docente no crea la página del instituto. */}
+            <p className="nota text-center text-texto">{T.loActivamosNosotros}</p>
           </>
         )}
         {pilotoHasta && <p className="nota text-center text-texto">{T.piloto(pilotoHasta)}</p>}

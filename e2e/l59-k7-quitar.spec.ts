@@ -34,7 +34,9 @@ test('K7 · quitar a una docente avisa que se cierra 1 curso, y después ya no f
     await contenido(page).getByRole('button', { name: t.docentes.quitarA(nombre) }).click()
     const dialogo = page.getByRole('alertdialog').or(page.getByRole('dialog'))
     await expect(dialogo.getByText(t.confirmar.titulo(nombre))).toBeVisible()
-    await expect(dialogo).toContainText(t.confirmar.detalleAdmin(1))
+    // Entre la frase de los cursos y la de los grupos propios puede ir la de los totales, según el servidor.
+    await expect(dialogo).toContainText('Se cierra 1 curso del instituto para siempre: sus alumnos salen, dejan de compartir su avance y el link deja de servir.')
+    await expect(dialogo).toContainText('Sus grupos propios, con sus alumnos, no cambian.')
     const borrado = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes(`/docentes/${i.docente}`), { timeout: 120_000 })
     await dialogo.getByRole('button', { name: t.confirmar.confirmar }).click()
     expect((await borrado).status()).toBe(204)

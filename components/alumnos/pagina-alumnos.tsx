@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { Logo } from '@/components/sistema/logo'
 import { EmpezarAlumnos } from '@/components/alumnos/empezar-alumnos'
 import { GRATIS } from '@/lib/autodidacta'
+import { CAPTURA_DE_EXAMEN } from '@/lib/portada'
 import { ALUMNOS_LANDING as T } from '@/lib/textos'
 
 /** L61-2 (M2) · El cuerpo de /alumnos, con el molde de /profes. Sin píxel: quien se prepara solo puede ser menor (C16). */
@@ -30,17 +31,20 @@ export function PaginaAlumnos() {
         <p className="nota text-center text-texto">{T.gratis(GRATIS.diagnostico, GRATIS.practica)}</p>
       </div>
 
-      {/* ux67 · La de la portada: mide 608 de ancho, así que no hay versiones de 640 y 960 como en /profes. */}
+      {/* ux67 · La de la portada, con sus tres anchos como en /profes. */}
       <figure className="flex flex-col gap-2">
-        <Image
-          src="/portada/examen.png"
-          alt={T.captura.alt}
-          width={608}
-          height={592}
-          className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
-          loading="lazy"
-          data-captura-alumnos
-        />
+        <picture>
+          <source type="image/webp" srcSet={CAPTURA_DE_EXAMEN.srcSet} sizes="(min-width: 640px) 576px, calc(100vw - 32px)" />
+          <Image
+            src={CAPTURA_DE_EXAMEN.src}
+            alt={T.captura.alt}
+            width={CAPTURA_DE_EXAMEN.ancho}
+            height={CAPTURA_DE_EXAMEN.alto}
+            className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
+            loading="lazy"
+            data-captura-alumnos
+          />
+        </picture>
         <figcaption className="cuerpo-s text-texto">
           <span className="font-semibold">{T.captura.titulo}.</span> {T.captura.detalle}
         </figcaption>

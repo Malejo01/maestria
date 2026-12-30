@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   sql: vi.fn(),
   lugares: vi.fn(),
   resumen: vi.fn(),
+  delCurso: vi.fn(),
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => m.docente) }))
@@ -23,6 +24,7 @@ vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurar,
 
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: m.disponibles, cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
+vi.mock('@/lib/grupo-del-curso-server', () => ({ gruposDelCursoDeLaDocente: m.delCurso }))
 
 import { GET, POST } from './route'
 
@@ -35,6 +37,7 @@ beforeEach(() => {
   m.bloqueoLlamado.mockReset()
   m.abierto.mockReset().mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: null })
   m.asegurar.mockReset().mockResolvedValue({ id: 5, codigo: 'ABC234' })
+  m.delCurso.mockReset().mockResolvedValue({ codigos: [], grupos: [], materias: [] })
 })
 
 describe('POST /api/teacher/onboarding/grupo', () => {
@@ -73,6 +76,23 @@ describe('POST /api/teacher/onboarding/grupo', () => {
       expect(m.asegurar).not.toHaveBeenCalled()
     },
   )
+
+  it('ux74 · materia de un curso del instituto sin grupo: 409 con la salida, sin crear ni mirar el cupo', async () => {
+    m.delCurso.mockResolvedValue({ codigos: [], grupos: [], materias: [3] })
+    const res = await pedir({ teacherProgramId: 3 })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ error: 'Esta materia es de un curso del instituto: mandales el link del curso.', soloPorElInstituto: true })
+    expect(m.delCurso).toHaveBeenCalledWith('docente-1')
+    expect(m.asegurar).not.toHaveBeenCalled()
+    expect(m.bloqueoLlamado).not.toHaveBeenCalled()
+  })
+
+  it('ux74 · con el grupo ya creado, se devuelve como siempre', async () => {
+    m.delCurso.mockResolvedValue({ codigos: ['XYZ234'], grupos: [7], materias: [3] })
+    m.abierto.mockResolvedValue({ materia: { id: 3, subject_name: 'M' }, grupo: { id: 7, nombre: 'M', codigo: 'XYZ234' } })
+    expect((await pedir({ teacherProgramId: 3 })).status).toBe(200)
+    expect(m.asegurar).not.toHaveBeenCalled()
+  })
 
   it('materia ajena o inexistente: 404', async () => {
     m.abierto.mockResolvedValue({ materia: null, grupo: null })

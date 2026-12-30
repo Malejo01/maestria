@@ -8,6 +8,8 @@
  * contar; editar una aprobada la mantiene aprobada (la editó al revisarla).
  */
 
+import { REVISA_Y_APROBA } from '@/lib/textos'
+
 /** La clave de una pregunta en la revisión: su id, o su lugar si no trae id. */
 export function claveDePregunta(pregunta: { id?: string | number | null }, indice: number): string {
   return pregunta.id === undefined || pregunta.id === null || pregunta.id === '' ? `#${indice}` : String(pregunta.id)
@@ -27,8 +29,9 @@ export function contarRevisadas(preguntas: readonly { id?: string | number | nul
 }
 
 /** «7 de 10 revisadas», «1 de 1 revisada». */
-export function textoDelContador(revisadas: number, total: number): string {
-  return `${revisadas} de ${total} ${total === 1 ? 'revisada' : 'revisadas'}`
+export function textoDelContador(revisadas: number, total: number, opcional = false): string {
+  const contador = `${revisadas} de ${total} ${total === 1 ? 'revisada' : 'revisadas'}`
+  return opcional ? `${contador} (${REVISA_Y_APROBA.opcional})` : contador
 }
 
 /** Todas las preguntas actuales, aprobadas. */

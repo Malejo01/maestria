@@ -40,7 +40,7 @@ import { clavesValidas, origenDeArmar } from '@/lib/banco-a-tarea'
 import { contenidoParaComparar } from '@/lib/question-dedup'
 import { FuenteDeLasPreguntas } from '@/components/docente/fuente-de-las-preguntas'
 import { useBancoDelPrograma } from '@/components/docente/use-banco-del-programa'
-import { FUENTE_POR_DEFECTO, MAXIMO_DE_PREVIAS_DEL_PEDIDO, repartoDeArmar, type FuenteDeArmar } from '@/lib/programas-compartidos-banco-armar'
+import { FUENTE_POR_DEFECTO, MAXIMO_DE_PREVIAS_DEL_PEDIDO, cuantasNombraElBoton, repartoDeArmar, type FuenteDeArmar } from '@/lib/programas-compartidos-banco-armar'
 import type { GeneratedQuestion } from '@/lib/quiz-generation'
 import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { minimoDeArmar } from '@/lib/minimo-del-repaso'
@@ -78,6 +78,8 @@ interface SubjectContentProps {
   nivelDelTitulo?: 2 | 3 | 4
   /** EQB15.2 · Avisa cuando la revisión ocupa la pantalla (true) y cuando la deja (false). Tiene que ser estable. */
   alRevisar?: (abierta: boolean) => void
+  /** ux73 · Las preguntas del repaso o del Banco ya están cargadas (cambia la bajada de Armar). */
+  alCargarPreguntas?: (cargadas: boolean) => void
 }
 
 const MIN_QUESTION_COUNT = MIN_PREGUNTAS_POR_TAREA
@@ -121,7 +123,7 @@ const colorConfig = {
   }
 }
 
-export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo = 2, alRevisar }: SubjectContentProps) {
+export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo = 2, alRevisar, alCargarPreguntas }: SubjectContentProps) {
   const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz, tareaParaAlumno } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
@@ -199,6 +201,11 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   const repasoLlegaron = esDocente && (vieneDelRepaso || vieneDelBanco) && llegadasDelRepaso > 0 && llegadasDelRepaso === pedidasDelRepaso && bancoElegidas.size > 0 ? bancoElegidas.size : undefined
   /** Del Banco, entero: el botón de abajo arma la tarea y abre Revisá y aprobá sin pasar por el diálogo ni llamar a la IA. */
   const bancoEnteroSinIA = vieneDelBanco && repasoLlegaron !== undefined
+  const yaCargadas = repasoLlegaron !== undefined
+  useEffect(() => {
+    alCargarPreguntas?.(yaCargadas)
+    return () => alCargarPreguntas?.(false)
+  }, [yaCargadas, alCargarPreguntas])
   const minQuestionCount = minimoDeArmar({ vieneDelRepaso, vieneDelBanco, llegaron: llegadasDelRepaso, pedidas: pedidasDelRepaso })
   const parsedQuestionCount = Number(questionCountValue)
   const isQuestionCountValid = Number.isInteger(parsedQuestionCount)
@@ -260,7 +267,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
           />
         ),
         sinEnfoque,
-        textoDelBoton: sinEnfoque && isQuestionCountValid ? BANCO_EN_ARMAR.revisar(cuantasVaAHaber) : undefined,
+        textoDelBoton: sinEnfoque && isQuestionCountValid ? BANCO_EN_ARMAR.revisar(cuantasNombraElBoton(reparto, cuantasVaAHaber)) : undefined,
         motivo:
           fuente === 'ia'
             ? undefined
@@ -877,7 +884,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       {/* BM2k: llegó desde «Armar → Sumar del banco» del banco: la acción está acá arriba, sin elegir un tema antes. */}
       {sumarDesdeElBanco && (
         <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-3" data-armar-con-banco>
-          <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>
+          {!yaCargadas && <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>}
           <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
           {avisoALaVista && (
             <p className={cn('cuerpo-s basis-full', avisoALaVista.enDosLineas && 'whitespace-pre-line', avisoALaVista.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoALaVista.falla ? 'alert' : 'status'} data-aviso-del-banco>

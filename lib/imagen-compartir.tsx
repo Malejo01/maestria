@@ -29,7 +29,8 @@ export async function imagenParaCompartir({ titular, bajada }: { titular: string
       >
         <div style={{ display: 'flex', fontSize: 44, fontWeight: 800 }}>
           <span>Maestr</span>
-          <span style={{ color: t.accion }}>IA</span>
+          {/* Satori no ajusta el par «rI» entre dos spans y la marca se leía «Maestr IA». */}
+          <span style={{ color: t.accion, marginLeft: -4 }}>IA</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div style={{ display: 'flex', fontSize: 72, fontWeight: 800, lineHeight: 1.1, letterSpacing: -1 }}>{titular}</div>

@@ -436,23 +436,32 @@ export function CursosDocente({ cursosIniciales, cerradosIniciales = [], program
               <p className="cuerpo-s text-texto">{T.docente.cerrar.pasanAlPlan(alPlan.pasan, alPlan.materia)}</p>
               {alPlan.corto && (
                 <>
-                  {alPlan.fuera > 0 && (
+                  {/* ux74: primero el cupo y después quién queda afuera; en el gratis con un curso, en una sola frase. */}
+                  {alPlan.corto.tipo === 'gratis' && alPlan.corto.porCurso !== null && alPlan.fuera > 0 ? (
                     <p className="cuerpo-s font-semibold text-texto">
-                      {T.docente.cerrar.fueraDelCupo(alPlan.fuera)}
-                      {alPlan.corto.tipo === 'gratis'
-                        ? ` ${alPlan.conOtrosCursos ? T.docente.cerrar.sinTareasFueraDelInstituto : T.docente.cerrar.sinTareas}`
-                        : ` ${T.docente.cerrar.sinTareasParaLosDeAfuera(alPlan.fuera)}`}
+                      {`${T.docente.cerrar.cortoEnElGratisConAfuera(alPlan.corto.particulares, alPlan.corto.porCurso, alPlan.fuera)} ${alPlan.conOtrosCursos ? T.docente.cerrar.sinTareasFueraDelInstituto : T.docente.cerrar.sinTareas}`}
                     </p>
+                  ) : (
+                    <>
+                      <p className="cuerpo-s font-semibold text-texto">
+                        {alPlan.corto.tipo === 'cupo'
+                          ? T.docente.cerrar.cortoPorCupo(alPlan.corto.cupo, alPlan.total)
+                          : alPlan.corto.tipo === 'porCurso'
+                            ? T.docente.cerrar.cortoPorCurso(alPlan.corto.porCurso)
+                            : alPlan.corto.porCurso === null
+                              ? T.docente.cerrar.cortoPorCupo(alPlan.corto.particulares, alPlan.total)
+                              : T.docente.cerrar.cortoEnElGratis(alPlan.corto.particulares, alPlan.corto.porCurso)}
+                      </p>
+                      {alPlan.fuera > 0 && (
+                        <p className="cuerpo-s font-semibold text-texto">
+                          {T.docente.cerrar.fueraDelCupo(alPlan.fuera)}
+                          {alPlan.corto.tipo === 'gratis'
+                            ? ` ${alPlan.conOtrosCursos ? T.docente.cerrar.sinTareasFueraDelInstituto : T.docente.cerrar.sinTareas}`
+                            : ` ${T.docente.cerrar.sinTareasParaLosDeAfuera(alPlan.fuera)}`}
+                        </p>
+                      )}
+                    </>
                   )}
-                  <p className="cuerpo-s font-semibold text-texto">
-                    {alPlan.corto.tipo === 'cupo'
-                      ? T.docente.cerrar.cortoPorCupo(alPlan.corto.cupo, alPlan.total)
-                      : alPlan.corto.tipo === 'porCurso'
-                        ? T.docente.cerrar.cortoPorCurso(alPlan.corto.porCurso)
-                        : alPlan.corto.porCurso === null
-                          ? T.docente.cerrar.cortoPorCupo(alPlan.corto.particulares, alPlan.total)
-                          : T.docente.cerrar.cortoEnElGratis(alPlan.corto.particulares, alPlan.corto.porCurso)}
-                  </p>
                   <Link href="/precios" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
                     {T.docente.cerrar.verPlanes}
                   </Link>

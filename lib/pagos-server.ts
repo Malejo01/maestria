@@ -164,9 +164,14 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
   const canjeable = !pedido.alcance || !esAlcanceDeTodas(pedido.alcance)
   let canje = Boolean(cobro && cobro.monto <= 0 && codigoAplicado?.ok && pedido.plan === 'pase_alumno' && codigoAplicado.codigo.id > 0 && canjeable) && (await hayTablaDePagos())
   // Un canje por persona y por código: si ya lo usó en OTRA materia, no se ofrece.
-  if (canje && resultado?.ok && (await canjesAnteriores(userId, resultado.codigo.id)).some((c) => c.materia !== pedido.materia)) {
-    canje = false
-    codigo = { texto: resultado.codigo.codigo, ok: false, motivo: T.canje.otraMateria }
+  if (canje && resultado?.ok) {
+    const anteriores = await canjesAnteriores(userId, resultado.codigo.id)
+    if (anteriores.some((c) => c.materia !== pedido.materia)) {
+      canje = false
+      codigo = { texto: resultado.codigo.codigo, ok: false, motivo: motivoDeYaCanjeado(anteriores) }
+      // L63-5: el precio sin el código, para poder sacar el pase (con el descuento quedaba en $0 y el botón apagado).
+      cobro = conMateria(cobroDelPedido(pedido, null, descuentoInstituto, contexto.turno, contexto.fechaExamen), materia)
+    }
   }
   // BI7b: un código del 100 % para el pase que no se puede canjear no puede decir que «cubre todo».
   if (!canje && pedido.plan === 'pase_alumno' && resultado?.ok && resultado.porcentaje >= 100 && codigo?.ok) {
@@ -294,15 +299,24 @@ function detalleDelAlcance(cobro: Cobro, institucionId: number | null): Record<s
  * aprobar un pago (`acreditarDesdePago`: pase hasta el examen + 7 y uso del
  * código). Si algo falla después de reservar, el uso se devuelve.
  */
-/** BI4: los canjes ya aprobados de esta persona con este código (una por materia). */
+/**
+ * BI4: los canjes ya aprobados de esta persona con este código (una por materia). L63-5: y el de una cuenta que borró (`canjeado_antes`,
+ * de la 088), sin pago ni materia: no coincide con ninguna, así que no se canjea otra vez. `to_jsonb`: sin la columna no sale nada.
+ */
 async function canjesAnteriores(userId: string, codigoId: number): Promise<{ pagoId: number; materia: number | null }[]> {
   const filas = (await sql`
     SELECT id, detalle ->> 'materia' AS materia FROM pagos
     WHERE user_id = ${userId} AND codigo_id = ${codigoId} AND plan = 'pase_alumno' AND estado = 'aprobado' AND detalle ->> 'canje' = 'true'
+    UNION ALL
+    SELECT 0, NULL FROM codigos_descuento_usos u
+    WHERE u.user_id = ${userId} AND u.codigo_id = ${codigoId} AND (to_jsonb(u) ->> 'canjeado_antes')::boolean
     ORDER BY id
   `) as { id: number; materia: string | null }[]
   return filas.map((f) => ({ pagoId: Number(f.id), materia: f.materia ? Number(f.materia) : null }))
 }
+
+/** L63-5 · «Con el pase seguís en esta» solo si hay un canje con su pago; el de una cuenta borrada no dejó ninguno. */
+const motivoDeYaCanjeado = (anteriores: { pagoId: number }[]) => (anteriores.some((c) => c.pagoId > 0) ? T.canje.otraMateria : T.canje.yaUsadoAntes)
 
 async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuento): Promise<{ ok: true; url: string; pagoId: number; canje: true } | { ok: false; error: string }> {
   // Sin la tabla de pagos no hay dónde dejar el rastro: queda como antes (escribirle a Mauro).
@@ -315,7 +329,7 @@ async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuen
     const anteriores = await canjesAnteriores(userId, codigo.id)
     const mismo = anteriores.find((c) => c.materia === cobro.pedido.materia)
     if (mismo) return { ok: true, url, pagoId: mismo.pagoId, canje: true }
-    if (anteriores.length > 0) return { ok: false, error: T.canje.otraMateria }
+    if (anteriores.length > 0) return { ok: false, error: motivoDeYaCanjeado(anteriores) }
   }
   let pagoId: number | null = null
   try {

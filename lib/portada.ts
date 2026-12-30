@@ -25,8 +25,16 @@ export const DESTINO_DEL_CAMINO: Record<CaminoDeLaPortada, string> = {
 export const CAPTURA_DEL_CAMINO: Record<CaminoDeLaPortada, string> = {
   particulares: '/portada/particulares.png',
   curso: '/portada/curso.png',
-  examen: '/portada/examen.png',
+  examen: '/portada/examen.webp',
 }
+
+/** ux68 · La de «Me preparo solo» (1280×1453), la misma en la portada y en /alumnos. Con `images.unoptimized`, los anchos van a mano. */
+export const CAPTURA_DE_EXAMEN = {
+  src: CAPTURA_DEL_CAMINO.examen,
+  ancho: 1280,
+  alto: 1453,
+  srcSet: '/portada/examen-640.webp 640w, /portada/examen-960.webp 960w, /portada/examen.webp 1280w',
+} as const
 
 /**
  * El link de embebido del video, si el que se cargó es de YouTube o Vimeo; si

@@ -1,8 +1,9 @@
+import { createRequire } from 'node:module'
 import { expect, test } from '@playwright/test'
 import { entrarConId, sqlDeStaging } from './ayudas'
 
 /**
- * Ronda V · V5 — Las capturas de la portada (`public/portada/*.png`), con la
+ * Ronda V · V5 — Las capturas de la portada (`public/portada/`), con la
  * materia de ejemplo (V2) y un alumno autodidacta de prueba: nada real. No
  * corre con `npm run e2e`; sólo para regenerarlas:
  *
@@ -56,7 +57,8 @@ test('capturas de la portada', async ({ page, browser }) => {
     ON CONFLICT (id) DO NOTHING
   `
   await sql`UPDATE users SET mayor_de_18_el = COALESCE(mayor_de_18_el, NOW()) WHERE id = ${ALUMNO}`
-  const contexto = await browser.newContext({ viewport: { width: 900, height: 1000 } })
+  // ux68: a 3x, para que alcance los 1280 de ancho de la versión grande.
+  const contexto = await browser.newContext({ viewport: { width: 900, height: 1000 }, deviceScaleFactor: 3 })
   const alumno = await contexto.newPage()
   await alumno.goto('/')
   await entrarConId(alumno, ALUMNO)
@@ -94,9 +96,12 @@ test('capturas de la portada', async ({ page, browser }) => {
   const hasta = await alumno.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' }).boundingBox()
   const columna = await alumno.locator('[data-materia-autodidacta]').boundingBox()
   if (!desde || !hasta || !columna) throw new Error('no se encontró el plan')
-  await alumno.screenshot({
-    path: 'public/portada/examen.png',
+  const captura = await alumno.screenshot({
     clip: { x: columna.x - 16, y: desde.y - 16, width: columna.width + 32, height: hasta.y + hasta.height + 32 - (desde.y - 16) },
   })
+  // Tres anchos en webp (examen.webp, -640 y -960), como las de /profes. El alto va en CAPTURA_DE_EXAMEN (lib/portada.ts).
+  const sharp = createRequire(__filename)('sharp')
+  await sharp(captura).resize({ width: 1280 }).webp({ quality: 80, effort: 6 }).toFile('public/portada/examen.webp')
+  for (const ancho of [640, 960]) await sharp('public/portada/examen.webp').resize({ width: ancho }).webp({ quality: 80, effort: 6 }).toFile(`public/portada/examen-${ancho}.webp`)
   await contexto.close()
 })

@@ -104,38 +104,38 @@ describe('BM2k · nombreSugeridoDeLaTarea', () => {
 
   it('C499 · «{tema} y N más · {día/mes}»: sin la materia', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    expect(nombreSugeridoDeLaTarea(['Figuras retóricas: metáfora y comparación', 'El narrador'], '10/12/2026')).toBe('Figuras retóricas y 1 más · 10/12')
-    expect(nombreSugeridoDeLaTarea(['Figuras retóricas'], '10/12/2026')).toBe('Figuras retóricas · 10/12')
-    expect(nombreSugeridoDeLaTarea(['Causas', 'El Cabildo', 'La Junta'], '22/12/2026')).toBe('Causas y 2 más · 22/12')
-    expect(nombreSugeridoDeLaTarea(['T'.repeat(60)], '6/12')).toBe(`${'T'.repeat(40)} · 6/12`)
+    expect(nombreSugeridoDeLaTarea(['Figuras retóricas: metáfora y comparación', 'El narrador'], '10/12/2026')).toBe('Figuras retóricas y 1 más · del 10/12')
+    expect(nombreSugeridoDeLaTarea(['Figuras retóricas'], '10/12/2026')).toBe('Figuras retóricas · del 10/12')
+    expect(nombreSugeridoDeLaTarea(['Causas', 'El Cabildo', 'La Junta'], '22/12/2026')).toBe('Causas y 2 más · del 22/12')
+    expect(nombreSugeridoDeLaTarea(['T'.repeat(60)], '6/12')).toBe(`${'T'.repeat(40)} · del 6/12`)
   })
   it('temas que se acortan igual cuentan una vez', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    expect(nombreSugeridoDeLaTarea(['Verbos: regulares', 'verbos: irregulares'], '10/12/2026')).toBe('Verbos · 10/12')
-    expect(nombreSugeridoDeLaTarea(['Verbos: a', 'Verbos: b', 'Sujeto'], '10/12/2026')).toBe('Verbos y 1 más · 10/12')
+    expect(nombreSugeridoDeLaTarea(['Verbos: regulares', 'verbos: irregulares'], '10/12/2026')).toBe('Verbos · del 10/12')
+    expect(nombreSugeridoDeLaTarea(['Verbos: a', 'Verbos: b', 'Sujeto'], '10/12/2026')).toBe('Verbos y 1 más · del 10/12')
   })
   it('sin temas, «preguntas»', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    expect(nombreSugeridoDeLaTarea([], '10/12/2026')).toBe('preguntas · 10/12')
+    expect(nombreSugeridoDeLaTarea([], '10/12/2026')).toBe('preguntas · del 10/12')
   })
   it('si ya existe una igual ese día, suma (2), (3)… sin distinguir mayúsculas', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    const uno = nombreSugeridoDeLaTarea(['Verbos'], '10/12/2026', ['Otra', 'VERBOS · 10/12'])
-    expect(uno).toBe('Verbos · 10/12 (2)')
-    expect(nombreSugeridoDeLaTarea(['Verbos'], '10/12/2026', ['Verbos · 10/12', uno])).toBe('Verbos · 10/12 (3)')
-    expect(nombreSugeridoDeLaTarea(['Verbos'], '11/12/2026', ['Verbos · 10/12'])).toBe('Verbos · 11/12')
+    const uno = nombreSugeridoDeLaTarea(['Verbos'], '10/12/2026', ['Otra', 'VERBOS · del 10/12'])
+    expect(uno).toBe('Verbos · del 10/12 (2)')
+    expect(nombreSugeridoDeLaTarea(['Verbos'], '10/12/2026', ['Verbos · del 10/12', uno])).toBe('Verbos · del 10/12 (3)')
+    expect(nombreSugeridoDeLaTarea(['Verbos'], '11/12/2026', ['Verbos · del 10/12'])).toBe('Verbos · del 11/12')
   })
 })
 
 describe('CE6 · nombre sugerido para un alumno', () => {
   it('«Para {nombre} · {temas} · {día/mes}»', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    expect(nombreSugeridoDeLaTarea(['Ecuaciones', 'Fracciones', 'Otro'], '20/12/2026', [], 'Bruno')).toBe('Para Bruno · Ecuaciones y Fracciones · 20/12')
-    expect(nombreSugeridoDeLaTarea([], '20/12/2026', [], 'Bruno')).toBe('Para Bruno · preguntas · 20/12')
+    expect(nombreSugeridoDeLaTarea(['Ecuaciones', 'Fracciones', 'Otro'], '20/12/2026', [], 'Bruno')).toBe('Para Bruno · Ecuaciones y Fracciones · del 20/12')
+    expect(nombreSugeridoDeLaTarea([], '20/12/2026', [], 'Bruno')).toBe('Para Bruno · preguntas · del 20/12')
   })
   it('repetido suma (2) y nunca pasa de 120', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    expect(nombreSugeridoDeLaTarea(['Ecuaciones'], '20/12/2026', ['Para Bruno · Ecuaciones · 20/12'], 'Bruno')).toBe('Para Bruno · Ecuaciones · 20/12 (2)')
+    expect(nombreSugeridoDeLaTarea(['Ecuaciones'], '20/12/2026', ['Para Bruno · Ecuaciones · del 20/12'], 'Bruno')).toBe('Para Bruno · Ecuaciones · del 20/12 (2)')
     expect(nombreSugeridoDeLaTarea(['T'.repeat(60)], '20/12/2026', [], 'N'.repeat(200)).length).toBeLessThanOrEqual(120)
   })
 })

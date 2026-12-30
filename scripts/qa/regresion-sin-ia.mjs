@@ -19,6 +19,7 @@
 // - Por tramo escribe el JSON de Playwright en `test-results/regresion/tramo-<n>.json` (PLAYWRIGHT_JSON_OUTPUT_NAME;
 //   no se lee de stdout) y las salidas de los tests en `test-results/regresion/tramo-<n>/`.
 // - Al final escribe `test-results/regresion/resumen.json`: por archivo, pasó, falló, salteado y la primera línea del error.
+//   L63-6: `salteadosPorVariable` (y un aviso en pantalla) lista los casos que no se probaron porque faltó una variable.
 //   Con `--desde` conserva lo ya resumido de los tramos anteriores si existe el resumen.
 //
 // La lógica pura se exporta para `tests/regresion-sin-ia.test.ts`; la corrida solo arranca si esto es el punto de entrada.
@@ -301,8 +302,36 @@ function prepararStaging() {
 
 const sinColores = (t) => String(t).replace(/\u001b\[[0-9;]*m/g, '')
 
-/** Resume el JSON de Playwright de un tramo: por archivo, cuántos pasaron, fallaron y se saltearon, y la primera línea del primer error. */
-export function resumirReporte(reporte, archivosDelTramo = []) {
+/**
+ * L63-6 · Las variables de entorno que nombra el motivo de un salteo y no están puestas en esta corrida. Quedan afuera las llaves
+ * del servidor (`MAESTRIA_*`, `META_*`: acá no se leen) y las de IA real (`*_IA_REAL`: esta regresión nunca las pone).
+ * @param {string} motivo
+ * @param {Record<string, string | undefined>} [entorno]
+ * @returns {string[]}
+ */
+export function variablesQueFaltan(motivo, entorno = process.env) {
+  const nombres = String(motivo).match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g) ?? []
+  return [...new Set(nombres)].filter((n) => !/^(MAESTRIA|META)_|_IA_REAL$/.test(n) && !entorno[n])
+}
+
+/** L63-6 · De las filas del resumen: por variable que faltó, los casos salteados. */
+export function salteadosPorVariable(filas) {
+  const juntos = new Map()
+  for (const f of filas) {
+    for (const [variable, casos] of Object.entries(f.porVariable ?? {})) {
+      juntos.set(variable, [...(juntos.get(variable) ?? []), ...casos.map((c) => `${f.archivo}: ${c}`)])
+    }
+  }
+  return [...juntos.keys()].sort().map((variable) => ({ variable, casos: juntos.get(variable) }))
+}
+
+/**
+ * Resume el JSON de Playwright de un tramo: por archivo, cuántos pasaron, fallaron y se saltearon, y la primera línea del primer error.
+ * @param {any} reporte el JSON de Playwright
+ * @param {string[]} [archivosDelTramo]
+ * @param {Record<string, string | undefined>} [entorno]
+ */
+export function resumirReporte(reporte, archivosDelTramo = [], entorno = process.env) {
   const porArchivo = new Map(archivosDelTramo.map((a) => [a, { archivo: a, paso: 0, fallo: 0, salteado: 0, error: null }]))
   const recorrer = (suite, archivo) => {
     const propio = suite.file ? suite.file.replace(/\\/g, '/').split('/').pop() : archivo
@@ -312,7 +341,14 @@ export function resumirReporte(reporte, archivosDelTramo = []) {
       const fila = porArchivo.get(a) ?? { archivo: a, paso: 0, fallo: 0, salteado: 0, error: null }
       porArchivo.set(a, fila)
       for (const t of spec.tests ?? []) {
-        if (t.status === 'skipped') fila.salteado += 1
+        if (t.status === 'skipped') {
+          fila.salteado += 1
+          const motivo = (t.annotations ?? []).map((n) => n.description ?? '').join(' ')
+          for (const v of variablesQueFaltan(motivo, entorno)) {
+            fila.porVariable ??= {}
+            fila.porVariable[v] = [...(fila.porVariable[v] ?? []), spec.title]
+          }
+        }
         else if (t.status === 'unexpected') {
           fila.fallo += 1
           if (!fila.error) {
@@ -409,6 +445,7 @@ export async function main(argv = process.argv.slice(2), entorno = process.env) 
     tramos: tramos.length,
     excluidos: Object.keys(EXCLUIDOS),
     ia,
+    salteadosPorVariable: salteadosPorVariable(archivos),
     archivos,
   })
   console.log(`Regresión sin IA (${plan.modo}) contra ${base}: ${tramos.flat().length} specs en ${tramos.length} tramos, desde el ${desde}.`)
@@ -434,6 +471,11 @@ export async function main(argv = process.argv.slice(2), entorno = process.env) 
   writeFileSync(rutaResumen, JSON.stringify(cuerpo(ia), null, 2))
   const rojos = archivos.filter((f) => f.fallo > 0)
   console.log(`Resumen en ${rutaResumen}: ${archivos.length} archivos, ${rojos.length} con fallas.`)
+  const porVariable = salteadosPorVariable(archivos)
+  if (porVariable.length) {
+    console.log('OJO: hubo casos salteados porque falta una variable (no quedaron probados):')
+    for (const { variable, casos } of porVariable) console.log(`  ${variable} (${casos.length}): ${casos.join(' | ')}`)
+  }
   if (anterior) {
     const c = compararResumenes(anterior, { archivos })
     console.log(`Contra ${opciones.comparar}:`)

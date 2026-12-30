@@ -265,6 +265,9 @@ export function PlanillaDeTarea({
   // EQB24.1 · Un solo destinatario sin entregas: se lo nombra y se le manda el link, sin tabla ni filtros.
   // Si ya empezó queda la tabla: dice por dónde va.
   const unico = alumnos.length + invitados.length === 1 && faltan === 1 && !sinRecordar && alumnos[0]?.estado !== 'empezo' ? (alumnos[0] ?? invitados[0]).nombre : null
+  // ux73-3 · Con una sola entrega (y con algo errado), «Las que más erraron» lleva a sus respuestas.
+  const entregaron = alumnos.filter((a) => a.intentos > 0)
+  const unicaEntrega = entregaron.length === 1 && entregaron[0].mejor !== 10 ? { userId: entregaron[0].userId, nombre: entregaron[0].nombre } : undefined
 
   const datosDelLink = mensaje ?? recordatorioDelLink
   const Titulo = tituloH2 ? 'h2' : 'h3'
@@ -479,7 +482,7 @@ export function PlanillaDeTarea({
           </TablaConScroll>
           {/* CL3: bajo la tabla, para que lo ya dibujado no salte. */}
           <div id={idFinDeLista} tabIndex={-1} role="group" aria-labelledby={`mas-erradas-${tareaId}`} className="outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
-            <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} particular={particular} vocabulario={v} tituloH3={tituloH2} alCargar={setErradas} />
+            <PreguntasDeLaTarea key={tareaId} grupoId={grupoId} tareaId={tareaId} particular={particular} vocabulario={v} tituloH3={tituloH2} alCargar={setErradas} unicaEntrega={unicaEntrega} />
           </div>
         </>
       )}

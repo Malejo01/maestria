@@ -91,3 +91,37 @@ export function pagosPorDiaYPlan(pagos: readonly { dia: string; plan: string; mo
     monto: pagos.reduce((s, p) => s + p.monto, 0),
   }
 }
+
+/** N4: la semana que decide y lo que se suma por día si MaestrIA ya se paga la mitad de su anuncio. */
+export const SEMANA_DE_N4 = { desde: '2027-01-11', hasta: '2027-01-17' } as const
+export const PRESUPUESTO_AUTODIDACTAS = 3000
+
+export type EstadoDeN4 = 'se-suman' | 'no-llega' | 'preguntar' | 'sin-datos' | 'otra-semana'
+
+/**
+ * N4: los pagos aprobados de esa semana contra lo gastado en los tres ángulos. N4 dice «pagos de MaestrIA» sin aclarar si
+ * entran los pases de alumno: si la respuesta cambia según se cuenten o no, no decide y manda preguntar.
+ */
+export function decisionN4({ ventana, gasto, pagos }: {
+  ventana: { desde: string; hasta: string }
+  gasto: GastoPorAngulo
+  /** Aprobados, ya sin canjes en $0 ni cuentas de admin; `null` si no hay tabla de pagos. */
+  pagos: readonly { plan: string; monto: number }[] | null
+}): { estado: EstadoDeN4; linea: string } {
+  if (ventana.desde !== SEMANA_DE_N4.desde || ventana.hasta !== SEMANA_DE_N4.hasta) {
+    return { estado: 'otra-semana', linea: `N4 se decide con la semana del 11/1 al 17/1: --desde=${SEMANA_DE_N4.desde} --hasta=${SEMANA_DE_N4.hasta}.` }
+  }
+  const gastado = ANGULOS.reduce((s, a) => s + (gasto[a] ?? 0), 0)
+  if (ANGULOS.some((a) => gasto[a] === undefined) || gastado === 0) {
+    return { estado: 'sin-datos', linea: 'N4: sin decidir. Falta el gasto de la semana de los tres ángulos (--gasto a1=…,a2=…,a3=…).' }
+  }
+  if (pagos === null) return { estado: 'sin-datos', linea: 'N4: sin decidir. No hay pagos desde la app (migración 039).' }
+  const total = pagos.reduce((s, p) => s + p.monto, 0)
+  const deDocentes = pagos.filter((p) => p.plan !== 'pase_alumno').reduce((s, p) => s + p.monto, 0)
+  const cabecera = `N4: pagos $${total} (de docentes $${deDocentes}), gasto de MaestrIA $${gastado}, ${Math.floor((total / gastado) * 100)} %.`
+  if (deDocentes * 2 >= gastado) {
+    return { estado: 'se-suman', linea: `${cabecera} Llega a la mitad: se suman $${PRESUPUESTO_AUTODIDACTAS} por día para autodidactas (antes, K1–K4 y /alumnos publicados).` }
+  }
+  if (total * 2 >= gastado) return { estado: 'preguntar', linea: `${cabecera} Llega a la mitad solo contando los pases de alumno: preguntarle a Mauro.` }
+  return { estado: 'no-llega', linea: `${cabecera} No llega a la mitad: no se suman. Si quedó muy por debajo, preguntarle a Mauro.` }
+}

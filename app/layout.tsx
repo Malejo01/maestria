@@ -44,19 +44,17 @@ const inter = localFont({
 const DESCRIPCION =
   'Cargás tu programa y MaestrIA arma las tareas de tu materia y te muestra tema por tema qué tiene que reforzar cada alumno. Para clases particulares, cursos y para prepararse solo para un examen.'
 
-/** V5: las URLs absolutas (Open Graph, canónica) salen de NEXT_PUBLIC_SITE_URL (lib/sitio.ts). */
+/** V5: las URLs absolutas (Open Graph, canónica) salen de NEXT_PUBLIC_SITE_URL (lib/sitio.ts). L63: ni canónica ni `og:url` acá: las heredaría toda página (hay un test). */
 export const metadata: Metadata = {
   metadataBase: new URL(urlDelSitio()),
   title: { default: 'MaestrIA: tu alumno llega a la mesa sabiendo qué le falta', template: '%s · MaestrIA' },
   description: DESCRIPCION,
-  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'es_AR',
     siteName: 'MaestrIA',
     title: 'MaestrIA: tu alumno llega a la mesa sabiendo qué le falta',
     description: DESCRIPCION,
-    url: '/',
   },
   twitter: { card: 'summary_large_image', title: 'MaestrIA: tu alumno llega a la mesa sabiendo qué le falta', description: DESCRIPCION },
   icons: {

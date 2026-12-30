@@ -435,11 +435,27 @@ export function ElegirDelBanco({
 }) {
   const [abierto, setAbierto] = useState(false)
   const [soloTemas, setSoloTemas] = useState(true)
+  // ux71: con el banco de la materia vacío no hay nada que sumar. Si no se pudo leer, el botón queda: el diálogo lo dice.
+  const [hayEnElBanco, setHayEnElBanco] = useState<{ materiaId: number; hay: boolean } | null>(null)
+  useEffect(() => {
+    let vigente = true
+    void pedirJson<RespuestaDelBanco>(`/api/teacher/banco?materia=${materiaId}`).then((res) => {
+      // Sin el dato (error u otra forma de respuesta) el botón aparece: solo se esconde con una lista vacía.
+      const lista: unknown = 'error' in res ? null : res.data?.preguntas
+      if (vigente) setHayEnElBanco({ materiaId, hay: !Array.isArray(lista) || lista.length > 0 })
+    })
+    return () => {
+      vigente = false
+    }
+  }, [materiaId])
+  const conBoton = elegidas.size > 0 || (hayEnElBanco?.materiaId === materiaId && hayEnElBanco.hay)
   return (
     <>
-      <Boton variante="secundario" onClick={() => setAbierto(true)} data-sumar-del-banco>
-        {T.sumarCon(elegidas.size)}
-      </Boton>
+      {conBoton && (
+        <Boton variante="secundario" onClick={() => setAbierto(true)} data-sumar-del-banco>
+          {T.sumarCon(elegidas.size)}
+        </Boton>
+      )}
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogTitle className="text-texto">{T.elegirTitulo}</DialogTitle>

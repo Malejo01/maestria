@@ -1,6 +1,8 @@
 'use client'
 
 import { AvisoDelPiloto } from '@/components/docente/aviso-del-piloto'
+import { AvisoDelInstituto } from '@/components/docente/aviso-del-instituto'
+import { NadieEntro } from '@/components/docente/nadie-entro'
 import type { AvisoDelFinDelPiloto } from '@/lib/aviso-piloto-instituto'
 import { AvisoDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import Link from 'next/link'
@@ -35,7 +37,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { AccesosGrandes } from '@/components/docente/accesos-grandes'
 import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
-import { rutaDelListado } from '@/lib/alumnos-docente'
+import { rutaDelListado, rutaParaArmarTarea } from '@/lib/alumnos-docente'
 import { primerosPasosAbiertosPorDefecto, RUTA_DEL_PASO } from '@/lib/onboarding-docente'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
@@ -323,6 +325,9 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
         <div className="space-y-4">
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
           {avisoDelPiloto && <AvisoDelPiloto aviso={avisoDelPiloto} />}
+          <AvisoDelInstituto />
+          {/* L62 (ux71-2) · Mandó una tarea y no entró nadie: el link, arriba. Se va con el primer alumno. */}
+          {!soloCursosDelInstituto && lecturaDeLaSemana.datos?.linkSinEntradas && <NadieEntro codigo={lecturaDeLaSemana.datos.linkSinEntradas} modalidad={modalidad} />}
           {empiezaPorCoordinar ? (
             <>
               {tarjetasDelInstituto}
@@ -343,7 +348,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
               ) : sinMateria ? (
                 <SinMateria />
               ) : (
-                <AccesosGrandes leyendo={leyendoMaterias} vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} />
+                <AccesosGrandes leyendo={leyendoMaterias} vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} crearCurso={planCargado ? modalidad === 'curso' : null} soloCursosDelInstituto={soloCursosDelInstituto} />
               )}
               {/* CW7 · Para quien integra un instituto, «Cursos del instituto» va antes de «Tus primeros pasos» (en el DOM, sin `order-`): a 390 quedaba a ~1750 px de scroll. */}
               {!conCursoDelInstituto && tarjetasDelInstituto}
@@ -467,9 +472,7 @@ export function PanelDelDocente({ planInicial, estaSemanaInicial, tareasIniciale
                   // Saca ?agregar=1 de la URL: si no, recargar reabre el diálogo.
                   if (!abierto && agregarDesdeLaUrl) router.replace(rutaDelListado(vista))
                 }}
-                onArmarTarea={(materiaId) =>
-                  router.push(`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`)
-                }
+                onArmarTarea={(materiaId) => router.push(rutaParaArmarTarea(materiaId))}
                 refrescarCon={teacherPrograms.length}
                 modalidad={modalidad}
                 // K4: el contador del plan y los hitos se releen con `version`.

@@ -389,4 +389,11 @@ Falta, en archivos de B:
 - **(b)** Sumar el campo a `QuienEntro` (`lib/quien-entro.ts`) y calcularlo en `app/(app)/layout.tsx` y en `app/(publica)/layout.tsx`, solo para docentes. El criterio es el de `app/(app)/teacher/page.tsx`: no coordina, tiene un curso abierto del instituto y `sinMateriasPropias`. Si la lectura falla, `false`.
 - **(c)** La acción de arriba (`AccionDelDocente`, «+ Alumno»/«+ Curso») también lleva al listado propio. Para esa docente, tiene que ir a `/teacher/institucion/cursos`.
 
-No es urgente: los accesos de «Hoy» ya la llevan bien. Viene en la PR de `loop10/pre`. Capturas: `ux74\` en el scratchpad del lead de A (fuera del repo).
+No es urgente: los accesos de «Hoy» ya la llevan bien. Viene en la PR de `loop10/pre`.
+
+**Lo mismo para la coordinación que no da clases (ux75-1).** `lib/navegacion.ts` ya acepta `QuienMira.soloCoordina`: la barra queda sin «Cursos» ni «Alumnos». Falta lo mismo que en (a) y (b):
+- el campo en `QuienEntro`;
+- calcularlo en los dos layouts. Es la que coordina, no tiene curso abierto y tiene `sinMateriasPropias`. Si la lectura falla, `false`;
+- pasarlo en `caparazon.tsx`.
+
+Para esa cuenta tampoco va la acción de arriba «+ Alumno»/«+ Curso». Capturas: `ux74\` en el scratchpad del lead de A (fuera del repo).

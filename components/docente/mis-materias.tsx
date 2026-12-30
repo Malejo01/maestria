@@ -58,6 +58,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
   const idPanelDeFiltros = useId()
   // EQB15.2 · Con la revisión de una tarea recién generada en pantalla, el encabezado de Armar no se dibuja.
   const [enRevision, setEnRevision] = useState(false)
+  const [preguntasCargadas, setPreguntasCargadas] = useState(false)
   // AN2: la demo ilumina la tarjeta de la materia de ejemplo, no la primera que haya.
   const ejemplos = useMateriaDeEjemplo()
   const {
@@ -612,7 +613,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <h1 ref={tituloDeArmar} tabIndex={-1} className="titulo-m break-words rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco">{ARMAR_TAREA.pasoTemas}</h1>
-                      <p className="cuerpo-s text-texto-suave">{MMA.elegiLosTemas}</p>
+                      <p className="cuerpo-s text-texto-suave">{preguntasCargadas ? MMA.revisaLoCargado : MMA.elegiLosTemas}</p>
                     </div>
                     <Button
                       variant="outline"
@@ -635,7 +636,7 @@ export function MisMaterias({ panel, modalidad = null }: { panel: PanelDocente; 
                     )}
                   </div>
                 ) : (
-                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} alRevisar={setEnRevision} />
+                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} alRevisar={setEnRevision} alCargarPreguntas={setPreguntasCargadas} />
                 )}
               </div>
             )}

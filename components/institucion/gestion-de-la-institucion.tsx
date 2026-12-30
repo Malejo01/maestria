@@ -23,6 +23,8 @@ export interface DocenteVista {
   userId: string
   nombre: string
   esCoordinacion: boolean
+  /** L63 (ux75-1): cuántos cursos del instituto tiene abiertos. Ausente o null: no se sabe (o no hace falta decirlo). */
+  cursosAbiertos?: number | null
 }
 
 /**
@@ -34,11 +36,14 @@ export function GestionDeLaInstitucion({
   invitaciones,
   docentes,
   conTotales,
+  minimos,
 }: {
   invitaciones: InvitacionPendienteVista[]
   docentes: DocenteVista[]
   /** L56 (C679): la coordinación ve los totales de los cursos con link. */
   conTotales?: boolean
+  /** L63 (ux75-3): el umbral de los totales; llega del servidor porque lib/instituciones usa node:crypto. */
+  minimos?: { cursos: number; alumnos: number }
 }) {
   const router = useRouter()
   const recienGenerada = useIdDelLinkALaVista(INVITACIONES_DE_LA_COORDINACION)
@@ -51,7 +56,8 @@ export function GestionDeLaInstitucion({
   const [fallo, setFallo] = useState<'revocar' | 'quitar' | 'coordinacion' | null>(null)
   const [porQuitar, setPorQuitar] = useState<DocenteVista | null>(null)
   // El último nombre: el título no se vacía mientras el diálogo se cierra con su animación.
-  const [ultimoNombre, setUltimoNombre] = useState('')
+  // Quien se está por quitar, aun mientras el diálogo se cierra: el texto no cambia a la vista.
+  const [ultimo, setUltimo] = useState<DocenteVista | null>(null)
   const tituloDeDocentes = useRef<HTMLHeadingElement>(null)
   /** L28-c (C453): el «Quitar» que abrió el diálogo, y si de verdad se quitó (entonces el botón desaparece). */
   const botonDeQuitar = useRef<HTMLButtonElement | null>(null)
@@ -170,13 +176,14 @@ export function GestionDeLaInstitucion({
               <span className="cuerpo-s font-semibold text-texto">
                 {d.nombre}
                 {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}
+                {d.cursosAbiertos != null && <span className="nota block font-normal text-texto-suave">{g.docentes.cursosAbiertos(d.cursosAbiertos)}</span>}
               </span>
               {!d.esCoordinacion && (
                 <Boton variante="secundario" aria-label={g.docentes.quitarA(d.nombre)} disabled={ocupado !== null} onClick={(e) => {
                   botonDeQuitar.current = e.currentTarget
                   seQuito.current = false
                   setFallo(null)
-                  setUltimoNombre(d.nombre)
+                  setUltimo(d)
                   setPorQuitar(d)
                 }}>
                   {g.docentes.quitar}
@@ -209,8 +216,8 @@ export function GestionDeLaInstitucion({
 
       <ConfirmarAccion
         abierto={porQuitar !== null}
-        titulo={g.confirmar.titulo(porQuitar?.nombre ?? ultimoNombre)}
-        detalle={conTotales ? `${g.confirmar.detalle} ${g.confirmar.detalleTotales}` : g.confirmar.detalle}
+        titulo={g.confirmar.titulo(ultimo?.nombre ?? '')}
+        detalle={g.confirmar.detalle(ultimo?.cursosAbiertos ?? null, Boolean(conTotales), minimos ?? null)}
         textoConfirmar={g.confirmar.confirmar}
         textoCancelar={g.confirmar.cancelar}
         textoOcupado={g.confirmar.quitando}

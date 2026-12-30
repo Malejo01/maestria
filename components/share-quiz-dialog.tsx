@@ -15,12 +15,12 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { cursoQueRecibe } from '@/lib/recibe-por-link'
 import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { useAperturas } from '@/lib/use-aperturas'
-import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
+import { Check, Copy, MessageCircle, Printer, TriangleAlert, X } from 'lucide-react'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO, TAREA_PARA_VARIOS, CURSO_DEL_INSTITUTO } from '@/lib/textos'
+import { TAREA_IMPRESA, COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO, TAREA_PARA_VARIOS, CURSO_DEL_INSTITUTO } from '@/lib/textos'
 import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -216,7 +216,7 @@ function ShareQuizDialogConEstado({
         ])
         if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
         const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
-        const deLaMateria = todos.filter((grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open')
+        let deLaMateria = todos.filter((grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open')
 
         // A quién saludar en el mensaje. Si falla, el mensaje sale sin nombre.
         const listado = resAlumnos.ok ? ((await resAlumnos.json()) as MisAlumnos) : null
@@ -225,6 +225,15 @@ function ShareQuizDialogConEstado({
         if (!vigente()) return
         const antes = 'data' in delPost ? delPost.data : {}
         setCursoDelInstituto(antes.cursoDelInstituto === true)
+        // ux74 · La tarea no llega al curso y un grupo aparte frena a quien no vino por su link (K9): no se crea grupo. Solo se
+        // ofrece mandar a uno que ya tenga alumnos.
+        if (antes.cursoDelInstituto === true) {
+          deLaMateria = deLaMateria.filter((g) => g.member_count > 0)
+          if (deLaMateria.length === 0) {
+            setGrupos([])
+            return
+          }
+        }
         // El plan vencido o el cupo lleno se dicen al abrir, sin ofrecer mandar.
         if (antes.bloqueo) {
           setGrupos([])
@@ -429,7 +438,7 @@ function ShareQuizDialogConEstado({
         temas: temasDeLaTarea,
         materia: quiz.subjectName,
         link: delCurso ?? linkDe(destino),
-        ...(delCurso === null ? {} : { pie: CURSO_DEL_INSTITUTO.porLaTarea.pie }),
+        ...(delCurso === null ? {} : { pie: cursoDelInstituto ? CURSO_DEL_INSTITUTO.aUnGrupo.pie : CURSO_DEL_INSTITUTO.porLaTarea.pie }),
         hasta: aLosQueFaltan ? (cierra ? new Date(cierra) : null) : aFecha(hasta),
         desde: abre ? new Date(abre) : null,
       })
@@ -539,7 +548,9 @@ function ShareQuizDialogConEstado({
               : todaviaNo && (unaSola || !paraTodos)
                 ? MA.ficha.hechoProgramada(unaSola ?? aQuienLlego(mandadaA ?? []))
                 : paraTodos
-                ? soloAlumno
+                ? cursoDelInstituto && grupo
+                  ? CURSO_DEL_INSTITUTO.aUnGrupo.titulo(grupo.name)
+                  : soloAlumno
                   ? T.lista.paraUno.titulo(soloAlumno)
                   : modalidadDelDialogo === 'particular'
                     ? T.lista.tituloParticular
@@ -558,7 +569,7 @@ function ShareQuizDialogConEstado({
                     ? `${soloAlumno || sinNadie ? T.lista.programada.pasarElLinkAUno : T.lista.programada.pasarElLink} ${todaviaNo}`
                     : todaviaNo
                   : linkDelCurso !== null
-                  ? linkDelCurso && CURSO_DEL_INSTITUTO.porLaTarea.detalle
+                  ? linkDelCurso && (cursoDelInstituto ? CURSO_DEL_INSTITUTO.aUnGrupo.detalle : CURSO_DEL_INSTITUTO.porLaTarea.detalle)
                   : sinNadie ? T.lista.sinAlumnos.detalle : paraTodos ? (soloAlumno ? T.lista.paraUno.detalle : modalidadDelDialogo === 'particular' ? T.lista.detalleParticular : v(T.lista.detalle)) : modalidadDelDialogo === 'particular' ? MA.lista_ok.detalleParticular : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
@@ -662,8 +673,11 @@ function ShareQuizDialogConEstado({
                 {grupos === null || frenadoPorElPlan
                   ? null
                   : cursoDelInstituto
-                    ? // L29 (C456): sin link no se ofrece «un grupo aparte, con otro link»; abajo va el aviso de siempre.
-                      sinLink ? T.mandar.cursoDelInstitutoSinLink : T.mandar.cursoDelInstituto
+                    ? grupo
+                      ? T.mandar.cursoDelInstitutoAUnGrupo(grupo.name, grupo.member_count)
+                      : grupos.length > 0
+                        ? T.mandar.cursoDelInstitutoElegir
+                        : T.mandar.cursoDelInstituto
                     : sinLink
                       ? CURSO_POR_LINK.sinAlumnosAlMandar(v)
                       : porCrear || quien.vacio
@@ -927,6 +941,12 @@ function ShareQuizDialogConEstado({
             )}
 
             <div className="border-t border-borde pt-2">
+              {cursoDelInstituto && quiz && (
+                <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} className="cuerpo-s flex min-h-11 items-center gap-2 font-semibold text-accion hover:text-accion-hover">
+                  <Printer aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+                  {TAREA_IMPRESA.abrir}
+                </Link>
+              )}
               <ExportarMoodle como="enlace" conPlanPago={moodleConPlanPago || (materiaId !== null && avisaPlanPago(planDelDocente, materiaId))} onExportar={onExportMoodle} exportando={isExporting} cortas={cortasQueCorrigeLaIa(quiz)} />
             </div>
           </div>

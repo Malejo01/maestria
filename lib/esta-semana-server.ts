@@ -13,6 +13,7 @@ import { sinFrasesRepetidas } from '@/lib/esta-semana'
 import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
+import { materiaDelTemaFlojo } from '@/lib/alumnos-docente'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { contarParaCorregir } from '@/lib/correcciones-server'
 import { contarCortasParaRevisar } from '@/lib/cortas-revisadas-server'
@@ -51,6 +52,8 @@ export interface TareaParaReenviar {
 export interface EstaSemana {
   resumen: ResumenDeLaSemana
   ultimaTarea: TareaParaReenviar | null
+  /** L62 · Con una tarea mandada y sin que haya entrado nadie: el código del grupo de la última, para copiar el link. Ausente: no va. */
+  linkSinEntradas?: string
   /** AT2: una fila por curso (grupo con alumnos que entraron con el código): quién entregó la última tarea del grupo entero. Ausente: un servidor viejo. */
   cursos?: CursoDeLaSemana[]
   /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
@@ -274,6 +277,7 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
         notaDeTareas: fila.userId ? notaDeTareas.get(fila.userId) ?? null : null,
         temaMasFlojo: fila.temaMasFlojo,
         temaMasFlojoMateria: fila.temaMasFlojoMateria,
+        materiaParaArmar: fila.temaMasFlojo ? materiaDelTemaFlojo(fila) : null,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
         // EQB27.3 / EQD5.1: para quien trabaja sólo con cursos, a quien sumó con su nombre no es «particular».
@@ -347,7 +351,7 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
     .sort((a, b) => a.dias - b.dias)
   const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
-  const [ultimaTarea, paraCorregir, cortasParaRevisar, cursos, cerradas] = await Promise.all([
+  const [ultimaTarea, paraCorregir, cortasParaRevisar, cursos, cerradas, linkSinEntradas] = await Promise.all([
     leerUltimaTarea(),
     // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes (LS318: y se avisa, salvo que falte una migración).
     contarParaCorregir(teacherId).catch((error) => avisarYDar0(error, 'contarParaCorregir')),
@@ -356,11 +360,13 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
     leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), leerInvitados, modalidad, inicio),
     // Optativas: cuestan varias lecturas y solo «Para hoy» las muestra (el mail de los lunes no).
     leerCerradasConTope(teacherId, conCerradas ? asignadasPorAlumno?.aMirar ?? [] : [], modalidad),
+    miembros.some((m) => !m.ejemplo) ? null : leerLinkSinEntradas(teacherId),
   ])
 
   return {
     resumen,
     ultimaTarea,
+    ...(linkSinEntradas ? { linkSinEntradas } : {}),
     rindiendoAhora,
     ultimaEntrega,
     notasBajas,
@@ -373,6 +379,26 @@ export async function leerEstaSemana(teacherId: string, inicio: PerfilDeInicio |
     examenes,
     examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),
     cursos,
+  }
+}
+
+/** L62 · El grupo de la última tarea mandada, vencida o no (sin diagnósticos ni el ejemplo). Si falla, «Hoy» queda sin el bloque. */
+async function leerLinkSinEntradas(teacherId: string): Promise<string | null> {
+  try {
+    const [fila] = (await sql`
+      SELECT c.join_code FROM classroom_assignments a
+      JOIN classrooms c ON c.id = a.classroom_id
+      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
+        AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+      ORDER BY a.created_at DESC, a.id DESC
+      LIMIT 1
+    `) as Fila[]
+    return fila ? String(fila.join_code) : null
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'link-sin-entradas' })
+    return null
   }
 }
 

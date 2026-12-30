@@ -79,7 +79,7 @@ describe('/autodidacta · BK5c', () => {
   it('L6 · la pantalla vacía: un solo camino, el formulario con el título del vacío (sin botón «Subir mi primera materia»)', async () => {
     estadoDeLaLista = { ...estadoDeLaLista, materias: [], archivadas: [] }
     render(<Pagina />)
-    expect(await screen.findByRole('heading', { name: 'Todavía no subiste ninguna materia.' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Contanos qué rendís' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Subir mi primera materia/ })).toBeNull()
     // C540: un solo párrafo (el de la entrada), así «Crear mi materia» sube.
     expect(screen.queryByText(/Subí el programa de lo que estudiás/)).toBeNull()

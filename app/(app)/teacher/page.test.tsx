@@ -32,8 +32,19 @@ describe('/teacher · acceso a «Cursos del instituto» (BZ5)', () => {
   it('la docente de un instituto, con los cursos disponibles: el panel recibe el acceso', async () => {
     expect((await Pagina({ searchParams: Promise.resolve({}) })).props.cursosDelInstituto).toBe(true)
   })
-  it('E11: la coordinación también recibe el acceso', async () => {
+  it('E11: la coordinación que da clases (materias o un curso) también recibe el acceso', async () => {
     m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    m.sql.mockResolvedValue([{ '?column?': 1 }])
+    expect((await Pagina({ searchParams: Promise.resolve({}) })).props.cursosDelInstituto).toBe(true)
+    m.sql.mockResolvedValue([])
+    m.cursos.mockResolvedValue([{ id: 1, nombre: 'Curso 1', programaId: 5, programa: 'P', linkVigente: true, venceEl: null, creadoEl: '2026-12-01T00:00:00.000Z' }])
+    expect((await Pagina({ searchParams: Promise.resolve({}) })).props.cursosDelInstituto).toBe(true)
+  })
+  it('L63 (ux75-1): la que solo coordina (sin cursos ni materias propias) no', async () => {
+    m.mia.mockResolvedValue({ id: 1, nombre: 'I', rol: 'coordinacion' })
+    expect((await Pagina({ searchParams: Promise.resolve({}) })).props.cursosDelInstituto).toBe(false)
+    // Sin poder leer sus cursos, el acceso queda.
+    m.cursos.mockRejectedValue(new Error('x'))
     expect((await Pagina({ searchParams: Promise.resolve({}) })).props.cursosDelInstituto).toBe(true)
   })
   it('sin las llaves, sin instituto o si la lectura falla: sin acceso', async () => {

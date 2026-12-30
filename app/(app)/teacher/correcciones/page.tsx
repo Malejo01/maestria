@@ -15,7 +15,7 @@ import { intentosDelAlumnoEnLaTarea, nombreDelAlumno, preguntasErradasDelAlumno,
 import { PreguntasErradas } from '@/components/docente/preguntas-erradas'
 import { CuentasDeCorrecciones, PendientesDelAlumno } from '@/components/docente/pendientes-del-alumno'
 import { agruparErradas, type PreguntaErrada } from '@/lib/preguntas-erradas'
-import { ANCLAS_DE_CORRECCIONES, ENSAYO, TITULOS as TIT } from '@/lib/textos'
+import { ANCLAS_DE_CORRECCIONES, ENSAYO, REVISION_DEL_ALUMNO, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.correcciones }
 
@@ -99,10 +99,10 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   const contenido = (
     <>
       <header className="space-y-1">
-        <h1 className="titulo-l text-texto">{soloRespuestasDe ? ENSAYO.correcciones.tituloDe(soloRespuestasDe) : ENSAYO.correcciones.titulo}</h1>
+        <h1 className="titulo-l text-texto">{soloRespuestasDe ? (delAlumno?.tarea ? REVISION_DEL_ALUMNO.titulo(soloRespuestasDe, delAlumno.tarea) : ENSAYO.correcciones.tituloDe(soloRespuestasDe)) : ENSAYO.correcciones.titulo}</h1>
         {!sinLargas && <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>}
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={agruparErradas(erradas).length} fichaHref={ficha?.href} />}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={agruparErradas(erradas).length} fichaHref={ficha?.href} conTitulo={!soloRespuestasDe} hayEnElMedio={cortas.length + ensayos.length > 0} />}
       {soloAlumno && <FiltroDeAlumno alumno={soloAlumno.nombre} hayPendiente={hayPendiente} falloDeLectura={soloAlumno.fallo} sinSaber={!disponible || !cortasDisponibles} fichaHref={ficha?.href} />}
       {conAnclas && <AnclasDeCorrecciones largas={largasALaVista} cortas={cortasALaVista} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}

@@ -43,7 +43,7 @@ export function PreguntasErradas({ preguntas, repaso }: { preguntas: PreguntaErr
               {T.seAbreCon(claves.length, tarjetas.length)}
             </p>
           )}
-          <Boton variante="secundario" asChild>
+          <Boton asChild>
             <Link href={urlDeArmarConClaves(repaso.materiaId, claves, temasDeLasErradas(preguntas), 'repaso', repaso.alumnoId)} data-armar-repaso-alumno aria-describedby={idDeLaAyuda}>
               {T.armarRepaso(claves.length)}
             </Link>

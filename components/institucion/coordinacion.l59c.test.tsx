@@ -50,7 +50,8 @@ describe('K12 · el diálogo de cerrar un curso que no entra en el plan', () => 
     render(<CursosDocente cursosIniciales={[{ id: 1, nombre: 'Curso', programaId: 5, programa: 'M', creadoEl: new Date().toISOString(), linkVenceEl: null, linkVigente: false, alumnos: 0, sumados: 0 } as never]} programas={[]} />)
     fireEvent.click(screen.getByRole('button', { name: C.boton }))
     const dialogo = screen.getByRole('alertdialog')
-    await waitFor(() => expect(dialogo.textContent).toContain('fuera del cupo.'))
+    // ux74: en el gratis con un curso dice «… queda afuera»; en los demás, «… fuera del cupo».
+    await waitFor(() => expect(dialogo.textContent).toMatch(/fuera del cupo\.|afuera\./))
     return dialogo.textContent
   }
 

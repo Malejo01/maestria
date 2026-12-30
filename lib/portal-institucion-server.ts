@@ -63,6 +63,11 @@ async function institutoAbierto(slug: string): Promise<FilaDeInstituto | null> {
   }
 }
 
+/** El nombre, con las mismas puertas que la portada y sin leer los programas (la imagen del link). */
+export async function nombreDelPortal(slug: string): Promise<string | null> {
+  return (await institutoAbierto(slug))?.nombre ?? null
+}
+
 /** La portada: el instituto y sus programas publicados y asignados, agrupados. null si no existe o está apagado. */
 export async function leerPortal(slug: string): Promise<PortalDeInstituto | null> {
   const inst = await institutoAbierto(slug)

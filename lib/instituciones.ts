@@ -20,6 +20,9 @@ export { tokenConForma }
 /** Menos de cinco alumnos en una celda: no se muestra. */
 export const UMBRAL_DE_ALUMNOS = 5
 
+/** L59 (K6) · Con menos cursos que lleguen al mínimo, la coordinación no ve ningún total de los cursos con link. */
+export const CURSOS_MINIMOS = 3
+
 // CG3 · La llave TEMAS_POR_CURSO_EN_LA_COORDINACION vive en lib/coordinacion-vista.ts (CP2: la tabla la usa del lado del navegador).
 
 /** Una invitación sirve una vez y vence a los 7 días. */

@@ -16,7 +16,7 @@ vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('next/navigation', () => ({ notFound: m.notFound }))
 vi.mock('@/components/portal/sumarse-al-curso', () => ({ SumarseAlCurso: () => null }))
 
-import Pagina, { metadata } from './page'
+import Pagina, { generateMetadata } from './page'
 
 const TOKEN = 'a'.repeat(43)
 const props = { params: Promise.resolve({ slug: 'demo', token: TOKEN }) }
@@ -32,10 +32,11 @@ beforeEach(() => {
 })
 
 describe('/i/[slug]/c/[token] (BZ2)', () => {
-  it('no manda el link como Referer a nadie, y no se indexa', () => {
+  it('no manda el link como Referer a nadie, y no se indexa', async () => {
+    const metadata = await generateMetadata(props)
     expect(metadata.referrer).toBe('no-referrer')
     expect(metadata.robots).toEqual({ index: false, follow: false })
-    expect(JSON.stringify(metadata)).not.toContain('token')
+    expect(JSON.stringify(metadata)).not.toContain(TOKEN)
   })
   it('sin las llaves o sin la 076: la 404 de siempre, sin buscar el curso', async () => {
     m.disponibles.mockResolvedValue(false)

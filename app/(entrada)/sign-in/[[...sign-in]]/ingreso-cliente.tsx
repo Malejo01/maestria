@@ -21,6 +21,7 @@ import { IngresoConEmail, type PasoDeIngresoConEmail } from '@/components/entrad
 import { almacenLocal, esVueltaDePreparar, olvidarVieneDePreparar, recordarVieneDePreparar } from '@/lib/codigo-del-link'
 import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
+import { anotarQueVieneDeInstitutos } from '@/lib/aviso-del-instituto'
 import { safeCallbackUrl } from '@/lib/safe-callback-url'
 import { textoDeErrorDeIngreso } from '@/lib/ingreso-error'
 import { esLinkDeInvitacionDeInstituto } from '@/lib/ruta-de-invitacion'
@@ -55,6 +56,9 @@ function IngresoDesdeLaUrl({ conEmail, enApp }: { conEmail: boolean; enApp: bool
   useEffect(() => {
     if (modalidad) guardarModalidadElegida(modalidad)
   }, [modalidad])
+  // ux68: el panel le dice una vez cómo se activa la página del instituto.
+  const origen = params.get('origen')
+  useEffect(() => anotarQueVieneDeInstitutos(origen), [origen])
   return (
     <Ingreso
       rol={esRolElegido(rol) ? rol : null}

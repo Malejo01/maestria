@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 import { GestionDeLaInstitucion } from './gestion-de-la-institucion'
 
 const g = INSTITUCION.gestion
-const AVISO = 'Los cursos del instituto dejan de contar en los totales de la coordinación.'
+const AVISO = 'Los cursos dejan de contar en los totales de la coordinación.'
 
 afterEach(cleanup)
 
@@ -22,7 +22,7 @@ function abrir(conTotales?: boolean) {
 describe('C679', () => {
   it('con la llave, lo avisa además de lo que ya decía', () => {
     const texto = abrir(true)
-    expect(texto).toContain(g.confirmar.detalle)
+    expect(texto).toContain(g.confirmar.detalle(null, true))
     expect(texto).toContain(AVISO)
   })
 

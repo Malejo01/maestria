@@ -1385,8 +1385,8 @@ describe('ShareQuizDialog · L28', () => {
   const GRUPO = { id: 4, name: 'M', join_code: 'ABC234', status: 'open', teacher_program_id: 3, member_count: 0 }
   const OTRO = { id: 8, name: '3.º A', join_code: 'XYZ789', status: 'open', teacher_program_id: 8, member_count: 3, student_count: 3, recibePorLink: true }
   const SIN_LINK = 'Con el plan gratis, el link recibe alumnos en un solo curso: 3.º A. Para sumar este curso, mirá los planes.'
-  const AVISO = 'No les llega a los alumnos de tu curso del instituto. Podés exportarla a Moodle o mandarla a un grupo aparte, con otro link.'
-  const simular = ({ curso = false, existe = false, fallaAsignar = false, delGet = {} as object, fallaRelectura = false } = {}) => {
+  const AVISO = /No les llega a los alumnos de tu curso del instituto/
+  const simular = ({ curso = false, miembros = 0, existe = false, fallaAsignar = false, delGet = {} as object, fallaRelectura = false } = {}) => {
     olvidarLecturas()
     let creado = existe
     const llamadas: string[] = []
@@ -1402,11 +1402,13 @@ describe('ShareQuizDialog · L28', () => {
           return json({ grupo: { id: 4, nombre: 'M', codigo: 'ABC234' } })
         }
         if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
-        if (url.includes('/assignments')) return fallaAsignar ? json({ error: 'No se pudo asignar.' }, 500) : json({ ok: true })
+        if (url.includes('/assignments')) return fallaAsignar ? json({ error: 'No se pudo asignar.' }, 500) : json({ ok: true, ...(curso ? { assignment: { id: 55 } } : {}) })
         if (url === '/api/teacher/classrooms') {
           if (creado && !existe && fallaRelectura) return json({}, 500)
-          return json({ classrooms: creado ? [GRUPO, OTRO] : [OTRO] })
+          return json({ classrooms: creado ? [{ ...GRUPO, member_count: miembros }, OTRO] : [OTRO] })
         }
+        if (url === '/api/teacher/grupos-del-curso') return json({ codigos: curso ? [GRUPO.join_code] : [] })
+        if (url.includes('/assignments') === false && url.startsWith('/api/teacher/grupos')) return json({})
         return json({ alumnos: [] })
       }),
     )
@@ -1440,31 +1442,39 @@ describe('ShareQuizDialog · L28', () => {
     expect(escrituras(llamadas).filter((l) => l.includes('onboarding/grupo'))).toHaveLength(1)
   })
 
-  it('con curso del instituto dice que no le llega y las dos salidas, sin «Va para»', async () => {
-    const llamadas = simular({ curso: true })
-    expect(await screen.findByText(AVISO)).toBeTruthy()
+  const AVISO_SIN_LINK = 'No les llega a los alumnos de tu curso del instituto. Podés exportarla a Moodle o imprimirla.'
+
+  // ux74 (L63) · Ese grupo frena a quien no vino por el link del curso (K9) y las tareas no llegan al curso: no se ofrece mandar.
+  it.each([
+    ['sin grupo', {}],
+    ['con un grupo sin nadie ya creado', { existe: true }],
+    ['con el plan gratis', { delGet: { recibePorLink: false } }],
+    ['con el plan frenando', { delGet: { bloqueo: 'Ya usaste todos los cursos de tu plan.' } }],
+  ])('con curso del instituto, %s: dice que no le llega, con Moodle e imprimir, sin mandar ni crear grupo', async (_, extra) => {
+    const llamadas = simular({ curso: true, ...extra })
+    expect(await screen.findByText(AVISO_SIN_LINK)).toBeTruthy()
     expect(llamadas).toContain('GET /api/teacher/onboarding/grupo?teacherProgramId=3')
-    expect(screen.queryByText(/Va para|Te damos un link/)).toBeNull()
     expect(screen.getByRole('button', { name: /Moodle/ })).toBeTruthy()
-    await boton()
+    expect(screen.getByRole('link', { name: 'Imprimir para los alumnos' }).getAttribute('href')).toMatch(/^\/teacher\/tareas\/\d+\/imprimir-una$/)
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /fechas/ })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/Va para|otro link|Te damos (el|un) link|Pasales el link/)
     expect(escrituras(llamadas)).toEqual([])
   })
 
-  it('con curso del instituto y un grupo aparte ya creado, también lo dice', async () => {
-    simular({ curso: true, existe: true })
-    await boton()
-    expect(screen.getByText(AVISO)).toBeTruthy()
-    expect(screen.queryByText(/Va para/)).toBeNull()
-  })
-
-  const AVISO_SIN_LINK = 'No les llega a los alumnos de tu curso del instituto. Podés exportarla a Moodle.'
-
-  it('L29 (C456) · curso del instituto y plan gratis: el aviso no ofrece otro link y debajo va el de siempre', async () => {
-    simular({ curso: true, delGet: { recibePorLink: false } })
-    await boton()
-    expect(screen.getByText(AVISO_SIN_LINK)).toBeTruthy()
-    expect(screen.getByText(SIN_LINK)).toBeTruthy()
-    expect(document.body.textContent).not.toContain('con otro link')
+  it('con curso del instituto y un grupo con alumnos: se manda a ese grupo, y dice a cuál y que no es el curso del instituto', async () => {
+    const llamadas = simular({ curso: true, existe: true, miembros: 2 })
+    const b = await boton()
+    expect(screen.getByText('Va a M (2 alumnos), no a los de tu curso del instituto.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Imprimir para los alumnos' })).toBeTruthy()
+    fireEvent.click(b)
+    expect(await screen.findByRole('dialog', { name: 'La tarea ya está en M.' })).toBeTruthy()
+    expect(screen.getByText('Pasales el link: entran con la cuenta con la que ya están adentro.')).toBeTruthy()
+    const mensaje = (screen.getByLabelText('Mensaje para WhatsApp') as HTMLTextAreaElement).value
+    expect(mensaje).toContain('/aulas?tarea=')
+    expect(mensaje).toContain('Entrá con la cuenta de siempre.')
+    expect(document.body.textContent).not.toMatch(/se sumaron al curso|en el curso\./)
+    expect(escrituras(llamadas)).toEqual(['POST /api/teacher/classrooms/4/assignments'])
   })
 
   it('sin curso del instituto, como siempre', async () => {

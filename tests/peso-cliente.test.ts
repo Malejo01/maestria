@@ -47,3 +47,15 @@ describe('peso del cliente (LS346)', () => {
     expect(importesDeValor("import type { A } from '@/lib/x-server'\nimport { type B } from '@/lib/y-server'\nimport { C } from '@/lib/z-server'")).toEqual(['@/lib/z-server'])
   })
 })
+
+/**
+ * L62 (LCP de /profes) · Lo que solo /profes baja de más que las otras landings es el aviso de cookies del píxel: sin
+ * framer-motion (~40 KB comprimidos y su evaluación) para una barra que aparece una vez.
+ */
+describe('peso de /profes', () => {
+  it('el píxel y el aviso de cookies no traen framer-motion', () => {
+    for (const f of ['components/publico/pixel-de-meta.tsx', 'components/publico/aviso-de-cookies.tsx']) {
+      expect(importesDeValor(readFileSync(path.join(RAIZ, f), 'utf8')), f).not.toContain('framer-motion')
+    }
+  })
+})

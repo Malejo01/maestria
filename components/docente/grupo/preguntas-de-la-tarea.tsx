@@ -7,7 +7,9 @@ import { TextoConFormulas } from '@/components/docente/texto-con-formulas'
 import { Boton } from '@/components/sistema/boton'
 import { urlDeArmarConClaves } from '@/lib/banco-a-tarea'
 import { pedirJson } from '@/lib/pedir-json'
+import { ID_DE_LO_QUE_ERRO } from '@/lib/preguntas-erradas'
 import { erradasPorLaMitad } from '@/lib/resumen-de-tarea'
+import { urlDeRevisionDelAlumno } from '@/lib/revision-del-alumno'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import type { PreguntaMasErrada } from '@/lib/preguntas-de-la-tarea'
 import { ETIQUETAS_ACCESIBLES, PAGINA_DEL_GRUPO, vocabularioDe, type Vocabulario } from '@/lib/textos'
@@ -25,7 +27,10 @@ export function PreguntasDeLaTarea({
   vocabulario: v = vocabularioDe(null),
   tituloH3 = false,
   alCargar,
+  unicaEntrega,
 }: {
+  /** ux73-3 · Cuando entregó una sola persona: sin preguntas que comparar, se ofrece ver las suyas. */
+  unicaEntrega?: { userId: string; nombre: string }
   /** EQD6.1 · Para el resumen de arriba: cuántas se erraron mucho y la dirección del repaso (si se puede armar). */
   alCargar?: (datos: { erradas: number; repaso: string | null }) => void
   /** EQB25.1 · Bajo un panel titulado con h2, este título es h3 (se ve igual). */
@@ -100,7 +105,13 @@ export function PreguntasDeLaTarea({
         </div>
       )}
       {!preguntas ? null : preguntas.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{particular ? T.vacioParticular : v(T.vacio)}</p>
+        unicaEntrega ? (
+          <Link href={`${urlDeRevisionDelAlumno(unicaEntrega.userId, tareaId)}#${ID_DE_LO_QUE_ERRO}`} className="cuerpo-s inline-flex min-h-11 items-center self-start font-semibold text-accion underline underline-offset-2 hover:text-accion-hover">
+            {T.verLoDeUno(unicaEntrega.nombre)}
+          </Link>
+        ) : (
+          <p className="cuerpo-s text-texto-suave">{particular ? T.vacioParticular : v(T.vacio)}</p>
+        )
       ) : (
         <ol role="list" className="flex flex-col gap-2">
           {preguntas.map((p) => (

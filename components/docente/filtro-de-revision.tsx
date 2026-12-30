@@ -22,14 +22,17 @@ export function VolverALaFicha({ href, alumno }: { href: string; alumno: string 
  * CE5 · El encabezado de la revisión cuando se filtra por un alumno y una tarea: de quién son las respuestas
  * y cómo volver a ver las de todos.
  */
-export function FiltroDeRevision({ alumno, tarea, hayAlgo, erradas = 0, fichaHref }: { alumno: string | null; tarea: string | null; hayAlgo: boolean; erradas?: number; fichaHref?: string }) {
+export function FiltroDeRevision({ alumno, tarea, hayAlgo, erradas = 0, fichaHref, conTitulo = true, hayEnElMedio = false }: { alumno: string | null; tarea: string | null; hayAlgo: boolean; erradas?: number; fichaHref?: string; conTitulo?: boolean; hayEnElMedio?: boolean }) {
   const idDelTitulo = useId()
   const conocido = alumno !== null && tarea !== null
+  // ux73-2 · Si el h1 de la página ya dice de quién y en qué tarea, no se repite.
+  const titulo = conTitulo || !conocido
   return (
-    <section aria-labelledby={idDelTitulo} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>
-      <h2 id={idDelTitulo} className="cuerpo font-bold text-texto">{conocido ? T.titulo(alumno, tarea) : T.sinResultado}</h2>
+    <section aria-labelledby={titulo ? idDelTitulo : undefined} className="space-y-1 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro-de-revision>
+      {titulo && <h2 id={idDelTitulo} className="cuerpo font-bold text-texto">{conocido ? T.titulo(alumno, tarea) : T.sinResultado}</h2>}
       {conocido && !hayAlgo && <p className="cuerpo-s text-texto-suave">{T.vacio(alumno)}</p>}
-      {conocido && erradas > 0 && (
+      {/* ux73-2 · Sin correcciones en el medio, «Lo que erró» está justo debajo: el enlace sobra. */}
+      {conocido && erradas > 0 && hayEnElMedio && (
         <a href={`#${ID_DE_LO_QUE_ERRO}`} className="cuerpo-s flex min-h-11 items-center font-semibold text-accion hover:text-accion-hover hover:underline" data-ir-a-lo-que-erro>
           {T.irALoQueError(erradas)}
         </a>

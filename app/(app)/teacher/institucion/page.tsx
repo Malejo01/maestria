@@ -13,10 +13,11 @@ import { urlDelPedido } from '@/lib/sitio'
 import { TotalesDeLink } from '@/components/institucion/totales-de-link'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
-import { institucionesActivas } from '@/lib/instituciones'
+import { CURSOS_MINIMOS, UMBRAL_DE_ALUMNOS, institucionesActivas } from '@/lib/instituciones'
 import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { totalesDeLink, type TotalesDeLosLinks } from '@/lib/instituciones-totales-link-server'
 import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'
+import { cursosDeLasDocentes } from '@/lib/instituciones-admin-server'
 import { docentesDeLaInstitucion, invitacionesPendientes, vistaDeCoordinacion } from '@/lib/instituciones-server'
 import { INSTITUCION as T, NAVEGACION } from '@/lib/textos'
 import { fechaLargaAR, horaAR } from '@/lib/fecha-ar'
@@ -35,6 +36,17 @@ async function tieneCursosPropios(docenteId: string): Promise<boolean> {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher/institucion', operation: 'cursos-propios' })
     return false
+  }
+}
+
+/** L63 (ux75-1) · Cursos abiertos por docente (la consulta del admin; de acá solo sale la cantidad). null: no se sabe. */
+async function leerCursosPorDocente(institucionId: number): Promise<Map<string, number> | null> {
+  try {
+    const filas = await cursosDeLasDocentes(institucionId)
+    return Array.isArray(filas) ? new Map(filas.map((f) => [f.userId, f.abiertos])) : null
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/institucion', operation: 'cursos-por-docente' })
+    return null
   }
 }
 
@@ -71,6 +83,7 @@ export default async function InstitucionPage() {
   // LS489: después de comprobar que es coordinadora, las listas se leen juntas.
   const [pendientesLeidas, docentesLeidos, conCursosPropios] = await Promise.all([invitacionesPendientes(viewer.id), docentesDeLaInstitucion(viewer.id), tieneCursosPropios(viewer.id)])
   const totales = await leerTotales(viewer.id)
+  const cursosPorDocente = await leerCursosPorDocente(vista.institucion.id)
   const portal = await portalDeLaCoordinacion(vista.institucion.id)
   const materias = portal?.publicado ? await materiasDelPortal(vista.institucion.id) : null
   const pendientes = pendientesLeidas ?? []
@@ -94,7 +107,7 @@ export default async function InstitucionPage() {
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{c.titulo(vista.institucion.nombre)}</h1>
         <p className="cuerpo-s text-texto-suave">{totalesDeLinkActivos() ? c.detalleConTotales : c.detalle}</p>
-        <p className="nota text-texto-suave">{c.soloLectura}</p>
+        {!sinGrupos && <p className="nota text-texto-suave">{c.soloLectura}</p>}
         <p className="nota text-texto-suave">{c.quienHaceQue}</p>
         {(!sinOtrosDocentes || conCursosPropios) && (
           <div className="flex flex-wrap gap-x-4">
@@ -135,7 +148,11 @@ export default async function InstitucionPage() {
       <section key="grupos" aria-labelledby="coordinacion-cursos" className="space-y-3">
         <h2 id="coordinacion-cursos" className="titulo-m text-texto">{c.cursosTitulo}</h2>
         {primeroLosTotales ? (
-          <p className="cuerpo-s text-texto-suave">{c.cursosVacioEnUnaLinea}</p>
+          /* L63 (ux75-4): la línea corta más la explicación de qué es un grupo, siempre. */
+          <div className="space-y-1">
+            <p className="cuerpo-s text-texto-suave">{c.cursosVacioEnUnaLinea}</p>
+            <p className="nota text-texto-suave">{c.cursosVacioConTotales}</p>
+          </div>
         ) : sinGrupos ? (
           <EstadoVacio titulo={c.cursosVacio.titulo} detalle={totales ? c.cursosVacioConTotales : c.cursosVacio.detalle} nivel="h3" />
         ) : (
@@ -172,8 +189,14 @@ export default async function InstitucionPage() {
 
       <GestionDeLaInstitucion
         conTotales={totalesDeLinkActivos()}
+        minimos={{ cursos: CURSOS_MINIMOS, alumnos: UMBRAL_DE_ALUMNOS }}
         invitaciones={pendientes.map((i) => ({ coordinacion: deCoordinacion.includes(i.id), paraQuien: rotulos?.[i.id], id: i.id, creada: T.gestion.pendientes.momento(fecha(i.creadaEl), horaAR(i.creadaEl)), vence: T.gestion.pendientes.momento(fecha(i.venceEl), horaAR(i.venceEl)), vencida: i.estado === 'vencida' }))}
-        docentes={docentes.map((d) => ({ userId: d.userId, nombre: d.nombre, esCoordinacion: d.rol === 'coordinacion' }))}
+        docentes={docentes.map((d) => {
+          const esCoordinacion = d.rol === 'coordinacion'
+          const abiertos = cursosPorDocente ? (cursosPorDocente.get(d.userId) ?? 0) : null
+          // La coordinación que no tiene cursos no lleva «0 cursos abiertos».
+          return { userId: d.userId, nombre: d.nombre, esCoordinacion, cursosAbiertos: esCoordinacion && !abiertos ? null : abiertos }
+        })}
       />
     </div>
   )

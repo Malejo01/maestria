@@ -254,7 +254,7 @@ export function DocentesDelInstituto({
       <ConfirmarAccion
         abierto={porQuitar !== null}
         titulo={g.confirmar.titulo(porQuitar?.nombre ?? '')}
-        detalle={`${g.confirmar.detalleAdmin(porQuitar?.abiertos ?? null)}${conTotales && porQuitar?.abiertos !== 0 ? ` ${g.confirmar.detalleTotales}` : ''}`}
+        detalle={g.confirmar.detalle(porQuitar?.abiertos ?? null, Boolean(conTotales))}
         textoConfirmar={g.confirmar.confirmar}
         textoCancelar={g.confirmar.cancelar}
         textoOcupado={g.confirmar.quitando}

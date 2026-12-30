@@ -10,7 +10,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { cursoCerradoDelLink, materiaDelCursoCerrado } from '@/lib/curso-cerrado-server'
 import { leerPortal } from '@/lib/portal-institucion-server'
 import { cursoAnteriorDe, cursoDelLink, cursosDisponibles, materiaEnElCurso } from '@/lib/cursos-institucion-server'
-import { CURSOS_INSTITUTO as T } from '@/lib/textos'
+import { CURSOS_INSTITUTO as T, PORTAL_VUELTA } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,7 +18,19 @@ export const dynamic = 'force-dynamic'
  * El token del link vale como contraseña mientras no venza ni se renueve: la página no lo manda como `Referer` a nadie (ni a Google
  * al entrar, ni a un link que el instituto ponga). Sin título que lo lleve.
  */
-export const metadata: Metadata = { title: T.sumarse.titulo, referrer: 'no-referrer', robots: { index: false, follow: false } }
+// La vista previa propia (la de la portada dice «Sin cuenta», y este link pide Google). La imagen sale de una ruta sin el token.
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; token: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const vista = { title: T.sumarse.titulo, description: PORTAL_VUELTA.ogBajadaDelCurso }
+  const images = [{ url: `/i/${encodeURIComponent(slug)}/imagen-del-curso`, width: 1200, height: 630, alt: PORTAL_VUELTA.ogSinInstituto }]
+  return {
+    title: T.sumarse.titulo,
+    referrer: 'no-referrer',
+    robots: { index: false, follow: false },
+    openGraph: { type: 'website', locale: 'es_AR', siteName: 'MaestrIA', ...vista, images },
+    twitter: { card: 'summary_large_image', ...vista, images },
+  }
+}
 
 /**
  * BZ2 · `/i/<slug>/c/<token>` — el link de un curso del instituto. Sin cuenta (o con un invitado): «Guardá tu progreso con Google para

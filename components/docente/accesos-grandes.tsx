@@ -21,12 +21,15 @@ export function AccesosGrandes({
   vista,
   crearCurso = false,
   leyendo = false,
+  soloCursosDelInstituto = false,
 }: {
   vista: 'alumnos' | 'grupos' | null
   /** EQB29.2 · Con modalidad curso el segundo acceso es «Crear curso»; null, todavía no se sabe. */
   crearCurso?: boolean | null
   /** C500 · Las materias todavía no se leyeron: esqueleto sin botones (puede que no vayan los accesos). */
   leyendo?: boolean
+  /** L62 (ux74-2) · Tiene cursos del instituto y ninguna materia propia: el segundo y el cuarto acceso van a esos cursos (no tiene grupos). */
+  soloCursosDelInstituto?: boolean
 }) {
   const lista = vista === 'alumnos'
   if (leyendo) {
@@ -51,7 +54,11 @@ export function AccesosGrandes({
           <Acceso href="/teacher?seccion=tareas&armar=1" icono={Sparkles} recorrido="acceso-generar" principal>
             {T.generar}
           </Acceso>
-          {crearCurso === null ? (
+          {soloCursosDelInstituto ? (
+            <Acceso href="/teacher/institucion/cursos" icono={Plus} recorrido="acceso-crear-curso">
+              {vocabularioDe('curso')(CREAR_GRUPO.boton)}
+            </Acceso>
+          ) : crearCurso === null ? (
             <Pendiente />
           ) : crearCurso ? (
             <Acceso href="/teacher?seccion=alumnos&vista=grupos&crear=grupo" icono={Plus} recorrido="acceso-crear-curso">
@@ -65,7 +72,11 @@ export function AccesosGrandes({
           <Acceso href="/teacher?seccion=tareas" icono={ClipboardList} recorrido="acceso-mis-tareas">
             {T.misTareas}
           </Acceso>
-          {vista === null ? (
+          {soloCursosDelInstituto ? (
+            <Acceso href="/teacher/institucion/cursos" icono={Users} recorrido="acceso-mis-cursos">
+              {T.misCursos}
+            </Acceso>
+          ) : vista === null ? (
             <Pendiente />
           ) : (
             <Acceso

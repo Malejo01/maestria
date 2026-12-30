@@ -7,6 +7,8 @@ const sqlMock = vi.hoisted(() => vi.fn())
 // L62-6 · El rótulo de las invitaciones tiene sus tests (l62c): acá, como sin la 094.
 vi.mock('@/lib/rotulo-de-invitacion-server', () => ({ rotulosDeInvitaciones: async () => null }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+// L63 (ux75-1) · El conteo de cursos por docente tiene sus tests (coordinacion.l63d): acá, sin dato, así `sql` es solo de los totales.
+vi.mock('@/lib/instituciones-admin-server', () => ({ cursosDeLasDocentes: async () => null }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'coord' }) }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDisponibles: async () => true, cursosDeLaDocente: async () => [] }))
 vi.mock('@/lib/instituciones-server', () => ({

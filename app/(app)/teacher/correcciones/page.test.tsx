@@ -20,7 +20,7 @@ vi.mock('@/lib/revision-del-alumno-server', () => ({
 
 import CorreccionesPage from './page'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { ANCLAS_DE_CORRECCIONES, ENSAYO } from '@/lib/textos'
+import { ANCLAS_DE_CORRECCIONES, ENSAYO, REVISION_DEL_ALUMNO } from '@/lib/textos'
 
 describe('EQB37.2 · /teacher/correcciones', () => {
   it('con ?alumno=&tarea= filtra en la consulta', async () => {
@@ -209,12 +209,12 @@ describe('L27 · C444 · el título no engaña', () => {
   const h1 = (html: string) => html.match(/<h1[^>]*>(.*?)<\/h1>/)![1]
   const deAna = () => m.intentos.mockResolvedValueOnce({ intentos: new Set([9]), alumno: 'Ana', tarea: 'TP' })
 
-  it('con ?alumno=&tarea= y nada pendiente, «Respuestas de {alumno}»', async () => {
+  it('con ?alumno=&tarea= y nada pendiente, «Respuestas de {alumno} en «{tarea}»»', async () => {
     deAna()
-    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(ENSAYO.correcciones.tituloDe('Ana'))
+    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(REVISION_DEL_ALUMNO.titulo('Ana', 'TP'))
     deAna()
     m.cortas.mockResolvedValueOnce([{ ...corta, marca: { valoracion: 'bien' }, correcta: true, estado: 'revisada' }] as never)
-    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(ENSAYO.correcciones.tituloDe('Ana'))
+    expect(h1(await pagina({ alumno: 'nadia', tarea: '77' }))).toBe(REVISION_DEL_ALUMNO.titulo('Ana', 'TP'))
   })
   it('con pendientes queda igual', async () => {
     deAna()

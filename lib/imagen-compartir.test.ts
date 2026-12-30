@@ -18,6 +18,11 @@ describe('BF1 · imagen para compartir de /, /profes y /precios', () => {
       }
   })
 
+  it('L62 · la marca se lee pegada: partida en dos colores, «IA» recupera el espacio que se pierde entre la «r» y la «I»', () => {
+    const src = readFileSync(join(process.cwd(), 'lib/imagen-compartir.tsx'), 'utf8')
+    expect(src).toMatch(/<span style=\{\{ color: t\.accion, marginLeft: -4 \}\}>IA<\/span>/)
+  })
+
   it('el layout fija metadataBase y la tarjeta grande de Twitter', () => {
     const layout = readFileSync(join(process.cwd(), 'app/layout.tsx'), 'utf8')
     expect(layout).toMatch(/metadataBase: new URL\(urlDelSitio\(\)\)/)

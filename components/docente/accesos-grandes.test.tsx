@@ -81,3 +81,32 @@ describe('EQB29.2 · el segundo acceso según la modalidad', () => {
     expect(container.querySelectorAll('[data-acceso-pendiente]')).toHaveLength(2)
   })
 })
+
+describe('L62 (ux74-2) · quien solo tiene cursos del instituto', () => {
+  it.each(['grupos', 'alumnos', null] as const)('«Mis cursos» va a los cursos del instituto (vista %s)', (vista) => {
+    render(<AccesosGrandes vista={vista} soloCursosDelInstituto />)
+    expect(screen.getByRole('link', { name: 'Mis cursos' }).getAttribute('href')).toBe('/teacher/institucion/cursos')
+    expect(screen.queryByRole('link', { name: 'Mis alumnos' })).toBeNull()
+    cleanup()
+  })
+  it('con materias propias, «Mis cursos» sigue yendo a sus grupos', () => {
+    render(<AccesosGrandes vista="grupos" />)
+    expect(screen.getByRole('link', { name: 'Mis cursos' }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos')
+  })
+})
+
+describe('L62 (ux74-2) · el segundo acceso de quien solo tiene cursos del instituto', () => {
+  it.each([true, false, null])('crea el curso en los cursos del instituto (crearCurso %s)', (crearCurso) => {
+    render(<AccesosGrandes vista="alumnos" crearCurso={crearCurso} soloCursosDelInstituto />)
+    expect(screen.getByRole('link', { name: 'Crear curso' }).getAttribute('href')).toBe('/teacher/institucion/cursos')
+    expect(screen.queryByRole('link', { name: T.agregarAlumno })).toBeNull()
+    cleanup()
+  })
+  it('con materias propias queda igual', () => {
+    render(<AccesosGrandes vista="grupos" crearCurso />)
+    expect(screen.getByRole('link', { name: 'Crear curso' }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=grupos&crear=grupo')
+    cleanup()
+    render(<AccesosGrandes vista="alumnos" />)
+    expect(screen.getByRole('link', { name: T.agregarAlumno }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos&agregar=1')
+  })
+})

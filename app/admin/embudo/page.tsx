@@ -142,17 +142,20 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
         <p className="cuerpo-s text-texto-suave">{idsFiltrados !== null ? F.sinResultados : T.vacio}</p>
       ) : (
         <>
-          <ol id="embudo-pasos" role="list" className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-            {PASOS.map((p) => (
-              <li key={p} className="flex items-center gap-3">
-                <span className="nota w-44 shrink-0 text-texto sm:w-56">{T.pasos[p]}</span>
-                <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
-                  <span className="block h-full rounded-full bg-accion" style={{ width: `${(conteo[p] / total) * 100}%` }} />
-                </span>
-                <span className="nota w-8 shrink-0 text-right tabular-nums text-texto">{conteo[p]}</span>
-              </li>
-            ))}
-          </ol>
+          <section aria-labelledby="embudo-pasos" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+            <h2 id="embudo-pasos" className="cuerpo font-bold text-texto">{T.indice.pasos}</h2>
+            <ol role="list" className="flex flex-col gap-2">
+              {PASOS.map((p) => (
+                <li key={p} className="flex items-center gap-3">
+                  <span className="nota w-44 shrink-0 text-texto sm:w-56">{T.pasos[p]}</span>
+                  <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
+                    <span className="block h-full rounded-full bg-accion" style={{ width: `${(conteo[p] / total) * 100}%` }} />
+                  </span>
+                  <span className="nota w-8 shrink-0 text-right tabular-nums text-texto">{conteo[p]}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
           <section className="rounded-lg border border-borde bg-superficie-tarjeta">
             <h2 id="embudo-trabados" className="cuerpo border-b border-borde px-4 py-3 font-bold text-texto">{T.trabados(trabados.length)}</h2>

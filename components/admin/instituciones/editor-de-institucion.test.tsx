@@ -41,7 +41,7 @@ describe('EditorDeInstitucion', () => {
   it('CZ3b · cada programa muestra su nivel junto a la carrera', () => {
     montar()
     const niveles = [...document.querySelectorAll('[data-nivel-del-programa]')].map((e) => [e.getAttribute('data-nivel-del-programa'), e.textContent])
-    expect(niveles).toEqual([['Superior', 'Tecnicatura A · 1.º año · Superior'], ['Secundario', 'Sin carrera · Sin año · Secundario']])
+    expect(niveles).toEqual([['Superior', 'Tecnicatura A · 1.er año · Superior'], ['Secundario', 'Sin carrera · Sin año · Secundario']])
   })
 
   it('guarda los programas tildados', async () => {

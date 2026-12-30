@@ -591,7 +591,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ma
         {!enDialogo && <ReportarDesdeElCuestionario className="-ml-2" />}
         <p className="nota min-w-[10rem] flex-1 text-texto-suave">
           {/* C496 · Una tarea ya mandada se edita: no hay nada que contar como revisado. */}
-          {!yaMandada && <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>}
+          {!yaMandada && <span data-contador-revisadas>{textoDelContador(revisadas, questions.length, accionFija === 'listo')}</span>}
           {editadas > 0 && `${yaMandada ? '' : ' · '}${REVISA_Y_APROBA.editadas(editadas)}`}
         </p>
 

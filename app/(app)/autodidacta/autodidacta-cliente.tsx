@@ -254,7 +254,7 @@ interface Leido {
   materia?: string
 }
 
-/** L6 · `vacia`: sin materias, el formulario es el estado vacío y lleva su título («Todavía no subiste ninguna materia») y el para qué. */
+/** L6 · `vacia`: sin materias, el formulario es el estado vacío y lleva su título («Contanos qué rendís») y el para qué. */
 function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }: { vacia?: boolean; puedeAgregar?: boolean; conDetalle?: boolean }) {
   // CD3: con al menos una materia, el formulario se pliega a un botón: la lista es lo primero que se ve.
   const [abierto, setAbierto] = useState(false)
@@ -420,6 +420,8 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
   // CG7b: una sola explicación, la primera que falta (programa, temas, fecha).
   const falta = primeraQueFalta({ leido: !!leido, sinTemas, conFecha: !!fecha })
   // CQ2 · Con el tope lleno, el enlace se cambia por el texto, en un bloque de la misma altura (sin salto).
+  // L63-3: sin materias, un solo principal y es el próximo paso (elegir el programa, usar los temas escritos o crear).
+  const primerPaso = vacia && !leido
   if (!vacia && !abierto && !puedeAgregar)
     return (
       <p role="note" className="cuerpo-s flex min-h-11 items-center text-texto-suave" data-tope-de-materias="">
@@ -442,7 +444,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
         <span id="programa-titulo" className="cuerpo-s block font-semibold text-texto">
           {T.programa}
         </span>
-        <ArchivoDelPrograma key={vueltaDelArchivo} onElegido={leer} onAviso={setErrorDeLectura} describedBy="programa-titulo" deshabilitado={leyendo || creando} />
+        <ArchivoDelPrograma key={vueltaDelArchivo} onElegido={leer} onAviso={setErrorDeLectura} describedBy="programa-titulo" deshabilitado={leyendo || creando} principal={primerPaso && !escribiendo} />
         {errorDeLectura && (
           <p role="alert" className="cuerpo-s text-flojo">
             {errorDeLectura}
@@ -498,7 +500,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
                 {errorDeTemas}
               </p>
             )}
-            <Boton type="button" variante="secundario" disabled={creando || leyendo} onClick={() => usarTemas()}>
+            <Boton type="button" variante={primerPaso ? 'principal' : 'secundario'} disabled={creando || leyendo} onClick={() => usarTemas()}>
               {T.escribirTemas.usar}
             </Boton>
           </div>
@@ -588,6 +590,7 @@ function NuevaMateria({ vacia = false, puedeAgregar = true, conDetalle = false }
       )}
       <Boton
         type="submit"
+        variante={primerPaso ? 'secundario' : 'principal'}
         disabled={!leido || !fecha || creando || sinTemas}
         aria-describedby={falta === 'temas' ? 'crear-materia-sin-temas' : (falta === 'programa' || falta === 'fecha') && !creando ? 'crear-materia-falta' : undefined}
       >

@@ -1,6 +1,52 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { costoPorAngulo, leerGasto, pagosPorDiaYPlan, registrosPorUtm, ventanaDelResumen, TOPE_POR_DOCENTE } from '@/lib/resumen-del-lunes'
+import { costoPorAngulo, decisionN4, leerGasto, pagosPorDiaYPlan, registrosPorUtm, ventanaDelResumen, TOPE_POR_DOCENTE } from '@/lib/resumen-del-lunes'
+
+/** L63-4 · La cuenta de N4: ¿MaestrIA ya se paga la mitad de su anuncio? */
+describe('decisionN4', () => {
+  const semana = { desde: '2027-01-11', hasta: '2027-01-17' }
+  const gasto = { a1: 7000, a2: 7000, a3: 7000 }
+  const docente = (monto: number) => ({ plan: 'particular', monto })
+  const pase = (monto: number) => ({ plan: 'pase_alumno', monto })
+  const n4 = (pagos: { plan: string; monto: number }[] | null, g: Record<string, number> = gasto, ventana = semana) => decisionN4({ ventana, gasto: g, pagos })
+
+  it('la mitad justa alcanza', () => {
+    const r = n4([docente(10500)])
+    expect(r.estado).toBe('se-suman')
+    expect(r.linea).toBe('N4: pagos $10500 (de docentes $10500), gasto de MaestrIA $21000, 50 %. Llega a la mitad: se suman $3000 por día para autodidactas (antes, K1–K4 y /alumnos publicados).')
+  })
+  it('un peso menos no, y no lo redondea a 50 %', () => {
+    const r = n4([docente(10499)])
+    expect(r.estado).toBe('no-llega')
+    expect(r.linea).toContain('49 %. No llega a la mitad: no se suman. Si quedó muy por debajo, preguntarle a Mauro.')
+  })
+  it('si solo llega contando los pases de alumno, lo decide Mauro', () => {
+    const r = n4([docente(5000), pase(6000)])
+    expect(r.estado).toBe('preguntar')
+    expect(r.linea).toContain('(de docentes $5000)')
+    expect(r.linea).toContain('preguntarle a Mauro')
+  })
+  it.each<[string, Record<string, number>]>([
+    ['falta un ángulo', { a1: 7000, a2: 7000 }],
+    ['sin gasto', {}],
+    ['todo en cero', { a1: 0, a2: 0, a3: 0 }],
+  ])('%s: no decide', (_, g) => {
+    const r = n4([docente(99999)], g)
+    expect(r.estado).toBe('sin-datos')
+    expect(r.linea).toContain('--gasto')
+  })
+  it('sin la tabla de pagos no decide', () => {
+    expect(n4(null).estado).toBe('sin-datos')
+  })
+  it('otra semana no decide nada', () => {
+    const r = n4([docente(99999)], gasto, { desde: '2027-01-18', hasta: '2027-01-24' })
+    expect(r.estado).toBe('otra-semana')
+    expect(r.linea).toContain('--desde=2027-01-11 --hasta=2027-01-17')
+  })
+  it('el script la imprime', () => {
+    expect(readFileSync('scripts/qa/resumen-del-lunes.ts', 'utf8')).toContain('decisionN4(')
+  })
+})
 
 /** L62-4 · El resumen de los lunes: lo que se decide sin base. */
 describe('leerGasto', () => {

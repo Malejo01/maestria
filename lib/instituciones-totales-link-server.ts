@@ -2,11 +2,8 @@ import { sql } from '@/lib/db'
 import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
 import { CONSENTIMIENTO_CURSO_VERSION_TOTALES } from '@/lib/cursos-institucion'
 import { cursosDisponibles } from '@/lib/cursos-institucion-server'
-import { UMBRAL_DE_ALUMNOS } from '@/lib/instituciones'
+import { CURSOS_MINIMOS, UMBRAL_DE_ALUMNOS } from '@/lib/instituciones'
 import { miInstitucion } from '@/lib/instituciones-server'
-
-/** L59 (K6) · Con menos cursos que lleguen al mínimo no sale ningún número. */
-const CURSOS_MINIMOS = 3
 
 /**
  * L40-d (H5) · Los totales de los cursos con link, para la coordinación. ÚNICA lectura de la coordinación sobre esos cursos, y solo

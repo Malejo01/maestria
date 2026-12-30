@@ -39,6 +39,8 @@ export interface AlumnoDeLaSemana {
   temaMasFlojo: string | null
   /** EQD1.3: la materia de ese tema, solo si el alumno tiene más de una. */
   temaMasFlojoMateria?: string
+  /** L62 (ux73-1) · Con qué materia se arma el repaso de ese tema (lib/alumnos-docente.ts); null: la elige la docente. */
+  materiaParaArmar?: number | null
   /** AM7c · Lo agregó el docente pero todavía no entró con su link: «Camila todavía no entró», no «no practicó». */
   todaviaNoEntro?: boolean
   /** AQ2 · Tareas que tiene a la vista esta semana (abiertas, o vencidas en los últimos 7 días) y cuántas de ésas ya entregó. Ausente: no se sabe. */

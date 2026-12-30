@@ -952,6 +952,18 @@ export interface Sugerencia {
   materia?: string
 }
 
+/** Con qué materia se arma la tarea del tema flojo; null: no se sabe y la elige la docente. */
+export function materiaDelTemaFlojo(fila: Pick<FilaAlumno, 'temaMasFlojoMateria' | 'temaMasFlojoMateriaId'> & { materias: readonly { id: number; nombre: string }[] }): number | null {
+  // EQC9.1 · Con varias materias no se sabe de cuál es el tema: la elige la docente al armar.
+  // EQD1.3: con varias, la materia del tema flojo. La única solo sirve si el tema es de ella.
+  const delTema = fila.temaMasFlojoMateria
+  if (fila.materias.length === 1 && (!delTema || claveDeMateria(delTema) === claveDeMateria(fila.materias[0].nombre))) return fila.materias[0].id
+  return fila.temaMasFlojoMateriaId ?? null
+}
+
+/** El armado de una tarea, con la materia elegida si se sabe («Armar tarea» de Alumnos y «Armar un repaso» de «Hoy»). */
+export const rutaParaArmarTarea = (materiaId: number | null | undefined) => `/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`
+
 /**
  * La sugerencia que cierra el listado. UNA sola: si todo sugiere, nada sugiere.
  *
@@ -961,13 +973,6 @@ export interface Sugerencia {
  * cuando no hace falta enseña a ignorarlo.
  */
 export function elegirSugerencia(filas: FilaAlumno[], ahora: Date): Sugerencia | null {
-  // EQC9.1 · Con varias materias no se sabe de cuál es el tema: la elige la docente al armar.
-  // EQD1.3: con varias, la materia del tema flojo. La única solo sirve si el tema es de ella.
-  const unicaMateria = (fila: FilaAlumno) => {
-    const delTema = fila.temaMasFlojoMateria
-    if (fila.materias.length === 1 && (!delTema || claveDeMateria(delTema) === claveDeMateria(fila.materias[0].nombre))) return fila.materias[0].id
-    return fila.temaMasFlojoMateriaId ?? null
-  }
   const laMateria = (fila: FilaAlumno) => (fila.temaMasFlojoMateria ? { materia: fila.temaMasFlojoMateria } : {})
   const conActividad = filas.filter((fila) => fila.userId && fila.ultimaVez)
 
@@ -983,7 +988,7 @@ export function elegirSugerencia(filas: FilaAlumno[], ahora: Date): Sugerencia |
       nombre: elegido.fila.nombre,
       dias: elegido.dias,
       tema: elegido.fila.temaMasFlojo,
-      materiaId: unicaMateria(elegido.fila),
+      materiaId: materiaDelTemaFlojo(elegido.fila),
       ...laMateria(elegido.fila),
     }
   }
@@ -995,7 +1000,7 @@ export function elegirSugerencia(filas: FilaAlumno[], ahora: Date): Sugerencia |
     nombre: conFlojo.nombre,
     dias: null,
     tema: conFlojo.temaMasFlojo,
-    materiaId: unicaMateria(conFlojo),
+    materiaId: materiaDelTemaFlojo(conFlojo),
     ...laMateria(conFlojo),
   }
 }

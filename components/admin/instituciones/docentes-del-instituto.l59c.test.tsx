@@ -31,8 +31,8 @@ describe('O1', () => {
   })
 
   it.each([
-    [2, 'Se cierran 2 cursos para siempre'],
-    [1, 'Se cierra 1 curso para siempre'],
+    [2, 'Se cierran 2 cursos del instituto para siempre'],
+    [1, 'Se cierra 1 curso del instituto para siempre'],
     [0, 'No tiene cursos abiertos en el instituto'],
     [undefined, 'Sus cursos del instituto se cierran para siempre'],
   ])('con %s cursos abiertos lo dice antes de quitar', (n, frase) => {
@@ -40,7 +40,7 @@ describe('O1', () => {
   })
 
   it('con la llave de totales suma el aviso de C679', () => {
-    expect(abrir(una(2), true)).toContain(g.confirmar.detalleTotales)
+    expect(abrir(una(2), true)).toContain(g.confirmar.detalle(2, true))
   })
 
   it('al confirmar pega en la ruta de admin y recarga', async () => {

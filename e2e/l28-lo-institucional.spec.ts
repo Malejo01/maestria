@@ -4,7 +4,7 @@ import { contenido, entrarConId, sqlDeStaging } from './ayudas'
 import { sinPrimeraVez } from './ar1-ayudas'
 import { esperarHidratacion } from './az-ayudas'
 import { BASE } from './base'
-import { COMPARTIR_TAREA, CURSO_POR_LINK, CURSOS_INSTITUTO as C, INSTITUCION as I, vocabularioDe } from '../lib/textos'
+import { COMPARTIR_TAREA, TAREA_IMPRESA, CURSO_POR_LINK, CURSOS_INSTITUTO as C, INSTITUCION as I, vocabularioDe, PLAN } from '../lib/textos'
 
 /**
  * L28 · Lo institucional se entiende (docs/tandas/tanda-l28-lo-institucional-se-entiende-2026-12-27.md), a 390 y 1280. Sin IA.
@@ -181,7 +181,8 @@ for (const ancho of ANCHOS) {
     const arriba = (await invitar.boundingBox())!
     const abajo = (await grupos.boundingBox())!
     expect(arriba.y + arriba.height, '«Invitar» arriba de «Grupos de la institución»').toBeLessThanOrEqual(abajo.y)
-    await expect(pantalla.getByText(I.coordinacion.cursosVacio.detalle)).toBeVisible()
+    // El detalle cambia con la llave de totales (MAESTRIA_COORDINACION_TOTALES_LINK) del servidor que se esté probando.
+  await expect(pantalla.getByText(I.coordinacion.cursosVacio.detalle).or(pantalla.getByText(I.coordinacion.cursosVacioConTotales))).toBeVisible()
     await expect(pantalla.getByRole('heading', { name: I.coordinacion.temasTitulo })).toHaveCount(0)
     await sinDesborde(coord, `coordinación ${ancho}`)
   })
@@ -277,7 +278,9 @@ for (const ancho of ANCHOS) {
     await tarjeta.getByRole('button', { name: /^Mandar/ }).click()
     const dialogo = docente.getByRole('dialog', { name: COMPARTIR_TAREA.mandar.titulo })
     await expect(dialogo.getByText(COMPARTIR_TAREA.mandar.cursoDelInstituto)).toBeVisible({ timeout: 60_000 })
-    await expect(dialogo.getByRole('button', { name: COMPARTIR_TAREA.mandar.boton, exact: true })).toBeEnabled()
+    // ux74 (L63): no se ofrece mandar; quedan imprimir y Moodle.
+    await expect(dialogo.getByRole('link', { name: TAREA_IMPRESA.abrir, exact: true })).toBeVisible()
+    await expect(dialogo.getByRole('button', { name: COMPARTIR_TAREA.mandar.boton, exact: true })).toHaveCount(0)
     await sinDesborde(docente, `mandar ${ancho}`)
     await docente.keyboard.press('Escape')
     await expect(dialogo).toHaveCount(0)
@@ -298,22 +301,24 @@ for (const ancho of ANCHOS) {
     expect(await gruposDeLaDocente(GRATIS), 'sigue solo el grupo sembrado').toBe(1)
   })
 
-  test(`8 · ${ancho} · cupo de cursos lleno: el texto aparece al abrir y no hay botón de mandar`, async () => {
+  test(`8 · ${ancho} · cupo de cursos lleno: al abrir sale la pantalla de límite y no hay botón de mandar`, async () => {
     const lectura = cupo.waitForResponse((r) => r.url().includes('/api/teacher/onboarding/grupo?') && r.request().method() === 'GET')
-    const { dialogo, posts } = await abrirMandar(cupo, ancho)
+    const { posts } = await abrirMandar(cupo, ancho)
     const { bloqueo } = (await (await lectura).json()) as { bloqueo?: string }
     expect(bloqueo, 'el GET trae el texto del cupo').toBeTruthy()
-    await expect(dialogo.getByRole('alert')).toHaveText(bloqueo!, { timeout: 60_000 })
-    await expect(dialogo.getByRole('button', { name: COMPARTIR_TAREA.mandar.boton, exact: true })).toHaveCount(0)
+    // C597: la pantalla de límite reemplaza al diálogo de mandar y toma su título.
+    const limite = cupo.getByRole('dialog', { name: PLAN.limite.tituloSinCursos })
+    await expect(limite.getByText(bloqueo!)).toBeVisible({ timeout: 60_000 })
+    await expect(limite.getByRole('button', { name: COMPARTIR_TAREA.mandar.boton, exact: true })).toHaveCount(0)
     await sinDesborde(cupo, `cupo ${ancho}`)
     await cupo.keyboard.press('Escape')
-    await expect(dialogo).toHaveCount(0)
+    await expect(limite).toHaveCount(0)
     expect(posts).toEqual([])
     expect(await gruposDeLaDocente(CUPO)).toBe(1)
   })
 }
 
-test('9 · al confirmar «Mandar» se crea un solo grupo', async () => {
+test('9 · ux74: en la materia de un curso del instituto no hay cómo crear un grupo', async () => {
   await docente.setViewportSize({ width: 1280, height: 844 })
   await docente.goto('/teacher?seccion=tareas')
   await esperarHidratacion(docente)
@@ -321,7 +326,6 @@ test('9 · al confirmar «Mandar» se crea un solo grupo', async () => {
   await tarjeta.getByRole('button', { name: /^Mandar/ }).click()
   const dialogo = docente.getByRole('dialog', { name: COMPARTIR_TAREA.mandar.titulo })
   await expect(dialogo.getByText(COMPARTIR_TAREA.mandar.cursoDelInstituto)).toBeVisible({ timeout: 60_000 })
-  await dialogo.getByRole('button', { name: COMPARTIR_TAREA.mandar.boton, exact: true }).click()
-  await expect.poll(gruposDeLaDocente, { timeout: 60_000 }).toBe(1)
-  await expect(docente.getByRole('dialog').locator('input[readonly]')).toHaveValue(/\/aula\//, { timeout: 60_000 })
+  await expect(dialogo.getByRole('button', { name: COMPARTIR_TAREA.mandar.boton, exact: true })).toHaveCount(0)
+  expect(await gruposDeLaDocente()).toBe(0)
 })

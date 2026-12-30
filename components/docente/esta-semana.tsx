@@ -14,7 +14,7 @@ import { aQuienSaludar, armarMensaje, linkDeWhatsApp, linkParaRecordar } from '@
 import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
-import { temaCorto } from '@/lib/alumnos-docente'
+import { rutaParaArmarTarea, temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { ESTA_SEMANA as T, ETIQUETAS_ACCESIBLES, MIS_ALUMNOS, vocabularioDe, ESTA_SEMANA_SIN_FALTANTES, TEMA_CON_MATERIA, CURSO_DEL_INSTITUTO } from '@/lib/textos'
@@ -103,7 +103,7 @@ export function EstaSemana({
       <EstadoVacio
         data-esta-semana-vacia="sin-alumnos"
         titulo={T.titulo}
-        detalle={T.vacio.detalle}
+        detalle={datos.linkSinEntradas ? T.vacio.conTarea[modalidad === 'curso' ? 'curso' : 'particular'] : T.vacio.detalle}
         accion={
           sinAgregar ? undefined : (
             <Boton asChild>
@@ -332,9 +332,16 @@ function FilaAlumno({ fila }: { fila: FilaDeLaSemana }) {
         )}
       </div>
       {fila.temaMasFlojo && (
-        <p className="nota shrink-0 text-texto-suave">
-          {T.leFalta}: <span className="font-semibold text-flojo">{TEMA_CON_MATERIA(temaCorto(fila.temaMasFlojo), fila.temaMasFlojoMateria)}</span>
-        </p>
+        <div className="flex shrink-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+          <p className="nota text-texto-suave">
+            {T.leFalta}: <span className="font-semibold text-flojo">{TEMA_CON_MATERIA(temaCorto(fila.temaMasFlojo), fila.temaMasFlojoMateria)}</span>
+          </p>
+          <Boton asChild variante="secundario">
+            <Link href={rutaParaArmarTarea(fila.materiaParaArmar)} aria-label={ETIQUETAS_ACCESIBLES.conContexto(T.armarRepaso, fila.nombre)}>
+              {T.armarRepaso}
+            </Link>
+          </Boton>
+        </div>
       )}
     </li>
   )

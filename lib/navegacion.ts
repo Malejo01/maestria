@@ -33,6 +33,10 @@ export interface QuienMira {
   inicio?: PerfilDeInicio | null
   /** BJ3 · Qué tiene el alumno (grupos / sólo materias para el examen / nada). Sin dato, la barra de siempre. */
   contextoAlumno?: ContextoAlumno | null
+  /** L62 (ux74-2) · Docente con cursos del instituto y ninguna materia propia: su pestaña son esos cursos. Sin dato, la de siempre. */
+  soloCursosDelInstituto?: boolean
+  /** L63 (ux75-1) · Coordinación que no da clases (ni cursos ni materias propias): sin «Cursos» ni «Alumnos». */
+  soloCoordina?: boolean
 }
 
 export type IconoNav = 'inicio' | 'personas' | 'libro' | 'tarea' | 'lapiz' | 'avance'
@@ -48,6 +52,8 @@ export interface EntradaNav {
 export type SeccionDocente = 'hoy' | 'alumnos' | 'materias' | 'tareas'
 
 export const SECCION_DOCENTE_POR_DEFECTO: SeccionDocente = 'hoy'
+
+const RUTA_CURSOS_DEL_INSTITUTO = '/teacher/institucion/cursos'
 
 /**
  * BJ3 · La barra del alumno. La primera entrada es «Mis tareas» (/aulas), salvo para quien no tiene grupos y sí
@@ -75,7 +81,7 @@ export function navDelAlumno(contexto?: ContextoAlumno | null, conMaterias: bool
  * «Alumnos» (perfil alumnos), «Cursos» (perfil cursos) o las dos entradas
  * (perfil ambos). Sin preferencia, el perfil sale de la modalidad.
  */
-export function navDelDocente(modalidad: Modalidad | null | undefined, inicio?: PerfilDeInicio | null): EntradaNav[] {
+export function navDelDocente(modalidad: Modalidad | null | undefined, inicio?: PerfilDeInicio | null, soloCursosDelInstituto = false, soloCoordina = false): EntradaNav[] {
   const perfil = perfilEfectivo(modalidad, inicio)
   const alumnos: EntradaNav = {
     id: 'alumnos',
@@ -89,7 +95,9 @@ export function navDelDocente(modalidad: Modalidad | null | undefined, inicio?: 
     href: '/teacher?seccion=alumnos&vista=grupos',
     icono: 'personas',
   }
-  const destinos = perfil === 'ambos' ? [alumnos, cursos] : perfil === 'cursos' ? [cursos] : [alumnos]
+  const propios = perfil === 'ambos' ? [alumnos, cursos] : perfil === 'cursos' ? [cursos] : [alumnos]
+  // Sin materias no hay grupos propios: el listado estaría vacío aunque sus cursos tengan alumnos.
+  const destinos = soloCoordina ? [] : soloCursosDelInstituto ? [{ ...cursos, id: 'alumnos', href: RUTA_CURSOS_DEL_INSTITUTO }] : propios
   return [
     { id: 'hoy', etiqueta: NAVEGACION.docente.hoy, href: '/teacher', icono: 'inicio' },
     ...destinos,
@@ -156,7 +164,7 @@ export function resolverCaparazon(quien: QuienMira | null, pathname: string): Ca
 
   if (quien.rol === 'DOCENTE') {
     if (esRutaDocente(pathname) || esRutaNeutral(pathname)) {
-      return { contexto: 'docente', entradas: navDelDocente(quien.modalidad, quien.inicio), vistaPrevia: false, campanita: 'docente' }
+      return { contexto: 'docente', entradas: navDelDocente(quien.modalidad, quien.inicio, quien.soloCursosDelInstituto, quien.soloCoordina), vistaPrevia: false, campanita: 'docente' }
     }
     return { contexto: 'alumno', entradas: navDelAlumno(), vistaPrevia: true, campanita: null }
   }
@@ -194,9 +202,12 @@ export function entradaActiva(
     ambos?: { modalidad: Modalidad | null | undefined }
     /** BJ3: con «Mis materias» en la barra, /autodidacta (y /aulas, su vacío) la marcan a ella. */
     contextoAlumno?: ContextoAlumno | null
+    /** L62 (ux74-2) · Con su pestaña en los cursos del instituto, esa pantalla la marca. */
+    soloCursosDelInstituto?: boolean
   } = {},
 ): string | null {
   if (contexto === 'docente') {
+    if (pistas.soloCursosDelInstituto && pathname === RUTA_CURSOS_DEL_INSTITUTO) return 'alumnos'
     if (!esRutaDocente(pathname) || esPantallaDeInstitucion(pathname)) return null
     // W1: el banco y la revisión de una tarea cuelgan de "Tareas".
     if (pathname === '/teacher/banco' || pathname.startsWith('/teacher/banco/') || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'

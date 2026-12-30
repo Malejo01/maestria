@@ -37,7 +37,7 @@ describe('/cursos (M2)', () => {
     expect(screen.queryByRole('button')).toBeNull()
     const link = enlace(container)
     expect(link.pathname).toBe('/sign-in')
-    expect(Object.fromEntries(link.searchParams)).toEqual({ rol: 'docente', callbackUrl: '/teacher', origen: 'cursos' })
+    expect(Object.fromEntries(link.searchParams)).toEqual({ rol: 'docente', callbackUrl: '/teacher', origen: 'cursos', modalidad: 'curso' })
   })
 
   it('lleva las UTM, y el canal de la URL si trae uno', () => {

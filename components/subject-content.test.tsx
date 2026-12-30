@@ -309,6 +309,8 @@ describe('SubjectContent · BO5, las preguntas que llegan del Banco', () => {
     await waitFor(() => expect(screen.getByText('Del banco: 2')).toBeTruthy())
     expect(String(fetchMock.mock.calls[0][0])).toBe('/api/teacher/banco?materia=5&claves=1%3A0%2Cg%3A5')
     expect(screen.getByText('Cargamos las 2 preguntas de tu banco. La tarea se arma con ellas, sin IA. Si querés más, sumá del Banco.')).toBeTruthy()
+    // ux73: ya están cargadas, no se pregunta si quiere usar el banco.
+    expect(screen.queryByText('¿Querés usar preguntas de tu banco?')).toBeNull()
   })
   it('EQB3.4 · con las del Banco enteras: «Armar la tarea» va a Revisá y aprobá sin llamar a la generación', async () => {
     tienda.query = 'armar=1&banco=1&preguntas=1:0&preguntas=g:5'

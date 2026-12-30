@@ -573,7 +573,7 @@ export function RevisarCuestionario({
                     <div className="min-w-0 flex-1">
                       {llegaron > 0 && (
                         <p data-contador-revisadas className="nota text-texto-suave">
-                          {textoDelContador(revisadas, llegaron)}
+                          {textoDelContador(revisadas, llegaron, true)}
                         </p>
                       )}
                       {motivoDeEspera && (

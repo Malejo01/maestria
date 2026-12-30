@@ -8,7 +8,7 @@ import { CURSOS_LANDING, INSTITUTOS_LANDING } from '../lib/textos'
  * aceptado el consentimiento en /profes. No escribe nada ni usa IA.
  *
  * El llamado de /cursos es el alta de docente, con su `origen` y las UTM de la URL. El de /institutos, con
- * `MAESTRIA_WHATSAPP_CONTACTO` en el servidor es WhatsApp; sin ella, el mail de contacto (ux68).
+ * `MAESTRIA_WHATSAPP_CONTACTO` en el servidor es WhatsApp; sin ella, «Probalo con tu equipo» (el alta, con su `origen`).
  * El pedido a Meta solo puede fallar si el servidor tiene `META_PIXEL_ID` (ficticio): con E2E_META_PIXEL_ID se exige además
  * que /profes sí lo pida, para que «ninguno» en las otras diga algo.
  *
@@ -20,7 +20,7 @@ const UTM = { utm_source: 'instagram', utm_medium: 'paid', utm_campaign: 'eqa-l6
 
 const PAGINAS = [
   { ruta: '/cursos', origen: 'cursos', titulo: CURSOS_LANDING.titulo, boton: CURSOS_LANDING.empezar },
-  { ruta: '/institutos', origen: 'institutos', titulo: INSTITUTOS_LANDING.titulo, boton: INSTITUTOS_LANDING.escribinosPorEmail },
+  { ruta: '/institutos', origen: 'institutos', titulo: INSTITUTOS_LANDING.titulo, boton: INSTITUTOS_LANDING.probar },
 ]
 
 for (const ancho of [390, 1280]) {
@@ -54,9 +54,6 @@ for (const ancho of [390, 1280]) {
       const href = (await llamados.getAttribute('href')) ?? ''
       if (p.ruta === '/institutos' && href.startsWith('https://wa.me/')) {
         await expect(llamados).toContainText(INSTITUTOS_LANDING.escribinos)
-      } else if (p.ruta === '/institutos') {
-        await expect(llamados).toHaveText(p.boton)
-        expect(href).toMatch(/^mailto:/)
       } else {
         await expect(llamados).toHaveText(p.boton)
         // Las UTM se suman en el navegador, después de hidratar.
@@ -65,7 +62,7 @@ for (const ancho of [390, 1280]) {
             const u = new URL((await llamados.getAttribute('href'))!, BASE)
             return { ruta: u.pathname, ...Object.fromEntries(u.searchParams) }
           })
-          .toEqual({ ruta: '/sign-in', rol: 'docente', callbackUrl: '/teacher', origen: p.origen, ...UTM })
+          .toEqual({ ruta: '/sign-in', rol: 'docente', callbackUrl: '/teacher', origen: p.origen, ...(p.ruta === '/cursos' ? { modalidad: 'curso' } : {}), ...UTM })
       }
 
       await page.waitForLoadState('networkidle')

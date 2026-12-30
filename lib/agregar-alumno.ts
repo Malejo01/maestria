@@ -2,7 +2,7 @@ import type { Nivel } from '@/lib/types'
 import { canonicalGrado, extractGradoNumber, GRADOS_POR_NIVEL } from '@/lib/grado'
 import { esFechaDeExamenRazonable, esFechaValida, LARGO_MAXIMO_OTRO, leerPreparacion, type Preparacion } from '@/lib/preparacion'
 import { LARGO_MAXIMO_NOMBRE_DE_MATERIA, leerMateriaPendiente, NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
-import { AGREGAR_ALUMNO, FICHA_PREPARACION } from '@/lib/textos'
+import { AGREGAR_ALUMNO, anioDeCursada, FICHA_PREPARACION } from '@/lib/textos'
 import { tieneControles } from '@/lib/texto-de-campo'
 
 /**
@@ -17,7 +17,7 @@ export const LARGO_MAXIMO_NOMBRE_DE_ALUMNO = 80
 /** Cómo se lee un año en el modal: «3.º año». Lo que no se puede leer, tal cual. */
 export function etiquetaDeGrado(grado: string): string {
   const numero = extractGradoNumber(grado)
-  return numero === null ? grado : `${numero}.º año`
+  return numero === null ? grado : anioDeCursada(numero)
 }
 
 export type MateriaDelDocente = { id: number; nombre: string; nivel: Nivel | null; grado: string | null }

@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 import { AUTODIDACTA as T } from '@/lib/textos'
+import { cn } from '@/lib/utils'
 
 /**
  * BK1: el selector de archivo del programa de una materia («Me preparo solo»).
@@ -17,6 +18,7 @@ export function ArchivoDelPrograma({
   onAviso,
   describedBy,
   deshabilitado = false,
+  principal = false,
 }: {
   onElegido: (archivo: File) => void
   /** Recibe el aviso de peso (el archivo no se sube). */
@@ -25,6 +27,8 @@ export function ArchivoDelPrograma({
   describedBy?: string
   /** Mientras se lee o se crea la materia, no se puede cambiar el archivo. */
   deshabilitado?: boolean
+  /** L63-3: es el próximo paso de la pantalla; se dibuja como el botón principal. */
+  principal?: boolean
 }) {
   const id = useId()
   const [nombre, setNombre] = useState<string | null>(null)
@@ -53,7 +57,10 @@ export function ArchivoDelPrograma({
       />
       <label
         htmlFor={id}
-        className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-control bg-superficie-tarjeta px-3 font-bold text-texto hover:border-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        className={cn(
+          'cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border px-3 font-bold peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50',
+          principal ? 'border-accion bg-accion text-texto-sobre-accion hover:bg-accion-hover' : 'border-borde-control bg-superficie-tarjeta text-texto hover:border-texto',
+        )}
       >
         {T.elegirPrograma}
       </label>

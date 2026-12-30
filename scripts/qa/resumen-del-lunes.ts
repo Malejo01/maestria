@@ -6,7 +6,7 @@ import { cohortesPorSemanaYCanal } from '../../lib/embudo-hitos'
 import { docentesConHitos } from '../../lib/embudo-hitos-server'
 import { cohortesDePublico, PASOS_AUTODIDACTA, PASOS_DE_CURSO, type PasoDePublico, type PersonaDelPublico } from '../../lib/embudo-publicos'
 import { autodidactasDelEmbudo, docentesDeCursoDelEmbudo } from '../../lib/embudo-publicos-server'
-import { costoPorAngulo, leerGasto, pagosPorDiaYPlan, registrosPorUtm, ventanaDelResumen, TOPE_POR_DOCENTE } from '../../lib/resumen-del-lunes'
+import { costoPorAngulo, decisionN4, leerGasto, pagosPorDiaYPlan, registrosPorUtm, ventanaDelResumen, TOPE_POR_DOCENTE } from '../../lib/resumen-del-lunes'
 import { lunesDe } from '../../lib/aviso-semanal'
 
 /**
@@ -62,6 +62,7 @@ async function run() {
   tablaDePublico('Docentes de curso', deCurso, PASOS_DE_CURSO, desdeSemana)
 
   console.log(`\n── Pagos aprobados, del ${ventana.desde} al ${ventana.hasta} (sin canjes en $0 ni cuentas de admin)`)
+  let aprobados: { dia: string; plan: string; monto: number }[] | null = null
   try {
     const crudos = (await sql`
       SELECT (p.acreditado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS dia, p.plan, p.monto, u.email
@@ -69,13 +70,17 @@ async function run() {
       WHERE p.estado = 'aprobado' AND p.monto > 0
         AND (p.acreditado_el AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN ${ventana.desde}::date AND ${ventana.hasta}::date
     `) as { dia: string; plan: string; monto: number; email: string | null }[]
-    const pagos = pagosPorDiaYPlan(crudos.filter((p) => !isAdminEmail(p.email)).map((p) => ({ dia: p.dia, plan: p.plan, monto: Number(p.monto) })))
+    aprobados = crudos.filter((p) => !isAdminEmail(p.email)).map((p) => ({ dia: p.dia, plan: p.plan, monto: Number(p.monto) }))
+    const pagos = pagosPorDiaYPlan(aprobados)
     if (pagos.filas.length > 0) console.table(pagos.filas)
     console.log(`Total: ${pagos.pagos} pagos, $${pagos.monto}.`)
   } catch (error) {
     if (!faltaTabla(error)) throw error
     console.log('Falta la migración 039: no hay pagos desde la app.')
   }
+
+  console.log('\n── N4: autodidactas desde el 18/1')
+  console.log(decisionN4({ ventana, gasto, pagos: aprobados }).linea)
 
   if (docentes === null) return
   const deLaVentana = docentes.filter((d) => {

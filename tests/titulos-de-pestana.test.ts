@@ -15,7 +15,6 @@ const APP = join(RAIZ, 'app')
 
 /** Páginas que se quedan con el título por defecto del layout raíz, con el motivo. */
 const CON_EL_TITULO_POR_DEFECTO: Record<string, string> = {
-  'app/(entrada)/page.tsx': 'La portada es el título por defecto de MaestrIA (layout raíz); con sesión redirige.',
 }
 
 function archivos(dir: string, salida: string[] = []): string[] {

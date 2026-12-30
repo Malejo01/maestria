@@ -81,3 +81,6 @@ export type RespuestaDelBancoEnArmar =
   | { disponible: false }
   /** `usadas`: no llegó a lo pedido y, sin las de sus tareas, habría más. */
   | { disponible: true; preguntas: GeneratedQuestion[]; cuantas: number; usadas?: true }
+
+/** ux71 · Sin llegar al mínimo, el botón (apagado) no nombra una cantidad: no hay tarea de esas. */
+export const cuantasNombraElBoton = (reparto: { llegaAlMinimo: boolean }, cuantas: number): number => (reparto.llegaAlMinimo ? cuantas : 0)

@@ -4,13 +4,14 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { cursosDeLaDocente, cursosDisponibles } from '@/lib/cursos-institucion-server'
 import { sql } from '@/lib/db'
+import { gruposDelCursoDeLaDocente } from '@/lib/grupo-del-curso-server'
 import { asegurarGrupoDe, grupoAbiertoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar, resumenDelPlan } from '@/lib/planes-server'
 import { leerBloqueo } from '@/lib/planes'
 import { cursosSinPlan } from '@/lib/plan-del-curso-server'
 import { lugaresDeLosCursos } from '@/lib/alumnos-docente-server'
 import { otrosCursosConAlumnos, recibePorLink } from '@/lib/recibe-por-link'
-import { ERRORES_API } from '@/lib/textos'
+import { CURSO_DEL_INSTITUTO, ERRORES_API } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -120,6 +121,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: ERRORES_API.esaMateriaNoEsTuyaO }, { status: 404 })
     }
     if (previo.grupo) return NextResponse.json({ grupo: previo.grupo })
+    // ux74 · Un grupo aparte en la materia de un curso frena a quien no vino por su link (K9): no se crea uno vacío.
+    if ((await gruposDelCursoDeLaDocente(teacher.id)).materias.includes(teacherProgramId)) {
+      return NextResponse.json({ error: CURSO_DEL_INSTITUTO.sinGrupoAparte, soloPorElInstituto: true }, { status: 409 })
+    }
     const sinCursos = await bloqueoParaCrearGrupo(teacher.id, teacher.email, curso)
     if (sinCursos) return sinCursos
 

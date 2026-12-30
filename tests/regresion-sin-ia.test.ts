@@ -19,6 +19,8 @@ import {
   listarSpecs,
   partirEnTramos,
   resumirReporte,
+  salteadosPorVariable,
+  variablesQueFaltan,
   specsQueEntran,
   tramosNumerados,
   validarBase,
@@ -226,5 +228,36 @@ describe('CS4 · revisión: el hijo no hereda un destino y el .env de la princip
   })
   it('desde una carpeta que no es un worktree no sube tres niveles', () => {
     expect(carpetaConEnvDeStaging('/no/existe/en/ningun/lado')).toBeUndefined()
+  })
+})
+
+describe('L63-6 · los casos salteados por una variable que falta', () => {
+  const salteado = (title: string, description: string) => ({ title, tests: [{ status: 'skipped', annotations: [{ type: 'skip', description }] }] })
+  const reporte = {
+    suites: [
+      { file: 'e2e/a.spec.ts', specs: [salteado('totales', 'Pide un servidor con MAESTRIA_COORDINACION_TOTALES_LINK=1 y E2E_TOTALES_LINK=1.'), salteado('con IA', 'Gasta: CQ1_IA_REAL=1')] },
+      { file: 'e2e/b.spec.ts', specs: [salteado('píxel', 'Falta E2E_META_PIXEL_ID (el mismo META_PIXEL_ID ficticio del servidor).'), salteado('otro motivo', 'El servidor tiene la llave prendida.')] },
+    ],
+  }
+
+  it('saca los nombres del motivo: ni los ya puestos, ni las llaves del servidor, ni la IA real', () => {
+    expect(variablesQueFaltan('Falta E2E_META_PIXEL_ID (el mismo META_PIXEL_ID del servidor).', {})).toEqual(['E2E_META_PIXEL_ID'])
+    expect(variablesQueFaltan('Falta AS1_DOCENTE_ID (un docente en staging)', {})).toEqual(['AS1_DOCENTE_ID'])
+    expect(variablesQueFaltan('Falta AS1_DOCENTE_ID', { AS1_DOCENTE_ID: 'x' })).toEqual([])
+    expect(variablesQueFaltan('Gasta: CQ1_IA_REAL=1 y MAESTRIA_PAGOS=1', {})).toEqual([])
+  })
+
+  it('los junta por variable, con archivo y caso', () => {
+    const filas = resumirReporte(reporte, ['a.spec.ts', 'b.spec.ts'], {})
+    expect(salteadosPorVariable(filas)).toEqual([
+      { variable: 'E2E_META_PIXEL_ID', casos: ['b.spec.ts: píxel'] },
+      { variable: 'E2E_TOTALES_LINK', casos: ['a.spec.ts: totales'] },
+    ])
+  })
+
+  it('con la variable puesta no avisa, y una fila sin salteados por variable queda como antes', () => {
+    const filas = resumirReporte(reporte, ['a.spec.ts', 'b.spec.ts'], { E2E_TOTALES_LINK: '1', E2E_META_PIXEL_ID: '1234567890' })
+    expect(salteadosPorVariable(filas)).toEqual([])
+    expect(filas.every((f) => !('porVariable' in f))).toBe(true)
   })
 })

@@ -411,7 +411,7 @@ for (const ancho of ANCHOS) {
       const quitar = gestion.getByRole('button', { name: I.gestion.docentes.quitarA(m.doc2Nombre), exact: true })
       await quitar.click()
       const dialogo = page.getByRole('alertdialog', { name: `¿Quitar a ${m.doc2Nombre} del instituto?` })
-      await expect(dialogo).toContainText('Conserva sus grupos y sus alumnos. Sus cursos del instituto (los que tienen link) se cierran para siempre: los alumnos salen del curso, dejan de compartir su avance y el link deja de servir.')
+      await expect(dialogo).toContainText(/(Se cierra 1 curso|Se cierran \d+ cursos) del instituto para siempre: sus alumnos salen, dejan de compartir su avance y el link deja de servir\./)
       await expect(dialogo).not.toContainText('no se borra nada')
       await foto(page, `c508-dialogo-${ancho}`)
       await dialogo.getByRole('button', { name: I.gestion.confirmar.cancelar, exact: true }).click()

@@ -59,6 +59,8 @@ const alArmar = (questions: Question[], extra: Partial<RevisarCuestionarioProps>
 )
 
 const contador = () => document.querySelector('[data-contador-revisadas]')?.textContent
+/** ux71: tras generar (Armar), el pie dice además que es opcional; en Mis tareas, sobre una tarea guardada, no. */
+const pie = (cuenta: string, donde: string) => (donde === 'al salir de Armar' ? `${cuenta} (es opcional)` : cuenta)
 const boton = (name: string) => screen.getByRole('button', { name })
 const guardadas = () => Object.keys(window.localStorage).filter((k) => k.startsWith(claveLocal('docente-1', 'aprobada-')))
 
@@ -77,7 +79,7 @@ describe.each([
 ])('EQB15.1 · %s', (_nombre, pantalla) => {
   it('al cargar, una editada cuenta como revisada', () => {
     render(pantalla([pregunta(1, { origin: 'editada' }), pregunta(2)]))
-    expect(contador()).toBe('1 de 2 revisadas')
+    expect(contador()).toBe(pie('1 de 2 revisadas', _nombre))
     expect(boton('Aprobada: pregunta 1').getAttribute('aria-pressed')).toBe('true')
   })
 
@@ -85,11 +87,11 @@ describe.each([
     const preguntas = [pregunta(1), pregunta(2)]
     const primera = render(pantalla(preguntas))
     fireEvent.click(boton('Aprobar la pregunta 2'))
-    expect(contador()).toBe('1 de 2 revisadas')
+    expect(contador()).toBe(pie('1 de 2 revisadas', _nombre))
     primera.unmount()
 
     const segunda = render(pantalla(preguntas))
-    await waitFor(() => expect(contador()).toBe('1 de 2 revisadas'))
+    await waitFor(() => expect(contador()).toBe(pie('1 de 2 revisadas', _nombre)))
     fireEvent.click(boton('Aprobada: pregunta 2'))
     segunda.unmount()
     expect(guardadas()).toHaveLength(0)
@@ -101,7 +103,7 @@ describe.each([
     primera.unmount()
     render(pantalla([pregunta(1, { question: 'Otra consigna' })]))
     await dejarPasar(20)
-    expect(contador()).toBe('0 de 1 revisada')
+    expect(contador()).toBe(pie('0 de 1 revisada', _nombre))
   })
 
   it('cada pregunta trae «Aprobar», «Editar», «Rehacer» y «Quitar»', () => {
@@ -183,10 +185,10 @@ describe('EQB15.1 · ids repetidos y entradas de otras tareas', () => {
   ])('%s: aprobar una no aprueba a la que repite su id, ni al recargar', async (_nombre, pantalla) => {
     const primera = render(pantalla())
     fireEvent.click(boton('Aprobar la pregunta 1'))
-    expect(contador()).toBe('1 de 2 revisadas')
+    expect(contador()).toBe(pie('1 de 2 revisadas', _nombre))
     primera.unmount()
     render(pantalla())
-    await waitFor(() => expect(contador()).toBe('1 de 2 revisadas'))
+    await waitFor(() => expect(contador()).toBe(pie('1 de 2 revisadas', _nombre)))
     expect(boton('Aprobar la pregunta 2')).toBeTruthy()
   })
 
@@ -226,10 +228,10 @@ describe('EQB15.1 · ids repetidos y entradas de otras tareas', () => {
     const { rerender } = render(alArmar([pregunta(1)]))
     fireEvent.click(boton('Aprobar la pregunta 1'))
     fireEvent.click(boton('Rehacer la pregunta 1'))
-    expect(contador()).toBe('1 de 1 revisada')
+    expect(contador()).toBe(pie('1 de 1 revisada', 'al salir de Armar'))
     expect(guardadas()).toHaveLength(1)
     rerender(alArmar([pregunta(1, { question: 'La nueva', origin: 'ai_regenerada' })]))
-    expect(contador()).toBe('0 de 1 revisada')
+    expect(contador()).toBe(pie('0 de 1 revisada', 'al salir de Armar'))
     expect(guardadas()).toHaveLength(0)
   })
 

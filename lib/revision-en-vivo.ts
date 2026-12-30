@@ -114,17 +114,17 @@ const temaCorto = (tema: string) => tema.split(/[:.]/)[0].trim().slice(0, 40).tr
 
 /**
  * BM2k · El nombre sugerido de una tarea, ÚNICO en todos lados (subtítulo, borrador y campo de nombre):
- * «{tema principal} y N más · {día/mes}» (C499: sin la materia). El tema principal es el primero que se eligió; sin temas, «preguntas».
+ * «{tema principal} y N más · del {día/mes}» (C499: sin la materia). El tema principal es el primero que se eligió; sin temas, «preguntas».
  * Si ya hay una tarea con ese nombre (`existentes`, la lista que el cliente ya tiene), se suma « (2)», « (3)»…
  */
 export function nombreSugeridoDeLaTarea(
   temas: readonly string[],
   fecha: string,
   existentes: readonly string[] = [],
-  /** CE6 · Si la tarea se arma para un alumno: «Para {nombre} · {temas} · {día/mes}» (en lugar del primer tema). */
+  /** CE6 · Si la tarea se arma para un alumno: «Para {nombre} · {temas} · del {día/mes}» (en lugar del primer tema). */
   paraAlumno?: string | null,
 ): string {
-  const dia = fecha.split('/').slice(0, 2).join('/')
+  const dia = MIS_TAREAS.fechaEnElNombre(fecha.split('/').slice(0, 2).join('/'))
   if (paraAlumno) {
     const cortos = temas.map((t) => temaCorto(t)).filter(Boolean).slice(0, 2)
     const enFrase = cortos.length === 0 ? REVISAR_CUESTIONARIO.tipoPrincipalGenerico : cortos.join(' y ')

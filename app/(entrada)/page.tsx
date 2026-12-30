@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -13,9 +14,10 @@ import { Bienvenida } from '@/components/entrada/bienvenida'
 import { Boton } from '@/components/sistema/boton'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Logo } from '@/components/sistema/logo'
-import { CAMINOS_DE_LA_PORTADA, CAPTURA_DEL_CAMINO, DESTINO_DEL_CAMINO, testimoniosValidos, videoDeDemo } from '@/lib/portada'
+import { CAMINOS_DE_LA_PORTADA, CAPTURA_DE_EXAMEN, CAPTURA_DEL_CAMINO, DESTINO_DEL_CAMINO, testimoniosValidos, videoDeDemo } from '@/lib/portada'
 
 export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 /** Los testimonios del repo (content/portada/testimonios.json). Sin archivo o vacío: ninguno. */
 async function leerTestimonios() {
@@ -104,13 +106,28 @@ export default async function RaizPage() {
                     <p className="cuerpo-s text-texto-suave">{t.detalle}</p>
                   </div>
                   <div className="relative mt-auto aspect-[4/3] w-full overflow-hidden rounded-md border border-borde bg-superficie-base">
-                    <Image
-                      src={CAPTURA_DEL_CAMINO[camino]}
-                      alt={t.captura}
-                      fill
-                      sizes="(min-width: 768px) 320px, 100vw"
-                      className={camino === 'curso' ? 'object-contain dark:brightness-90' : 'object-cover object-top dark:brightness-90'}
-                    />
+                    {camino === 'examen' ? (
+                      // ux68 · Con sus tres anchos: <picture> y el tamaño del archivo; la caja de 4:3 recorta desde arriba.
+                      <picture className="block h-full w-full">
+                        <source type="image/webp" srcSet={CAPTURA_DE_EXAMEN.srcSet} sizes="(min-width: 768px) 320px, 100vw" />
+                        <Image
+                          src={CAPTURA_DE_EXAMEN.src}
+                          alt={t.captura}
+                          width={CAPTURA_DE_EXAMEN.ancho}
+                          height={CAPTURA_DE_EXAMEN.alto}
+                          sizes="(min-width: 768px) 320px, 100vw"
+                          className="h-full w-full object-cover object-top dark:brightness-90"
+                        />
+                      </picture>
+                    ) : (
+                      <Image
+                        src={CAPTURA_DEL_CAMINO[camino]}
+                        alt={t.captura}
+                        fill
+                        sizes="(min-width: 768px) 320px, 100vw"
+                        className={camino === 'curso' ? 'object-contain dark:brightness-90' : 'object-cover object-top dark:brightness-90'}
+                      />
+                    )}
                   </div>
                   <Boton asChild variante="secundario">
                     <Link href={DESTINO_DEL_CAMINO[camino]}>{t.boton}</Link>

@@ -181,6 +181,8 @@ export default async function TeacherPage({ searchParams }: { searchParams: Prom
             }
           }
           await Promise.all([leerVencidas(), leerLinks()])
+          // L63 (ux75-1): la coordinación que no da clases (sin curso abierto ni materias propias) no ve el acceso de docente.
+          if (coordina && cursosLeidos && !conCurso && (await sinMaterias) === true) cursos = false
           // L46 · C579: con un curso abierto y sin materias propias (la misma lectura de C518). La coordinación ya va por C512.
           // L55 · C670: sin curso abierto (nueva, o ya cerrados) y sin materias, lo suyo es armar el curso, no la materia de la particular.
           if (cursosLeidos && !coordina) {

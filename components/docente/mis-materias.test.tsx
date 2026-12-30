@@ -19,10 +19,11 @@ vi.mock('@/components/teacher-subject-wizard', () => ({ TeacherSubjectWizard: ()
 vi.mock('@/components/teacher-onboarding-modal', () => ({ TeacherOnboardingModal: () => null }))
 vi.mock('@/components/docente/subir-programa', () => ({ SubirPrograma: () => null }))
 vi.mock('@/components/subject-content', () => ({
-  SubjectContent: ({ alRevisar }: { alRevisar?: (abierta: boolean) => void }) => (
+  SubjectContent: ({ alRevisar, alCargarPreguntas }: { alRevisar?: (abierta: boolean) => void; alCargarPreguntas?: (cargadas: boolean) => void }) => (
     <>
       <button onClick={() => alRevisar?.(true)}>abrir revisión</button>
       <button onClick={() => alRevisar?.(false)}>cerrar revisión</button>
+      <button onClick={() => alCargarPreguntas?.(true)}>preguntas cargadas</button>
     </>
   ),
 }))
@@ -428,5 +429,16 @@ describe('EQB15.2 · el encabezado de Armar y la revisión', () => {
     expect(screen.getByRole('heading', { level: 1 }).className).toContain('sr-only')
     fireEvent.click(screen.getByRole('button', { name: 'cerrar revisión' }))
     expect(screen.getByRole('button', { name: MIS_MATERIAS_ARMAR.cambiarMateria })).toBeTruthy()
+  })
+})
+
+describe('ux73 · Armar con las preguntas ya cargadas', () => {
+  it('la bajada no pide elegir temas', () => {
+    const elegida = programa(1, 'Física de Prueba')
+    dibujar(armarPanel({ teacherSection: 'crear', selectedSubject: { id: 'teacher-1', name: 'Física de Prueba', units: elegida.units }, activeTeacherProgram: elegida }))
+    expect(screen.getByText(MIS_MATERIAS_ARMAR.elegiLosTemas)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'preguntas cargadas' }))
+    expect(screen.queryByText(MIS_MATERIAS_ARMAR.elegiLosTemas)).toBeNull()
+    expect(screen.getByText('Revisá que sea lo que querés mandar.')).toBeTruthy()
   })
 })

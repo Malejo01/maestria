@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { TotalesDeLosLinks } from '@/lib/instituciones-totales-link-server'
+import { CURSOS_MINIMOS, UMBRAL_DE_ALUMNOS } from '@/lib/instituciones'
 import { INSTITUCION } from '@/lib/textos'
 
 const t = INSTITUCION.coordinacion.totalesDeLink
@@ -19,7 +20,11 @@ export function TotalesDeLink({ totales }: { totales: TotalesDeLosLinks }) {
       <p className="cuerpo-s font-semibold text-texto">{t.abiertos(totales.abiertos)}</p>
       {totales.cerrados && totales.alumnos !== null ? <p className="cuerpo-s text-texto-suave">{t.cerrados(totales.cerrados)}</p> : null}
       {totales.alumnos === null ? (
-        <p className="cuerpo-s text-texto-suave">{t.vacio}</p>
+        <div className="space-y-1">
+          <p className="cuerpo-s text-texto-suave">{t.vacio}</p>
+          <p className="cuerpo-s text-texto-suave">{t.comoAparecen(CURSOS_MINIMOS, UMBRAL_DE_ALUMNOS)}</p>
+          {totales.abiertos === 0 && <p className="cuerpo-s text-texto-suave">{t.sinCursos}</p>}
+        </div>
       ) : (
         <dl className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
           {filas.map(([nombre, valor]) => (

@@ -57,7 +57,7 @@ describe('CE7a · PreguntasErradas', () => {
   it('CH8b · la sección tiene un id estable al que baja el enlace del filtro', () => {
     render(
       <>
-        <FiltroDeRevision alumno="Carla" tarea="T" hayAlgo erradas={3} />
+        <FiltroDeRevision alumno="Carla" tarea="T" hayAlgo erradas={3} hayEnElMedio />
         <PreguntasErradas preguntas={[{ id: 1, consigna: 'q', marco: 'x', correcta: 'y', tema: null }]} />
       </>,
     )

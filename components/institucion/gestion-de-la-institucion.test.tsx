@@ -108,7 +108,7 @@ describe('GestionDeLaInstitucion · L37-a (C508) quitar dice lo que pasa', () =>
     render(<GestionDeLaInstitucion invitaciones={[]} docentes={docentes} />)
     await abrir()
     const dialogo = screen.getByRole('alertdialog')
-    expect(dialogo.textContent).toContain('Conserva sus grupos y sus alumnos. Sus cursos del instituto (los que tienen link) se cierran para siempre: los alumnos salen del curso, dejan de compartir su avance y el link deja de servir.')
+    expect(dialogo.textContent).toContain('Sus cursos del instituto se cierran para siempre: los alumnos de esos cursos salen, dejan de compartir su avance y el link deja de servir. Sus grupos propios, con sus alumnos, no cambian.')
     expect(dialogo.textContent).not.toContain('no se borra nada')
   })
 })

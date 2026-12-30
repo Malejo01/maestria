@@ -27,6 +27,9 @@ export function textosDelLimite(bloqueo: CuerpoDeBloqueo): { titulo: string; det
   if (plan.motivo === 'solo_particular') {
     return { titulo: T.tituloSoloParticular, detalle: `${MENSAJE_SOLO_PARTICULAR} ${T.comoSeguirEnElAula}` }
   }
+  // C597 · Ninguno de los dos es un tope de alumnos.
+  if (plan.motivo === 'sin_cursos') return { titulo: T.tituloSinCursos, detalle: bloqueo.error }
+  if (plan.motivo === 'con_un_plan') return { titulo: T.tituloConUnPlan, detalle: bloqueo.error }
   const titulo = T.titulo(plan.alumnos, plan.cupo ?? 0)
   if (!siguiente) return { titulo, detalle: T.sinNivel }
   if (plan.estado === 'gratis') {
@@ -79,7 +82,8 @@ export function PantallaDeLimite({
         </div>
       )}
 
-      {plan.siguiente && <OpcionesDePago opcion={plan.siguiente} />}
+      {/* Las opciones son bloques de alumnos: no abren otro curso. */}
+      {plan.motivo !== 'sin_cursos' && plan.siguiente && <OpcionesDePago opcion={plan.siguiente} />}
 
       <Boton variante="secundario" onClick={onVolver}>
         {T.volver}
