@@ -181,7 +181,9 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   )
   const esDocente = userProfile?.role === 'DOCENTE'
   // L52 (C624): vencida, «Generar» no pide cantidad ni enfoque. La materia y el grupo de un curso del instituto no cuentan.
-  const vencido = usePlanVencido(esDocente)
+  // L66: también el tope de tareas; ése además se muestra al entrar, antes de elegir nada (una vez: el banco sigue a mano).
+  const vencido = usePlanVencido(esDocente, { paraArmar: true })
+  const [vioElTope, setVioElTope] = useState(false)
   const frenoPorVencido =
     vencido && !vencido.sinPlan.materias.includes(Number(subject.programId)) && !vencido.sinPlan.grupos.includes(Number(classroomId)) ? vencido.bloqueo : null
   // BM2k: `?banco=1` (del enlace del banco) muestra «Sumar del banco» arriba, sin pedir un tema antes.
@@ -210,6 +212,8 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   }, [yaCargadas, alCargarPreguntas])
   const minQuestionCount = minimoDeArmar({ vieneDelRepaso, vieneDelBanco, llegaron: llegadasDelRepaso, pedidas: pedidasDelRepaso })
   const parsedQuestionCount = Number(questionCountValue)
+  // L66 · Con el tope, una tarea armada solo con preguntas del banco no gasta nada: con las suficientes elegidas, el diálogo se abre.
+  const frenoAlGenerar = frenoPorVencido?.plan.motivo === 'tope_cuestionarios' && bancoElegidas.size >= minQuestionCount ? null : frenoPorVencido
   const isQuestionCountValid = Number.isInteger(parsedQuestionCount)
     && parsedQuestionCount >= minQuestionCount
     && parsedQuestionCount <= MAX_QUESTION_COUNT
@@ -800,7 +804,13 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
 
   const dialogosDelDocente = esDocente && (
     <>
-      <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
+      <DialogoDeLimite
+        bloqueo={bloqueoPlan ?? (!vioElTope && !revision && !sumarDesdeElBanco && clavesPedidas.length === 0 && frenoPorVencido?.plan.motivo === 'tope_cuestionarios' ? frenoPorVencido : null)}
+        onCerrar={() => {
+          setBloqueoPlan(null)
+          setVioElTope(true)
+        }}
+      />
       <ShareQuizDialog
         open={showShareDialog}
         onOpenChange={(abierto) => {
@@ -1149,7 +1159,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-superficie-base border-t-2 border-borde z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
           <Button
-            onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => (frenoPorVencido ? setBloqueoPlan(frenoPorVencido) : setShowModeDialog(true))}
+            onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => (frenoAlGenerar ? setBloqueoPlan(frenoAlGenerar) : setShowModeDialog(true))}
             data-recorrido="cuestionario"
             data-foco-de-limite="generar"
             disabled={isLoading || !listaParaGenerar}

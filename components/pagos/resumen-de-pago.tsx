@@ -22,7 +22,16 @@ const CAMPO = 'h-11 flex-1 rounded-md border border-borde-control bg-superficie-
  * crea la preferencia y redirige. Sin él (la válvula), el link fijo y, con
  * código, WhatsApp a Mauro.
  */
-export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDePago; codigoInicial?: string }) {
+export function ResumenDePago({
+  pedido,
+  codigoInicial = '',
+  sinVolver,
+}: {
+  pedido: PedidoDePago
+  codigoInicial?: string
+  /** L66: dentro de un diálogo que ya tiene «Volver», sin el enlace de salida. */
+  sinVolver?: boolean
+}) {
   const [codigo, setCodigo] = useState(codigoInicial)
   const [aplicado, setAplicado] = useState(codigoInicial)
   const [resumen, setResumen] = useState<ResumenDelPago | null>(null)
@@ -157,7 +166,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       {resumen && !cobro && !resumen.manual?.whatsapp && (
         <div className="space-y-2">
           <p className="cuerpo-s text-flojo">{T.sinPrecioSinContacto}</p>
-          <VolverDelPago materia={pedido.materia} />
+          {!sinVolver && <VolverDelPago materia={pedido.materia} />}
         </div>
       )}
 
@@ -232,7 +241,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       {!sinPrecio && resumen?.manual && !resumen.manual.link && !resumen.manual.whatsapp && !resumen.canje && (
         <div className="space-y-2">
           <p className="cuerpo-s text-texto">{T.todaviaNoSePuede}</p>
-          <VolverDelPago materia={pedido.materia} />
+          {!sinVolver && <VolverDelPago materia={pedido.materia} />}
         </div>
       )}
 

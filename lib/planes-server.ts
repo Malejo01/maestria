@@ -24,6 +24,7 @@ import {
   type LugaresPorTipo,
   type TipoDePlan,
   DIAS_VENTANA_GRATIS,
+  sumarDias,
   diasDePrueba,
   cuerpoDeBloqueo,
   cuestionariosGratisPorMes,
@@ -208,7 +209,37 @@ export async function resumenDelPlan(
     return armarResumen({ ...datos, esExento: true }, 'exento', null, columnasPresentes, creadoEl)
   }
   const cuestionarios = tope !== null ? await contarCuestionariosEnVentana(teacherId) : null
-  return armarResumen(datos, estado, cuestionarios, columnasPresentes, creadoEl, fundadoraDesde)
+  const vuelveEl = tope !== null && cuestionarios !== null && cuestionarios >= tope ? await cuandoSeLibera(teacherId, cuestionarios - tope) : null
+  return { ...armarResumen(datos, estado, cuestionarios, columnasPresentes, creadoEl, fundadoraDesde), vuelveEl }
+}
+
+/**
+ * L66 · Cuándo vuelve a poder: con `sobran` contadas por encima del tope, hace falta que salgan de la ventana esas y una más. La
+ * misma cuenta que `contarCuestionariosEnVentana`. null si no se puede saber: no se promete una fecha.
+ */
+async function cuandoSeLibera(userId: string, sobran: number): Promise<string | null> {
+  try {
+    const delInstituto = (await cursosSinPlan(userId)).materias
+    const filas = (delInstituto.length === 0
+      ? await sql`
+          SELECT created_at FROM ai_usage_log
+          WHERE user_id = ${userId} AND endpoint = 'quiz_generation' AND status <> 'error'
+            AND created_at > NOW() - make_interval(days => ${DIAS_VENTANA_GRATIS})
+          ORDER BY created_at ASC OFFSET ${sobran} LIMIT 1
+        `
+      : await sql`
+          SELECT created_at FROM ai_usage_log
+          WHERE user_id = ${userId} AND endpoint = 'quiz_generation' AND status <> 'error'
+            AND created_at > NOW() - make_interval(days => ${DIAS_VENTANA_GRATIS})
+            AND (teacher_program_id IS NULL OR teacher_program_id <> ALL(${delInstituto}::int[]))
+          ORDER BY created_at ASC OFFSET ${sobran} LIMIT 1
+        `) as { created_at: string | Date }[]
+    const desde = new Date(filas[0]?.created_at ?? NaN)
+    return Number.isFinite(desde.getTime()) ? sumarDias(desde, DIAS_VENTANA_GRATIS).toISOString() : null
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/planes-server', operation: 'cuandoSeLibera' })
+    return null
+  }
 }
 
 function armarResumen(

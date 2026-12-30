@@ -407,6 +407,18 @@ export function AgregarAlumno({
             destino={curso ?? (cursosDeLaMateria.length === 1 ? cursosDeLaMateria[0].id : null)}
             materiaDelAlta={existente?.id}
             alIr={() => cerrar(false)}
+            // El muro sale antes de escribir: quien venía por uno que ya tiene (el 409 «ya está») lo busca en la lista.
+            bajoSeguirGratis={
+              !bloqueo && limite.plan.motivo === 'sin_cupo' ? (
+                <button
+                  type="button"
+                  onClick={() => cerrar(false)}
+                  className="cuerpo-s min-h-11 self-start rounded-sm text-left font-semibold text-accion hover:text-accion-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+                >
+                  {T.volverAInvitar}
+                </button>
+              ) : null
+            }
             onVolver={() => (bloqueo ? setBloqueo(null) : cerrar(false))}
           />
         ) : listo ? (

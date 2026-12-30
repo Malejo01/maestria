@@ -186,6 +186,8 @@ function ShareQuizDialogConEstado({
   // LS22 · Sin alumnos (o con uno solo) no hay radios a los que llevar el foco: va a la acción principal.
   const botonMandar = useRef<HTMLButtonElement>(null)
   const [mandadaA, setMandadaA] = useState<string[] | null>(null)
+  // L66 · A cuántos se mandó cuando TODOS ya habían entrado; 0: hay alguien por entrar, o nadie.
+  const [yaAdentro, setYaAdentro] = useState(0)
   // L59 (O3): cuántos quedaron fuera del cupo y no la reciben.
   const [fueraDelCupo, setFueraDelCupo] = useState(0)
   // EQB20.2 · La apertura con la que se mandó, sólo si todavía no llegó.
@@ -461,6 +463,11 @@ function ShareQuizDialogConEstado({
       setAbreDespues(abre && new Date(abre) > new Date() ? abre : null)
       setMensaje(noRecibe(destino) ? '' : texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
+      setYaAdentro(
+        quien.todoElGrupo
+          ? (destino.student_count ?? destino.member_count) === destino.member_count ? destino.member_count : 0
+          : quien.destinatarios.every((d) => 'userId' in d) ? quien.destinatarios.length : 0,
+      )
       setFueraDelCupo(data?.fueraDelCupo ?? 0)
       setMandada(true)
       // CG6 · «Mandada a…» de Guardadas al día sin releer. EQB16.2b: vale lo que tenga la lista, aunque `quiz` haya llegado sin el dato
@@ -687,7 +694,7 @@ function ShareQuizDialogConEstado({
 
               {linkDelCurso === null && (
                 <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
-                  {modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
+                  {yaAdentro > 0 ? T.lista.yaAdentro(yaAdentro) : modalidadDelDialogo === 'curso' ? T.lista.recordatorioEnCurso : T.lista.recordatorio}
                 </p>
               )}
               </>

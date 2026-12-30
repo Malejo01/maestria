@@ -31,6 +31,8 @@ interface VistaProps {
   ahora?: Date
   /** El pago: «¿Tenés un código?» y el botón al checkout. */
   pago: ReactNode
+  /** L66: justo debajo de «Podés seguir gratis…» (volver a invitar, desde el alta). */
+  bajoSeguirGratis?: ReactNode
   onVolver: () => void
 }
 
@@ -39,7 +41,7 @@ interface VistaProps {
  * oferta después, la garantía, «sin débito automático» y el pago (con el
  * código fundador que crea Mauro en /admin/codigos).
  */
-export function VistaDelMuro({ cupoGratis, alumnos, precioBloque, evidencia, ahora = new Date(), pago, onVolver }: VistaProps) {
+export function VistaDelMuro({ cupoGratis, alumnos, precioBloque, evidencia, ahora = new Date(), pago, bajoSeguirGratis, onVolver }: VistaProps) {
   const conEvidencia = hayEvidencia(evidencia)
   return (
     <div className="flex flex-col gap-4" data-muro>
@@ -57,6 +59,7 @@ export function VistaDelMuro({ cupoGratis, alumnos, precioBloque, evidencia, aho
 
       {/* §36 de B · Solo si ya usa el cupo: a quien tiene menos (una planilla que no entra) no se le habla de «tus N». */}
       {(alumnos ?? cupoGratis) >= cupoGratis && <p className="cuerpo-s text-texto">{T.seguirGratis(cupoGratis)}</p>}
+      {bajoSeguirGratis}
 
       <div className="space-y-2">
         <p className="cuerpo font-bold text-texto" data-oferta>
@@ -193,6 +196,7 @@ interface MuroProps {
   materiaDelAlta?: number
   /** EQB29.1 · Antes de ir a los planes (se cierra el diálogo del alta). */
   alIr?: () => void
+  bajoSeguirGratis?: ReactNode
   onVolver: () => void
 }
 
@@ -209,11 +213,13 @@ function MuroConOferta({
   cupoGratis,
   alumnos,
   precioBloque,
+  bajoSeguirGratis,
   onVolver,
 }: {
   cupoGratis: number
   alumnos?: number
   precioBloque: number | null
+  bajoSeguirGratis?: ReactNode
   onVolver: () => void
 }) {
   const [evidencia, setEvidencia] = useState<Evidencia | null | undefined>(undefined)
@@ -232,8 +238,9 @@ function MuroConOferta({
       alumnos={alumnos}
       precioBloque={precioBloque}
       evidencia={evidencia}
+      bajoSeguirGratis={bajoSeguirGratis}
       onVolver={onVolver}
-      pago={<ResumenDePago pedido={{ plan: 'particular', forma: 'mensual', cantidad: 1 }} />}
+      pago={<ResumenDePago pedido={{ plan: 'particular', forma: 'mensual', cantidad: 1 }} sinVolver />}
     />
   )
 }

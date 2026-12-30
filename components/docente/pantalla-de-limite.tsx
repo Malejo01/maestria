@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Boton } from '@/components/sistema/boton'
 import { OpcionesDePago } from '@/components/docente/opciones-de-pago'
 import { MuroDelTercerAlumno } from '@/components/docente/muro-del-tercer-alumno'
+import { fechaLargaAR, horaAR } from '@/lib/fecha-ar'
 import { cupoDeNivel, MENSAJE_SOLO_PARTICULAR, type CuerpoDeBloqueo } from '@/lib/planes'
 import { PLAN } from '@/lib/textos'
 
@@ -49,6 +50,7 @@ export function PantallaDeLimite({
   destino,
   materiaDelAlta,
   alIr,
+  bajoSeguirGratis,
   onVolver,
 }: {
   bloqueo: CuerpoDeBloqueo
@@ -57,6 +59,8 @@ export function PantallaDeLimite({
   /** EQB31.2 · La materia de ese alta. */
   materiaDelAlta?: number
   alIr?: () => void
+  /** L66 · Para el muro del tercer alumno: lo que va debajo de «Podés seguir gratis…». */
+  bajoSeguirGratis?: React.ReactNode
   onVolver: () => void
 }) {
   const { plan } = bloqueo
@@ -64,7 +68,7 @@ export function PantallaDeLimite({
   // lo que ya practicaron sus 2, y después la oferta del bloque de 5.
   if (esMuroDelTercerAlumno(bloqueo)) {
     const bloque = plan.siguiente?.nivel === 1 ? (plan.siguiente.mensual?.monto ?? null) : null
-    return <MuroDelTercerAlumno cupoGratis={plan.cupoGratis} alumnos={plan.alumnos} precioBloque={bloque} modalidad={plan.modalidad} alumnosPorCurso={plan.alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} onVolver={onVolver} />
+    return <MuroDelTercerAlumno cupoGratis={plan.cupoGratis} alumnos={plan.alumnos} precioBloque={bloque} modalidad={plan.modalidad} alumnosPorCurso={plan.alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} bajoSeguirGratis={bajoSeguirGratis} onVolver={onVolver} />
   }
   const { titulo, detalle } = textosDelLimite(bloqueo)
   const conBarra = plan.motivo === 'tope_cuestionarios' || (plan.motivo === 'sin_cupo' && plan.cupo !== null)
@@ -75,6 +79,13 @@ export function PantallaDeLimite({
         <DialogTitle className="text-texto">{titulo}</DialogTitle>
         <DialogDescription className="text-texto-suave">{detalle}</DialogDescription>
       </div>
+
+      {plan.motivo === 'tope_cuestionarios' && (
+        <div className="cuerpo-s space-y-1 text-texto">
+          {plan.vuelveEl && <p>{T.vuelveEl(fechaLargaAR(plan.vuelveEl), horaAR(plan.vuelveEl))}</p>}
+          <p>{T.mientrasTanto}</p>
+        </div>
+      )}
 
       {conBarra && (
         <div className="h-2 w-full overflow-hidden rounded-full bg-superficie-suave" role="img" aria-label={titulo}>

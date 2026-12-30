@@ -405,6 +405,8 @@ export interface ResumenDelPlan {
   topeCuestionarios: number
   /** Cuestionarios generados en los últimos 30 días; null si no se contó (fuera del gratis). */
   cuestionarios: number | null
+  /** L66: con el tope alcanzado, cuándo se libera un lugar (ISO). null: hay lugar o no se sabe; no se promete fecha. */
+  vuelveEl?: string | null
   /** H3: se registró después del rediseño. Decide el texto del aviso de bienvenida. */
   docenteNuevo: boolean
   /** B1: Particular o Aula. */

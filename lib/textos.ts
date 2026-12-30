@@ -783,6 +783,8 @@ export const BORRADOR_DE_REVISION = {
 
 export const AGREGAR_ALUMNO = {
   titulo: 'Agregar alumno',
+  /** Borrador L66 · Bajo el muro del tope: el alta de alguien que ya está no cuenta contra el cupo; se lo invita desde la lista. */
+  volverAInvitar: '¿Querés volver a invitar a alguien que ya tenés? Buscalo en tu lista',
   detalle: 'Escribí su nombre y te damos el link para pasarle. Entra con su nombre, sin crear una cuenta.',
   nombre: { etiqueta: 'Nombre y apellido', ejemplo: 'Sofía Ramírez' },
   materia: {
@@ -1655,6 +1657,8 @@ export const COMPARTIR_TAREA = {
     mensajeCopiado: 'Mensaje copiado',
     abrirWhatsApp: 'Abrir WhatsApp',
     recordatorio: 'Tu alumno entra con su nombre. No necesita cuenta.',
+    /** Borrador L66 · Todos a quienes se mandó ya entraron: no hace falta decirles cómo entrar. */
+    yaAdentro: (n: number) => (n === 1 ? 'Ya está adentro: la ve en Mis tareas.' : 'Ya están adentro: la ven en Mis tareas.'),
     /** EQB27.1 (H12) · En curso son muchos. */
     recordatorioEnCurso: 'Cada alumno entra con su nombre. No necesita cuenta.',
     noSeCopio: 'No pudimos copiarlo. Seleccioná el texto y copialo a mano.',
@@ -3494,6 +3498,10 @@ export const PLAN = {
     /** Borrador L59 (K18): qué es un bloque, con el número del plan. */
     detalleCuestionarios: (tope: number, nivel: number | null, cupoDelNivel = 0) =>
       `El plan gratis arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días.${nivel === null ? '' : ` Con ${nombreDeNivel(nivel)} (el plan pago para hasta ${contar(cupoDelNivel, 'alumno', 'alumnos')} en total) armás sin ese tope.`}`,
+    /** Borrador L66 · Cuando ya se sabe en qué momento se libera un lugar de la ventana de 30 días. */
+    vuelveEl: (dia: string, hora: string) => `Podés armar otra desde el ${dia} a las ${hora}.`,
+    /** Borrador L66 · Lo que el tope no frena. */
+    mientrasTanto: 'Mientras tanto podés seguir mandando las tareas que ya armaste, ver cómo les fue y armar otra con preguntas de tu banco.',
     vencido: (cupoGratis: number) =>
       /* Borrador L52 (C623). */
       `Tu plan venció, así que por ahora no se puede generar, crear materias o grupos, ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,

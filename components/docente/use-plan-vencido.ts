@@ -17,7 +17,7 @@ export interface PlanVencido {
  * L52 (C624): con el plan vencido, lo que el servidor va a rechazar con 402 muestra el límite antes de empezar. Se lee al
  * activarse (el diálogo que se abre) y vale hasta la lectura siguiente. Si la lectura falla, null: decide el servidor, como antes.
  */
-export function usePlanVencido(activo: boolean, { paraSumar = false }: { paraSumar?: boolean } = {}): PlanVencido | null {
+export function usePlanVencido(activo: boolean, { paraSumar = false, paraArmar = false }: { paraSumar?: boolean; paraArmar?: boolean } = {}): PlanVencido | null {
   const [datos, setDatos] = useState<PlanDelPanel | null>(null)
   useEffect(() => {
     if (!activo) return
@@ -30,7 +30,7 @@ export function usePlanVencido(activo: boolean, { paraSumar = false }: { paraSum
     }
   }, [activo])
 
-  return limiteDe(datos, paraSumar)
+  return limiteDe(datos, { paraSumar, paraArmar })
 }
 
 /** Si el plan no contesta en este tiempo, se dibuja igual: decide el servidor. */
@@ -76,13 +76,19 @@ function enElTope(plan: ResumenDelPlan): boolean {
   return ocupados >= plan.cupo
 }
 
-function limiteDe(datos: PlanDelPanel | null, paraSumar = false): PlanVencido | null {
+/** L66 · El tope de tareas ya alcanzado: generar va a contestar 402 (`bloqueoParaGenerar`). */
+function sinTareas(plan: ResumenDelPlan): boolean {
+  if (plan.estado !== 'gratis' && !(plan.estado === 'activo' && plan.tipo === 'aula')) return false
+  return plan.cuestionarios != null && plan.cuestionarios >= plan.topeCuestionarios
+}
+
+function limiteDe(datos: PlanDelPanel | null, { paraSumar = false, paraArmar = false }: { paraSumar?: boolean; paraArmar?: boolean } = {}): PlanVencido | null {
   const plan = datos?.plan
   if (!plan) return null
-  const motivo = plan.estado === 'vencido' ? 'vencido' : paraSumar && enElTope(plan) ? 'sin_cupo' : null
+  const motivo = plan.estado === 'vencido' ? 'vencido' : paraSumar && enElTope(plan) ? 'sin_cupo' : paraArmar && sinTareas(plan) ? 'tope_cuestionarios' : null
   if (!motivo) return null
   const bloqueo = cuerpoDeBloqueo(plan, motivo)
   // Los precios y los links solo los conoce el servidor: van en `renovar` (para sumar, solo si es el mismo nivel que hace falta).
-  if (datos.renovar && (motivo === 'vencido' || datos.renovar.nivel === bloqueo.plan.siguiente?.nivel)) bloqueo.plan.siguiente = datos.renovar
+  if (datos.renovar && (motivo !== 'sin_cupo' || datos.renovar.nivel === bloqueo.plan.siguiente?.nivel)) bloqueo.plan.siguiente = datos.renovar
   return { bloqueo, sinPlan: datos.sinPlan ?? { materias: [], grupos: [] } }
 }
