@@ -414,3 +414,12 @@ Si lo hacés en una PR tuya, avisame el número: A no toca ese archivo. (Ya est�
 - Al terminar el diagnóstico, `results-screen.tsx` muestra «Mirá en qué temas ya estás firme…» aunque ningún tema quedó en Bien (ux84, 05-fin-diag.png).
 - A dejó en `lib/textos.ts` la clave `RESULTADOS.autodidacta.diagnostico.subtituloSinFirmes` («Mirá cómo te fue en cada tema y cuáles conviene reforzar.», Borrador L63), sin usar. Llega con la PR de `loop10/pre`.
 - Pedido: en el fin del diagnóstico, usar `subtituloSinFirmes` cuando no hay ningún tema en Bien. El texto de siempre no cambia.
+
+## 51. Lo que no llega a la IA desde pantallas suyas (L67-2, 30/12)
+
+En A, cada pedido a una ruta de IA se prueba pasando el cuerpo que arma la pantalla por la ruta real, con la IA simulada (`tests/ayudas/contrato-ia.ts`: `cuerpoMandado`, `pedidoAlModelo`, `esperarEnElPedido`). Ahí salió que la respuesta corta se corregía sin la materia (arreglado en `quiz-engine.tsx`). Por lectura del código, en archivos suyos:
+
+- **«Mi progreso», «Explicar mi error»** (`app/(app)/history/historial-cliente.tsx`, el POST a `/api/explain-error`): no manda `subject` ni `nivel` / `grado`. Al modelo le llega «MATERIA: General», sin la estrategia de la materia. El intento ya trae `subject`. Test: renderizar, pedir la explicación y `esperarEnElPedido(pedido, 'MATERIA: <la materia del intento>')`.
+- **Intento del invitado** (`components/alumno/progreso/intento-del-invitado.tsx`): igual, sin `subject`; y sin perfil, el nivel es el de por defecto.
+- **«Reintentar» en los resultados** (`components/results-screen.tsx`, `handleRetry`): no manda `pedagogyContext`, `subjectUnits` ni `teacherProgramId`, así que lo nuevo se genera sin las preferencias ni el programa (se suma a lo del pase que ya les contamos). La materia, los temas, el año y el nivel sí llegan (`results-screen.l67.test.tsx`, que sumamos al lado, sin tocar el componente).
+- **Aviso:** A agregó `components/results-screen.l67.test.tsx` al lado de su componente. Es solo un test; si cambian lo que pide «Reintentar», ese test es el que lo mira.

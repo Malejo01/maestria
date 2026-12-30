@@ -85,6 +85,13 @@ html:has([data-barra-del-banco]) {
   scroll-padding-bottom: calc(var(--alto-barra-de-accion, 0px) + 1rem);
 }
 
+/* L66 (ux84b) · En el cuestionario (data-quiz-header: la barra de acción también está en los resultados), con Tab, el foco no
+   queda detrás de la barra. Sobre lo enfocado y no como
+   scroll-padding de html: el motor ya le suma la barra a lo que desplaza solo (la explicación) y se contaría dos veces. */
+html:has([data-quiz-header]) main :focus-visible {
+  scroll-margin-bottom: calc(var(--alto-barra-de-accion, 0px) + var(--espacio-4));
+}
+
 /* La barra inferior del celular ocupa lugar: el botón de reportar un problema
    (components/feedback-button.tsx) se corre para no quedar encima. */
 @media (max-width: 767px) {

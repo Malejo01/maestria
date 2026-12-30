@@ -207,10 +207,12 @@ for (const ancho of ANCHOS) {
   test(`3 · ${ancho} · «Hoy» de la coordinación lleva a /teacher/institucion`, async () => {
     await coord.setViewportSize({ width: ancho, height: 844 })
     await coord.goto('/teacher')
+    await esperarHidratacion(coord)
     const tarjeta = contenido(coord).locator('[data-acceso-coordinacion]')
     await expect(tarjeta).toBeVisible({ timeout: 60_000 })
     await expect(tarjeta).toContainText(I.enHoy.titulo)
-    expect((await tarjeta.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // La tarjeta cambia de lugar (y se vuelve a montar) si la cuenta de materias llega del navegador: se mide hasta que la haya.
+    await expect.poll(async () => (await tarjeta.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
     await sinDesborde(coord, `hoy ${ancho}`)
     await tarjeta.click()
     await coord.waitForURL(/\/teacher\/institucion$/, { timeout: 60_000 })

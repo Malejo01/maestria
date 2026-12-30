@@ -584,6 +584,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           question: question.question,
           acceptedAnswers: question.acceptedAnswers,
           studentAnswer: selection.value,
+          // Sin la materia, el modelo corrige como «la materia»: pierde la mirada propia de la asignatura.
+          materia: config?.subjectName,
           nivel: config?.nivel,
           grado: config?.grado,
         }),

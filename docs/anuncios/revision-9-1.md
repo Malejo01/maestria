@@ -42,19 +42,28 @@ export META_PIXEL_ID=1234567890 MAESTRIA_BANCO_DEL_PROGRAMA=1 MAESTRIA_PORTAL_IN
 npm run build && MAESTRIA_RAIZ_ENV="C:/Programacion/Math Malejo/MalejoMath" node scripts/qa/prod-contra-staging.mjs --puerto=3200 --sin-ia
 ```
 
-Terminal 2, todo en una tanda:
+Terminal 2, después del chequeo, en cuatro bloques de a uno (L67-1). Playwright ordena los archivos por nombre dentro de una corrida: por eso van separados. Cada bloque usa su propia carpeta de salida.
 
 ```bash
-E2E_BASE=http://localhost:3200 E2E_INGRESO=http://localhost:3100 E2E_META_PIXEL_ID=1234567890 npx playwright test \
-  e2e/l61-h2-docente-nueva.spec.ts e2e/l63-h2-con-fallas.spec.ts e2e/l61-autodidacta-desde-alumnos.spec.ts \
-  e2e/l61-landings.spec.ts e2e/l62-anuncio-en-instagram.spec.ts e2e/l62-c16-pixel.spec.ts e2e/bu1-pixel.spec.ts \
-  e2e/br2-entrar-por-el-link.spec.ts e2e/k20-cargar-a-mano.spec.ts e2e/l65-h3-banco-matematica.spec.ts \
-  e2e/eqh2-el-diagnostico-no-se-pierde.spec.ts \
-  --workers=1 --output="C:/Users/lizar/AppData/Local/Temp/l65-contra-build"
+# 0 · Chequeo de solo lectura. Si falla por «sin píxel», el build se armó sin las variables: no seguir.
+npx tsx scripts/qa/chequeo-de-anuncios.ts --base=http://localhost:3200 --con-pixel --portal=instituto-demo
+
+export E2E_BASE=http://localhost:3200 E2E_INGRESO=http://localhost:3100 E2E_META_PIXEL_ID=1234567890
+SALIDA="C:/Users/lizar/AppData/Local/Temp/l67-contra-build"
+correr() { n=$1; shift; npx playwright test "$@" --workers=1 --reporter=list --output="$SALIDA/$n"; }
+
+# 1 · Páginas de anuncio y píxel (H1, H4)
+correr pixel e2e/bu1-pixel.spec.ts e2e/l62-c16-pixel.spec.ts e2e/l62-anuncio-en-instagram.spec.ts e2e/l61-landings.spec.ts
+# 2 · Docente nueva hasta mandar la tarea (H2)
+correr docente e2e/l61-h2-docente-nueva.spec.ts e2e/l63-h2-con-fallas.spec.ts e2e/k20-cargar-a-mano.spec.ts e2e/l66-cursos.spec.ts
+# 3 · La semana siguiente y el link del curso
+correr semana e2e/l66-semana-uno.spec.ts e2e/br2-entrar-por-el-link.spec.ts
+# 4 · «Me preparo solo» y el banco (H3, el mecanismo)
+correr solo e2e/l61-autodidacta-desde-alumnos.spec.ts e2e/l65-h3-banco-matematica.spec.ts e2e/l66-autodidacta-hasta-el-pase.spec.ts
 ```
 
 - Las variables van también en el build: los encabezados de seguridad del píxel se fijan ahí.
-- `eqh2-el-diagnostico-no-se-pierde` (de B: un diagnóstico que no se guardó no se pierde) entra cuando la #606 esté en el árbol. Hasta entonces, sacar esa línea del comando.
+- El spec `eqh2-el-diagnostico-no-se-pierde` (de B) no está en este árbol: entra al bloque 4 cuando la #606 esté.
 
 ## Chequeo de lo publicado (L66-1)
 
