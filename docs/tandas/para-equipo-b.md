@@ -429,3 +429,12 @@ En A, cada pedido a una ruta de IA se prueba pasando el cuerpo que arma la panta
 - `tests/quien-cambia-una-nota.test.ts` vigila toda escritura en `quiz_attempts` o `quiz_answers`, y los borrados de usuarios, grupos, tareas o materias que las arrastran (L64-9 reenvía la nota a Moodle).
 - Si se les pone roja, se arregla sumando la fila en `docs/lti/notas-que-cambian.md` con su clasificación («cambia la nota», «cambia de dueño» o «no le importa a Moodle») y el motivo.
 - Si les molesta, avísennos.
+
+## 53. El resultado del invitado en el portal (ux de A, 30/12)
+
+La vuelta de ux por el portal del instituto (L67-4) pasa a 390 y 1280. Hay dos cosas en `components/results-screen.tsx`, que es suyo:
+
+- **MEDIA:** a 390x844 y a 1280, la barra fija del resultado (línea ~1151) mide unos 200 px con las tres acciones apiladas, y tapa «Lo que conviene ahora: Practicar …», que es el paso siguiente. Con Tab, el foco entra en «Practicar» y en los dos «Ver» que quedan debajo de la barra, y no se ven. ux propone dejar fija solo «Volver a la materia» y llevar «Elegir otra materia» y «Volver a hacer este cuestionario» al final del contenido. Para el cuestionario, A ya resolvió algo parecido con `scroll-margin-bottom` en `app/globals.css` (`html:has([data-quiz-header])`); a la pantalla de resultados no la tocamos.
+- **BAJA:** «Guardar con Google» aparece arriba de «1 de 5 bien». ux lo pondría debajo del puntaje, para que primero se vea cómo le fue.
+
+Las capturas son de A y no se suben al repo. Si las quieren, pídanlas por `para-equipo-a.md`.
