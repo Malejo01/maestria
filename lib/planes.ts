@@ -482,8 +482,9 @@ export function cuerpoDeBloqueo(
   }
 }
 
+/** Borrador L66 (C602). */
 export function mensajeTopeCuestionarios(tope: number): string {
-  return `El plan gratis arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días, y ya llegaste.`
+  return `MaestrIA arma hasta ${contar(tope, 'tarea', 'tareas')} cada 30 días, y ya llegaste.`
 }
 
 /** Para la UI: lee un 402 y devuelve el bloqueo, o null si el cuerpo no es eso. */

@@ -5994,7 +5994,8 @@ export const ALUMNOS_LANDING = {
   empezar: 'Empezar gratis',
   gratis: (diagnosticos: number, practicas: number) =>
     `En cada materia, gratis: ${contar(diagnosticos, 'diagnóstico', 'diagnósticos')} y ${contar(practicas, 'práctica', 'prácticas')}.`,
-  pase: 'Con el pase de la materia, el plan completo y los simulacros hasta el examen.',
+  /** Borrador L66: el pase vale hasta el examen + 7 (`paseHastaPara`). */
+  pase: 'Con el pase de la materia, el plan completo y los simulacros hasta 7 días después del examen.',
   para: 'Para estudiantes de secundaria, terciario o universidad.',
   descripcion: 'Subí el programa de tu materia y preparate tema por tema: un diagnóstico y práctica con preguntas de tus temas. Podés empezar gratis.',
 } as const

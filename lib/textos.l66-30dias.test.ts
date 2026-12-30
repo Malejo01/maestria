@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { PLAN, REPARTO } from '@/lib/textos'
+import { mensajeTopeCuestionarios } from '@/lib/planes'
+import { ALUMNOS_LANDING, PLAN, REPARTO } from '@/lib/textos'
 
 /** El cupo gratis es una ventana de 30 días corridos: nada vuelve el 1.º del mes. */
 describe('L66 · el cupo no es del mes calendario', () => {
@@ -18,6 +19,16 @@ describe('L66 · el cupo no es del mes calendario', () => {
   it('a la hora anunciada se libera un lugar, no todos', () => {
     expect(PLAN.limite.vuelveEl('2 de enero', '10:00')).toBe(
       'Desde el 2 de enero a las 10:00, MaestrIA vuelve a armarte una tarea.',
+    )
+  })
+
+  it('el error del tope nombra a MaestrIA, que es quien arma', () => {
+    expect(mensajeTopeCuestionarios(10)).toBe('MaestrIA arma hasta 10 tareas cada 30 días, y ya llegaste.')
+  })
+
+  it('el pase dura hasta 7 días después del examen', () => {
+    expect(ALUMNOS_LANDING.pase).toBe(
+      'Con el pase de la materia, el plan completo y los simulacros hasta 7 días después del examen.',
     )
   })
 
