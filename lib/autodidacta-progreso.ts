@@ -196,9 +196,11 @@ export function leerFoto(almacen: Almacen | null, materiaId: number): FotoGuarda
  * BI7d · «Lo que tenés que reforzar»: sólo los temas que las barras marcan
  * Flojo (el mismo estado y los mismos niveles que `ProgresoPorUnidad`). Los
  * Regular se ven en su barra y se practican desde su unidad.
+ * ux84: primero el que peor viene (aciertos sobre respuestas). Es el único orden: lo usan «Para reforzar» y el mensaje del final.
  */
 export function temasAReforzar(estados: readonly EstadoConConteo[]): string[] {
-  return estados.filter((e) => nivelDelTema(e) === 'flojo').map((e) => e.tema)
+  const proporcion = (e: EstadoConConteo) => (e.total > 0 ? e.correctas / e.total : 0)
+  return estados.filter((e) => nivelDelTema(e) === 'flojo').sort((a, b) => proporcion(a) - proporcion(b)).map((e) => e.tema)
 }
 
 /**
@@ -270,14 +272,7 @@ export function mensajeDeProgreso(entrada: {
 }): MensajeDeProgreso {
   const { antes, resultadosAntes, despues, diasAlExamen, tipo, estados } = entrada
   const conteo = new Map((estados ?? []).map((e) => [e.tema, e]))
-  const proporcion = (t: string) => {
-    const e = conteo.get(t)
-    return e && e.total > 0 ? e.correctas / e.total : 0
-  }
-  const flojos = Object.entries(despues)
-    .filter(([, n]) => n === 'flojo')
-    .map(([t]) => t)
-    .sort((a, b) => proporcion(a) - proporcion(b))
+  const flojos = estados ? temasAReforzar(estados) : Object.entries(despues).filter(([, n]) => n === 'flojo').map(([t]) => t)
   const conDato = (tema: string) => !estados || (conteo.get(tema)?.total ?? 0) >= RESPUESTAS_PARA_TENER_DATO
   const paso: PasoSiguiente =
     tipo !== 'simulacro' && diasAlExamen !== null && diasAlExamen >= 0 && diasAlExamen <= DIAS_PARA_EL_SIMULACRO

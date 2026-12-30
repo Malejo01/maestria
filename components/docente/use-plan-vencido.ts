@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import type { PlanDelPanel } from '@/components/docente/use-plan-docente'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
-import { cuerpoDeBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
+import { usaCursos } from '@/lib/modalidad'
+import { cuerpoDeBloqueo, type CuerpoDeBloqueo, type ResumenDelPlan } from '@/lib/planes'
 import type { SinPlan } from '@/lib/plan-del-curso-server'
 
 export interface PlanVencido {
@@ -16,7 +17,7 @@ export interface PlanVencido {
  * L52 (C624): con el plan vencido, lo que el servidor va a rechazar con 402 muestra el límite antes de empezar. Se lee al
  * activarse (el diálogo que se abre) y vale hasta la lectura siguiente. Si la lectura falla, null: decide el servidor, como antes.
  */
-export function usePlanVencido(activo: boolean): PlanVencido | null {
+export function usePlanVencido(activo: boolean, { paraSumar = false }: { paraSumar?: boolean } = {}): PlanVencido | null {
   const [datos, setDatos] = useState<PlanDelPanel | null>(null)
   useEffect(() => {
     if (!activo) return
@@ -29,7 +30,7 @@ export function usePlanVencido(activo: boolean): PlanVencido | null {
     }
   }, [activo])
 
-  return limiteDe(datos)
+  return limiteDe(datos, paraSumar)
 }
 
 /** Si el plan no contesta en este tiempo, se dibuja igual: decide el servidor. */
@@ -65,10 +66,23 @@ export function usePlanParaCrear(activo: boolean): { llegado: boolean; vencido: 
   return { llegado: lectura !== null, vencido: limiteDe(lectura?.datos ?? null) }
 }
 
-function limiteDe(datos: PlanDelPanel | null): PlanVencido | null {
-  if (datos?.plan?.estado !== 'vencido') return null
-  const bloqueo = cuerpoDeBloqueo(datos.plan, 'vencido')
-  // Los precios y los links solo los conoce el servidor: van en `renovar`.
-  if (datos.renovar) bloqueo.plan.siguiente = datos.renovar
+/**
+ * §36 de B · El gratis particular que ya usa su cupo: el alta va a contestar 402. La misma cuenta que `bloqueoParaSumarAlumno`;
+ * quien da cursos queda afuera (el diálogo todavía no sabe a qué curso iría).
+ */
+function enElTope(plan: ResumenDelPlan): boolean {
+  if (plan.estado !== 'gratis' || plan.tipo === 'aula' || plan.modalidad === 'curso' || plan.cupo === null) return false
+  const ocupados = usaCursos(plan.modalidad ?? null) ? (plan.lugares?.particulares ?? plan.alumnos) : plan.alumnos
+  return ocupados >= plan.cupo
+}
+
+function limiteDe(datos: PlanDelPanel | null, paraSumar = false): PlanVencido | null {
+  const plan = datos?.plan
+  if (!plan) return null
+  const motivo = plan.estado === 'vencido' ? 'vencido' : paraSumar && enElTope(plan) ? 'sin_cupo' : null
+  if (!motivo) return null
+  const bloqueo = cuerpoDeBloqueo(plan, motivo)
+  // Los precios y los links solo los conoce el servidor: van en `renovar` (para sumar, solo si es el mismo nivel que hace falta).
+  if (datos.renovar && (motivo === 'vencido' || datos.renovar.nivel === bloqueo.plan.siguiente?.nivel)) bloqueo.plan.siguiente = datos.renovar
   return { bloqueo, sinPlan: datos.sinPlan ?? { materias: [], grupos: [] } }
 }

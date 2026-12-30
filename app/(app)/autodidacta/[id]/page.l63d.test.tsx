@@ -54,6 +54,12 @@ describe('sin prácticas', () => {
     expect(screen.queryByText(PARA_SEGUIR)).toBeNull()
     expect(pase.mock.calls.every(([texto]) => texto === null)).toBe(true)
   })
+  it('en el tope del básico, con lo de hoy hecho, dice «Listo por hoy» y no promete lo de mañana', async () => {
+    const basico = { renuevaEl: '2027-02-01', cupo: { diagnostico: 1, practica: 4 } }
+    await montar({ acceso: { pase: null, quedan: { diagnostico: 0, practica: 0, simulacro: 0 }, basico } })
+    expect(screen.getByText(T.paraHoyListo)).toBeTruthy()
+    expect(screen.queryByText(/^Mañana/)).toBeNull()
+  })
   it('con prácticas, como siempre', async () => {
     await montar({ acceso: { pase: null, quedan: { diagnostico: 0, practica: 1, simulacro: 0 } } })
     expect(screen.getByText(T.paraHoyListo)).toBeTruthy()

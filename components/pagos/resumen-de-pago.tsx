@@ -152,7 +152,14 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
           </div>
         </dl>
       )}
-      {resumen && !cobro && <p className="cuerpo-s text-flojo">{T.sinPrecio}</p>}
+      {/* L63 (ux83): «Escribinos» solo si hay a dónde. */}
+      {resumen && !cobro && resumen.manual?.whatsapp && <p className="cuerpo-s text-flojo">{T.sinPrecio}</p>}
+      {resumen && !cobro && !resumen.manual?.whatsapp && (
+        <div className="space-y-2">
+          <p className="cuerpo-s text-flojo">{T.sinPrecioSinContacto}</p>
+          <VolverDelPago materia={pedido.materia} />
+        </div>
+      )}
 
       {/* L59 (K16): sin precio no hay nada que descontar: no se pide código. El pase sí: un código del 100 % lo canjea.
           LS358: si ya se mandó un código y no sirvió, el campo se queda con el motivo (si no, desaparecería sin decir por qué). */}
@@ -225,11 +232,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       {!sinPrecio && resumen?.manual && !resumen.manual.link && !resumen.manual.whatsapp && !resumen.canje && (
         <div className="space-y-2">
           <p className="cuerpo-s text-texto">{T.todaviaNoSePuede}</p>
-          {pedido.materia && (
-            <Link href={`/autodidacta/${pedido.materia}`} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
-              {T.gracias.volverAMiMateria}
-            </Link>
-          )}
+          <VolverDelPago materia={pedido.materia} />
         </div>
       )}
 
@@ -263,6 +266,15 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         </p>
       )}
     </div>
+  )
+}
+
+/** L63: sin cómo pagar, la salida: a la materia del pase o, en el plan de la docente, a Precios. */
+function VolverDelPago({ materia }: { materia?: number }) {
+  return (
+    <Link href={materia ? `/autodidacta/${materia}` : '/precios'} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
+      {materia ? T.gracias.volverAMiMateria : T.gracias.volverAPrecios}
+    </Link>
   )
 }
 

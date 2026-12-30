@@ -17,6 +17,7 @@ import { revanchaPermitida } from '@/lib/revancha'
 import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
+import { useExplicacionBajoLaBarra } from '@/hooks/use-explicacion-bajo-la-barra'
 import { Aviso } from '@/components/sistema/aviso'
 import { useReducedMotion } from 'framer-motion'
 
@@ -24,7 +25,7 @@ import { useState, useCallback, useRef, useEffect, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { X, ChevronRight, ChevronLeft, Check, Pencil, Sparkles, Eye, Zap, AlertCircle, RotateCcw } from 'lucide-react'
+import { X, ChevronDown, ChevronRight, ChevronLeft, Check, Pencil, Sparkles, Eye, Zap, AlertCircle, RotateCcw } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplanationModal } from './explanation-modal'
@@ -933,6 +934,17 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
     }
   }, [explicacionVisible, currentIndex, sinMovimiento])
 
+  // L63: en práctica y en tareas, si la devolución quedó debajo de la barra, la barra ofrece bajar hasta ella (no cambia COM9b).
+  // La tarjeta tiene qué leer: la explicación o, en una corta que no salió bien, la devolución de la IA (la de «Correcto» no la muestra).
+  const hayQueLeer =
+    Boolean(currentQuestion?.explanation?.trim()) || (currentQuestion?.type === 'short_answer' && answerState.isCorrect !== true && Boolean(shortAnswerFeedback?.trim()))
+  const { tapada: explicacionTapada, bloque: bloqueDeLaExplicacion, bajar: bajarALaExplicacion } = useExplicacionBajoLaBarra(
+    answerState.submitted && !isPreviewMode && hayQueLeer,
+    currentIndex,
+    String(answerState.isCorrect),
+    sinMovimiento,
+  )
+
   // EQC7.1: si la corrección no pudo correr, «Reintentar la corrección» queda a la vista (a 390 px nacía debajo de la barra).
   const botonDeReintento = useRef<HTMLButtonElement>(null)
   const quedoSinCorregir = answerState.submitted && answerState.isCorrect === null && !alFinal && !isPreviewMode
@@ -1474,6 +1486,26 @@ function QuizQuestionRunner({ question: preguntaDelAlumno, tareaCambiada, sumada
           <p id={idFaltaRespuesta} className="mb-2 poca-altura:mb-1 cuerpo-s text-texto-suave">
             {loQueFalta(answerState.selection, currentQuestion)}
           </p>
+        )}
+        {explicacionTapada && (
+          <div ref={bloqueDeLaExplicacion} className="mb-2 poca-altura:mb-1 space-y-2 poca-altura:space-y-1">
+            {/* ux84: con un gráfico, a 390 la opción marcada también queda tapada. Solo el veredicto, nunca la respuesta (hay revancha); el
+                lector ya lo oyó por la región viva de arriba. */}
+            {!alFinal && answerState.isCorrect !== null && (
+              <p aria-hidden="true" data-resultado-en-la-barra="" className={cn('cuerpo-s font-bold text-center', answerState.isCorrect ? 'text-logrado' : 'text-flojo')}>
+                {answerState.isCorrect ? VEREDICTO.correcto : VEREDICTO.incorrecto}
+              </p>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={bajarALaExplicacion}
+              className="w-full min-h-11 h-auto whitespace-normal rounded-lg border-2 font-bold gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+            >
+              <ChevronDown className="w-4 h-4 shrink-0" />
+              {ME.verLaExplicacion}
+            </Button>
+          </div>
         )}
         <div className={cn(isPreviewMode ? 'flex flex-col gap-2.5' : 'flex gap-2.5')}>
           {isPreviewMode ? (

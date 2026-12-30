@@ -27,7 +27,7 @@ Lo que hubo que arreglar para llegar a verde:
 - **Specs viejos:** `l61-autodidacta` esperaba la bienvenida que ux67 sacó; `k20` publicaba con un «Tema nuevo» de relleno, que ahora se rechaza.
 - **Entorno:** el servidor de desarrollo se cortó dos veces (`ECONNRESET`, `ECONNREFUSED`); `l62-c16-pixel` y `l63-h2` pasaron al repetirlos.
 
-Una observación sin confirmar: al terminar el diagnóstico y recargar enseguida, sin tocar «Ver mi plan», la materia volvió a ofrecer el diagnóstico (una vez). El spec nuevo ahora toca el botón, como haría una persona.
+Confirmado después del ensayo: si el guardado del diagnóstico fallaba, «Ver mi plan» lo descartaba. El arreglo es de B (#606). Mientras un guardado lento está en vuelo, la materia todavía ofrece el diagnóstico.
 
 ## Repetirlo contra el build
 
@@ -42,18 +42,29 @@ export META_PIXEL_ID=1234567890 MAESTRIA_BANCO_DEL_PROGRAMA=1 MAESTRIA_PORTAL_IN
 npm run build && MAESTRIA_RAIZ_ENV="C:/Programacion/Math Malejo/MalejoMath" node scripts/qa/prod-contra-staging.mjs --puerto=3200 --sin-ia
 ```
 
-Terminal 2, los diez en una tanda:
+Terminal 2, todo en una tanda:
 
 ```bash
 E2E_BASE=http://localhost:3200 E2E_INGRESO=http://localhost:3100 E2E_META_PIXEL_ID=1234567890 npx playwright test \
   e2e/l61-h2-docente-nueva.spec.ts e2e/l63-h2-con-fallas.spec.ts e2e/l61-autodidacta-desde-alumnos.spec.ts \
   e2e/l61-landings.spec.ts e2e/l62-anuncio-en-instagram.spec.ts e2e/l62-c16-pixel.spec.ts e2e/bu1-pixel.spec.ts \
   e2e/br2-entrar-por-el-link.spec.ts e2e/k20-cargar-a-mano.spec.ts e2e/l65-h3-banco-matematica.spec.ts \
+  e2e/eqh2-el-diagnostico-no-se-pierde.spec.ts \
   --workers=1 --output="C:/Users/lizar/AppData/Local/Temp/l65-contra-build"
 ```
 
 - Las variables van también en el build: los encabezados de seguridad del píxel se fijan ahí.
-- `l65-diagnostico-no-se-pierde` queda afuera: su primer caso está en rojo hasta que B arregle la pérdida del diagnóstico (§49). Cuando esté, se suma.
+- `eqh2-el-diagnostico-no-se-pierde` (de B: un diagnóstico que no se guardó no se pierde) entra cuando la #606 esté en el árbol. Hasta entonces, sacar esa línea del comando.
+
+## Chequeo de lo publicado (L66-1)
+
+Solo GET, sin cookies y sin tocar ninguna base. Revisa estado, canónica, imagen de vista previa, botón, píxel (C16), política de contenido y la cookie de origen. **Todavía no se corrió contra ningún servidor.**
+
+```bash
+npx tsx scripts/qa/chequeo-de-anuncios.ts --base=<url> --con-pixel [--portal=<slug>]
+```
+
+Sale con 1 si algo falla. No ve el evento real del píxel, ni que el botón sume las UTM (se arma en el navegador), ni el ingreso. La corrida contra producción la decide el lead.
 
 ## Por hito
 
@@ -66,7 +77,7 @@ E2E_BASE=http://localhost:3200 E2E_INGRESO=http://localhost:3100 E2E_META_PIXEL_
 
 ## El 9/1, en orden
 
-1. Repetir los diez contra el build (arriba).
+1. Repetir la tanda contra el build (arriba).
 2. H1 y H2 en producción (tabla de arriba).
 3. H3: la cobertura del banco.
 4. H4: la lectura en el celular.

@@ -95,8 +95,8 @@ export function MisAlumnos({
   modalidad?: Modalidad | null
 }) {
   const particular = modalidad === 'particular'
-  // L52 (C624): se lee al abrir «Sumar alumno».
-  const vencido = usePlanVencido(agregarAbierto)
+  // L52 (C624): se lee al abrir «Sumar alumno». §36 de B: también el gratis que ya está en su tope.
+  const vencido = usePlanVencido(agregarAbierto, { paraSumar: true })
   const vocabulario = vocabularioDe(modalidad)
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)

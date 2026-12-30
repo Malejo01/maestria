@@ -34,6 +34,7 @@ const {
   perfilSinRomper,
   accesoParaGenerar,
   registrarUso,
+  leerMateriaPersonal,
   viewerParaMateriaDe,
   grupoDeLaMateriaDelPortal,
 } = vi.hoisted(() => ({
@@ -41,6 +42,7 @@ const {
   grupoDeLaMateriaDelPortal: vi.fn(),
   accesoParaGenerar: vi.fn(),
   registrarUso: vi.fn(),
+  leerMateriaPersonal: vi.fn(),
   perfilSinRomper: vi.fn(),
   getViewer: vi.fn(),
   bloqueoParaGenerar: vi.fn(),
@@ -72,7 +74,7 @@ vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar }))
 
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper }))
 
-vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso, simulacrosDeHoy: vi.fn(async () => 0) }))
+vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso, leerMateriaPersonal, simulacrosDeHoy: vi.fn(async () => 0) }))
 
 vi.mock('@/lib/portal-materia-server', () => ({ viewerParaMateriaDe, grupoDeLaMateriaDelPortal }))
 
@@ -344,6 +346,25 @@ describe('POST — Ronda T · E2: la materia personal del modo autodidacta', () 
     accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: SIN_PASE })
     expect((await POST(request({ teacherProgramId: 57 }))).status).toBe(402)
     expect(generateObject).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['con pases del instituto', [{ alcance: 'mesa_materia' }], 'o seguí ahora con un pase'],
+    ['sin nada a la venta', [], 'gratis de este mes en esta materia. El '],
+  ])('L63 · en el tope del básico, %s el 402 elige el texto que corresponde', async (_n, ofertas, esperado) => {
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '')
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '5491100000000')
+    getViewer.mockResolvedValue(SOFIA)
+    viewerParaMateriaDe.mockResolvedValue({ viewer: SOFIA, portal: null })
+    accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: { ...SIN_PASE, basico: { renuevaEl: '2027-02-01', cupo: { diagnostico: 1, practica: 4 } } } })
+    leerMateriaPersonal.mockResolvedValue({ ofertas })
+    const res = await POST(request({ teacherProgramId: 57 }))
+    expect(res.status).toBe(402)
+    const { error } = await res.json()
+    expect(error).toContain(esperado)
+    expect(error.includes('con un pase')).toBe(ofertas.length > 0)
+    expect(leerMateriaPersonal).toHaveBeenCalledWith('sofia', 57, expect.any(Date), { invitado: false })
+    vi.unstubAllEnvs()
   })
 
   it('una materia de docente no cambia nada: el tope de siempre y sin anotar usos', async () => {

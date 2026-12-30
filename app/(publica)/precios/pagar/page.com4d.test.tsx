@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import PagarPage from './page'
+import { PAGAR } from '@/lib/textos'
 
 /** COM4d · /precios/pagar con `alcance`: el pedido llega al resumen con el alcance; uno que no existe es un pedido inválido. */
 const m = vi.hoisted(() => ({ viewer: vi.fn(), pedido: vi.fn() }))
@@ -19,6 +20,7 @@ const con = (alcance: string) => PagarPage({ searchParams: Promise.resolve({ pla
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  vi.unstubAllEnvs()
 })
 
 describe('/precios/pagar · COM4d', () => {
@@ -37,9 +39,10 @@ describe('/precios/pagar · COM4d', () => {
   })
 
   it('un invitado no ve el resumen: ve el botón de entrar con la vuelta al mismo pedido', async () => {
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '5491100000000')
     m.viewer.mockResolvedValue({ id: 'g1', email: null, role: 'ALUMNO', isGuest: true })
     render(await con('cuatrimestral'))
     expect(screen.queryByText('resumen de pago')).toBeNull()
-    expect(screen.getByRole('link').getAttribute('href')).toContain(encodeURIComponent('alcance=cuatrimestral'))
+    expect(screen.getByRole('link', { name: PAGAR.entrar }).getAttribute('href')).toContain(encodeURIComponent('alcance=cuatrimestral'))
   })
 })

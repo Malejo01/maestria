@@ -247,9 +247,14 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   for (let i = 1; i <= 3 && !muro; i++) {
     await clic(page.getByRole('banner').getByRole('link', { name: '+ Alumno' }))
     const dialogo = page.getByRole('dialog')
-    await dialogo.getByRole('textbox').first().fill(`AA4 Particular ${i} ${sello}`)
-    await clic(dialogo.getByRole('button', { name: /Agregar|Sumar/ }).last())
-    await page.waitForTimeout(2500) // sin señal única: puede aparecer el muro o cerrarse el diálogo; después se mira cuál
+    // §36 de B: con el cupo ya usado el muro sale al abrir, sin campo; el formulario puede verse un instante antes (se lee el plan).
+    await expect(dialogo.getByRole('textbox').first().or(dialogo.locator('[data-muro]'))).toBeVisible({ timeout: 20_000 })
+    await page.waitForTimeout(2500)
+    if (!(await dialogo.locator('[data-muro]').isVisible())) {
+      await dialogo.getByRole('textbox').first().fill(`AA4 Particular ${i} ${sello}`)
+      await clic(dialogo.getByRole('button', { name: /Agregar|Sumar/ }).last())
+      await page.waitForTimeout(2500) // sin señal única: puede aparecer el muro o cerrarse el diálogo; después se mira cuál
+    }
     muro = await page.locator('[data-muro]').isVisible().catch(() => false)
     agregados.push(muro ? `${i}: muro` : `${i}: entró`)
     if (!muro) await page.keyboard.press('Escape')

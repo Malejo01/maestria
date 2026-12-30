@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { MuroDelTercerAlumno, VistaDelMuro } from './muro-del-tercer-alumno'
 import { esMuroDelTercerAlumno } from './pantalla-de-limite'
+import { MURO } from '@/lib/textos'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
 import { CURSO_DEL_ALTA, CURSO_POR_LINK, PLANES_GRATIS, vocabularioDe } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
@@ -194,5 +195,32 @@ describe('EQB30.2 · «Crear el curso» cierra el diálogo del alta', () => {
     enlace.addEventListener('click', (e) => e.preventDefault())
     fireEvent.click(enlace)
     expect(alIr).toHaveBeenCalledTimes(1)
+  })
+})
+
+/** §36 de B · Qué se puede seguir haciendo sin pagar, y no hablar de un solo alumno cuando hay dos. */
+describe('el muro · §36', () => {
+  const unSoloPractico = { alumnos: 1, ejercicios: 8, desde: null, temaMasFlojo: null }
+
+  it('dice que puede seguir gratis con sus alumnos, con el número del tope', () => {
+    pinta({ alumnos: 2 })
+    expect(screen.getByText(MURO.seguirGratis(2))).toBeTruthy()
+    expect(MURO.seguirGratis(2)).toBe('Podés seguir gratis con tus 2 alumnos.')
+    expect(MURO.seguirGratis(1)).toBe('Podés seguir gratis con tu alumno.')
+  })
+
+  it('con menos alumnos que el tope (una planilla que no entra), no lo dice', () => {
+    pinta({ alumnos: 0 })
+    expect(screen.queryByText(MURO.seguirGratis(2))).toBeNull()
+  })
+
+  it('tiene dos y practicó uno: «Uno de tus 2 alumnos hizo…»', () => {
+    pinta({ alumnos: 2, evidencia: unSoloPractico })
+    expect(screen.getByText('Uno de tus 2 alumnos hizo 8 ejercicios.')).toBeTruthy()
+  })
+
+  it('tiene uno solo: como siempre', () => {
+    pinta({ alumnos: 1, evidencia: unSoloPractico })
+    expect(screen.getByText('Tu alumno hizo 8 ejercicios.')).toBeTruthy()
   })
 })

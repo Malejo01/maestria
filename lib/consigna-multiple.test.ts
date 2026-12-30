@@ -41,3 +41,46 @@ describe('K3 · una consigna, una respuesta', () => {
     expect(pideMasDeUnValor({ type: 'true_false', question: doble })).toBe(false)
   })
 })
+
+/** ux84-4 · La 86 del banco de staging: «como fracción irreducible y su valor decimal con coma», dos respuestas y un solo casillero. */
+describe('ux84-4 · dos resultados en un casillero', () => {
+  const NO_PASAN = [
+    'Expresá la probabilidad como fracción irreducible y su valor decimal con coma.',
+    'Escribí 6/8 como fracción irreducible y también como porcentaje.',
+    'Calculá $\\frac{3}{4} - \\frac{1}{8}$ y expresalo en forma de fracción y en decimal.',
+    'Indicá la razón como fracción y su porcentaje.',
+    'Calculá la pendiente y su valor decimal.',
+    'Resolvé la ecuación y también indicá el conjunto solución.',
+    'Calculá la distancia recorrida y también cuánto tardó.',
+    'La ecuación $x^2 = 9$ tiene dos soluciones: escribí ambas.',
+    'Hallá las raíces de la función e indicá ambos valores.',
+    '¿Cuáles son ambas soluciones de la ecuación?',
+    'Calculá la velocidad en los dos tramos y respondé con ambos resultados.',
+  ]
+  const PASAN = [
+    '¿Cuál es el MCD de ambos números?',
+    'Calculá la suma de ambos resultados.',
+    'Dos ciclistas salen a la vez y ambos van a 20 km/h. ¿A qué distancia están a la hora?',
+    'Expresá 3/4 como número decimal.',
+    'Simplificá la fracción 42/56 y expresá el resultado como fracción irreducible.',
+    'Calculá la suma entre un número y su valor absoluto si el número es -3.',
+    'Sumá 2,5 y su opuesto.',
+    'La base mide 3 cm y también la altura. Calculá el área.',
+    'Si la fracción 1/2 y su porcentaje representan lo mismo, ¿qué porcentaje es?',
+    'Escribí en notación científica el número 45.000.',
+  ]
+
+  it('no pasan', () => {
+    for (const consigna of NO_PASAN) {
+      for (const type of ['numeric', 'short_answer']) expect(pideMasDeUnValor({ type, question: consigna }), consigna).toBe(true)
+    }
+  })
+
+  it('pasan', () => {
+    for (const consigna of PASAN) expect(motivoConsignaMultiple(consigna), consigna).toBeNull()
+  })
+
+  it('en opción múltiple no aplica: la opción trae las dos formas juntas', () => {
+    expect(pideMasDeUnValor({ type: 'multiple_choice', question: NO_PASAN[0] })).toBe(false)
+  })
+})

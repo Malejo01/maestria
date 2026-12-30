@@ -25,11 +25,15 @@ export function GraficoFuncion({ grafico, className, alto = 240 }: { grafico: Gr
   // El ancho en pantalla decide la letra de los ejes (y con ella el margen izquierdo).
   const figura = useRef<HTMLElement>(null)
   const [enPantalla, setEnPantalla] = useState<number | null>(null)
+  const g = limpiarGrafico(grafico)
+  // Sin gráfico que dibujar no hay figura: cuando aparece uno, hay que medirla.
+  const hayFigura = g !== null
   useLayoutEffect(() => {
     const nodo = figura.current
     if (!nodo) return
     // Antes del primer cuadro: la letra no cambia a la vista. La caja no depende de ella (viewBox fijo).
-    const medir = () => setEnPantalla(nodo.getBoundingClientRect().width || null)
+    // El dibujo, no la figura: en la tarea impresa la figura tiene sangría.
+    const medir = () => setEnPantalla(nodo.querySelector('svg')?.getBoundingClientRect().width || null)
     medir()
     // En papel el ancho no es el de la pantalla: vale la letra de siempre.
     const alImprimir = () => flushSync(() => setEnPantalla(null))
@@ -42,8 +46,7 @@ export function GraficoFuncion({ grafico, className, alto = 240 }: { grafico: Gr
       window.removeEventListener('beforeprint', alImprimir)
       window.removeEventListener('afterprint', medir)
     }
-  }, [])
-  const g = limpiarGrafico(grafico)
+  }, [hayFigura])
   if (!g) return null
   const ancho = Math.round((alto * 4) / 3)
   const letra = letraDeLosEjes(enPantalla, ancho)

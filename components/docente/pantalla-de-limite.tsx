@@ -64,7 +64,7 @@ export function PantallaDeLimite({
   // lo que ya practicaron sus 2, y después la oferta del bloque de 5.
   if (esMuroDelTercerAlumno(bloqueo)) {
     const bloque = plan.siguiente?.nivel === 1 ? (plan.siguiente.mensual?.monto ?? null) : null
-    return <MuroDelTercerAlumno cupoGratis={plan.cupoGratis} precioBloque={bloque} modalidad={plan.modalidad} alumnosPorCurso={plan.alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} onVolver={onVolver} />
+    return <MuroDelTercerAlumno cupoGratis={plan.cupoGratis} alumnos={plan.alumnos} precioBloque={bloque} modalidad={plan.modalidad} alumnosPorCurso={plan.alumnosPorCurso} destino={destino} materiaDelAlta={materiaDelAlta} alIr={alIr} onVolver={onVolver} />
   }
   const { titulo, detalle } = textosDelLimite(bloqueo)
   const conBarra = plan.motivo === 'tope_cuestionarios' || (plan.motivo === 'sin_cupo' && plan.cupo !== null)

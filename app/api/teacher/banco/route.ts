@@ -18,14 +18,21 @@ export const dynamic = 'force-dynamic'
  * L63: `?materia=&solo=conteo` devuelve solo `{ total }`, sin leer las preguntas (`null` si no se pudo contar).
  */
 export async function GET(req: Request) {
-  const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const q = new URL(req.url).searchParams
+  const soloConteo = q.get('solo') === 'conteo'
+  let teacher: Awaited<ReturnType<typeof getTeacherViewer>>
+  try {
+    teacher = await getTeacherViewer()
+  } catch (error) {
+    if (!soloConteo) throw error
+    captureRouteFailure(error, { endpoint: '/api/teacher/banco', operation: 'conteo' })
+    return NextResponse.json({ total: null })
+  }
+  if (!teacher) return NextResponse.json({ error: ERRORES_API.sinPermiso }, { status: 401 })
   const tipo = q.get('tipo')
   const valoracion = q.get('valoracion')
   const materia = Number(q.get('materia'))
   const claves = q.get('claves')
-  const soloConteo = q.get('solo') === 'conteo'
   if (soloConteo && !esIdDeLaBase(materia)) return NextResponse.json({ error: ERRORES_API.materiaNoValida }, { status: 400 })
   if (soloConteo) {
     try {

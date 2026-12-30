@@ -4,6 +4,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import { NumericInput } from './numeric-input'
 import { isCorrectNumeric } from '@/lib/answer-grading'
 import type { NumericQuestion } from '@/lib/types'
+import { RESPUESTA_NUMERICA } from '@/lib/textos'
 
 /**
  * El input de respuesta numérica usaba `type="number"`, que en la mayoría de
@@ -262,5 +263,72 @@ describe('LS438 · dos respuestas numéricas en la misma pantalla no comparten i
     const d = a!.getAttribute('aria-describedby')!
     expect(container.querySelector(`[id="${d}"]`)?.textContent).toMatch(/No entendimos/)
     expect(b!.getAttribute('aria-describedby')).not.toBe(d)
+  })
+})
+
+/** ux84 · El teclado decimal de iOS no tiene «−» ni «/»: dos botones bajo el campo, en todas las numéricas. */
+describe('ux84 · los botones «−» y «/»', () => {
+  const menos = () => screen.getByRole('button', { name: RESPUESTA_NUMERICA.signoMenos })
+  const barra = () => screen.getByRole('button', { name: RESPUESTA_NUMERICA.barraDeFraccion })
+
+  it('están aunque la respuesta sea positiva y entera, y miden 44 px', () => {
+    renderInput({ question: { ...pregunta, correctAnswer: 4 } })
+    for (const boton of [menos(), barra()]) {
+      expect(boton.getAttribute('type')).toBe('button')
+      expect(boton.className.split(' ')).toEqual(expect.arrayContaining(['min-h-11', 'min-w-11']))
+    }
+  })
+
+  it('insertan en la posición del cursor y devuelven el foco al campo', () => {
+    const { input, onChange } = renderInput()
+    fireEvent.change(input, { target: { value: '74' } })
+    input.setSelectionRange(1, 1)
+    fireEvent.click(barra())
+    expect(input.value).toBe('7/4')
+    expect(document.activeElement).toBe(input)
+    expect(input.selectionStart).toBe(2)
+    input.setSelectionRange(0, 0)
+    fireEvent.click(menos())
+    // Se escribe el guion de siempre, que es el que entiende la corrección.
+    expect(input.value).toBe('-7/4')
+    expect(input.selectionStart).toBe(1)
+    expect(onChange).toHaveBeenLastCalledWith(-1.75, '-7/4')
+  })
+
+  it('con texto seleccionado, lo reemplazan', () => {
+    const { input } = renderInput()
+    fireEvent.change(input, { target: { value: '35' } })
+    input.setSelectionRange(0, 2)
+    fireEvent.click(menos())
+    expect(input.value).toBe('-')
+  })
+
+  it('con la barra matemática no se repiten: ella ya trae los dos signos', () => {
+    renderInput({ question: { ...pregunta, question: 'Factorizá 60 en factores primos.', correctAnswer: 60 } })
+    expect(screen.queryByRole('button', { name: RESPUESTA_NUMERICA.signoMenos })).toBeNull()
+    expect(screen.queryByRole('button', { name: RESPUESTA_NUMERICA.barraDeFraccion })).toBeNull()
+  })
+
+  it('reemplazar un signo por el mismo deja el cursor después, y no salta en la tecla siguiente', () => {
+    const { input } = renderInput()
+    fireEvent.change(input, { target: { value: '-' } })
+    input.setSelectionRange(0, 1)
+    fireEvent.click(menos())
+    expect([input.selectionStart, input.selectionEnd]).toEqual([1, 1])
+    expect(document.activeElement).toBe(input)
+    fireEvent.change(input, { target: { value: '-5' } })
+    expect(input.selectionStart).toBe(2)
+  })
+
+  it('tienen el foco visible del sistema', () => {
+    renderInput()
+    for (const boton of [menos(), barra()]) {
+      expect(boton.className.split(' ')).toEqual(expect.arrayContaining(['focus-visible:outline-2', 'focus-visible:outline-offset-2', 'focus-visible:outline-foco']))
+    }
+  })
+
+  it.each([{ submitted: true }, { disabled: true }])('con la pregunta cerrada (%o) no se muestran', (props) => {
+    renderInput(props)
+    expect(screen.queryByRole('button', { name: RESPUESTA_NUMERICA.signoMenos })).toBeNull()
   })
 })

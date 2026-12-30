@@ -80,3 +80,14 @@ describe('P3-17 · «Tu avance»', () => {
     expect(bien.style.width).toBe('40%')
   })
 })
+
+describe('ux84 · la barra es solo lo que está en Bien', () => {
+  it('con todo flojo, la barra va vacía', () => {
+    const { container } = render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'reforzar', 1, 5), e('B', 'reforzar', 1, 5), e('C', 'reforzar', 1, 5)]} conResultados />)
+    expect(container.querySelector('[data-avance-barra]')!.children).toHaveLength(0)
+  })
+  it('con algunos en Bien, solo ese tramo', () => {
+    const { container } = render(<ResumenDeAvance unidades={unidades} estados={[e('A', 'sabido', 4, 4), e('B', 'reforzar', 1, 5)]} conResultados />)
+    expect([...container.querySelector('[data-avance-barra]')!.children].map((n) => n.getAttribute('data-nivel'))).toEqual(['bien'])
+  })
+})

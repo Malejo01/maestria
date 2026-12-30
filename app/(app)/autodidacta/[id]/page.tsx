@@ -13,7 +13,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { abrirStream, esRespuestaDeStream, type AperturaDeStream } from '@/lib/generacion-alumno'
 import { TIPO_NDJSON } from '@/lib/stream-generacion'
-import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar, seOfreceElPase, TIPOS_SIN_PASE } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, temasDelDiagnostico, diasHastaElExamen, examenYaPaso, errorDeGeneracion, hayAlgoAbajoDe, hayPaseALaVenta, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, diagnosticoDeLaMateria, puedeGenerar, seOfreceElPase, TIPOS_SIN_PASE } from '@/lib/autodidacta'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuestionType, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO, PASES_DEL_INSTITUTO, PORTAL_MATERIA as TP, SIN_DIAGNOSTICO_DESPUES, SIN_DIAGNOSTICO_ENLACE } from '@/lib/textos'
@@ -383,7 +383,7 @@ export default function MateriaAutodidactaPage() {
     setEspera(null)
     if ('error' in res || ('data' in res && !res.data.questions?.length)) {
       // L40-a (H1): el texto del tope que manda el servidor nombra el pase; sin oferta, se dice sin él.
-      const sinOferta = !materia.ofertas?.length && !(materia.precioPase !== null && seOfreceElPase({ acceso: materia.acceso, fechaExamen: materia.fechaExamen, hoy: new Date() }))
+      const sinOferta = !hayPaseALaVenta(seOfreceElPase({ acceso: materia.acceso, fechaExamen: materia.fechaExamen, hoy: new Date() }) ? materia.precioPase : null, materia.ofertas)
       const { basico } = materia.acceso
       const texto = !('error' in res) ? T.noSePudo : res.topeBasico && basico && sinOferta && !materia.portal ? (tipo === 'diagnostico' ? T.topeDelBasico.diagnosticoSinPase(basico.cupo.diagnostico, fechaLargaDeDiaAR(basico.renuevaEl)) : T.topeDelBasico.practicaSinPase(basico.cupo.practica, fechaLargaDeDiaAR(basico.renuevaEl))) : res.error
       // COM5: el 402 del tope mensual del básico además muestra cómo seguir ahora (pase o, sin cuenta, entrar con Google).
@@ -486,7 +486,7 @@ export default function MateriaAutodidactaPage() {
   // COM5 + COM4d: con el tope agotado (o su 402) la caja la muestra el bloque del tope: acá no se repite, ni en el portal.
   const conElTope = topeAgotado || Boolean(errorDeGen?.topeBasico)
   // L40-a (H1): pasado el examen y sin ofertas del instituto, el tope del básico solo dice cuándo se renueva.
-  const hayPaseEnElTope = ofertas.length > 0 || (ofreceElPase && materia.precioPase !== null)
+  const hayPaseEnElTope = hayPaseALaVenta(ofreceElPase ? materia.precioPase : null, ofertas)
   const textoDelTope = errorDeGen?.topeBasico && portal
     ? errorDeGen.texto
     // BAJA 4: el 402 del diagnóstico ya se dice junto a su botón; con prácticas todavía, la caja no habla de ellas.
@@ -810,12 +810,12 @@ export default function MateriaAutodidactaPage() {
             <p className={cn('etiqueta', sinCupo ? 'text-texto-suave' : 'text-accion')}>{T.hoy}</p>
             {/* CI2: con una práctica o un simulacro de hoy, «Listo por hoy» y qué toca mañana; no es región viva (se ve al cargar). */}
             {/* ux76: sin prácticas no hay «listo por hoy» ni se promete lo de mañana. */}
-            {avisoDiceListo || (materia.practicoHoy && sinCupo && !conElTope) ? null : materia.practicoHoy && !sinCupo ? (
+            {avisoDiceListo || (materia.practicoHoy && sinCupo && !conElTope) ? null : materia.practicoHoy ? (
               <>
                 <p className="cuerpo-s font-semibold text-texto" data-listo-por-hoy="">
                   {T.paraHoyListo}
                 </p>
-                {textoDeManana(materia.manana, undefined, !conTodo) && (
+                {!sinCupo && textoDeManana(materia.manana, undefined, !conTodo) && (
                   <p className="cuerpo-s text-texto" data-manana="">
                     {textoDeManana(materia.manana, undefined, !conTodo)}
                   </p>

@@ -14,7 +14,7 @@ const pedido = { plan: 'particular', forma: 'mensual', cantidad: 1 } as PedidoDe
 afterEach(cleanup)
 
 async function montar(extra: object) {
-  vi.mocked(pedirJson).mockResolvedValue({ data: { cobro: null, codigo: null, conCheckout: true, manual: null, canje: false, ...extra } } as never)
+  vi.mocked(pedirJson).mockResolvedValue({ data: { cobro: null, codigo: null, conCheckout: true, manual: { link: null, whatsapp: 'https://wa.me/1' }, canje: false, ...extra } } as never)
   render(<ResumenDePago pedido={pedido} />)
   await screen.findByText(T.sinPrecio)
 }

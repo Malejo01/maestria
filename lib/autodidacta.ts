@@ -701,3 +701,6 @@ export function numericaDisponible(area: string | null | undefined, unidadesEleg
   const id = area && esAreaId(area) ? area : 'otra'
   return unidadesElegidas.some((u) => caracterDeLaUnidad(u, id) === 'cuantitativo')
 }
+
+/** L63 · «Se vende un pase» en esta materia: con precio del pase de siempre o con alguna oferta del instituto. */
+export const hayPaseALaVenta = (precioPase: number | null, ofertas?: readonly unknown[] | null): boolean => precioPase !== null || Boolean(ofertas?.length)

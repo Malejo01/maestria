@@ -109,7 +109,10 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
       setEnPortal(Boolean(res.data.portal))
       const { acceso } = res.data
       setSinCupo(!acceso || puedeGenerar(acceso, 'practica') ? null : acceso.basico ? AUTODIDACTA.lista.sinCupoDelMes : AUTODIDACTA.lista.sinCupo)
-      setMensaje(mensajeDeProgreso({ antes: foto.niveles, resultadosAntes: foto.resultados, despues: fotoDeNiveles(res.data.estados), diasAlExamen: dias, tipo: foto.tipo, estados: res.data.estados }))
+      // ux84: los mismos temas que «Para reforzar» de la materia: los del programa de hoy.
+      const delPrograma = res.data.unidades ? new Set(res.data.unidades.flatMap((u) => u.topics.map((t) => t.name))) : null
+      const estados = delPrograma ? res.data.estados.filter((e) => delPrograma.has(e.tema)) : res.data.estados
+      setMensaje(mensajeDeProgreso({ antes: foto.niveles, resultadosAntes: foto.resultados, despues: fotoDeNiveles(estados), diasAlExamen: dias, tipo: foto.tipo, estados }))
     })()
     return () => {
       vigente = false

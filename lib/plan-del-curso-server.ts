@@ -44,7 +44,20 @@ export async function gruposDeSusCursos(docenteId: string, programaId?: number, 
   return leerSinPlan(docenteId, new Date(), false, { sinMirarElPiloto: true, programaId, periodo })
 }
 
-async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false, opciones: { sinMirarElPiloto?: boolean; programaId?: number; periodo?: PeriodoConCerrados } = {}): Promise<SinPlan> {
+/** ux79 · Qué programas se miraron y, de cada materia suya, el programa del que sale y sus grupos. */
+export interface MateriasDeSusCursos {
+  programas: number[]
+  materias: { programaId: number; materiaId: number; grupoId: number | null }[]
+}
+
+/** ux79 · Como `gruposDeSusCursos`, sin perder de qué programa es cada materia. */
+export async function materiasDeSusCursos(docenteId: string): Promise<MateriasDeSusCursos> {
+  const leido: MateriasDeSusCursos = { programas: [], materias: [] }
+  await leerSinPlan(docenteId, new Date(), false, { sinMirarElPiloto: true, leido })
+  return leido
+}
+
+async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false, opciones: { sinMirarElPiloto?: boolean; programaId?: number; periodo?: PeriodoConCerrados; leido?: MateriasDeSusCursos } = {}): Promise<SinPlan> {
   // Lo barato primero: sin la variable de cursos o fuera del piloto no se consulta nada.
   if (!cursosActivos(process.env) || (!opciones.sinMirarElPiloto && cuentaParaElPlanDeLaDocente({ delInstituto: true }, process.env, ahora))) return NADA
   if (!(await cursosDisponibles())) {
@@ -57,13 +70,18 @@ async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false
   const programas = cursos.map((c) => c.programaId).filter((id) => opciones.programaId === undefined || id === opciones.programaId)
   if (programas.length === 0) return NADA
   const filas = (await sql`
-    SELECT p.id AS materia_id, c.id AS grupo_id
+    SELECT p.id AS materia_id, c.id AS grupo_id, p.programa_compartido_id AS programa_id
     FROM teacher_programs p
     LEFT JOIN classrooms c ON c.teacher_program_id = p.id AND c.teacher_id = p.user_id
     WHERE p.user_id = ${docenteId} AND p.personal = FALSE AND p.programa_compartido_id = ANY(${programas}::int[])
     ORDER BY p.id, c.id
     LIMIT 500
-  `) as { materia_id: number; grupo_id: number | null }[]
+  `) as { materia_id: number; grupo_id: number | null; programa_id: number }[]
+  // Con el LIMIT lleno faltan filas: no se informa ningún programa como mirado.
+  if (opciones.leido && filas.length < 500) {
+    opciones.leido.programas = programas.map(Number)
+    opciones.leido.materias = filas.map((f) => ({ programaId: Number(f.programa_id), materiaId: Number(f.materia_id), grupoId: f.grupo_id == null ? null : Number(f.grupo_id) }))
+  }
   return {
     materias: [...new Set(filas.map((f) => Number(f.materia_id)))],
     grupos: filas.filter((f) => f.grupo_id != null).map((f) => Number(f.grupo_id)),

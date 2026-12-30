@@ -55,7 +55,6 @@ const LEGAL = 'Texto legal largo (política o términos): es contenido de la pá
 const ADMIN = 'Panel interno de admin (solo Mauro, en español, sin variantes de voseo ni plurales): se mueve cuando se toque la pantalla.'
 const DEV = 'Ingreso de desarrollo: solo existe en el servidor de desarrollo contra staging, nunca lo ve un usuario.'
 const ULTIMO_RECURSO = 'Página de último recurso cuando la app entera se rompió: no puede depender de módulos ni de estilos; el texto va a mano a propósito.'
-const DEUDA = 'Pendiente de mover a lib/textos.ts (deuda LS488); no se tocó por tamaño: hay que revisar cada texto con su prueba.'
 
 const SUELTOS: Record<string, { textos: number; motivo: string }> = {
   'app/(publica)/privacidad/page.tsx': { textos: 74, motivo: LEGAL }, // E5 (22/12): +1 ítem en 2.3, la frase de Mauro sobre el nivel por tema (P3-18)

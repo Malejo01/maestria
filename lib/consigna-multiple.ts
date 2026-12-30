@@ -84,7 +84,23 @@ const PREGUNTA_DE_VALOR = /¿[^?]*\b(?:cu[aá]nt[oa]s?|cu[aá]l(?:es)?|qu[eé]\s
 /** "Calcule a) … b) …", "1) … 2) …", "i) … ii) …". */
 const ENUMERACION = /(?:^|[\s:;,.])(?:a|1|i)\)\s[\s\S]*?(?:^|[\s:;,.])(?:b|2|ii)\)\s/i
 
-export type MotivoMultiple = 'dos_medidas' | 'dos_preguntas' | 'enumeracion'
+/**
+ * ux84-4 · El mismo resultado de dos maneras («como fracción irreducible y su valor decimal»), «y también…» o «ambos»: son dos
+ * respuestas para un casillero. Siempre detrás de un pedido y en la misma oración: «ambos van a 20 km/h» o «un número y su
+ * valor absoluto» son datos del enunciado.
+ */
+const PEDIR = `(?<![\\wáéíóúñ])(?:${PEDIDO}|expres[\\wáéíóú]*|escrib[\\wáéíóú]*|respond[\\wáéíóú]*)`
+const OTRA_FORMA =
+  '(?:su\\s+(?:valor(?!\\s+(?:absoluto|posicional|opuesto|inverso))|(?:expresi[oó]n|forma)\\s+(?:decimal|fraccionaria)|porcentaje|decimal)' +
+  '|(?:como|en(?:\\s+forma\\s+de)?)\\s+(?:(?:un|una)\\s+)?(?:n[uú]mero\\s+)?(?:decimal|fracci[oó]n|porcentaje|notaci[oó]n))'
+const DOS_RESULTADOS: readonly RegExp[] = [
+  new RegExp(`${PEDIR}[^.?!]*?\\s(?:y|e)\\s+(?:tambi[eé]n\\s+)?${OTRA_FORMA}`, 'i'),
+  new RegExp(`${PEDIR}[^.?!]*?\\s(?:y|e)\\s+tambi[eé]n\\s+(?:sus?\\s|cu[aá]nt|${PEDIR})`, 'i'),
+  // «escribí ambas», «indicá ambos valores»; no «la suma de ambos».
+  new RegExp(`${PEDIR}\\s+(?:con\\s+)?amb[oa]s(?![\\wáéíóúñ])`, 'i'),
+]
+
+export type MotivoMultiple = 'dos_medidas' | 'dos_preguntas' | 'enumeracion' | 'dos_resultados'
 
 /** Por qué la consigna pide más de un valor, o null si pide uno solo. */
 export function motivoConsignaMultiple(enunciado: string): MotivoMultiple | null {
@@ -99,6 +115,7 @@ export function motivoConsignaMultiple(enunciado: string): MotivoMultiple | null
   if (preguntas.length >= 2) return 'dos_preguntas'
 
   if (ENUMERACION.test(texto)) return 'enumeracion'
+  if (DOS_RESULTADOS.some((patron) => patron.test(texto))) return 'dos_resultados'
   return null
 }
 

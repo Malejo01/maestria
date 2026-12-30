@@ -114,7 +114,12 @@ export const RUTA_COMO_DAS_CLASES = '/teacher?comoDasClases=1'
  * cambiaba de nombre justo al crear la primera, y parecía otro lugar.
  */
 function contextoEnLaRuta(contexto: ContextoAlumno | null | undefined, pathname: string): ContextoAlumno | null | undefined {
-  return contexto === 'nada' && (pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) ? 'materias' : contexto
+  return contexto === 'nada' && esDeMePreparoSolo(pathname) ? 'materias' : contexto
+}
+
+/** ux84-8: /preparar («¿Cuándo rendís?») es el primer paso de «Me preparo solo». */
+function esDeMePreparoSolo(pathname: string): boolean {
+  return ['/autodidacta', '/preparar'].some((ruta) => pathname === ruta || pathname.startsWith(ruta + '/'))
 }
 
 function esRutaDocente(pathname: string): boolean {
@@ -226,7 +231,7 @@ export function entradaActiva(
   }
 
   if (contexto === 'alumno') {
-    if (contextoEnLaRuta(pistas.contextoAlumno, pathname) === 'materias' && (pathname === '/aulas' || pathname.startsWith('/aulas/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/'))) return 'materias'
+    if (contextoEnLaRuta(pistas.contextoAlumno, pathname) === 'materias' && (pathname === '/aulas' || pathname.startsWith('/aulas/') || esDeMePreparoSolo(pathname))) return 'materias'
     if (pathname === '/aulas' || pathname.startsWith('/aulas/')) return 'tareas'
     if (pathname === '/practicar' || pathname.startsWith('/practicar/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) return 'practicar'
     if (pathname === '/history' || pathname === '/tips') return 'progreso'

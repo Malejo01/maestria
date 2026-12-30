@@ -300,3 +300,18 @@ describe('BV (C12) · aviso de invitado', () => {
     expect(muestraAvisoDeInvitado('/autodidactas')).toBe(true)
   })
 })
+
+describe('ux84-8 · /preparar, sin materias todavía, ya es «Mis materias»', () => {
+  const quien = { rol: 'ALUMNO' as const, esInvitado: false, contextoAlumno: 'nada' as const }
+
+  it.each(['/preparar', '/preparar/fecha'])('%s: la barra dice «Mis materias» y queda marcada', (ruta) => {
+    expect(resolverCaparazon(quien, ruta).entradas[0].id).toBe('materias')
+    expect(entradaActiva('alumno', ruta, null, { contextoAlumno: 'nada' })).toBe('materias')
+    expect(entradaActiva('alumno', ruta, null, { contextoAlumno: 'materias' })).toBe('materias')
+  })
+
+  it('con grupos sigue «Mis tareas», y una ruta que solo empieza igual no cuenta', () => {
+    expect(resolverCaparazon({ ...quien, contextoAlumno: 'grupos' }, '/preparar').entradas[0].id).toBe('tareas')
+    expect(resolverCaparazon(quien, '/preparar-otra').entradas[0].id).toBe('tareas')
+  })
+})

@@ -4,7 +4,7 @@ import { esIdDeLaBase } from './id-valido'
 import { linkDeWhatsApp, precioAula } from './precios'
 import { precioConDescuento, type QueSePaga, type ResultadoDelCodigo } from './codigos-descuento'
 import { fechaCompletaDeDiaAR } from './fecha-ar'
-import { paseHastaPara } from './autodidacta'
+import { hayPaseALaVenta, paseHastaPara } from './autodidacta'
 import { alcanceDelPase, precioDelPase, type AlcanceDelPase } from './pases-del-instituto'
 import { PASES_DEL_INSTITUTO } from './textos'
 
@@ -59,10 +59,13 @@ export function sePuedePagar(pedido: Pick<PedidoDePago, 'plan' | 'forma' | 'cant
   return linkDeWhatsApp('', env) !== null
 }
 
-/** ¿El pase de «Me preparo solo» está a la venta? Con precio y con alguna forma de pagarlo. */
-export function seVendeElPase(env: Entorno = process.env): boolean {
+/**
+ * ¿Se vende un pase de «Me preparo solo»? Con alguna forma de pagarlo y con precio, o con `ofertas` del instituto de la materia
+ * (`leerMateriaPersonal`, que ya mira sus precios y su calendario).
+ */
+export function seVendeElPase(ofertas: readonly unknown[] = [], env: Entorno = process.env): boolean {
   const pedido: PedidoDePago = { plan: 'pase_alumno', forma: 'pase', cantidad: 1 }
-  return sePuedePagar(pedido, env) && precioDeLista(pedido, env) !== null
+  return sePuedePagar(pedido, env) && hayPaseALaVenta(precioDeLista(pedido, env), ofertas)
 }
 
 const nombreDelPedido = (p: PedidoDePago) => {

@@ -28,7 +28,7 @@ import { getViewer } from '@/lib/auth-session'
 import { materiasPropiasDelPedido } from '@/lib/revancha-sin-materia-server'
 import { liberarPracticaExtra, marcarPracticaExtraGenerada, paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
-import { accesoParaGenerar, liberarSimulacro, registrarUso, reservarSimulacro } from '@/lib/autodidacta-server'
+import { accesoParaGenerar, leerMateriaPersonal, liberarSimulacro, registrarUso, reservarSimulacro } from '@/lib/autodidacta-server'
 import { firmarCobro } from '@/lib/cobro-del-diagnostico-server'
 import { grupoDeLaMateriaDelPortal, viewerParaMateriaDe } from '@/lib/portal-materia-server'
 import { puedeGenerar, TIPOS_SIN_PASE, type TipoDeResultado, pilotoVigente, SIMULACROS_POR_DIA } from '@/lib/autodidacta'
@@ -174,7 +174,7 @@ export async function POST(req: Request) {
       // COM5 · Con el tope del básico prendido, el invitado del portal también lo tiene (C287); sin él, no tiene ningún tope.
       const basico = acceso.acceso.basico
       if ((!delPortal || basico) && !puedeGenerar(acceso.acceso, tipo)) {
-        return rechazoSinCupo(acceso.acceso.basico, tipo)
+        return rechazoSinCupo(acceso.acceso.basico, tipo, { userId: viewer.id, programId: params.teacherProgramId, invitado: delPortal })
       }
       // L59 (K1): durante el piloto, 2 simulacros por día y por cuenta. Antes del guard: al tope no se le pide nada a la IA.
       let reserva: number | undefined
@@ -210,7 +210,7 @@ export async function POST(req: Request) {
         paseVigenteDeLaCuenta = elegida.acceso.pase !== null
         if (!paseVigenteDeLaCuenta) params = { ...params, soloTipos: TIPOS_SIN_PASE }
       } else if (mias.length === propias.length) {
-        return rechazoSinCupo(mias[0].acceso.basico, 'practica')
+        return rechazoSinCupo(mias[0].acceso.basico, 'practica', { userId: viewer.id, programId: mias[0].id, invitado: false })
       }
     }
   }
@@ -390,8 +390,15 @@ async function devolverCupo(uso: UsoAutodidacta | null): Promise<void> {
 }
 
 /** El 402 de una materia de «Me preparo solo» sin cupo. El simulacro es del pase: va con el de siempre. */
-function rechazoSinCupo(basico: Parameters<typeof puedeGenerar>[0]['basico'], tipo: TipoDeResultado): Response {
-  const aLaVenta = seVendeElPase()
+async function rechazoSinCupo(basico: Parameters<typeof puedeGenerar>[0]['basico'], tipo: TipoDeResultado, de: { userId: string; programId: number; invitado: boolean }): Promise<Response> {
+  // L63: la misma regla que la pantalla y el TP. Si no se pueden leer las ofertas del instituto, vale el precio de siempre.
+  let ofertas: readonly unknown[] = []
+  try {
+    ofertas = (await leerMateriaPersonal(de.userId, de.programId, new Date(), { invitado: de.invitado }))?.ofertas ?? []
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'ofertas_del_rechazo' })
+  }
+  const aLaVenta = seVendeElPase(ofertas)
   if (basico && tipo !== 'simulacro') {
     const renueva = fechaLargaDeDiaAR(basico.renuevaEl)
     const T = AUTODIDACTA.topeDelBasico

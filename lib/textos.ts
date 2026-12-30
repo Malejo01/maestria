@@ -710,6 +710,10 @@ export const MIS_ALUMNOS = {
 export const MURO = {
   titulo: (cupoGratis: number) => `Tu plan gratis llega hasta ${contar(cupoGratis, 'alumno', 'alumnos')}`,
   evidencia: 'Lo que ya pasó',
+  /** Borrador L63 (§36 de B) · En el muro del gratis: qué se puede seguir haciendo sin pagar. */
+  seguirGratis: (cupo: number) => (cupo === 1 ? 'Podés seguir gratis con tu alumno.' : `Podés seguir gratis con tus ${contar(cupo, 'alumno', 'alumnos')}.`),
+  /** Borrador L63 (§36 de B) · Practicó uno solo y tiene más: «Tu alumno hizo…» hablaba como si tuviera uno. */
+  hizoUnoDeVarios: (total: number) => `Uno de tus ${contar(total, 'alumno', 'alumnos')} hizo`,
   oferta: (monto: string | null, alumnosPorBloque: number) =>
     monto ? `Sumá hasta ${contar(alumnosPorBloque, 'alumno', 'alumnos')} por ${monto} al mes.` : `Sumá hasta ${contar(alumnosPorBloque, 'alumno', 'alumnos')} con el plan Particular.`,
   garantia: 'Si en 14 días ninguno de tus alumnos practicó, te devuelvo el pago.',
@@ -3195,6 +3199,8 @@ export const RESULTADOS = {
       insignia: 'Diagnóstico terminado',
       titulo: 'Ya armamos tu plan',
       subtitulo: 'Mirá en qué temas ya estás firme y cuáles conviene reforzar.',
+      /** Borrador L63 (ux84): para cuando no hay ningún tema firme. Todavía sin usar: la pone results-screen. */
+      subtituloSinFirmes: 'Mirá cómo te fue en cada tema y cuáles conviene reforzar.',
     },
     simulacro: {
       insignia: 'Simulacro terminado',
@@ -4971,6 +4977,8 @@ export const PAGAR = {
   ejemploDeCodigo: 'FUNDADORA-…',
   /** Borrador L59 (K16) */
   sinPrecio: 'Este plan todavía no está a la venta. Escribinos y te lo habilitamos.',
+  /** Borrador L63 (ux83): sin WhatsApp no se invita a escribir. */
+  sinPrecioSinContacto: 'Este plan todavía no está a la venta.',
   /** Borrador L63 (ux77): hay precio pero ninguna forma de pagar. */
   todaviaNoSePuede: 'Todavía no se puede pagar desde acá.',
   /** Borrador L59 (K15) */
@@ -9607,6 +9615,9 @@ export const RESPUESTA_NUMERICA = {
   comoFraccion: ') o como fracción (',
   mixto: '; el número mixto, con un espacio (',
   respuestaCorrecta: 'Respuesta correcta:',
+  /** Borrador L63 (ux84) · Los botones bajo el campo: el teclado numérico del iPhone no trae estos signos. */
+  signoMenos: '−, signo menos',
+  barraDeFraccion: '/, barra de fracción',
 } as const
 
 /** LS496 · «Explicar mi error» y el desafío de revancha. */
@@ -9742,6 +9753,8 @@ export const FICHA_DEL_ALUMNO_EN_EL_GRUPO = {
 
 /** LS503 · Textos de el motor del cuestionario (alumno y vista previa del docente), antes escritos en el componente. Misma redacción. */
 export const MOTOR_DEL_CUESTIONARIO = {
+  /** Borrador L63 · En la barra, cuando la devolución quedó debajo: baja hasta ella. */
+  verLaExplicacion: 'Ver la explicación',
   si: 'Si',
   no: 'No',
   cambiosNoGuardados: 'Los cambios de esta pregunta no fueron guardados. ¿Continuar?',

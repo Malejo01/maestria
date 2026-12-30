@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from 'react'
 import { Card } from '@/components/ui/card'
+import { SignosDelTeclado } from './signos-del-teclado'
 import { cn } from '@/lib/utils'
 import { corregirNumerica, leerRespuesta, textoDelMotivo } from '@/lib/fraccion'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -173,6 +174,18 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
       />
+
+      {/* En todas las numéricas, no según la respuesta: si no, la delatarían. Con la barra no: ella ya trae los dos signos. */}
+      {!conBarra && !submitted && !disabled && (
+        <SignosDelTeclado
+          campo={campo}
+          valor={raw}
+          alCambiar={(next) => {
+            setRaw(next)
+            onChange(leer(next, question, factoriza), next)
+          }}
+        />
+      )}
 
       {conBarra && (
         <BarraMatematica

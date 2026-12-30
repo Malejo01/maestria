@@ -8,7 +8,7 @@
  * tus 2 alumnos.» Puro; los datos los trae lib/evidencia-del-muro-server.ts.
  */
 
-import { contar, TEMA_CON_MATERIA } from '@/lib/textos'
+import { contar, MURO, TEMA_CON_MATERIA } from '@/lib/textos'
 
 export interface Evidencia {
   /** Alumnos distintos que practicaron en sus grupos. */
@@ -40,10 +40,11 @@ export function hayEvidencia(e: Evidencia | null | undefined): e is Evidencia {
   return Boolean(e && e.alumnos > 0 && e.ejercicios > 0)
 }
 
-export function fraseDeEvidencia(e: Evidencia | null | undefined, ahora: Date, cupoGratis: number): string {
+/** `total`: los alumnos que tiene, hayan practicado o no; sin el dato, los que practicaron. */
+export function fraseDeEvidencia(e: Evidencia | null | undefined, ahora: Date, cupoGratis: number, total = e?.alumnos ?? 0): string {
   if (!hayEvidencia(e)) return `Todavía no practicaron: probá primero con tus ${contar(cupoGratis, 'alumno', 'alumnos')}.`
   const dias = diasDeEvidencia(e.desde, ahora)
-  const quienes = e.alumnos === 1 ? 'Tu alumno hizo' : `Tus ${e.alumnos} alumnos hicieron`
+  const quienes = e.alumnos > 1 ? `Tus ${e.alumnos} alumnos hicieron` : total > 1 ? MURO.hizoUnoDeVarios(total) : 'Tu alumno hizo'
   const cuantos = `${e.ejercicios} ${e.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`
   const cuando = dias === null ? '' : ` en ${dias} ${dias === 1 ? 'día' : 'días'}`
   const tema = e.temaMasFlojo ? ` El tema más flojo: ${TEMA_CON_MATERIA(temaEnFrase(e.temaMasFlojo), e.temaMasFlojoMateria)}.` : ''

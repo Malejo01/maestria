@@ -259,7 +259,7 @@ const PROMPT_FIELD_BLOCKS: Record<QuestionType, string> = {
 - type: "short_answer"
 - acceptedAnswers: array de 1 a 6 strings: TODAS las formas en que se escribe la respuesta correcta (sinónimos, con artículo y sin artículo, abreviaturas, el número en cifras y en palabras). Cortas, sin explicación.
 - La consigna admite UNA sola respuesta correcta. NUNCA "nombrá un ejemplo", "mencioná una…", "alguno de…", "¿qué es…?" con definición abierta, ni consignas que pidan explicar, describir o justificar: eso va como otro de los tipos pedidos.
-- UNA CONSIGNA, UNA RESPUESTA: la pregunta pide exactamente un resultado. Si el tema tiene dos cálculos (por ejemplo media y mediana), hacé dos preguntas separadas.`,
+- UNA CONSIGNA, UNA RESPUESTA: la pregunta pide exactamente un resultado. Si el tema tiene dos cálculos (por ejemplo media y mediana), hacé dos preguntas separadas. Tampoco el mismo resultado de dos maneras ("como fracción y su decimal"), ni "y también…" o "ambos".`,
   true_false: `TIPO "true_false":
 - type: "true_false"
 - correctAnswer: boolean (true o false)
@@ -276,7 +276,7 @@ const PROMPT_FIELD_BLOCKS: Record<QuestionType, string> = {
 - admiteMixto: boolean OPCIONAL. true sólo si el enunciado admite responder con un número mixto (1 1/2).
 - forma: "factorizacion" OPCIONAL. OBLIGATORIO cuando la consigna pide factorizar, descomponer en factores primos o escribir como producto de potencias o de primos ("Descomponé 60 en factores primos" → correctAnswer: 60, forma: "factorizacion"). correctAnswer es el NÚMERO; el alumno responde el producto (2^2·3·5) y se corrige que todos los factores sean primos y den ese número.
 - Usalo SOLO cuando la respuesta es un único número que sale de un cálculo o un conteo (ej: "Calculá el MCD(24, 36)" → 12).
-- UNA CONSIGNA, UNA RESPUESTA: hay un solo casillero, así que la pregunta pide exactamente un resultado. NUNCA "calculá la media y la mediana", "el perímetro y el área", "el MCD y el MCM", dos preguntas en una ("¿cuánto…? ¿y cuántos…?") ni "a) … b) …". Si el tema tiene dos cálculos, hacé dos preguntas separadas.
+- UNA CONSIGNA, UNA RESPUESTA: hay un solo casillero, así que la pregunta pide exactamente un resultado. NUNCA "calculá la media y la mediana", "el perímetro y el área", "el MCD y el MCM", dos preguntas en una ("¿cuánto…? ¿y cuántos…?"), "a) … b) …", el mismo resultado de dos maneras ("como fracción irreducible y su valor decimal"), "y también…" ni "ambos". Si el tema tiene dos cálculos, hacé dos preguntas separadas.
 - NUNCA lo uses para preguntas que se responden con palabras (explicar, justificar, identificar un error, nombrar un concepto o una propiedad), ni para codificar sí/no o verdadero/falso como 1/0. Si la respuesta es conceptual, usá otro de los tipos pedidos.`,
   multiple_response: `TIPO "multiple_response" (opción múltiple con VARIAS correctas):
 - type: "multiple_response"

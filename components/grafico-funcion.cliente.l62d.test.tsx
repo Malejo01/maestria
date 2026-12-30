@@ -43,3 +43,13 @@ describe('GraficoFuncion', () => {
     for (const archivo of ['components/quiz-engine.tsx', 'components/teacher-quiz-review.tsx', 'components/docente/examen-impreso.tsx']) expect(readFileSync(archivo, 'utf8')).toMatch(/^'use client'/)
   })
 })
+
+describe('GraficoFuncion · la misma instancia', () => {
+  it('sin un gráfico que sirva y después con uno: igual mide', () => {
+    medir(256)
+    const { container, rerender } = render(<GraficoFuncion grafico={{ expresiones: [], dominio: [-4, 4] }} />)
+    expect(container.querySelector('[data-grafico]')).toBeNull()
+    rerender(<GraficoFuncion grafico={grafico} />)
+    expect(letra(container)).toBe('15')
+  })
+})

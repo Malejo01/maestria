@@ -397,6 +397,17 @@ describe('COM5 · el trabajo práctico y el tope del básico', () => {
     expect((await res.json()).error).toBe(texto)
     vi.unstubAllEnvs()
   })
+  it('L63 · con pases del instituto a la venta (sin el precio del pase de siempre), el 402 del invitado nombra el pase', async () => {
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '')
+    vi.stubEnv('MAESTRIA_WHATSAPP_CONTACTO', '5491100000000')
+    m.basico.actual = true
+    m.viewer.actual = { id: 'inv-1', isGuest: true }
+    m.delPortal.actual = { slug: 'instituto-demo', nombre: 'Instituto Demo' }
+    m.materia.actual = { ...(m.materia.actual as object), ofertas: [{ alcance: 'mesa_materia' }] }
+    const res = await POST(pedir({ accion: 'generar', temas: ['fracciones'] }), conId('7'))
+    expect((await res.json()).error).toBe('El trabajo práctico viene con el pase. Con el pase lo hacés ahora, junto con todo lo demás.')
+    vi.unstubAllEnvs()
+  })
   it('3 · sin el tope (sin básico en el acceso), el TP pasa como siempre', async () => {
     const res = await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))
     expect(res.status).toBe(200)

@@ -96,6 +96,10 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
 
   // Sin ningún precio de bloque, la tabla sería toda rayas.
   const hayBloques = filas.some((f) => f.mensual !== null || f.pase !== null)
+  // L63 (ux83): sin ningún pase no hay columna ni temporada; el tope sin precios no es una fila.
+  const hayPases = filas.some((f) => f.pase !== null)
+  const tope = NIVELES_PAGOS[NIVELES_PAGOS.length - 1]
+  const filasConPrecio = filas.filter((f) => f.nivel !== tope || f.mensual !== null || f.pase !== null)
   const porQue = precioAulaCurso() !== null && precioMensual(1) !== null
 
   return (
@@ -124,7 +128,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
 
             {/* Celular: una tarjeta por nivel pago. */}
             <ul role="list" className="space-y-3 sm:hidden" aria-label={T.planes}>
-              {filas.map((fila) => (
+              {filasConPrecio.map((fila) => (
                 <li key={fila.nivel} className="rounded-lg border border-borde bg-superficie-base p-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="cuerpo font-bold text-texto">{fila.nombre}</h3>
@@ -137,12 +141,14 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
                         <Monto monto={fila.mensual} tipo="mensual" nivel={fila.nivel} />
                       </dd>
                     </div>
-                    <div>
-                      <dt className="etiqueta text-texto-suave">{T.pase}</dt>
-                      <dd className="mt-1">
-                        <Monto monto={fila.pase} tipo="pase" nivel={fila.nivel} />
-                      </dd>
-                    </div>
+                    {hayPases && (
+                      <div>
+                        <dt className="etiqueta text-texto-suave">{T.pase}</dt>
+                        <dd className="mt-1">
+                          <Monto monto={fila.pase} tipo="pase" nivel={fila.nivel} />
+                        </dd>
+                      </div>
+                    )}
                   </dl>
                 </li>
               ))}
@@ -157,27 +163,29 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
                     <th scope="col" className="etiqueta px-4 py-3 text-texto">{T.plan}</th>
                     <th scope="col" className="etiqueta px-4 py-3 text-texto">{T.columnaAlumnos}</th>
                     <th scope="col" className="etiqueta px-4 py-3 text-right text-texto">{T.porMes}</th>
-                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto">{T.pase}</th>
+                    {hayPases && <th scope="col" className="etiqueta px-4 py-3 text-right text-texto">{T.pase}</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {filas.map((fila) => (
+                  {filasConPrecio.map((fila) => (
                     <tr key={fila.nivel} className="border-t border-borde">
                       <th scope="row" className="cuerpo px-4 py-3 font-bold text-texto">{fila.nombre}</th>
                       <td className="cuerpo-s px-4 py-3 text-texto">{T.alumnos(fila.cupo)}</td>
                       <td className="px-4 py-3 text-right">
                         <Monto monto={fila.mensual} tipo="mensual" nivel={fila.nivel} />
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <Monto monto={fila.pase} tipo="pase" nivel={fila.nivel} />
-                      </td>
+                      {hayPases && (
+                        <td className="px-4 py-3 text-right">
+                          <Monto monto={fila.pase} tipo="pase" nivel={fila.nivel} />
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </section>
-          <PaseTemporada />
+          {hayPases && <PaseTemporada />}
           <ul role="list" className="space-y-2">
             {T.notas(gratis, cupoDeNivel(1)).map((nota) => (
               <li key={nota} className="cuerpo-s text-texto-suave">
@@ -250,7 +258,8 @@ function OfertaParticular({ gratis, miPlan, conSesion }: { gratis: number; miPla
           </Boton>
         )}
         {/* Un docente que quiere pagar nunca llega a un pago roto: sin ninguna forma de cobrar, se dice. */}
-        {conSesion && !sePuedePagarElMes && (
+        {/* L63 (ux83): sin sesión se dice igual que en el Aula. */}
+        {!sePuedePagarElMes && (conSesion || mensual !== null) && (
           <div data-sin-cobro>
             {contacto ? (
               <Boton asChild>

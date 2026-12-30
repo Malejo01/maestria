@@ -44,6 +44,16 @@ describe('GET /api/teacher/banco?solo=conteo', () => {
     expect(captureRouteFailure).toHaveBeenCalledWith(falla, { endpoint: '/api/teacher/banco', operation: 'conteo' })
   })
 
+  it('si falla leer quién mira, el conteo tampoco da 500', async () => {
+    const falla = new Error('sin base')
+    getTeacherViewer.mockRejectedValue(falla)
+    const res = await pedir('materia=11&solo=conteo')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ total: null })
+    expect(contarEnElBanco).not.toHaveBeenCalled()
+    expect(captureRouteFailure).toHaveBeenCalledWith(falla, { endpoint: '/api/teacher/banco', operation: 'conteo' })
+  })
+
   it('leer el banco entero sigue dando 500 si falla', async () => {
     leerBanco.mockRejectedValue(new Error('x'))
     expect((await pedir('materia=11')).status).toBe(500)

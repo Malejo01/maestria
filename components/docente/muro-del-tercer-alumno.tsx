@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 
 interface VistaProps {
   cupoGratis: number
+  alumnos?: number
   /** `precioMensual(1)`, o null sin la variable: la oferta no dice el número. */
   precioBloque: number | null
   /** undefined mientras se lee; null si no se pudo leer (se muestra el texto honesto). */
@@ -38,7 +39,7 @@ interface VistaProps {
  * oferta después, la garantía, «sin débito automático» y el pago (con el
  * código fundador que crea Mauro en /admin/codigos).
  */
-export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new Date(), pago, onVolver }: VistaProps) {
+export function VistaDelMuro({ cupoGratis, alumnos, precioBloque, evidencia, ahora = new Date(), pago, onVolver }: VistaProps) {
   const conEvidencia = hayEvidencia(evidencia)
   return (
     <div className="flex flex-col gap-4" data-muro>
@@ -50,9 +51,12 @@ export function VistaDelMuro({ cupoGratis, precioBloque, evidencia, ahora = new 
         data-evidencia={conEvidencia ? 'si' : 'no'}
       >
         <DialogDescription className="text-texto">
-          {evidencia === undefined ? T.cargando : fraseDeEvidencia(evidencia, ahora, cupoGratis)}
+          {evidencia === undefined ? T.cargando : fraseDeEvidencia(evidencia, ahora, cupoGratis, alumnos)}
         </DialogDescription>
       </section>
+
+      {/* §36 de B · Solo si ya usa el cupo: a quien tiene menos (una planilla que no entra) no se le habla de «tus N». */}
+      {(alumnos ?? cupoGratis) >= cupoGratis && <p className="cuerpo-s text-texto">{T.seguirGratis(cupoGratis)}</p>}
 
       <div className="space-y-2">
         <p className="cuerpo font-bold text-texto" data-oferta>
@@ -177,6 +181,8 @@ function MuroDelCurso({
 
 interface MuroProps {
   cupoGratis: number
+  /** Los alumnos que tiene hoy (§36 de B). */
+  alumnos?: number
   precioBloque: number | null
   /** EQB27.1 · Con 'curso', el muro manda el link del curso en lugar de ofrecer el plan Particular. */
   modalidad?: Modalidad | null
@@ -201,10 +207,12 @@ export function MuroDelTercerAlumno({ modalidad, alumnosPorCurso = alumnosMaximo
  */
 function MuroConOferta({
   cupoGratis,
+  alumnos,
   precioBloque,
   onVolver,
 }: {
   cupoGratis: number
+  alumnos?: number
   precioBloque: number | null
   onVolver: () => void
 }) {
@@ -221,6 +229,7 @@ function MuroConOferta({
   return (
     <VistaDelMuro
       cupoGratis={cupoGratis}
+      alumnos={alumnos}
       precioBloque={precioBloque}
       evidencia={evidencia}
       onVolver={onVolver}

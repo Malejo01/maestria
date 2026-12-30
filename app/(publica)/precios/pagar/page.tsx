@@ -5,7 +5,8 @@ import { Logo } from '@/components/sistema/logo'
 import { Boton } from '@/components/sistema/boton'
 import { ResumenDePago } from '@/components/pagos/resumen-de-pago'
 import { getTeacherViewer, getViewer } from '@/lib/auth-session'
-import { leerPedido } from '@/lib/pagos'
+import { leerPedido, precioDeLista, sePuedePagar } from '@/lib/pagos'
+import { linkDeWhatsApp } from '@/lib/precios'
 import { PAGAR as T, TITULOS } from '@/lib/textos'
 
 export const metadata = { title: TITULOS.pagar, robots: { index: false, follow: false } }
@@ -36,6 +37,22 @@ export default async function PagarPage({ searchParams }: { searchParams: Promis
   const docente = esPase ? (viewer && !viewer.isGuest ? viewer : null) : await getTeacherViewer()
   const volver = `/precios/pagar?${new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => typeof e[1] === 'string')).toString()}`
 
+  // L63 (ux83): no se pide el ingreso si adentro no hay ni un pago ni, sin precio, a quién escribirle. El pase con un código en
+  // el link sí: el código puede regalarlo.
+  const sinPorQueEntrar =
+    pedido === null || (esPase && params.codigo)
+      ? null
+      : !sePuedePagar(pedido)
+        ? T.todaviaNoSePuede
+        : precioDeLista(pedido) === null && !linkDeWhatsApp('')
+          ? T.sinPrecioSinContacto
+          : null
+  const volverAPrecios = (
+    <Link href="/precios" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-4">
+      {T.gracias.volverAPrecios}
+    </Link>
+  )
+
   return (
     <div className="mx-auto w-full max-w-md space-y-6">
       <header className="space-y-3 text-center">
@@ -43,13 +60,21 @@ export default async function PagarPage({ searchParams }: { searchParams: Promis
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
       </header>
       {!pedido ? (
-        <p className="cuerpo-s text-flojo">{T.pedidoInvalido}</p>
-      ) : !docente ? (
         <div className="space-y-3 text-center">
-          <p className="cuerpo text-texto">{T.entrar}</p>
-          <Boton asChild>
+          <p className="cuerpo-s text-flojo">{T.pedidoInvalido}</p>
+          {volverAPrecios}
+        </div>
+      ) : !docente && sinPorQueEntrar ? (
+        <div className="space-y-3 text-center">
+          <p className="cuerpo text-texto">{sinPorQueEntrar}</p>
+          {volverAPrecios}
+        </div>
+      ) : !docente ? (
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Boton asChild className="h-auto min-h-11 whitespace-normal py-2">
             <Link href={`/sign-in?${esPase ? '' : 'rol=docente&'}callbackUrl=${encodeURIComponent(volver)}`}>{T.entrar}</Link>
           </Boton>
+          {volverAPrecios}
         </div>
       ) : (
         <ResumenDePago

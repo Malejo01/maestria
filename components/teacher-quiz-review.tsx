@@ -1059,7 +1059,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
   return (
     <div className="space-y-2 cuerpo-s">
       <LaTeXRenderer content={question.question} className="font-medium" />
-      {question.grafico && <GraficoFuncion grafico={question.grafico} alto={180} />}
+      {question.grafico && <GraficoFuncion grafico={question.grafico} alto={180} className="max-w-xs" />}
 
       {question.type === 'multiple_choice' && (
         <ul role="list" className="space-y-1">
