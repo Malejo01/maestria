@@ -209,7 +209,7 @@ describe('L43 · C557: «Ver planes» al pasarse del tope', () => {
 })
 
 describe('ContadorDelPlan · con las tareas agotadas', () => {
-  const agotado = { ...plan, estado: 'gratis' as const, nivel: 0, cupo: 2, alumnos: 1, venceEl: null, cuestionarios: 10, topeCuestionarios: 10 }
+  const agotado = { ...plan, estado: 'gratis' as const, nivel: 0 as const, cupo: 2, alumnos: 1, venceEl: null, cuestionarios: 10, topeCuestionarios: 10 }
   const linea = (vuelveEl: string | null) =>
     render(<ContadorDelPlan datos={{ plan: { ...agotado, vuelveEl }, renovar: null }} conTareas />).container.textContent
 
