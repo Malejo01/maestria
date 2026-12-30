@@ -3191,9 +3191,10 @@ export const RESULTADOS = {
     diagnostico: {
       insignia: 'Diagnóstico terminado',
       titulo: 'Ya armamos tu plan',
-      subtitulo: 'Mirá en qué temas ya estás firme y cuáles conviene reforzar.',
+      /** Borrador (EQJ, ux87): en esta pantalla no hay ningún tema; están en el plan. */
+      subtitulo: 'Tocá «Ver mi plan» para ver en qué temas ya estás firme y cuáles conviene reforzar.',
       /** Borrador L63 (ux84): para cuando no hay ningún tema firme. */
-      subtituloSinFirmes: 'Mirá cómo te fue en cada tema y cuáles conviene reforzar.',
+      subtituloSinFirmes: 'Tocá «Ver mi plan» para ver cómo te fue en cada tema y cuáles conviene reforzar.',
     },
     /** Borrador (EQG1) · Mientras se guarda: el plan sale de ese avance. */
     diagnosticoGuardando: {
