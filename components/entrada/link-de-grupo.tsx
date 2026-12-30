@@ -401,7 +401,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
   const rechazo = error && (
     <p className="nota my-3 text-flojo" role="alert">
-      {v(error)}
+      {particular && error === GRUPO.noPudimosSumarte ? GRUPO_PARTICULAR.noPudimosSumarte : v(error)}
     </p>
   )
 
@@ -509,9 +509,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           ) : nombreRepetido && !yaTieneIdentidad ? (
             <><section aria-labelledby={`${idNombre}-repetido`} data-nombre-repetido="">
               <h2 id={`${idNombre}-repetido`} className="titulo-m text-texto">
-                {v(NOMBRE_REPETIDO.alumno.titulo)}
+                {particular ? GRUPO_PARTICULAR.repetido : v(NOMBRE_REPETIDO.alumno.titulo)}
               </h2>
-              <p className="nota mb-3 mt-1 text-texto-suave">{NOMBRE_REPETIDO.alumno.detalle(nombreRepetido, v)}</p>
+              <p className="nota mb-3 mt-1 text-texto-suave">{particular ? GRUPO_PARTICULAR.repetidoDetalle(nombreRepetido) : NOMBRE_REPETIDO.alumno.detalle(nombreRepetido, v)}</p>
               {pideElLink ? (
                 <>
                   <p className="cuerpo-s text-texto" role="status">

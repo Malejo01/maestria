@@ -14,7 +14,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useReducedMotion } from 'framer-motion'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
-import { sumarTemasEscritos } from '@/components/temario/temas-escritos'
+import { escritosRepetidos, sumarTemasEscritos } from '@/components/temario/temas-escritos'
 import { PasoNivel } from '@/components/temario/paso-nivel'
 import { PasoMateria } from '@/components/temario/paso-materia'
 import { PasoTemario } from '@/components/temario/paso-temario'
@@ -389,17 +389,19 @@ function TeacherSubjectWizardConEstado({
 
   const [activeUnitId, setActiveUnitId] = useState<string | null>(null)
   const [customTopicDraft, setCustomTopicDraft] = useState<Record<string, string>>({})
+  // EQG3 · Un tema escrito sin tocar «+» cuenta: a la vista ya está. Se suma al cambiar de paso o al guardar, y mientras tanto entra en el borrador.
+  const unidadesConLoEscrito = useMemo(() => sumarTemasEscritos(units, customTopicDraft), [units, customTopicDraft])
   const [showFileImport, setShowFileImport] = useState(arranque.secciones.importar)
   const [isSaving, setIsSaving] = useState(false)
   // LS446 · Con el asistente abierto y algo escrito (nombre, temario o cómo das la materia) distinto de lo que traía al abrirse, cerrar la pestaña o salir avisa.
   const firmaAlAbrir = useMemo(() => JSON.stringify([arranque.subjectName, arranque.adoptadas.units, arranque.pedagogy]), [arranque])
-  const firmaDeAhora = useMemo(() => JSON.stringify([subjectName, units, pedagogy]), [subjectName, units, pedagogy])
+  const firmaDeAhora = useMemo(() => JSON.stringify([subjectName, unidadesConLoEscrito, pedagogy]), [subjectName, unidadesConLoEscrito, pedagogy])
   // Sucio mientras guarda: si el guardado falla, los cambios siguen sin guardar.
   useCambiosSinGuardar(open && firmaDeAhora !== firmaAlAbrir)
   // EQB7.5 (LS479) · Lo que la docente escribió queda también en el dispositivo (7 días, atado a su cuenta) por si se corta la sesión.
   const borrador = useBorradorLocal<BorradorDelAsistente>(
     `materia-${programToEdit?.id ?? 'nueva'}`,
-    { subjectName, units, pedagogy, nivel, grado: gradoElegido, paso: step },
+    { subjectName, units: unidadesConLoEscrito, pedagogy, nivel, grado: gradoElegido, paso: step },
     {
       activo: open,
       sucio: firmaDeAhora !== firmaAlAbrir,
@@ -517,9 +519,6 @@ function TeacherSubjectWizardConEstado({
     units.forEach((unit) => unit.topics.forEach((topic) => keys.add(normalizeTopicKey(topic.name))))
     return keys
   }, [units])
-
-  // EQG3 · Un tema escrito sin tocar «+» cuenta: a la vista ya está. Se suma al continuar o al guardar.
-  const unidadesConLoEscrito = useMemo(() => sumarTemasEscritos(units, customTopicDraft, addedTopicKeys), [units, customTopicDraft, addedTopicKeys])
 
   const addCurriculumTopic = (temaName: string, eje: string) => {
     if (addedTopicKeys.has(normalizeTopicKey(temaName))) return
@@ -711,17 +710,24 @@ function TeacherSubjectWizardConEstado({
   const anterior = pasoVecino(orden, step, -1)
   const siguiente = pasoVecino(orden, step, 1)
 
+  /** EQG3 · Lo escrito pasa a la lista; un repetido queda en su campo. */
+  const asentarLoEscrito = () => {
+    if (unidadesConLoEscrito === units) return
+    setUnits(unidadesConLoEscrito)
+    setCustomTopicDraft(escritosRepetidos(units, customTopicDraft))
+  }
+
   const goToStep = (target: StepId) => {
     if (!canReachStep(target)) {
-      toast({ title: A.faltaPasoTitulo, description: currentBlocker ?? A.faltaPaso })
+      // Con el tema a la vista, «sin temas» no se entiende: se dice que está repetido.
+      const repetido = step === 3 ? Object.values(escritosRepetidos(units, customTopicDraft))[0]?.trim() : undefined
+      if (repetido) toast({ title: A.temaRepetidoTitulo, description: A.temaRepetido(repetido) })
+      else toast({ title: A.faltaPasoTitulo, description: currentBlocker ?? A.faltaPaso })
       setIntentoFallido(true)
       return
     }
     setIntentoFallido(false)
-    if (unidadesConLoEscrito !== units) {
-      setUnits(unidadesConLoEscrito)
-      setCustomTopicDraft({})
-    }
+    asentarLoEscrito()
     setStep(target)
   }
 
@@ -1178,7 +1184,10 @@ function TeacherSubjectWizardConEstado({
               onClick={() => {
                 setIntentoFallido(false)
                 if (anterior === null) onOpenChange(false)
-                else setStep(anterior)
+                else {
+                  asentarLoEscrito()
+                  setStep(anterior)
+                }
               }}
             >
               {anterior === null ? WIZARD_TEMARIO.cancelar : WIZARD_TEMARIO.atras}

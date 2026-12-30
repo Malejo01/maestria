@@ -680,7 +680,7 @@ export function ResultsScreen() {
     // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
     if (config?.autodidacta && (esDiagnosticoAutodidacta || esSimulacroAutodidacta)) {
       // EQG1 · El plan se arma con el avance: si no se guardó, no se dice que está armado.
-      const t = !esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.simulacro : falloAutodidacta ? RESULTADOS.autodidacta.diagnosticoSinGuardar : RESULTADOS.autodidacta.diagnostico
+      const t = !esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.simulacro : falloAutodidacta ? RESULTADOS.autodidacta.diagnosticoSinGuardar : estadoDelEnvio === 'enviando' ? RESULTADOS.autodidacta.diagnosticoGuardando : RESULTADOS.autodidacta.diagnostico
       return { badgeText: t.insignia, title: t.titulo, subtitle: t.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
     }
     if (esPrueba) return { title: RESULTADOS.prueba.titulo, subtitle: RESULTADOS.prueba.subtitulo }
@@ -826,7 +826,7 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main data-foco-libre="" className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={yaCerroSinSesion || (falloAutodidacta && estadoDeGuardado?.tipo === 'guardado') ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
+        <EstadoDelGuardado estado={yaCerroSinSesion || ((falloAutodidacta || estadoDelEnvio === 'enviando') && estadoDeGuardado?.tipo === 'guardado') ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
         {/* EQD5.3 · La franja con el botón queda tapada por esta pantalla. Solo si lo terminado quedó en el equipo. */}
         {volverAEntrar && (
           <Boton className="w-full" onClick={volverAEntrar}>
@@ -957,7 +957,8 @@ export function ResultsScreen() {
         {/* EQG8 · Primero cómo le fue; después, el pedido de guardar con Google. */}
         {/* Mientras la sesión carga no se sabe si es invitado: se reserva el lugar para que nada salte. */}
         {config?.autodidacta?.portal && status === 'loading' && <div aria-hidden="true" className="min-h-24" data-reserva-del-aviso="" />}
-        {esInvitadoAutodidacta && (
+        {/* Con el avance sin guardar no se dice que «queda en este navegador»: primero, reintentar. */}
+        {esInvitadoAutodidacta && !falloAutodidacta && (
           // EQC5.1: entrar con Google sale de la app: antes se saca la entrada de la capa, así a la vuelta no queda un «atrás» muerto.
           <div onClickCapture={(e) => void ((e.target as Element).closest('button') && soltarLaEntrada())}>
             {/* EQD2.5: con la cuenta vuelve a la portada de su instituto, no a Mis tareas. */}

@@ -181,10 +181,10 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     expect(screen.queryByText('Historial')).toBeNull()
   })
 
-  it('BK5a: el diagnóstico dice «Diagnóstico terminado · Ya armamos tu plan», no «Práctica terminada»', () => {
+  it('BK5a: el diagnóstico dice «Diagnóstico terminado · Ya armamos tu plan», no «Práctica terminada»', async () => {
     mostrar(autodidacta('diagnostico'), bien)
     expect(document.body.textContent).toContain('Diagnóstico terminado')
-    expect(document.querySelector('h1')?.textContent).toBe('Ya armamos tu plan')
+    await waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('Ya armamos tu plan'))
     expect(document.body.textContent).not.toContain('Práctica terminada')
     expect(document.body.textContent).not.toMatch(/Seguí practicando/)
   })

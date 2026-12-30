@@ -3191,6 +3191,12 @@ export const RESULTADOS = {
       titulo: 'Ya armamos tu plan',
       subtitulo: 'Mirá en qué temas ya estás firme y cuáles conviene reforzar.',
     },
+    /** Borrador (EQG1) · Mientras se guarda: el plan sale de ese avance. */
+    diagnosticoGuardando: {
+      insignia: 'Diagnóstico terminado',
+      titulo: 'Terminaste el diagnóstico',
+      subtitulo: 'Estamos armando tu plan.',
+    },
     /** Borrador (EQG1) · El avance no se pudo guardar: el plan todavía no está. */
     diagnosticoSinGuardar: {
       insignia: 'Diagnóstico terminado',
@@ -7692,8 +7698,8 @@ export const REVISAR_CUESTIONARIO = {
     `${mensaje} ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés guardar lo que llegó.`,
   reintentar: 'Reintentar',
   guardar: 'Listo: guardar',
-  /** Borrador (EQG2) · Junto al contador, con alguna sin revisar. */
-  apruebaTodas: 'Al guardar las aprobás todas.',
+  /** Borrador (EQG2) · Junto al contador, con alguna sin revisar. No dice «las aprobás»: guardar no las marca. */
+  sinMarcarlas: 'Podés guardar sin marcarlas.',
   guardando: 'Guardando…',
   despues: {
     mandar: 'Mandar la tarea',
@@ -10286,6 +10292,9 @@ export const GRUPO_PARTICULAR = {
   entrar: 'Entrar',
   entrarComo: (nombre: string) => `Entrar como ${nombre}`,
   yaEstas: (nombre: string | null) => (nombre ? `Ya entraste, como ${nombre}.` : 'Ya entraste.'),
+  repetido: '¿Ya entraste antes?',
+  noPudimosSumarte: 'No pudimos sumarte. Probá de nuevo.',
+  repetidoDetalle: (nombre: string) => `Ya hay alguien que se llama ${nombre}.`,
 } as const
 
 /**

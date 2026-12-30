@@ -1,6 +1,6 @@
 /**
  * EQG · La docente particular nueva, a 390 px: «Creá tu materia» abre el asistente (sin pasar por una lista vacía), el tema que
- * escribió sin tocar «+» cuenta, al guardar se le dice que aprueba todas, y su alumna entra con «Entrar», sin leer «grupo».
+ * escribió sin tocar «+» cuenta, puede guardar sin marcarlas, y su alumna entra con «Entrar», sin leer «grupo».
  *
  * Docente «E2E AZ» nueva, borrada al final. Sin IA: la generación está simulada.
  *   E2E_BASE=http://localhost:3410 npx playwright test e2e/eqg1-la-docente-del-anuncio.spec.ts
@@ -61,7 +61,7 @@ test('de la cuenta vacía a la alumna que entra', async ({ page, browser }) => {
   await contenido(page).getByText('Cinemática').first().click()
   await page.getByRole('button', { name: /^Generar/ }).first().click()
   await elegirYGenerar(page, 5)
-  await expect(page.getByText('Al guardar las aprobás todas.')).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByText('Podés guardar sin marcarlas.')).toBeVisible({ timeout: 120_000 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   await page.getByRole('button', { name: 'Listo: guardar' }).click()
   await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toBeVisible({ timeout: 60_000 })

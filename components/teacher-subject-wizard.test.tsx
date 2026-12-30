@@ -445,6 +445,26 @@ describe('EQG3 · un tema escrito sin tocar «+»', () => {
   })
 })
 
+describe('EQG3 · un repetido no se suma ni se borra callado', () => {
+  it('escrito en otra unidad: lo dice, no avanza y lo deja escrito', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'manual' })
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    for (const [i, unidad] of ['Cinemática', 'Dinámica'].entries()) {
+      fireEvent.click(await screen.findByRole('button', { name: /Unidad nueva/ }))
+      fireEvent.change(screen.getAllByPlaceholderText('Nombre de la unidad')[i], { target: { value: unidad } })
+    }
+    const campos = () => screen.getAllByPlaceholderText('Escribí un tema propio') as HTMLInputElement[]
+    fireEvent.change(campos()[0], { target: { value: 'MRU' } })
+    fireEvent.change(campos()[1], { target: { value: 'mru' } })
+    toast.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringContaining('mru') }))
+    expect(campos()[1].value).toBe('mru')
+  })
+})
+
 describe('TeacherSubjectWizard — los retoques de AF2', () => {
   it('«Elegí un nivel.» arranca sin la clase de error y la toma al intentar pasar de paso sin completarlo', async () => {
     simularPlanOficial()

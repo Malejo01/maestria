@@ -117,11 +117,11 @@ describe('RevisarCuestionario', () => {
     expect(screen.getByRole('button', { name: '+ Agregar otra pregunta' })).toBeTruthy()
   })
 
-  it('EQG2 · con alguna sin revisar dice que al guardar se aprueban todas; revisadas todas, no', () => {
+  it('EQG2 · con alguna sin revisar dice que se puede guardar igual; revisadas todas, no', () => {
     render(<RevisarCuestionario {...props()} />)
-    expect(screen.getByText('Al guardar las aprobás todas.')).toBeTruthy()
+    expect(screen.getByText('Podés guardar sin marcarlas.')).toBeTruthy()
     for (const b of document.querySelectorAll<HTMLButtonElement>('button[aria-pressed="false"]')) fireEvent.click(b)
-    expect(screen.queryByText('Al guardar las aprobás todas.')).toBeNull()
+    expect(screen.queryByText('Podés guardar sin marcarlas.')).toBeNull()
   })
 
   it('guardando: el botón se deshabilita', () => {

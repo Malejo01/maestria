@@ -88,6 +88,14 @@ describe('EQG1 · el diagnóstico cuyo avance no se guardó', () => {
     expect(document.body.textContent).not.toContain(RESULTADOS.autodidacta.diagnostico.titulo)
   })
 
+  it('mientras se guarda tampoco afirma que el plan está', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    act(() => useAppStore.setState({ currentQuiz: { config: { ...config, autodidacta: { programId: 7, tipo: 'diagnostico' } }, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } }))
+    render(<ResultsScreen />)
+    expect(document.body.textContent).toContain(RESULTADOS.autodidacta.diagnosticoGuardando.subtitulo)
+    expect(document.body.textContent).not.toContain(RESULTADOS.autodidacta.diagnostico.titulo)
+  })
+
   it('guardado, como siempre', async () => {
     mostrar(200)
     await waitFor(() => expect(titulo()).toBe(RESULTADOS.autodidacta.diagnostico.titulo))
