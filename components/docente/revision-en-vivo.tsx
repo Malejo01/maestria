@@ -177,8 +177,9 @@ export function RevisionEnVivo({
   const [anuncio, setAnuncio] = useState('')
   const enfocar = (id: string | null) => setFoco((f) => ({ id, clave: (f?.clave ?? 0) + 1 }))
 
-  // Un 402 del plan: se cierra la pantalla y se muestra el muro.
-  const bloqueoLeido = vivo.estado === 'error' && vivo.bloqueo ? leerBloqueo(vivo.bloqueo) : null
+  // Un 402 del plan: se cierra la pantalla y se muestra el muro. L66: solo si esta revisión es la que genera: el hook guarda el 402
+  // de un pedido anterior, y una armada solo con el banco no gasta nada.
+  const bloqueoLeido = esVivo && vivo.estado === 'error' && vivo.bloqueo ? leerBloqueo(vivo.bloqueo) : null
   const alBloquearRef = useUltimo(alBloquear)
   const alCerrarRef = useUltimo(alCerrar)
   useEffect(() => {
