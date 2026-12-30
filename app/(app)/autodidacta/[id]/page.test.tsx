@@ -711,7 +711,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     expect(plegado.open).toBe(false)
     expect(plegado.contains(container.querySelector('[data-practicar-a-medida]'))).toBe(true)
     expect(screen.getByText(/Empezá con el diagnóstico \(unos 8 minutos\)/)).toBeTruthy()
-    fireEvent.click(screen.getByText('Prefiero practicar sin diagnóstico'))
+    fireEvent.click(screen.getByText('Prefiero practicar sin diagnóstico', { selector: 'summary, summary *' }))
     expect((screen.getByRole('button', { name: GENERAR }) as HTMLButtonElement).disabled).toBe(false) // L20-a (C408): «Todo el programa» viene elegido
   })
 
@@ -734,7 +734,7 @@ describe('/autodidacta/[id] · BX2: practicar sin diagnóstico, también con cue
     pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) }))
     const { container } = render(<MateriaAutodidactaPage />)
-    fireEvent.click(await screen.findByText('Prefiero practicar sin diagnóstico'))
+    fireEvent.click(await screen.findByText('Prefiero practicar sin diagnóstico', { selector: 'summary, summary *' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /Unidad 1/ }))
     fireEvent.click(screen.getByRole('button', { name: GENERAR }))
     await screen.findByRole('alert')

@@ -67,7 +67,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto(`/autodidacta/${materiaId}`)
   await esperarHidratacion(page)
   // Con cuenta y sin diagnóstico, «Practicá» llega plegado (BX2).
-  const plegado = contenido(page).getByText('Prefiero practicar sin diagnóstico', { exact: true })
+  const plegado = contenido(page).locator('summary').getByText('Prefiero practicar sin diagnóstico', { exact: true })
   const titulo = page.getByRole('heading', { name: 'Elegí qué practicar' })
   await expect(plegado.or(titulo).first()).toBeVisible()
   if (await plegado.isVisible()) await plegado.click()

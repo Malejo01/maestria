@@ -225,7 +225,8 @@ describe('C473 · ajustes: pasado el examen, ninguna tarjeta de diagnóstico', (
     expect(plegado(c).querySelector('summary')?.textContent).toBe(T.practicar.titulo)
     const titulos = screen.getAllByRole('heading', { name: T.practicar.titulo, hidden: true })
     expect(titulos).toHaveLength(1)
-    expect(plegado(c).querySelector('summary')?.contains(titulos[0])).toBe(true)
+    // L70: el encabezado va antes del desplegable, no adentro de <summary>.
+    expect(plegado(c).previousElementSibling).toBe(titulos[0])
     expect(formulario(c).getAttribute('aria-label')).toBe(T.practicar.titulo)
   })
 })

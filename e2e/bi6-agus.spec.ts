@@ -360,7 +360,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await abrirElPracticar(page)
     await practicar.scrollIntoViewIfNeeded()
     // L30: con resultados el título visible es el del plegado.
-    await expect(contenido(page).locator('[data-practicar-plegado] > summary').getByRole('heading', { name: AUTODIDACTA.practicar.titulo })).toBeVisible()
+    await expect(contenido(page).locator('[data-practicar-plegado] > summary').getByText(AUTODIDACTA.practicar.titulo, { exact: true })).toBeVisible()
     await practicar.getByRole('checkbox', { name: /^Unidad 2\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await expect(practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuestionario, exact: true })).toHaveAttribute('aria-pressed', 'true')

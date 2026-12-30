@@ -913,6 +913,9 @@ export default function MateriaAutodidactaPage() {
 
       {/* BX2: con cuenta, «Practicá lo que quieras» también va sin diagnóstico; el diagnóstico queda como tarjeta opcional debajo. */}
       {!portal && !conResultados && !sinCupo && (
+        <>
+        {/* L70: un encabezado adentro de <summary> no se anuncia como tal; va oculto a la vista, antes del desplegable. */}
+        <h2 className="sr-only">{yaRindio ? T.practicar.titulo : T.practicarSinDiagnostico}</h2>
         <details
           ref={abrirSiLoPidio}
           // CD4: abierto cuando no hay diagnóstico para hacer (usado, tope, sin acceso) o hay una práctica esperando o con error.
@@ -923,10 +926,11 @@ export default function MateriaAutodidactaPage() {
         >
           <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between rounded-lg px-4 font-semibold text-texto">
             {/* C473: pasado el examen no hay diagnóstico del que hablar. */}
-            {yaRindio ? <h2>{T.practicar.titulo}</h2> : T.practicarSinDiagnostico}
+            {yaRindio ? T.practicar.titulo : T.practicarSinDiagnostico}
           </ResumenDesplegable>
           <div className="p-4 pt-0">{practicar({ tituloOculto: yaRindio, enPlegado: true })}</div>
         </details>
+        </>
       )}
       {!conResultados && (portal || !sinCupo) && bloqueDelPase}
 
@@ -978,6 +982,8 @@ export default function MateriaAutodidactaPage() {
 
           {/* C460 · Plegado: no compite con la acción del día ni entierra el plan y el progreso. */}
           {!portal && !sinCupo && (
+            <>
+            <h2 className="sr-only">{T.practicar.titulo}</h2>
             <details
               ref={abrirSiLoPidio}
               open={practicarDesplegado}
@@ -986,10 +992,11 @@ export default function MateriaAutodidactaPage() {
               data-practicar-plegado=""
             >
               <ResumenDesplegable className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between rounded-lg px-4 font-semibold text-texto">
-                <h2>{T.practicar.titulo}</h2>
+                {T.practicar.titulo}
               </ResumenDesplegable>
               <div className="p-4 pt-0">{practicar({ tituloOculto: true, enPlegado: true })}</div>
             </details>
+            </>
           )}
         </>
         )}

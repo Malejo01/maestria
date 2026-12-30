@@ -117,7 +117,7 @@ test('3 · generate-quiz con autodidactaTipo practica no da 402 y sale del banco
   test.skip(!materiaId, 'depende del caso 1')
   test.setTimeout(120_000)
   await exigirStockDelBanco()
-  await contenido(page).getByText('Prefiero practicar sin diagnóstico', { exact: true }).click()
+  await contenido(page).locator('summary').getByText('Prefiero practicar sin diagnóstico', { exact: true }).click()
   const practicar = contenido(page).locator('[data-practicar-a-medida]')
   await expect(practicar).toBeVisible()
   // L20 (C408): también en la cuenta arranca elegido «Todo el programa»; tocar la unidad 1 (casilla 1) deja solo esa.
