@@ -379,3 +379,14 @@ A 390, sin nada que frene: entra con el nombre y sin cuenta, ve quién la invita
 5. **Para A, si lo prefieren así:** el nombre automático de la tarea («Ángulos interiores y 3 más · 30/12») lleva una fecha que se puede leer como vencimiento. Se genera del lado docente: A lo toma salvo que B avise lo contrario.
 
 Capturas: `ux72\` en el scratchpad del lead de A (fuera del repo).
+
+## §48 · 30/12 · ux74: la barra de la docente que solo tiene cursos del instituto (pedido a B)
+
+Para la docente que solo tiene cursos del instituto, la pestaña «Alumnos»/«Cursos» de abajo abre su listado propio, que está vacío. El curso es del instituto, así que esa lista dice «Todavía no tenés grupos abiertos» aunque tenga alumnos. A ya cambió los accesos de «Hoy». La regla de la barra ya está en `lib/navegacion.ts`, en `QuienMira.soloCursosDelInstituto` y en la pista del mismo nombre de `entradaActiva`, con tests en `lib/navegacion.l62f.test.ts`. Sin el dato, la barra sigue como siempre.
+
+Falta, en archivos de B:
+- **(a)** En `components/caparazon/caparazon.tsx`, pasar `quien.soloCursosDelInstituto` a `resolverCaparazon` y a `entradaActiva`.
+- **(b)** Sumar el campo a `QuienEntro` (`lib/quien-entro.ts`) y calcularlo en `app/(app)/layout.tsx` y en `app/(publica)/layout.tsx`, solo para docentes. El criterio es el de `app/(app)/teacher/page.tsx`: no coordina, tiene un curso abierto del instituto y `sinMateriasPropias`. Si la lectura falla, `false`.
+- **(c)** La acción de arriba (`AccionDelDocente`, «+ Alumno»/«+ Curso») también lleva al listado propio. Para esa docente, tiene que ir a `/teacher/institucion/cursos`.
+
+No es urgente: los accesos de «Hoy» ya la llevan bien. Viene en la PR de `loop10/pre`. Capturas: `ux74\` en el scratchpad del lead de A (fuera del repo).
