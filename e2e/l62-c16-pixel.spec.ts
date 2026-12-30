@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
-import { GRUPO_LENGUA, contenido, entrarConId, sqlDeStaging } from './ayudas'
-import { idDelInvitado, sinPrimeraVez } from './ar1-ayudas'
+import { GRUPO_LENGUA, contenido, entrarConId, simularGeneracion, sqlDeStaging } from './ayudas'
+import { borrarTodo, crearDocente, idDelInvitado, sinPrimeraVez } from './ar1-ayudas'
 import { BASE } from './base'
 
 /**
@@ -10,7 +10,8 @@ import { BASE } from './base'
  *   META_PIXEL_ID=1234567890 npm run dev:staging -- --port 3100
  *   E2E_META_PIXEL_ID=1234567890 E2E_BASE=http://localhost:3100 npx playwright test e2e/l62-c16-pixel.spec.ts --workers=1
  *
- * Escribe en staging: un invitado en el grupo de Lengua del seed, que borra al terminar. Sin IA.
+ * Escribe en staging: un invitado en el grupo de Lengua del seed y, para «Practicar <tema>», un docente `eqa-c16-…` con su materia,
+ * su grupo y otro invitado. Todo se borra al terminar. Sin IA.
  */
 test.skip(!/^\d{5,20}$/.test(process.env.E2E_META_PIXEL_ID ?? ''), 'Falta E2E_META_PIXEL_ID (el mismo META_PIXEL_ID ficticio del servidor).')
 
@@ -18,6 +19,8 @@ const A_META = /^https?:\/\/([^/]+\.)?(facebook\.com|facebook\.net)(\/|$)/
 const ALUMNA_ID = 'stg-demo-sofia'
 const UTM = 'utm_source=instagram&utm_medium=paid&utm_campaign=alumnos-2027-01&utm_content=prueba'
 const invitados: string[] = []
+const DOCENTE_ID = `eqa-c16-docente-${Date.now().toString(36)}`
+const TEMA = 'Fracciones equivalentes'
 
 async function preparar(context: BrowserContext): Promise<string[]> {
   const intentos: string[] = []
@@ -48,6 +51,8 @@ async function codigoDelGrupo(): Promise<string> {
 test.afterAll(async () => {
   const sql = await sqlDeStaging()
   for (const id of invitados) await sql`DELETE FROM users WHERE id = ${id} AND is_guest = true`
+  // Sus invitados, la materia (y con ella el grupo) y el docente; si ese caso no corrió, no hay nada.
+  await borrarTodo(sql, DOCENTE_ID)
 })
 
 test('el portal del instituto y el ingreso de alumno, sin sesión y con las UTM de Meta', async ({ page, context }) => {
@@ -77,6 +82,42 @@ test('el invitado: la página del código, sus grupos, practicar y /profes', asy
   expect(intentos, 'resolviendo').toEqual([])
   await sinPixel(page, intentos, `/profes?${UTM}`)
   await expect(contenido(page).getByRole('button', { name: 'Aceptar' })).toHaveCount(0)
+})
+
+test('el invitado toca «Practicar <tema>» y practica', async ({ page, context, browser }) => {
+  // El grupo del seed no muestra el botón: hace falta un grupo abierto cuya materia tenga temas.
+  await crearDocente(await sqlDeStaging(), { id: DOCENTE_ID, nombre: 'eqa-c16 docente', modalidad: 'curso', planPago: true, nivelPlan: 3 })
+  const delDocente = await browser.newContext({ baseURL: BASE })
+  const docente = await delDocente.newPage()
+  await entrarConId(docente, DOCENTE_ID)
+  const materia = await docente.request.post('/api/teacher/programs', {
+    data: {
+      subjectName: 'eqa-c16 Matemática',
+      units: [{ id: 'u1', name: 'Fracciones', topics: [{ id: 't1', name: TEMA }] }],
+      pedagogyProfile: { level: 'Secundario', degree: 'Secundaria', academicYear: '3er Año', complexity: 'media', assessmentStyle: 'Ejercicios.', methodology: 'Práctica guiada.' },
+      nivel: 'Secundario',
+      grado: '3er Año',
+      createdFrom: 'manual',
+    },
+  })
+  expect(materia.ok(), await materia.text()).toBe(true)
+  const programaId = ((await materia.json()) as { program: { id: number } }).program.id
+  const aula = await docente.request.post('/api/teacher/classrooms', { data: { teacherProgramId: programaId, name: 'eqa-c16 grupo' } })
+  expect(aula.ok(), await aula.text()).toBe(true)
+  const { join_code: codigo } = ((await aula.json()) as { classroom: { join_code: string } }).classroom
+  await delDocente.close()
+
+  const intentos = await preparar(context)
+  const alta = await page.request.post('/api/classrooms/join', { data: { code: codigo, displayName: 'eqa-c16 practica' } })
+  expect(alta.ok(), await alta.text()).toBe(true)
+  await simularGeneracion(page)
+  await sinPixel(page, intentos, `/aulas?${UTM}`)
+  await contenido(page).locator(`[data-practicar-tema][title="${TEMA}"]`).click()
+  await expect(page.getByText(/Pregunta de prueba 1/).first()).toBeVisible({ timeout: 60_000 })
+  await page.getByRole('radio').first().click()
+  await page.getByRole('button', { name: /^(Verificar|Siguiente)/ }).first().click()
+  await page.waitForLoadState('networkidle')
+  expect(intentos, 'practicando').toEqual([])
 })
 
 test('una alumna con sesión: practicar, su cuenta, el ingreso y /profes', async ({ page, context }) => {
