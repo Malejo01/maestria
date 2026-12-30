@@ -80,6 +80,8 @@ interface QuizModeDialogProps {
   area?: AreaId
   /** CQ7b · Repaso de las erradas que llegó entero: con esa cantidad exacta no se usa IA, no hace falta elegir enfoque. */
   repasoLlegaron?: number
+  /** L66 · Con el tope de tareas: la IA no arma preguntas nuevas. */
+  sinIA?: boolean
   /** L11-2 · «De dónde salen las preguntas» (C327). Sin la prop, el diálogo es el de siempre. */
   fuente?: {
     /** Va primero en el cuerpo, arriba de «Cantidad». */
@@ -143,6 +145,7 @@ function QuizModeDialogConEstado({
   tiposTocados,
   area,
   repasoLlegaron,
+  sinIA,
   fuente,
 }: QuizModeDialogProps) {
   // Al abrir: el docente con el enfoque de su materia (C492), o nada marcado; el alumno con el último modo que usó (cada apertura monta esto de cero: ver `QuizModeDialog`).
@@ -191,7 +194,9 @@ function QuizModeDialogConEstado({
   const descripcionDelRepaso = repasoLlegaron && showQuestionCountSelector && cantidadOk && cantidad !== null
     ? soloLoCargado
       ? textosDelRepaso.dialogoSoloCargadas
-      : textosDelRepaso.dialogoArmaMas(cantidad - repasoLlegaron, repasoLlegaron)
+      : sinIA
+        ? textosDelRepaso.dialogoSinIA(repasoLlegaron)
+        : textosDelRepaso.dialogoArmaMas(cantidad - repasoLlegaron, repasoLlegaron)
     : null
   const sinEnfoque = soloLoCargado || Boolean(fuente?.sinEnfoque)
   const motivo = (cantidadOk && fuente?.motivo) || motivoDeshabilitado(sinEnfoque ? 'mixto' : modo, cantidadOk, minQuestionCount, maxQuestionCount)

@@ -2755,6 +2755,8 @@ export const PAGINA_DEL_GRUPO = {
       /** CQ7b · (P2-3) El diálogo de cantidad del repaso: con lo que llegó no se usa IA; con más, arma solo la diferencia. */
       dialogoSoloCargadas: 'Son las preguntas que ya cargamos: no se usa IA.',
       dialogoArmaMas: (mas: number, cargadas: number) => (cargadas === 1 ? `MaestrIA arma ${mas} más y se mantiene la pregunta cargada.` : `MaestrIA arma ${mas} más y se mantienen las ${cargadas} cargadas.`),
+      /** Borrador L66 · Con el tope de tareas la IA no arma las de más. `n`: las cargadas. */
+      dialogoSinIA: (n: number) => (n === 1 ? 'Por ahora MaestrIA no arma preguntas nuevas: con 1 pregunta se usa la cargada, sin IA.' : `Por ahora MaestrIA no arma preguntas nuevas: con ${n} preguntas se usan las cargadas, sin IA.`),
       revisarCargadas: (n: number) => (n === 1 ? 'Revisar la pregunta' : `Revisar las ${n} preguntas`),
       /** CR3 · Cómo respondió el grupo cada opción: conteos, sin nombres. */
       verComoRespondieron: 'Ver cómo respondieron',

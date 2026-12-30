@@ -1255,6 +1255,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
         minQuestionCount={minQuestionCount}
         maxQuestionCount={MAX_QUESTION_COUNT}
         repasoLlegaron={repasoLlegaron}
+        sinIA={hayTope}
         fuente={fuenteDelDialogo}
         showQuestionTypeSelector
         dificultad={dificultad}
