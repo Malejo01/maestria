@@ -796,11 +796,18 @@ archivos de `app/`, `components/` y `hooks/`, y las 40 rutas de `app/api/`.
 
 ### 6a. `fetch` de cliente que consumen el body sin mirar `res.ok`
 
-**Actualizado el 25/08/2026: quedan 3 llamadas, las tres del lado docente.**
-El camino de alumno está cerrado entero. `pedirJson` y `CargaFallida` ya no son
-locales del selector: viven en [lib/pedir-json.ts](../lib/pedir-json.ts) y
-[components/carga-fallida.tsx](../components/carga-fallida.tsx) (el helper
-compartido que pedía §6c), y el arreglo nuevo es importar, no reescribir.
+**Actualizado el 30/12/2026: cerrado, y lo vigila un test.**
+[tests/fetch-del-cliente-con-manejo.test.ts](../tests/fetch-del-cliente-con-manejo.test.ts)
+(LS392) exige que cada `fetch` de un client component mire la respuesta y atrape
+el error de red; las excepciones están escritas ahí, con su motivo. De las 3 que
+quedaban el 25/08: `teacher-classrooms.tsx` ya no existe, el
+`useCurriculumLookup` del asistente de materias usa `pedirJson` y
+`share-quiz-dialog.tsx` tiene una excepción anotada en el test (quien la llama
+atrapa el error).
+
+Lo de abajo es la historia del 25/08. El helper es
+[lib/pedir-json.ts](../lib/pedir-json.ts), con
+[components/carga-fallida.tsx](../components/carga-fallida.tsx) para la pantalla.
 
 Cerradas el 25/08 (además de las cuatro del selector, que ya estaban):
 
@@ -812,12 +819,6 @@ Cerradas el 25/08 (además de las cuatro del selector, que ya estaban):
 | `app/(app)/tips/page.tsx` | cofre vacío ≠ consulta caída |
 | `components/diagnostic-report-card.tsx` | "no rendiste" (bloque oculto) ≠ "falló la consulta" (cartel) |
 | `app/(app)/page.tsx`, `components/navbar.tsx` | guards de `res.ok`: el default es aceptable, pero el fallo cae al catch y no se parsea el body del error como dato |
-
-**Las 3 que quedan** (lado docente, que sí reporta cuando algo no anda):
-`components/share-quiz-dialog.tsx:83`, `components/teacher-classrooms.tsx:158`
-y el `useCurriculumLookup` de `components/teacher-subject-wizard.tsx:138`.
-No se cerraron con calzador: piden enhebrar estado de error por componentes
-grandes (el wizard tiene 1200 líneas) y el retorno es menor.
 
 ### 6b. Route handlers cuyo `catch` no reporta — **CERRADO el 25/08/2026**
 

@@ -75,11 +75,21 @@ npx tsx scripts/qa/chequeo-de-anuncios.ts --base=<url> --con-pixel [--portal=<sl
 
 Sale con 1 si algo falla. No ve el evento real del píxel, ni que el botón sume las UTM (se arma en el navegador), ni el ingreso. La corrida contra producción la decide el lead.
 
+## El registro de prueba (H1, L69-1)
+
+Después de registrar en producción una cuenta **nueva** desde `/profes/a2` con `utm_content=a2-prueba` (con una cuenta que ya existía no se anota nada):
+
+```bash
+npx tsx scripts/qa/registro-de-prueba.ts --utm-content=a2-prueba
+```
+
+Solo lee y no muestra a nadie: cuántos registros hay con esa marca, con qué campaña y de qué día (hora de Argentina). Sale con 0 si llegó, 1 si no llegó y 2 si no se pudo saber. Mirar el día: un registro de una prueba anterior también cuenta. Sin `--env` mira staging; `--env=production` lo decide Mauro y pide el id del proyecto. Probado en staging con un registro sembrado (30/12).
+
 ## Por hito
 
 | Hito | Probado en staging | Solo se puede mirar en producción |
 |---|---|---|
-| **H1** píxel y embudo midiendo | El píxel se pide solo con consentimiento y donde corresponde, nunca para alumnos ni invitados; las UTM llegan hasta después del ingreso. **No se probó** que el registro quede en el embudo con sus UTM (el ingreso de desarrollo no marca ese hito). | **Mauro:** que el píxel real reciba eventos en Meta. **Claude:** que un registro de prueba con UTM aparezca en `/admin/embudo`. |
+| **H1** píxel y embudo midiendo | El píxel se pide solo con consentimiento y donde corresponde, nunca para alumnos ni invitados; las UTM llegan hasta después del ingreso. **No se probó** que el registro quede en el embudo con sus UTM (el ingreso de desarrollo no marca ese hito). | **Mauro:** que el píxel real reciba eventos en Meta. **Claude:** que un registro de prueba con UTM aparezca en `/admin/embudo` (se comprueba con «El registro de prueba», abajo). |
 | **H2** docente nueva hasta mandar la tarea | El recorrido completo desde `/profes/a2`, y las fallas de generación con su reintento. La cuenta se crea en la base: **no se probó** el ingreso con Google ni el código por email. La generación es simulada. | **Mauro o Claude** con una cuenta real, solo leyendo salvo lo suyo: Google, el email, una generación real, la tarea mandada. |
 | **H3** banco de Matemática de secundaria | **El mecanismo:** con un banco ficticio de Matemática de 2.º año (2 temas, 30 preguntas por tema), el diagnóstico y la práctica de «Me preparo solo» salen del banco y `ai_usage_log` no suma filas. **No dice nada del banco real:** ni cuántas preguntas hay, ni su calidad. | **Claude:** armar el banco en producción y correr la cobertura (`scripts/cobertura-del-banco.ts`, L65-4). |
 | **H4** `/profes` y `/profes/a1–a3` | Un solo llamado, arriba y al final (test de componente, no e2e). Desde un celular dentro de Instagram y Facebook, `a1` llega al ingreso. | **Mauro:** leer las cuatro páginas en su celular y confirmar que no prometen nada que la app no haga. El video dura 24 s y la línea dice «30 segundos». |

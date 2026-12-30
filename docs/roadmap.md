@@ -1,6 +1,6 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **28 de diciembre de 2026, noche** (estado arriba; el resto del bloque es del 22/12) (loop del 19/12, de BV a COM, con `loop5`, el hotfix #584, BW, `loop6` y `loop7/pre`: arriba; el cierre del loop del 10, 11 y 12/12, con BO, BR7–BR15 y LS170–LS505, debajo; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **30 de diciembre de 2026** (estado del 30/12 arriba; debajo, el del 28/12 y el 27/12; el resto del bloque es del 22/12) (loop del 19/12, de BV a COM, con `loop5`, el hotfix #584, BW, `loop6` y `loop7/pre`: arriba; el cierre del loop del 10, 11 y 12/12, con BO, BR7–BR15 y LS170–LS505, debajo; el del 10/12, BJ → BN y «Lo que sigue», debajo; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
 ## 📣 Comercialización y publicidad (enero 2027)
 
@@ -32,6 +32,20 @@ Fuente: [publicidad-enero-2027.md](tandas/publicidad-enero-2027.md) (N1–N10, d
 **Cola de A:** L60 (M1: medición por público, H1, H4) → L61 (H2, M2 `/alumnos`, vuelta de ux-ui) → M2 (`/cursos`, `/institutos`) → K20 («Cargar a mano») → M3 (LTI 1.3, con su ADR primero) → BS5 (Sentry y CSP).
 
 ## 👉 Lo que deja el loop del 19 al 22/12 (BV → COM) — leer primero
+
+> **Estado al 30/12:**
+> - **`loop10/pre`** junta lo que no entró en la #603. La PR a `main` todavía no está abierta.
+>   - L59: las decisiones K y O. L60 a L63: medición por público, `/alumnos`, `/institutos`, `/cursos`, lo que faltaba para enero y las rondas de ux. K20: «Cargar a mano».
+>   - [L65](tandas/tanda-l65.md): ensayo de los hitos del 9/1, rendimiento de las páginas de anuncio y cobertura del banco.
+>   - [L66](tandas/tanda-l66-2026-12-30.md): la primera semana de quien llega del anuncio, el aviso de gasto sin registros y `/cursos`.
+>   - [L67](tandas/tanda-l67-2026-12-30.md): ensayo sobre el build, contrato entre pantallas y rutas de IA, accesibilidad y portal.
+>   - [L68](tandas/tanda-l68-2026-12-30.md): las rutas de IA rechazan pedidos vacíos o desmedidos, el terreno de LTI y el [ensayo del fin del piloto](anuncios/fin-del-piloto-2027-03.md).
+>   - [L69](tandas/tanda-l69-2026-12-30.md), en curso: el registro de prueba del 9/1, la hoja del 9/1 sobre el build final y la suite lenta.
+> - **Sin mergear en GitHub:** la #601, la #604, la #605 y la #606 (B) y la #603 (L48–L58). La #602 entró el 29/12.
+> - **Migración:** la **094** (rótulo de las invitaciones) corrió solo en staging. Sin ella no se ofrece el campo.
+> - **Variables de Production que pide esta PR:** `META_PIXEL_ID` (pide Redeploy) y las de email, contacto, precios y forma de pago. `MAESTRIA_CAPI_DATOS_WEB` queda sin poner.
+> - **LTI:** el [plan](tandas/tanda-l64-lti13-plan.md) espera las respuestas de Mauro para seguir. Están hechos el ADR, la plataforma falsa, los borradores, la guardia de notas y la suma al grupo en una función.
+> - **Lo que espera a Mauro** está en «Para Mauro» del [informe](informes/loop-2026-12-19.md), incluido lo que pasa con el alumno y la docente el 16/3.
 
 > **Estado al 28/12 (noche):**
 > - **En `main`:** la #596 (EQE1, de B), la #597 (L29–L32) y la #598 (L33–L36).
