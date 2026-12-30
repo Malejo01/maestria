@@ -31,7 +31,8 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
            to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
            q.id AS quiz_id, q.teacher_program_id AS quiz_program_id,
-           CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END AS quiz_questions
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('question', p -> 'question') ORDER BY n)
+             FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) WITH ORDINALITY AS e(p, n)), '[]'::jsonb) AS quiz_questions
     FROM classroom_assignments a
     JOIN classrooms c ON c.id = a.classroom_id AND c.teacher_id = ${teacherId}
     LEFT JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id AND q.user_id = ${teacherId}
@@ -50,6 +51,8 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
       : null
 
   // El primer intento de cada alumno activo del grupo (el más antiguo, no el mejor).
+  // La consigna, las opciones y el payload son casi iguales en todos los alumnos: van enteros en la primera fila de cada pregunta
+  // (de ahí sale lo que se muestra); en las demás erradas va solo lo que se marcó, y en las acertadas, nada.
   const filas = (await sql`
     WITH primeros AS (
       SELECT DISTINCT ON (att.user_id) att.id, att.user_id
@@ -59,8 +62,16 @@ export async function masErradasDeLaTarea(teacherId: string, classroomId: number
       WHERE att.assignment_id = ${assignmentId} AND att.classroom_id = ${classroomId}
       ORDER BY att.user_id, att.completed_at ASC NULLS LAST, att.id ASC
     )
-    SELECT p.user_id, a.question_id, a.question_index, a.question_text, a.question_type, a.options,
-           a.selected_answer, a.correct_answer, a.answer_payload, a.topic_name, a.is_correct
+    SELECT p.user_id, a.question_id, a.question_index, a.question_type, a.selected_answer, a.is_correct,
+           CASE WHEN RANK() OVER (PARTITION BY a.question_id, a.question_index, a.is_correct IS NULL ORDER BY p.user_id) = 1 THEN a.question_text END AS question_text,
+           CASE WHEN RANK() OVER (PARTITION BY a.question_id, a.question_index, a.is_correct IS NULL ORDER BY p.user_id) = 1 THEN a.correct_answer END AS correct_answer,
+           CASE WHEN RANK() OVER (PARTITION BY a.question_id, a.question_index, a.is_correct IS NULL ORDER BY p.user_id) = 1 THEN a.topic_name END AS topic_name,
+           CASE WHEN RANK() OVER (PARTITION BY a.question_id, a.question_index, a.is_correct IS NULL ORDER BY p.user_id) = 1 OR a.is_correct = false THEN a.options END AS options,
+           CASE WHEN RANK() OVER (PARTITION BY a.question_id, a.question_index, a.is_correct IS NULL ORDER BY p.user_id) = 1 THEN a.answer_payload
+                WHEN a.is_correct = false THEN jsonb_build_object(
+                  'selectedAnswer', a.answer_payload -> 'selectedAnswer', 'selectedValue', a.answer_payload -> 'selectedValue',
+                  'selectedText', a.answer_payload -> 'selectedText', 'options', a.answer_payload -> 'options')
+           END AS answer_payload
     FROM primeros p
     JOIN quiz_answers a ON a.quiz_attempt_id = p.id
     ORDER BY a.question_index ASC, p.user_id ASC

@@ -44,7 +44,8 @@ export async function preguntasErradasDelAlumno(teacherId: string, filtro: Filtr
 export async function repasoDeLaTarea(teacherId: string, asignacionId: number): Promise<CuestionarioDeLaTarea | null> {
   const filas = (await sql`
     SELECT q.id AS quiz_id, q.teacher_program_id AS materia_id,
-           CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END AS preguntas
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('question', p -> 'question') ORDER BY n)
+             FROM jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END) WITH ORDINALITY AS e(p, n)), '[]'::jsonb) AS preguntas
     FROM classroom_assignments a
     JOIN classrooms c ON c.id = a.classroom_id AND c.teacher_id = ${teacherId}
     JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id AND q.user_id = ${teacherId}
