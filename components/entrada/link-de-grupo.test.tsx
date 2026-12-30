@@ -292,9 +292,17 @@ describe('EQB28.3 · el alumno de un curso lee «curso» en el botón', () => {
     expect(screen.getByRole('button', { name: 'Entrar al curso como Ana' })).toBeTruthy()
   })
 
-  it.each([['particular' as const], [null]])('%s: «Entrar al grupo», como siempre', (modalidad) => {
-    render(<LinkDeGrupo codigo="ABC234" inicial={de(modalidad)} />)
+  it('sin modalidad: «Entrar al grupo», como siempre', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={de(null)} />)
     expect(screen.getByRole('button', { name: GRUPO.entrar })).toBeTruthy()
+  })
+
+  it('EQG7 · particular: «Entrar», con y sin identidad, sin hablar de un grupo', () => {
+    const { unmount } = render(<LinkDeGrupo codigo="ABC234" inicial={de('particular')} />)
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    unmount()
+    render(<LinkDeGrupo codigo="ABC234" inicial={de('particular', { displayName: 'Ana', isGuest: true })} />)
+    expect(screen.getByRole('button', { name: 'Entrar como Ana' })).toBeTruthy()
   })
 })
 

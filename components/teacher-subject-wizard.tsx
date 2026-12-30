@@ -14,6 +14,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { useReducedMotion } from 'framer-motion'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
+import { sumarTemasEscritos } from '@/components/temario/temas-escritos'
 import { PasoNivel } from '@/components/temario/paso-nivel'
 import { PasoMateria } from '@/components/temario/paso-materia'
 import { PasoTemario } from '@/components/temario/paso-temario'
@@ -517,6 +518,9 @@ function TeacherSubjectWizardConEstado({
     return keys
   }, [units])
 
+  // EQG3 · Un tema escrito sin tocar «+» cuenta: a la vista ya está. Se suma al continuar o al guardar.
+  const unidadesConLoEscrito = useMemo(() => sumarTemasEscritos(units, customTopicDraft, addedTopicKeys), [units, customTopicDraft, addedTopicKeys])
+
   const addCurriculumTopic = (temaName: string, eje: string) => {
     if (addedTopicKeys.has(normalizeTopicKey(temaName))) return
 
@@ -699,8 +703,8 @@ function TeacherSubjectWizardConEstado({
 
   // ─── Step validation ───────────────────────────────────────────────────────
   const stepBlockers: Record<StepId, string | null> = useMemo(
-    () => bloqueosDelAsistente(nivel, grado, subjectName, units, pedagogy),
-    [nivel, grado, subjectName, units, pedagogy],
+    () => bloqueosDelAsistente(nivel, grado, subjectName, unidadesConLoEscrito, pedagogy),
+    [nivel, grado, subjectName, unidadesConLoEscrito, pedagogy],
   )
 
   const canReachStep = (target: StepId): boolean => puedeLlegarA(orden, stepBlockers, target)
@@ -714,6 +718,10 @@ function TeacherSubjectWizardConEstado({
       return
     }
     setIntentoFallido(false)
+    if (unidadesConLoEscrito !== units) {
+      setUnits(unidadesConLoEscrito)
+      setCustomTopicDraft({})
+    }
     setStep(target)
   }
 
@@ -728,7 +736,7 @@ function TeacherSubjectWizardConEstado({
 
     setIsSaving(true)
 
-    const cleanUnits: ProgramUnit[] = units
+    const cleanUnits: ProgramUnit[] = unidadesConLoEscrito
       .map((unit) => ({
         id: unit.id,
         name: unit.name.trim(),

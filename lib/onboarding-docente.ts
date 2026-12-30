@@ -48,6 +48,9 @@ export const RUTA_DEL_PASO: Record<Paso, string> = {
   ficha: '/teacher?seccion=alumnos&vista=alumnos',
 }
 
+/** EQG4 · Sin ninguna materia: derecho al asistente, no a la lista vacía con otro «Crear materia». */
+export const RUTA_CREAR_MATERIA = '/teacher?seccion=materias&crear=materia'
+
 /** Si el botón de un paso no está, casi siempre falta hacer este otro antes. */
 const PASO_QUE_FALTA: Record<Exclude<Paso, 'temario'>, Paso> = {
   alumno: 'temario',

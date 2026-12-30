@@ -98,9 +98,9 @@ const demo = () => screen.queryByRole('button', { name: 'Ver la demo' })
 const guia = () => document.getElementById('primeros-pasos-plegable')!
 
 describe('C495 · sin materia, un solo camino', () => {
-  it('el único principal es el del paso 1, que lleva a Mis materias', () => {
+  it('el único principal es el del paso 1, que abre el asistente (EQG4)', () => {
     renderPanel(<PanelDelDocente />)
-    expect(cargar()!.getAttribute('href')).toBe('/teacher?seccion=materias')
+    expect(cargar()!.getAttribute('href')).toBe('/teacher?seccion=materias&crear=materia')
     const principales = [...document.querySelectorAll('.bg-accion')].filter((b) => !b.closest('[hidden]'))
     expect(principales.map((b) => b.textContent)).toEqual([PRIMEROS_PASOS.pasos.temario.titulo])
   })

@@ -39,7 +39,7 @@ describe('EQB39.3 · «practicó» es solo para las prácticas', () => {
   it('hizo la tarea y no practicó', async () => {
     const html = await texto({ tareas: 1, notaDeTareas: 10 })
     expect(html).toContain('Hizo 1 tarea.')
-    expect(html).toContain('Todavía no practicó.')
+    expect(html).toContain('Todavía no practicó por su cuenta.')
     expect(html).not.toContain('Practicó 1 vez')
   })
 

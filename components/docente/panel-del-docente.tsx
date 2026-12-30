@@ -34,7 +34,7 @@ import { AccesosGrandes } from '@/components/docente/accesos-grandes'
 import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { rutaDelListado } from '@/lib/alumnos-docente'
-import { primerosPasosAbiertosPorDefecto, RUTA_DEL_PASO } from '@/lib/onboarding-docente'
+import { primerosPasosAbiertosPorDefecto, RUTA_CREAR_MATERIA, RUTA_DEL_PASO } from '@/lib/onboarding-docente'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
@@ -63,7 +63,7 @@ function SinMateria() {
     <div className="space-y-2" data-sin-materia>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Boton asChild>
-          <Link href={RUTA_DEL_PASO.temario}>{PRIMEROS_PASOS.pasos.temario.titulo}</Link>
+          <Link href={RUTA_CREAR_MATERIA}>{PRIMEROS_PASOS.pasos.temario.titulo}</Link>
         </Boton>
         {ejemplo?.disponible && (
           <Boton variante="secundario" disabled={creando} aria-busy={creando} onClick={() => void arrancar()} className="h-auto whitespace-normal">

@@ -242,7 +242,7 @@ export const TRASPASO_COMPARTIDO = {
 } as const
 
 export const INVITADO = {
-  aviso: 'Estás como invitado. Con tu cuenta entrás desde cualquier celular.',
+  aviso: 'Entraste sin cuenta. Con tu cuenta entrás desde cualquier celular.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',
   crearCuenta: 'Crear mi cuenta',
   /** Nombre de la franja, para que el aviso quede dentro de un punto de referencia. */
@@ -1241,7 +1241,7 @@ export const DIAGNOSTICO = {
 export const WIZARD_TEMARIO = {
   tituloCrear: 'Crear materia',
   tituloEditar: 'Editar materia',
-  detalle: `Armá el temario de tu materia: subí el archivo que ya tenés, partí del plan oficial de ${DEFAULT_JURISDICTION} o escribilo.`,
+  detalle: `Armá el temario de tu materia: subí tu programa, escribí tus temas o, si te sirve, partí del plan oficial de ${DEFAULT_JURISDICTION}.`,
   pasos: { 1: 'Nivel y año', 2: 'Materia', 3: 'Temario', 4: 'Cómo das la materia' },
   /** BM2f · En el celular, una sola línea en vez de la barra de pasos: «Paso 3 de 4 · Temario». */
   pasoDe: (actual: number, total: number, nombre: string) => `Paso ${actual} de ${total} · ${nombre}`,
@@ -3189,6 +3189,12 @@ export const RESULTADOS = {
       insignia: 'Diagnóstico terminado',
       titulo: 'Ya armamos tu plan',
       subtitulo: 'Mirá en qué temas ya estás firme y cuáles conviene reforzar.',
+    },
+    /** Borrador (EQG1) · El avance no se pudo guardar: el plan todavía no está. */
+    diagnosticoSinGuardar: {
+      insignia: 'Diagnóstico terminado',
+      titulo: 'Terminaste el diagnóstico',
+      subtitulo: 'Falta guardarlo para armar tu plan.',
     },
     simulacro: {
       insignia: 'Simulacro terminado',
@@ -5621,7 +5627,7 @@ ${link}`,
     materias: (materias: string) => `En ${materias}`,
     /** EQB39.3 · Las tareas se cuentan aparte de la práctica. */
     hizoTareas: (n: number) => (n === 1 ? 'Hizo 1 tarea.' : `Hizo ${n} tareas.`),
-    practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 vez.' : `Practicó ${n} veces.`),
+    practico: (n: number) => (n === 0 ? 'Todavía no practicó por su cuenta.' : n === 1 ? 'Practicó 1 vez.' : `Practicó ${n} veces.`),
     verLosOtros: (n: number) => (n === 1 ? 'Ver el otro' : `Ver los otros ${n}`),
     ultimaVez: (fecha: string) => `La última vez fue el ${fecha}.`,
     // AK3: la nota es de las tareas; lo practicado por su cuenta va aparte y sin nota.
@@ -7685,6 +7691,8 @@ export const REVISAR_CUESTIONARIO = {
     `${mensaje} ${faltan === 1 ? 'Falta 1 pregunta' : `Faltan ${faltan} preguntas`}: podés guardar lo que llegó.`,
   reintentar: 'Reintentar',
   guardar: 'Listo: guardar',
+  /** Borrador (EQG2) · Junto al contador, con alguna sin revisar. */
+  apruebaTodas: 'Al guardar las aprobás todas.',
   guardando: 'Guardando…',
   despues: {
     mandar: 'Mandar la tarea',
@@ -10270,6 +10278,13 @@ export const MATERIA_CREADA_EN_ARMAR = {
 export const GRUPO_DE_CURSO = {
   entrar: 'Entrar al curso',
   entrarComo: (nombre: string) => `Entrar al curso como ${nombre}`,
+} as const
+
+/** Borrador (EQG7) · El link de una docente particular: su alumna no está en un grupo. */
+export const GRUPO_PARTICULAR = {
+  entrar: 'Entrar',
+  entrarComo: (nombre: string) => `Entrar como ${nombre}`,
+  yaEstas: (nombre: string | null) => (nombre ? `Ya entraste, como ${nombre}.` : 'Ya entraste.'),
 } as const
 
 /**

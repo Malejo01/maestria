@@ -17,7 +17,7 @@ import { SESION_VENCIDA, AVISOS_DE_EXITO, ENTRADA, ERRORES, ERRORES_API, ETIQUET
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { alHaberTraspaso } from '@/lib/aviso-de-traspaso'
 import { huboTraspasoReal } from '@/lib/traspaso-invitado'
-import { textoDeTope } from '@/lib/practica-invitado'
+import { PRACTICAS_POR_DIA_DEL_INVITADO, textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { useAdelantarVariosTemas, VariosTemas } from '@/components/alumno/varios-temas-perezoso'
 import { useAppStore } from '@/lib/store'
@@ -798,7 +798,8 @@ export function MisAulas({ inicial, vistaPrevia = false }: { inicial?: AulasInic
             </h2>
             <p className="cuerpo-s text-texto-suave">{T.secciones.practicarDetalle}</p>
             {/* AG8: el tope a la vista, sólo para el invitado. */}
-            {esInvitado && practicaInvitado && classrooms.some(puedePracticar) && (
+            {/* EQG7 · Recién cuando ya usó alguna: antes de empezar sonaba a límite. */}
+            {esInvitado && practicaInvitado && practicaInvitado.quedan < PRACTICAS_POR_DIA_DEL_INVITADO && classrooms.some(puedePracticar) && (
               <p className="cuerpo-s mt-1 font-semibold text-texto" role="status" data-tope-invitado="">
                 {textoDeTope(practicaInvitado.quedan)}
               </p>

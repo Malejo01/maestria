@@ -9,7 +9,7 @@ vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: 
 
 import { ResultsScreen } from './results-screen'
 import { useAppStore } from '@/lib/store'
-import { GUARDADO_DEL_RESULTADO as T } from '@/lib/textos'
+import { GUARDADO_DEL_RESULTADO as T, RESULTADOS } from '@/lib/textos'
 import type { Answer, QuizConfig, Question } from '@/lib/types'
 
 /** LS336 · Modo «Me preparo solo»: si el resultado no llega al plan, el alumno lo ve y puede reintentar (antes se tragaba el error). */
@@ -70,5 +70,27 @@ describe('CQ1 · ResultsScreen · el diagnóstico lleva su cobro', () => {
 
   it('la práctica no manda cobro aunque lo tuviera', async () => {
     expect(await cuerpoDeResultados({ programId: 7, tipo: 'practica', cobro: COBRO })).not.toHaveProperty('cobro')
+  })
+})
+
+describe('EQG1 · el diagnóstico cuyo avance no se guardó', () => {
+  const mostrar = (estado: number) => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response('{}', { status: String(url).includes('/resultados') ? estado : 200 })))
+    act(() => useAppStore.setState({ currentQuiz: { config: { ...config, autodidacta: { programId: 7, tipo: 'diagnostico' } }, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } }))
+    render(<ResultsScreen />)
+  }
+  const titulo = () => screen.getByRole('heading', { level: 1 }).textContent
+
+  it('no dice que el plan ya está armado', async () => {
+    mostrar(400)
+    await screen.findByRole('alert')
+    expect(titulo()).toBe(RESULTADOS.autodidacta.diagnosticoSinGuardar.titulo)
+    expect(document.body.textContent).not.toContain(RESULTADOS.autodidacta.diagnostico.titulo)
+  })
+
+  it('guardado, como siempre', async () => {
+    mostrar(200)
+    await waitFor(() => expect(titulo()).toBe(RESULTADOS.autodidacta.diagnostico.titulo))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

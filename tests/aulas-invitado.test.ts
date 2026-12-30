@@ -16,7 +16,7 @@ describe('AG8 · aulas para el invitado', () => {
 
   it('muestra el tope sólo al invitado, con textoDeTope(quedan)', () => {
     // AK2: el tope va una vez, arriba de la sección «Practicar sin nota».
-    expect(fuente).toMatch(/esInvitado && practicaInvitado && classrooms\.some\(puedePracticar\)[\s\S]{0,300}textoDeTope\(practicaInvitado\.quedan\)/)
+    expect(fuente).toMatch(/esInvitado && practicaInvitado && practicaInvitado\.quedan < PRACTICAS_POR_DIA_DEL_INVITADO && classrooms\.some\(puedePracticar\)[\s\S]{0,300}textoDeTope\(practicaInvitado\.quedan\)/)
   })
 
   it('con 0 prácticas no monta el generador de preguntas', () => {

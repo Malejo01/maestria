@@ -28,7 +28,7 @@ import { useAppStore } from '@/lib/store'
 import { guardarRolElegido, leerRolElegido, olvidarRolElegido } from '@/lib/rol-elegido'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ENTRADA, GRUPO, INGRESO, GRUPO_DE_CURSO, NOMBRE_REPETIDO, OTRA_PERSONA, vocabularioDe } from '@/lib/textos'
+import { ENTRADA, GRUPO, INGRESO, GRUPO_DE_CURSO, GRUPO_PARTICULAR, NOMBRE_REPETIDO, OTRA_PERSONA, vocabularioDe } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo, VistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
 interface ClassroomPreview {
@@ -390,7 +390,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const yaTieneIdentidad = status === 'authenticated' || Boolean(quienEntra)
   // EQB28.3 · El botón tiene su texto de curso; la frase legal de abajo no cambia.
   const modalidad = preview?.modalidad === 'curso' ? 'curso' : null
-  const boton = modalidad ? GRUPO_DE_CURSO : GRUPO
+  // EQG7 · A la alumna de una docente particular no se le habla de un grupo.
+  const particular = preview?.modalidad === 'particular'
+  const boton = modalidad ? GRUPO_DE_CURSO : particular ? GRUPO_PARTICULAR : GRUPO
   // EQB31.1 · El resto de la pantalla (y los rechazos del servidor) pasa por el vocabulario.
   const v = vocabularioDe(modalidad)
 
@@ -465,7 +467,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </>
           ) : yaEsta ? (
             <>
-              <p className="cuerpo-s mb-3 text-texto [overflow-wrap:anywhere]">{v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
+              <p className="cuerpo-s mb-3 text-texto [overflow-wrap:anywhere]">{particular ? GRUPO_PARTICULAR.yaEstas(nombreConocido) : v(GRUPO.yaEstas.aviso(nombreConocido))}</p>
               {/* Quien entró antes de EQC1.7 y sigue sin rol pasa por el servidor, que se lo guarda: si no, la bienvenida se lo pregunta. */}
               {sinRol ? (
                 <Boton ancho disabled={isJoining} onClick={() => join()}>

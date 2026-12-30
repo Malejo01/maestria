@@ -679,7 +679,8 @@ export function ResultsScreen() {
   const getEmotionalHeader = (): { badgeText?: string; title: string; subtitle: string; badgeClass?: string } => {
     // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
     if (config?.autodidacta && (esDiagnosticoAutodidacta || esSimulacroAutodidacta)) {
-      const t = esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.diagnostico : RESULTADOS.autodidacta.simulacro
+      // EQG1 · El plan se arma con el avance: si no se guardó, no se dice que está armado.
+      const t = !esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.simulacro : falloAutodidacta ? RESULTADOS.autodidacta.diagnosticoSinGuardar : RESULTADOS.autodidacta.diagnostico
       return { badgeText: t.insignia, title: t.titulo, subtitle: t.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
     }
     if (esPrueba) return { title: RESULTADOS.prueba.titulo, subtitle: RESULTADOS.prueba.subtitulo }
@@ -825,7 +826,7 @@ export function ResultsScreen() {
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
       <main data-foco-libre="" className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
-        <EstadoDelGuardado estado={yaCerroSinSesion ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
+        <EstadoDelGuardado estado={yaCerroSinSesion || (falloAutodidacta && estadoDeGuardado?.tipo === 'guardado') ? undefined : estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} invitado={esDeInvitado} conCierre={Boolean(config?.dueAt)} />
         {/* EQD5.3 · La franja con el botón queda tapada por esta pantalla. Solo si lo terminado quedó en el equipo. */}
         {volverAEntrar && (
           <Boton className="w-full" onClick={volverAEntrar}>
@@ -836,15 +837,6 @@ export function ResultsScreen() {
           <Aviso visible etiqueta={ESPERANDO.etiquetaPreguntasQueFaltan}>
             <p className="cuerpo-s font-semibold text-texto" data-llegaron-de="">{avisoDeCorte}</p>
           </Aviso>
-        )}
-        {/* Mientras la sesión carga no se sabe si es invitado: se reserva el lugar para que nada salte. */}
-        {config?.autodidacta?.portal && status === 'loading' && <div aria-hidden="true" className="min-h-24" data-reserva-del-aviso="" />}
-        {esInvitadoAutodidacta && (
-          // EQC5.1: entrar con Google sale de la app: antes se saca la entrada de la capa, así a la vuelta no queda un «atrás» muerto.
-          <div onClickCapture={(e) => void ((e.target as Element).closest('button') && soltarLaEntrada())}>
-            {/* EQD2.5: con la cuenta vuelve a la portada de su instituto, no a Mis tareas. */}
-            <AvisoDeAvanceEnElNavegador volverA={`/i/${config!.autodidacta!.portal!.slug}`} />
-          </div>
         )}
         {falloAutodidacta && (
           <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center text-flojo" role="alert">
@@ -961,6 +953,17 @@ export function ResultsScreen() {
           </div>
           )}
         </Card>)}
+
+        {/* EQG8 · Primero cómo le fue; después, el pedido de guardar con Google. */}
+        {/* Mientras la sesión carga no se sabe si es invitado: se reserva el lugar para que nada salte. */}
+        {config?.autodidacta?.portal && status === 'loading' && <div aria-hidden="true" className="min-h-24" data-reserva-del-aviso="" />}
+        {esInvitadoAutodidacta && (
+          // EQC5.1: entrar con Google sale de la app: antes se saca la entrada de la capa, así a la vuelta no queda un «atrás» muerto.
+          <div onClickCapture={(e) => void ((e.target as Element).closest('button') && soltarLaEntrada())}>
+            {/* EQD2.5: con la cuenta vuelve a la portada de su instituto, no a Mis tareas. */}
+            <AvisoDeAvanceEnElNavegador volverA={`/i/${config!.autodidacta!.portal!.slug}`} />
+          </div>
+        )}
 
         {/* BK4: «Me preparo solo»: qué se movió, qué sigue costando y un solo botón con lo que conviene. El diagnóstico no lo lleva. */}
         {config?.autodidacta && config.autodidacta.tipo !== 'diagnostico' && (

@@ -45,6 +45,13 @@ describe('BV5c · ResultsScreen en modo portal', () => {
     expect(screen.queryByRole('link', { name: AUTODIDACTA.volverAMiPlan })).toBeNull()
   })
 
+  it('EQG8 · primero cómo le fue y después el pedido de guardar con la cuenta', () => {
+    montar(config({ programId: 7, tipo: 'practica', portal: { slug: 'instituto-demo', nombre: 'Instituto Demo' } }))
+    const resultado = document.querySelector('[data-resultado-practica]')!
+    const cuenta = screen.getByRole('button', { name: /Google/ })
+    expect(resultado.compareDocumentPosition(cuenta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('una cuenta no cambia: «Volver a mi plan» y sin «Elegir otra materia»', () => {
     montar(config({ programId: 7, tipo: 'practica' }))
     expect(screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })).toBeTruthy()

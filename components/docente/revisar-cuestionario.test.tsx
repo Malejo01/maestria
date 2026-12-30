@@ -117,6 +117,13 @@ describe('RevisarCuestionario', () => {
     expect(screen.getByRole('button', { name: '+ Agregar otra pregunta' })).toBeTruthy()
   })
 
+  it('EQG2 · con alguna sin revisar dice que al guardar se aprueban todas; revisadas todas, no', () => {
+    render(<RevisarCuestionario {...props()} />)
+    expect(screen.getByText('Al guardar las aprobás todas.')).toBeTruthy()
+    for (const b of document.querySelectorAll<HTMLButtonElement>('button[aria-pressed="false"]')) fireEvent.click(b)
+    expect(screen.queryByText('Al guardar las aprobás todas.')).toBeNull()
+  })
+
   it('guardando: el botón se deshabilita', () => {
     render(<RevisarCuestionario {...props({ guardando: true })} />)
     // L47 (C591): `aria-disabled`, para no perder el foco.

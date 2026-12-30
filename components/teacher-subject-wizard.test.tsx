@@ -428,6 +428,23 @@ async function volverAlTemarioPorEscribirloYo() {
   fireEvent.click(pasoDelStepper(1))
 }
 
+describe('EQG3 · un tema escrito sin tocar «+»', () => {
+  it('cuenta: deja continuar y queda en el temario', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'manual' })
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    fireEvent.click(await screen.findByRole('button', { name: /Unidad nueva/ }))
+    fireEvent.change(screen.getByPlaceholderText('Nombre de la unidad'), { target: { value: 'Cinemática' } })
+    fireEvent.change(screen.getByPlaceholderText('Escribí un tema propio'), { target: { value: 'MRU' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    expect(await screen.findByRole('button', { name: /Nivel Secundario/ })).toBeTruthy()
+    fireEvent.click(pasoDelStepper(1))
+    expect(await screen.findByLabelText('Quitar MRU')).toBeTruthy()
+    expect((screen.getByPlaceholderText('Escribí un tema propio') as HTMLInputElement).value).toBe('')
+  })
+})
+
 describe('TeacherSubjectWizard — los retoques de AF2', () => {
   it('«Elegí un nivel.» arranca sin la clase de error y la toma al intentar pasar de paso sin completarlo', async () => {
     simularPlanOficial()

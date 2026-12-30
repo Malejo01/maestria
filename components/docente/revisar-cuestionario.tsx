@@ -547,6 +547,8 @@ export function RevisarCuestionario({
                           {textoDelContador(revisadas, llegaron)}
                         </p>
                       )}
+                      {/* EQG2 · «0 de 5 revisadas» junto a un botón que igual guarda: se dice qué hace. */}
+                      {!motivoDeEspera && !aMitad && !reintentable && revisadas < llegaron && <p className="nota text-texto-suave">{T.apruebaTodas}</p>}
                       {motivoDeEspera && (
                         <p data-motivo-de-espera className="nota text-texto-suave">
                           {motivoDeEspera}
