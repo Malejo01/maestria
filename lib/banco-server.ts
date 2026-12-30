@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { leerGuardadas } from '@/lib/banco-guardadas-server'
+import { leerGuardadas, materiasConGuardadas } from '@/lib/banco-guardadas-server'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { captureRouteFailure } from '@/lib/observability'
 import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
@@ -12,14 +12,15 @@ import { armarBanco, facetasDelBanco, LEER_DEL_BANCO, marcasPorHuella, unidadesD
  * materias de ejemplo (V2) no entran.
  *
  * L69-6 · De las tareas no se lee todo: con `claves`, justo esas preguntas; si no, las `leer` más nuevas (de la materia
- * pedida, si hay una) y `hayMas` dice que quedan más viejas. Las guardadas se leen todas.
+ * pedida, si hay una) y `hayMas` dice que quedan más viejas. Las guardadas, con el mismo criterio.
  */
 export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}, limite: number = LEER_DEL_BANCO, leer: number = LEER_DEL_BANCO) {
   const claves = filtros.claves
   const materiaId = filtros.materiaId ?? null
   const dePartes = (claves ?? []).map((c) => /^(\d+):(\d+)$/.exec(c)).filter((m) => m !== null)
-  const conGuardadas = !claves || claves.some((c) => c.startsWith('g:'))
-  const [leidas, programas, guardadas, reportes, conTareas] = await Promise.all([
+  const deGuardadas = (claves ?? []).flatMap((c) => (/^g:\d+$/.test(c) ? [Number(c.slice(2))] : []))
+  const conGuardadas = !claves || deGuardadas.length > 0
+  const [leidas, programas, guardadasLeidas, reportes, conTareas, conGuardadasDe] = await Promise.all([
     claves
       ? dePartes.length === 0
         ? Promise.resolve([] as Record<string, unknown>[])
@@ -57,7 +58,7 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       WHERE user_id = ${docenteId} AND COALESCE((to_jsonb(teacher_programs) ->> 'ejemplo')::boolean, false) = false
     ` as unknown as Promise<{ id: number; subject_name: string; nivel?: string | null; grado?: string | null; units: unknown }[]>,
     // AP3: las guardadas se suman; sin la 061 es [] y el banco queda como antes.
-    conGuardadas ? leerGuardadas(docenteId).catch(() => []) : Promise.resolve([]),
+    conGuardadas ? leerGuardadas(docenteId, claves ? { ids: deGuardadas } : { cuantas: leer + 1, materiaId }).catch(() => []) : Promise.resolve([]),
     // CR4: las marcas son accesorias; si esta lectura falla, el Banco sale igual y sin marcas (y el error queda registrado).
     // Con `claves` (Armar) las marcas no se muestran: no se leen.
     claves
@@ -74,9 +75,11 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       WHERE user_id = ${docenteId} AND teacher_program_id IS NOT NULL AND COALESCE((to_jsonb(teacher_quizzes) ->> 'borrador')::boolean, false) = false
         AND jsonb_typeof(questions) = 'array' AND questions <> '[]'::jsonb
     ` as unknown as Promise<{ id: number }[]>),
+    claves ? Promise.resolve([] as number[]) : materiasConGuardadas(docenteId).catch(() => []),
   ])
-  const hayMas = !claves && leidas.length > leer
-  const filas = hayMas ? leidas.slice(0, leer) : leidas
+  const hayMas = !claves && (leidas.length > leer || guardadasLeidas.length > leer)
+  const filas = claves ? leidas : leidas.slice(0, leer)
+  const guardadas = claves ? guardadasLeidas : guardadasLeidas.slice(0, leer)
   const unidades: UnidadesPorMateria = new Map(programas.map((p) => [Number(p.id), unidadesDelPrograma(p.units)]))
   // BD7: con la etiqueta que distingue dos materias del mismo nombre.
   const nombreDe = new Map(opcionesDeMaterias(programas).map((m) => [m.id, m.nombre]))
@@ -97,9 +100,9 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   const todo = armarBanco(crudas, unidades)
   const filtrado = armarBanco(crudas, unidades, filtros, marcas)
   const facetas = facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad })
-  for (const { id } of conTareas) {
-    const nombre = nombreDe.get(Number(id))
-    if (nombre !== undefined && !facetas.materias.some((m) => m.id === Number(id))) facetas.materias.push({ id: Number(id), nombre })
+  for (const id of [...conTareas.map((c) => Number(c.id)), ...conGuardadasDe]) {
+    const nombre = nombreDe.get(id)
+    if (nombre !== undefined && !facetas.materias.some((m) => m.id === id)) facetas.materias.push({ id, nombre })
   }
   return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas, hayMas }
 }

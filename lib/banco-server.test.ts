@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { sqlMock, leerGuardadas, capturar } = vi.hoisted(() => ({ sqlMock: vi.fn(), leerGuardadas: vi.fn(), capturar: vi.fn() }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
-vi.mock('@/lib/banco-guardadas-server', () => ({ leerGuardadas }))
+vi.mock('@/lib/banco-guardadas-server', () => ({ leerGuardadas, materiasConGuardadas: async () => [] }))
 
 import { leerBanco } from './banco-server'
 
@@ -33,7 +33,7 @@ describe('leerBanco · de quién es lo que lee (LS266)', () => {
     expect(sqlMock.mock.calls[0].slice(1)).toContain('docente-1')
     expect(consulta(1)).toContain('user_id =')
     expect(sqlMock.mock.calls[1].slice(1)).toEqual(['docente-1'])
-    expect(leerGuardadas).toHaveBeenCalledWith('docente-1')
+    expect(leerGuardadas).toHaveBeenCalledWith('docente-1', { cuantas: 301, materiaId: null })
   })
 
   it('las preguntas de borradores y de materias de ejemplo no entran', async () => {

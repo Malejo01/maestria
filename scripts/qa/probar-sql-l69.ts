@@ -86,6 +86,10 @@ async function run() {
       console.log(`FALLA: se pidieron ${claves.length} claves y volvieron ${r.preguntas.length}.`)
     }
   }
+  // Las guardadas con tope salen en la apertura y en la materia; acá, las pedidas por `g:`.
+  const guardadas = (apertura?.preguntas ?? []).filter((p) => p.guardadaId !== undefined).slice(0, 50).map((p) => p.clave)
+  if (guardadas.length > 0) await probar(`Banco, claves= de guardadas (${guardadas.length})`, () => leerBanco(docente, { claves: guardadas }))
+  else console.log('\nSin guardadas en esta docente: no se prueban las claves g:.')
   await probar('Lista de tareas del panel (resumen y mandadas)', () => leerTareasDelDocente(docente, { resumen: true, conMandadas: true }))
   await probar('Lista de tareas, solo resumen', () => leerTareasDelDocente(docente, { resumen: true }))
 

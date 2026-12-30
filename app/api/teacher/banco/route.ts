@@ -44,7 +44,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ total: null })
     }
   }
-  // L69-6: «Ver más» sube cuántas se leen; lo que se lee es lo que se puede mostrar.
+  // L69-6: «Ver más» sube cuántas se leen (de las tareas y de las guardadas); lo que se lee es lo que se puede mostrar.
   const leer = leerDeLaUrl(q.get('leer'))
   try {
     return NextResponse.json(
@@ -58,7 +58,7 @@ export async function GET(req: Request) {
         conAviso: q.get('aviso') === '1',
         ...(claves !== null ? { claves: clavesDeLaUrl(claves.split(',')) } : {}),
         valoracion: valoracion === 'arriba' || valoracion === 'abajo' || valoracion === 'sin' ? valoracion : null,
-      }, leer, leer),
+      }, leer * 2, leer),
     )
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/banco', operation: 'GET' })

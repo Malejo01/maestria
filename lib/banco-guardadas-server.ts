@@ -35,13 +35,18 @@ export function olvidarLa061(): void {
   sinTablaDesde = 0
 }
 
-/** Las guardadas del docente, con la forma de las filas del banco (sin tareas de por medio). */
-export async function leerGuardadas(docenteId: string): Promise<FilaDelBanco[]> {
+/**
+ * Las guardadas del docente, con la forma de las filas del banco (sin tareas de por medio). L69-6: las `cuantas` más nuevas,
+ * de la materia pedida (más las que no tienen: la heredan de una tarea), o justo las de `ids`.
+ */
+export async function leerGuardadas(docenteId: string, { cuantas = MAX_GUARDADAS, materiaId = null, ids = null }: { cuantas?: number; materiaId?: number | null; ids?: number[] | null } = {}): Promise<FilaDelBanco[]> {
   if (!(await tieneLa061())) return []
   const filas = (await sql`
     SELECT id, pregunta, materia_id, materia, creada_el
     FROM banco_guardadas WHERE teacher_id = ${docenteId}
-    ORDER BY creada_el DESC LIMIT ${MAX_GUARDADAS}
+      AND (${materiaId}::int IS NULL OR materia_id IS NULL OR materia_id = ${materiaId})
+      AND (${ids}::int[] IS NULL OR id = ANY(${ids}::int[]))
+    ORDER BY creada_el DESC, id DESC LIMIT ${cuantas}
   `) as { id: number; pregunta: Record<string, unknown>; materia_id: number | null; materia: string; creada_el: string }[]
   return filas.map((f) => ({
     quizId: 0,
@@ -54,6 +59,13 @@ export async function leerGuardadas(docenteId: string): Promise<FilaDelBanco[]> 
     valor: null,
     guardadaId: Number(f.id),
   }))
+}
+
+/** L69-6 · Las materias que tienen guardadas, para el selector. Solo ids. */
+export async function materiasConGuardadas(docenteId: string): Promise<number[]> {
+  if (!(await tieneLa061())) return []
+  const filas = (await sql`SELECT DISTINCT materia_id AS id FROM banco_guardadas WHERE teacher_id = ${docenteId} AND materia_id IS NOT NULL`) as { id: number }[]
+  return filas.map((f) => Number(f.id))
 }
 
 /** De dónde sale la materia de lo que se guarda: una tarea propia o una materia propia. Siempre validado contra el docente. */
