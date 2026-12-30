@@ -104,6 +104,8 @@ export interface DatosDeLaTarea {
   maxAttempts?: number | null
   /** EQB14.3: si la tarea ya va a algunos alumnos del grupo, sumarlos a esa lista en vez de decir `yaAsignada`. */
   sumarSiYaEsta?: boolean
+  /** L59 (O3): el cierre que quien llama le pone después a la que ya está; con esto se decide si «ya cerró». */
+  cierreNuevo?: Date | null
 }
 
 export interface AlumnoDestinatario {
@@ -221,7 +223,7 @@ export async function crearTareaParaAlumnos(
     const esLista = previa[0].para_varios === true
     const convertible = (soloUsuario !== null || soloInvitacion !== null) && cuestionario[0].tipo !== 'diagnostico'
     if (!datos.sumarSiYaEsta || !(esLista || convertible) || !sinCondicionesPropias) return { ok: false, motivo: 'yaAsignada' }
-    const vence = previa[0].due_at
+    const vence = datos.cierreNuevo !== undefined ? datos.cierreNuevo : previa[0].due_at
     if (estaCerrada({ dueAt: vence ? new Date(vence as string | Date).toISOString() : null }, Date.now())) return { ok: false, motivo: 'yaCerro' }
     const assignmentId = Number(previa[0].id)
     if (!esLista) {

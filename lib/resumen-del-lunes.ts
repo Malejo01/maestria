@@ -1,0 +1,93 @@
+/**
+ * L62-4 · El resumen de los lunes (N4, N5, N10 de publicidad-enero-2027.md): la parte que se decide sin base. La usa
+ * scripts/qa/resumen-del-lunes.ts. Nada de acá recibe ni devuelve nombres o emails.
+ */
+import { lunesDe } from '@/lib/aviso-semanal'
+import { ANGULOS, anguloDeLaUrl, type Angulo } from '@/lib/profes'
+
+/** N5: el ángulo que pase de esto por docente registrado se pausa. */
+export const TOPE_POR_DOCENTE = 3000
+
+export type GastoPorAngulo = Partial<Record<Angulo, number>>
+
+/** `a1=1000,a2=2.500` (pesos enteros; el punto es de miles). Cualquier otra cosa es un error: un gasto mal leído decide mal. */
+export function leerGasto(texto: string | null | undefined): GastoPorAngulo {
+  const gasto: GastoPorAngulo = {}
+  if (!texto) return gasto
+  for (const par of texto.split(',')) {
+    const m = /^(a[123])=(\d+|\d{1,3}(?:\.\d{3})+)$/.exec(par.trim())
+    if (!m || gasto[m[1] as Angulo] !== undefined) throw new Error(`--gasto no se entiende en «${par}». Va así: --gasto a1=1000,a2=2.500,a3=0`)
+    gasto[m[1] as Angulo] = Number(m[2].replaceAll('.', ''))
+  }
+  return gasto
+}
+
+const UN_DIA = 86_400_000
+const restarDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T00:00:00Z`) - n * UN_DIA).toISOString().slice(0, 10)
+
+/** La semana que se mira: la pasada completa (lunes a domingo, hora de Argentina), o `--desde` y `--hasta`. */
+export function ventanaDelResumen(ahora: Date, desde?: string | null, hasta?: string | null): { desde: string; hasta: string } {
+  const lunes = lunesDe(ahora)
+  const v = { desde: desde ?? restarDias(lunes, 7), hasta: hasta ?? restarDias(lunes, 1) }
+  for (const d of [v.desde, v.hasta]) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) throw new Error(`Fecha mal escrita: «${d}» (va AAAA-MM-DD).`)
+  }
+  if (v.desde > v.hasta) throw new Error('--desde es posterior a --hasta.')
+  return v
+}
+
+export type AccionDelAngulo = 'mas-plata' | 'pausar' | 'sigue' | 'sin-gasto'
+export interface FilaDeAngulo {
+  angulo: Angulo
+  gasto: number | null
+  docentes: number
+  costo: number | null
+  accion: AccionDelAngulo
+}
+
+type ConUtm = { utmContent?: string | null }
+const anguloDe = (utm: string | null | undefined) => (utm ? anguloDeLaUrl(new URLSearchParams({ utm_content: utm })) : null)
+
+/**
+ * N5: costo por docente registrado de cada ángulo. Se pausa el que pasa del tope (sin docentes, si ya gastó más que el tope);
+ * el más barato de los que no se pausan recibe más plata. Claude lo propone y Mauro lo cambia en Meta.
+ */
+export function costoPorAngulo(gasto: GastoPorAngulo, docentes: readonly ConUtm[]): FilaDeAngulo[] {
+  const filas: FilaDeAngulo[] = []
+  for (const angulo of ANGULOS) {
+    const n = docentes.filter((d) => anguloDe(d.utmContent) === angulo).length
+    const g = gasto[angulo] ?? null
+    if (g === null && n === 0) continue
+    const costo = g !== null && n > 0 ? Math.round(g / n) : null
+    const pausar = g !== null && (n > 0 ? g / n > TOPE_POR_DOCENTE : g > TOPE_POR_DOCENTE)
+    filas.push({ angulo, gasto: g, docentes: n, costo, accion: g === null ? 'sin-gasto' : pausar ? 'pausar' : 'sigue' })
+  }
+  const candidatas = filas.filter((f) => f.accion === 'sigue' && f.costo !== null)
+  if (candidatas.length > 0) candidatas.reduce((mejor, f) => (f.costo! < mejor.costo! ? f : mejor)).accion = 'mas-plata'
+  return filas
+}
+
+export function registrosPorUtm(docentes: readonly ConUtm[]): { utm_content: string; docentes: number }[] {
+  const cuenta = new Map<string, number>()
+  for (const d of docentes) {
+    const clave = d.utmContent || '(sin utm_content)'
+    cuenta.set(clave, (cuenta.get(clave) ?? 0) + 1)
+  }
+  return [...cuenta].map(([utm_content, n]) => ({ utm_content, docentes: n })).sort((a, b) => b.docentes - a.docentes || a.utm_content.localeCompare(b.utm_content))
+}
+
+export function pagosPorDiaYPlan(pagos: readonly { dia: string; plan: string; monto: number }[]) {
+  const filas = new Map<string, { dia: string; plan: string; pagos: number; monto: number }>()
+  for (const p of pagos) {
+    const clave = `${p.dia}|${p.plan}`
+    const fila = filas.get(clave) ?? { dia: p.dia, plan: p.plan, pagos: 0, monto: 0 }
+    filas.set(clave, fila)
+    fila.pagos++
+    fila.monto += p.monto
+  }
+  return {
+    filas: [...filas.values()].sort((a, b) => a.dia.localeCompare(b.dia) || a.plan.localeCompare(b.plan)),
+    pagos: pagos.length,
+    monto: pagos.reduce((s, p) => s + p.monto, 0),
+  }
+}

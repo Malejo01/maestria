@@ -1,7 +1,8 @@
 import { sql } from '@/lib/db'
 import { totalesDeLinkActivos } from '@/lib/coordinacion-vista'
-import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION, CONSENTIMIENTO_CURSO_VERSION_TOTALES, DIAS_DEL_LINK_DE_CURSO, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, estadoDeLaSugerencia, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type EstadoDeLaSugerencia, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
-import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma, venceElDe } from '@/lib/instituciones'
+import { CONSENTIMIENTO_CURSO_VERSION, CONSENTIMIENTO_CURSO_VERSION_COORDINACION, CONSENTIMIENTO_CURSO_VERSION_TOTALES, LARGO_MAXIMO_NOMBRE_DE_CURSO, MAX_CURSOS_ABIERTOS, MAX_MATERIAS_POR_CURSO, cursosActivos, estadoDeLaSugerencia, resolverTemasSugeridos, sugerenciaVencida, sugerenciaVencidaSinTemas, sugerenciaVigente, temasSugeridosEnLaMateria, unidadesParaSugerir, type EstadoDeLaSugerencia, type SugerenciaDelCurso, type SugerenciaVencida, type UnidadParaSugerir } from '@/lib/cursos-institucion'
+import { hashDelToken, nuevoTokenDeInvitacion, tokenConForma } from '@/lib/instituciones'
+import { vencimientoDelLinkDeCurso } from '@/lib/aviso-piloto-instituto'
 import { estadoDeLa076, tieneLa066, tieneLa074, tieneLa076, tieneLa077 } from '@/lib/valvulas-institucion'
 import { crearMateriaDelPrograma, materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
 import { obtenerPrograma } from '@/lib/programas-compartidos-server'
@@ -153,7 +154,7 @@ export async function crearCurso(docenteId: string, institucionId: number, progr
   if (!inst) return { ok: false, motivo: 'ajeno' }
   if (!inst.slug) return { ok: false, motivo: 'sin_slug' }
   const token = nuevoTokenDeInvitacion()
-  const venceEl = venceElDe(ahora, DIAS_DEL_LINK_DE_CURSO)
+  const venceEl = vencimientoDelLinkDeCurso(process.env, ahora)
   const filas = (await sql`
     INSERT INTO cursos_institucion (institucion_id, docente_id, programa_compartido_id, nombre, token_hash, vence_el)
     SELECT m.institucion_id, m.user_id, p.id, ${limpio}, ${hashDelToken(token)}, ${venceEl.toISOString()}
@@ -174,7 +175,7 @@ export async function crearCurso(docenteId: string, institucionId: number, progr
 export async function renovarLink(docenteId: string, cursoId: number, ahora: Date = new Date()): Promise<{ token: string; slug: string; venceEl: string } | null> {
   if (esFuera(cursoId)) return null
   const token = nuevoTokenDeInvitacion()
-  const venceEl = venceElDe(ahora, DIAS_DEL_LINK_DE_CURSO)
+  const venceEl = vencimientoDelLinkDeCurso(process.env, ahora)
   const filas = (await sql`
     UPDATE cursos_institucion c
     SET token_hash = ${hashDelToken(token)}, vence_el = ${venceEl.toISOString()}, revocado_el = NULL

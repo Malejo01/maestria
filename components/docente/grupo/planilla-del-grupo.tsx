@@ -1,5 +1,6 @@
 'use client'
 
+import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { useMemo, useState } from 'react'
 import { BadgeCheck, Download, UserMinus } from 'lucide-react'
 import Link from 'next/link'
@@ -255,6 +256,8 @@ export function PlanillaDelGrupo({
   const [ocupado, setOcupado] = useState(false)
   const { estado, cambiar } = useEstadoDePlanilla()
   const todas = useMemo(() => filasDelGrupo(alumnos, invitados), [alumnos, invitados])
+  // L59 (K9): se pregunta solo cuando hay un link para copiar (lista vacía o curso que entra solo con link).
+  const delCurso = useEsGrupoDelCurso(!cerrado && (permiteSueltos === false || todas.length === 0) ? codigo : undefined)
   const visibles = useMemo(() => filasVisibles(todas, estado), [todas, estado])
   const cuantas = useMemo(() => cuantasPorFiltro(todas), [todas])
   const yaEstan = useMemo(() => new Set(alumnos.map((a) => a.userId)), [alumnos])
@@ -328,7 +331,9 @@ export function PlanillaDelGrupo({
         <div className="flex flex-wrap items-center gap-2" data-solo-con-link>
           <p className="cuerpo-s text-texto-suave">{IMPORTAR_ALUMNOS.soloConLink}</p>
           {/* Sin alumnos, el botón de copiar ya está en el estado vacío. */}
-          {todas.length > 0 && (
+          {delCurso ? (
+            todas.length > 0 && <MandarElLinkDelCurso />
+          ) : todas.length > 0 && (
             <Boton variante="secundario" onClick={() => void copiarLink()}>
               <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>
             </Boton>
@@ -347,9 +352,11 @@ export function PlanillaDelGrupo({
       {todas.length === 0 ? (
         <EstadoVacio
           titulo={T.vacio.titulo}
-          detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : sinLink ? T.vacio.detalleSinLink : T.vacio.detalle(codigo)}
+          detalle={cerrado ? (particular ? T.vacio.cerradoParticular : v(T.vacio.cerrado)) : delCurso ? undefined : sinLink ? T.vacio.detalleSinLink : T.vacio.detalle(codigo)}
           accion={
-            !cerrado &&
+            !cerrado && delCurso ? (
+              <MandarElLinkDelCurso />
+            ) : !cerrado &&
             !sinLink && (
               <Boton variante="secundario" onClick={() => void copiarLink()}>
                 <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>

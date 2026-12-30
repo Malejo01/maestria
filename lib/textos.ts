@@ -706,8 +706,10 @@ export const MURO = {
 
 /** L59 (K9) · Borrador L59 (K9). El grupo de un curso del instituto no recibe a quien trae solo el código. */
 export const CURSO_DEL_INSTITUTO = {
+  /** Borrador L59 (K9). La docente, donde antes copiaba `/aula/<código>`. */
+  mandarElLinkDelCurso: 'Este grupo es de un curso del instituto: mandales el link del curso.',
   soloPorElInstituto:
-    'Este grupo es de un curso de un instituto y no se entra solo con el código. Pedile a tu docente el link del curso o que te sume por tu nombre.',
+    'Este grupo es de un curso de un instituto y no se entra solo con el código. Pedile a tu docente el link del curso.',
 }
 
 /**
@@ -3622,7 +3624,7 @@ export const EMBUDO_PUBLICOS = {
     },
     curso: {
       titulo: 'Docente de curso',
-      detalle: 'Por semana de registro y canal. Entran los docentes con plan Aula, con un curso del instituto o que no marcaron «clases particulares».',
+      detalle: 'Por semana de registro y canal. Entran los docentes con plan Aula, con un curso del instituto o que marcaron que dan clases en un curso.',
     },
   },
   pasos: {
@@ -4104,7 +4106,7 @@ export const AUTODIDACTA = {
   /** CI6b y CJ2 · Sin pase, una práctica es una de las gratis (un hecho de hoy: no cambia qué descuenta). La leen «Practicar estos temas» y «Practicar otra vez». */
   cuentaComoGratis: 'Cuenta como una de tus prácticas gratis.',
   /** L59 (K1) · Antes de armar un simulacro. La pregunta, aprobada por Mauro (K1); los botones, Borrador L59 (K1). */
-  confirmarSimulacro: { titulo: (n: number) => `¿Armamos un simulacro de ${n} preguntas?`, si: 'Armar el simulacro', no: 'Cancelar' },
+  confirmarSimulacro: { titulo: (n: number) => `¿Armamos un simulacro de ${contar(n, 'pregunta', 'preguntas')}?`, si: 'Armar el simulacro', no: 'Cancelar' },
   /** Borrador L59 (K1) */
   topeDeSimulacros: 'Ya hiciste los 2 simulacros de hoy. Mañana podés hacer más.',
   diaDeSimulacro: 'Simulacro',
@@ -4931,6 +4933,9 @@ export const PAGAR = {
     aprobado: 'Listo, tu pago se acreditó',
     aprobadoDetalle: 'Ya podés seguir con tu plan. Se ve en tu avatar, arriba a la derecha.',
     pendiente: 'Tu pago está en proceso',
+    /** Borrador L62 · Cupón en efectivo generado y sin pagar. */
+    cupon: 'Falta pagar el cupón',
+    cuponDetalle: 'Pagalo en el local de cobranza que elegiste. Cuando Mercado Pago lo confirme, se acredita solo.',
     rechazado: 'El pago no se pudo hacer',
     rechazadoDetalle: 'Mercado Pago lo rechazó. Podés probar otra vez con otro medio de pago.',
     /** Borrador L52 (C628a) · Cancelado no es rechazado. */
@@ -5155,6 +5160,15 @@ export const PROGRAMAS_ADMIN = {
           ? 'Se leyó 1 programa. Revisalo antes de publicar.'
           : `Se leyeron ${ok} programas. Revisalos antes de publicar.`
         : `Se leyeron ${ok} y ${mal === 1 ? 'falló 1' : `fallaron ${mal}`}.`,
+  },
+  /** Aprobado por el consejo (K20). Un programa vacío, sin archivo ni IA. */
+  aMano: {
+    detalle: 'Sin archivo: creás el programa vacío y escribís las unidades y los temas. No usa IA.',
+    etiqueta: 'Nombre de la materia',
+    boton: 'Cargar a mano',
+    creando: 'Creando…',
+    unidadSembrada: 'Unidad nueva',
+    temaSembrado: 'Tema nuevo',
   },
   lista: {
     titulo: 'Programas cargados',
@@ -5837,6 +5851,42 @@ export const PROFES = {
  * BF1 · Lo que dice la imagen para compartir (1200 × 630) de cada ruta pública:
  * una línea de marca, un titular y una bajada. Todo ficticio: ninguna captura.
  */
+/**
+ * Borrador L61 (M2) · /alumnos, la página del anuncio para quien se prepara solo. Cada línea es algo que la app hace hoy; el
+ * cupo gratis llega desde `GRATIS` y no hay precios (salen de las variables, como en /precios).
+ */
+export const ALUMNOS_LANDING = {
+  titulo: 'Subí el programa de tu materia y preparate tema por tema',
+  bajada: 'MaestrIA arma las preguntas solo con los temas de tu programa.',
+  pasos: [
+    'Subís el programa de tu materia y ponés la fecha del examen.',
+    'Hacés un diagnóstico corto y ves en qué temas estás bien y cuáles te falta reforzar.',
+    'Practicás una unidad, varias o todo el programa, y seguís tu avance hasta el día del examen.',
+  ],
+  empezar: 'Empezar gratis',
+  gratis: (diagnosticos: number, practicas: number) =>
+    `En cada materia, gratis: ${contar(diagnosticos, 'diagnóstico', 'diagnósticos')} y ${contar(practicas, 'práctica', 'prácticas')}.`,
+  pase: 'Con el pase de la materia, el plan completo y los simulacros hasta el examen.',
+  para: 'Para estudiantes de secundaria, terciario o universidad.',
+  descripcion: 'Subí el programa de tu materia y preparate tema por tema: un diagnóstico y práctica con preguntas de tus temas. Podés empezar gratis.',
+} as const
+
+/** L61-3 (M2) · /institutos, para directivos. Borrador L61 (M2). */
+export const INSTITUTOS_LANDING = {
+  titulo: 'Gratis para el instituto; tus alumnos practican con tu programa',
+  bajada: 'MaestrIA pone los programas de tu instituto en una página propia, para que cada alumno practique sus temas.',
+  queIncluye: 'Qué incluye',
+  puntos: [
+    'Una página de tu instituto con los programas de sus materias.',
+    'Cada programa tiene su banco de preguntas para practicar.',
+    'La coordinación ve los totales de los cursos, sin nombres de alumnos.',
+  ],
+  escribinos: 'Escribinos por WhatsApp',
+  mensajeWhatsApp: 'Hola, quiero saber cómo sumar mi instituto a MaestrIA.',
+  piloto: (hasta: string) => `El piloto es gratis hasta el ${hasta}.`,
+  descripcion: 'Los programas de tu instituto en una página propia, con práctica para cada materia y totales para la coordinación.',
+} as const
+
 export const COMPARTIR = {
   lema: 'Tareas y práctica para cualquier materia',
   profes: {
@@ -6596,9 +6646,12 @@ export const FUERA_DEL_CUPO = {
 }
 
 export const TAREA_PARA_VARIOS = {
-  yaMandada: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todo el grupo, retirala primero.',
-  /** EQB18.1b · Decisión 20: la docente particular. */
-  yaMandadaParticular: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todos los de la materia, retirala primero.',
+  /** Borrador L62 (O3) */
+  yaMandada: 'Esta tarea ya se mandó a algunos alumnos. Podés mandársela a los que faltan.',
+  /** EQB18.1b · Decisión 20: la docente particular. Borrador L62. */
+  yaMandadaParticular: 'Esta tarea ya se mandó a algunos alumnos. Podés mandársela a los que faltan de la materia.',
+  /** Borrador L62 (O3) */
+  mandarALosQueFaltan: 'Mandala a los que faltan',
   /** EQB18.2: un diagnóstico de un solo alumno no se abre al resto. */
   diagnosticoIndividual: 'Este diagnóstico es de un solo alumno. Para mandarlo a todo el grupo, retiralo primero.',
   diagnosticoIndividualParticular: 'Este diagnóstico es de un solo alumno. Para mandarlo a todos los de la materia, retiralo primero.',
@@ -7091,6 +7144,8 @@ export const ERRORES_API_CON_DATO = {
  * diciendo qué hacer. `tests/errores-de-la-api.test.ts` falla si una ruta repite uno de estos literales en vez de usar la constante.
  */
 export const ERRORES_API = {
+  /** Borrador L59 (K13). */
+  moodleNoLoImportaria: 'Moodle no podría importar esta tarea. Revisá sus preguntas y probá de nuevo.',
   soloDocentes: 'Esto es solo para docentes. Entrá con tu cuenta de docente.',
   /** LS430 · Un alumno con sesión que llega a una ruta de docente (lo sabe el proxy por el rol de la sesión): no le sirve «entrá con tu cuenta». */
   soloDocentesConSesionDeAlumno: 'Esta parte es para docentes. Volvé a tu inicio.',
@@ -8465,6 +8520,8 @@ export const INSTITUCION = {
       quitar: 'Quitar',
       quitarA: (nombre: string) => `Quitar a ${nombre}`,
       noSePuede: 'No se puede quitar a la coordinación.',
+      /** Borrador L59, K7 · Solo en la ficha del admin. */
+      aCoordinacion: 'A coordinación se pasa solo con el link. Si sumaste a alguien por error, quitalo y mandale el link de coordinación.',
       error: 'No pudimos quitarlo. Probá de nuevo en un rato.',
     },
     confirmar: {
@@ -9830,10 +9887,17 @@ export const CURSOS_INSTITUTO = {
       detalle: 'El link deja de servir y todos tus alumnos salen del curso: dejás de ver su avance. Sus resultados siguen siendo suyos. Un curso cerrado no se vuelve a abrir.',
       /** Borrador L59 (K8): se suma al detalle solo si la coordinación ve totales de los cursos con link. */
       sigueContando: 'La coordinación lo sigue contando en sus totales, marcado como cerrado.',
+      /** Borrador L59 (K12): Aula, cuando el total entra pero un curso no. */
+      cortoPorCurso: (porCurso: number) => `Tu plan alcanza para ${contar(porCurso, 'alumno', 'alumnos')} por curso.`,
       /** Borrador L59 (K12). */
       fueraDelCupo: (n: number) => (n === 1 ? '1 alumno queda fuera del cupo.' : `${n} alumnos quedan fuera del cupo.`),
       /** Borrador L59 (K12): solo en el gratis, donde pasarse del cupo vence el plan y frena el envío. */
       sinTareas: 'Hasta que amplíes el plan no vas a poder mandar tareas nuevas.',
+      /** Borrador L59 (O3): en un plan pago pasado de cupo, a los que quedan afuera no les llegan tareas nuevas. */
+      sinTareasParaLosDeAfuera: (n: number) =>
+        n === 1
+          ? 'Ese alumno no va a recibir tareas nuevas hasta que amplíes el plan. Lo que ya tiene lo sigue viendo.'
+          : `Esos ${n} alumnos no van a recibir tareas nuevas hasta que amplíes el plan. Lo que ya tienen lo siguen viendo.`,
       /** Borrador L59 (K12): en lugar de `sinTareas` si le quedan otros cursos del instituto abiertos (a esos sí les puede mandar). */
       sinTareasFueraDelInstituto: 'Hasta que amplíes el plan no vas a poder mandar tareas nuevas fuera de los cursos del instituto.',
       confirmar: 'Sí, cerrar el curso',
@@ -10356,6 +10420,8 @@ export const INFORME_DEL_PILOTO = {
     todo: 'Todo el piloto',
   },
   faltaMigracion: 'Falta correr la migración 071 para armar el informe.',
+  /** Borrador L62 (L62-5). */
+  actividad: { titulo: 'El instituto', docentes: 'Docentes', abiertos: 'Cursos abiertos hoy', cerrados: 'Cursos cerrados en el período', tareas: 'Tareas mandadas en el período' },
   vacio: 'Ninguna materia de este instituto empezó en este período.',
   materias: 'Materias',
   columnas: {
@@ -10776,4 +10842,23 @@ export const PORTAL_DE_LA_COORDINACION = {
   /** Aprobado por el consejo (L56). C678. */
   materias: (publicadas: number, pedidas: number) =>
     `${publicadas} ${publicadas === 1 ? 'materia publicada' : 'materias publicadas'}${pedidas ? ` · ${pedidas} ${pedidas === 1 ? 'pedida' : 'pedidas'}, en revisión` : ''}`,
+} as const
+
+/**
+ * Borrador L61 (M2) · /cursos: solo lo que hace hoy el plan Aula (lib/planes.ts). Sin precios.
+ * O4 (Mauro): el gratis de 35 es solo del curso del instituto; el de quien da clases en un curso se decide antes del 15/2.
+ * Hasta entonces esta página no promete nada gratis.
+ */
+export const CURSOS_LANDING = {
+  titulo: 'Armá la práctica de tu curso con el programa',
+  bajada: 'Cargás el programa de tu materia y MaestrIA arma las tareas. Vos las revisás antes de mandarlas.',
+  descripcion: 'Tareas armadas con el programa de tu materia para todo tu curso, y los totales del curso tema por tema.',
+  pasos: [
+    'Cargá el programa de tu materia y elegí los temas.',
+    'Tu curso entra con el link o el código, cada uno con su nombre.',
+    'Mirá los totales del curso tema por tema y decidí qué repasar.',
+  ],
+  empezar: 'Armar la práctica de mi curso',
+  planAula: (porCurso: number) =>
+    `El plan Aula suma el informe del curso para imprimir y la exportación a Moodle, en cursos de hasta ${porCurso} alumnos.`,
 } as const

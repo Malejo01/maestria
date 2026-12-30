@@ -1,7 +1,10 @@
-import { lugaresDelDocente } from '@/lib/alumnos-docente-server'
+import { lugaresCrudos, lugaresDelDocente } from '@/lib/alumnos-docente-server'
 import { cursosDeLaDocente } from '@/lib/cursos-institucion-server'
 import { sql } from '@/lib/db'
+import { tieneLa052 } from '@/lib/destinatarios-server'
+import { quienesQuedanAfuera } from '@/lib/fuera-del-cupo'
 import { cursosSinPlan } from '@/lib/plan-del-curso-server'
+import { usaCursos } from '@/lib/modalidad'
 import { cabeEnElGratis, CURSOS_GRATIS } from '@/lib/planes'
 import { resumenDelPlan } from '@/lib/planes-server'
 import { CURSOS_INSTITUTO } from '@/lib/textos'
@@ -20,7 +23,13 @@ export interface AlCerrarElCurso {
   fuera: number
   /** L59 (K12): en el gratis corto, le quedan otros cursos del instituto abiertos (a esos puede seguir mandando). */
   conOtrosCursos?: true
-  corto: { tipo: 'cupo'; cupo: number } | { tipo: 'gratis'; particulares: number; porCurso: number } | null
+  corto:
+    | { tipo: 'cupo'; cupo: number }
+    /** Aula: el total entra, pero algún curso pasa del tope. */
+    | { tipo: 'porCurso'; porCurso: number }
+    /** `porCurso` null: la docente particular, que no tiene curso gratis (K10). */
+    | { tipo: 'gratis'; particulares: number; porCurso: number | null }
+    | null
 }
 
 const NADIE: AlCerrarElCurso = { pasan: 0, total: 0, materia: '', fuera: 0, corto: null }
@@ -47,25 +56,41 @@ export async function alCerrarElCurso(docenteId: string, email: string | null, c
   if (pasan <= 0) return NADIE
   const plan = await resumenDelPlan(docenteId, email)
   const materia = CURSOS_INSTITUTO.docente.cerrar.materias([...new Set(filas.map((f) => f.materia))])
-  const corto = cortoPara(plan, despues)
+  // K12: en el plan pago, los mismos que frena el envío (lib/fuera-del-cupo-server.ts).
+  const afuera = await afueraDelPago(docenteId, plan, despuesAfuera)
+  const corto = cortoPara(plan, despues, afuera)
   const conOtrosCursos = corto?.tipo === 'gratis' && cursos.some((c) => c.id !== cursoId)
-  return { pasan, total: despues.total, materia, fuera: fueraDelCupo(corto, despues), ...(conOtrosCursos ? { conOtrosCursos } : {}), corto }
+  const fuera = corto?.tipo === 'gratis' ? fueraDelGratis(corto, despues) : afuera
+  return { pasan, total: despues.total, materia, fuera, ...(conOtrosCursos ? { conOtrosCursos } : {}), corto }
 }
 
-/** L59 (K12) · En el gratis entran los particulares del cupo y un curso (el más grande) hasta su tope; en el pago, el cupo a secas. */
-function fueraDelCupo(corto: AlCerrarElCurso['corto'], despues: Awaited<ReturnType<typeof lugaresDelDocente>>): number {
-  if (!corto) return 0
-  if (corto.tipo === 'cupo') return Math.max(0, despues.total - corto.cupo)
+type Plan = Awaited<ReturnType<typeof resumenDelPlan>>
+type Lugares = Awaited<ReturnType<typeof lugaresDelDocente>>
+
+/** L59 (O3) · Cuántos deja sin tareas nuevas un plan pago activo (en Aula, también por curso). Sin la 052 no se frena a nadie. */
+async function afueraDelPago(docenteId: string, plan: Plan, sinGrupos: readonly number[]): Promise<number> {
+  if (plan.estado !== 'activo' || plan.cupo === null || !(await tieneLa052())) return 0
+  const [miembros, invitaciones, quitados] = await lugaresCrudos(docenteId, sinGrupos)
+  return quienesQuedanAfuera({ miembros, invitaciones, quitados }, { cupo: plan.cupo, porCurso: plan.tipo === 'aula' ? plan.alumnosPorCurso : null }).personas
+}
+
+/** L59 (K12) · En el gratis entran los particulares del cupo y un curso (el más grande) hasta su tope; la particular, solo el cupo (K10). */
+function fueraDelGratis(corto: { particulares: number; porCurso: number | null }, despues: Lugares): number {
+  if (corto.porCurso === null) return Math.max(0, despues.total - corto.particulares)
+  const tope = corto.porCurso
   const cursos = [...despues.porTipo.cursos].sort((a, b) => b - a)
-  const delCurso = cursos.reduce((suma, n, i) => suma + (i < CURSOS_GRATIS ? Math.max(0, n - corto.porCurso) : n), 0)
+  const delCurso = cursos.reduce((suma, n, i) => suma + (i < CURSOS_GRATIS ? Math.max(0, n - tope) : n), 0)
   return Math.max(0, despues.porTipo.particulares - corto.particulares) + delCurso
 }
 
-function cortoPara(plan: Awaited<ReturnType<typeof resumenDelPlan>>, despues: Awaited<ReturnType<typeof lugaresDelDocente>>): AlCerrarElCurso['corto'] {
+function cortoPara(plan: Plan, despues: Lugares, afuera: number): AlCerrarElCurso['corto'] {
   if (plan.estado === 'exento') return null
-  // Sin plan pago vigente rige el gratis, que se mide por tipo de lugar (particulares y un curso).
+  // Sin plan pago vigente rige el gratis, con la misma regla que `estadoDelPlan`.
   if (plan.estado === 'gratis' || plan.estado === 'vencido') {
-    return cabeEnElGratis(despues.porTipo) ? null : { tipo: 'gratis', particulares: plan.cupoGratis, porCurso: plan.alumnosPorCurso ?? 35 }
+    const conCurso = usaCursos(plan.modalidad ?? null)
+    const cabe = conCurso ? cabeEnElGratis(despues.porTipo) : despues.total <= plan.cupoGratis
+    return cabe ? null : { tipo: 'gratis', particulares: plan.cupoGratis, porCurso: conCurso ? (plan.alumnosPorCurso ?? 35) : null }
   }
-  return plan.cupo !== null && despues.total > plan.cupo ? { tipo: 'cupo', cupo: plan.cupo } : null
+  if (plan.cupo !== null && despues.total > plan.cupo) return { tipo: 'cupo', cupo: plan.cupo }
+  return afuera > 0 ? { tipo: 'porCurso', porCurso: plan.alumnosPorCurso } : null
 }

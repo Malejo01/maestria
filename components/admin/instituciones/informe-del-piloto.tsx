@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import Link from 'next/link'
 import { ImprimirElInforme } from '@/components/admin/instituciones/imprimir-el-informe'
-import type { InformeDelInstituto, MateriaDelInforme } from '@/lib/informe-del-instituto-server'
+import type { ActividadDelInstituto, InformeDelInstituto, MateriaDelInforme } from '@/lib/informe-del-instituto-server'
 import type { EncuestaDelPiloto } from '@/lib/lectura-del-piloto'
 import { INFORME_DEL_PILOTO as T } from '@/lib/textos'
 
@@ -94,6 +94,23 @@ function Materia({ m }: { m: MateriaDelInforme }) {
   )
 }
 
+/** L62-5 · Docentes, cursos y tareas: cuatro números. */
+function Actividad({ a }: { a: ActividadDelInstituto }) {
+  const id = useId()
+  const curso = (cual: 'abiertos' | 'cerrados') => (typeof a.cursos === 'string' ? a.cursos : numero(a.cursos[cual]))
+  return (
+    <section className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 print:break-inside-avoid" aria-labelledby={id} data-actividad>
+      <h2 id={id} className="titulo-m text-texto">{T.actividad.titulo}</h2>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Dato etiqueta={T.actividad.docentes}>{numero(a.docentes)}</Dato>
+        <Dato etiqueta={T.actividad.abiertos}>{curso('abiertos')}</Dato>
+        <Dato etiqueta={T.actividad.cerrados}>{curso('cerrados')}</Dato>
+        <Dato etiqueta={T.actividad.tareas}>{numero(a.tareas)}</Dato>
+      </dl>
+    </section>
+  )
+}
+
 /** COM7 · La hoja del informe del piloto. Solo recibe números ya leídos y ya suprimidos: ningún nombre de persona. */
 export function InformeDelPiloto({ instituto, periodo, generado, turnos, hrefTodo, hrefVolver, turnoElegido, informe }: Props) {
   const idMaterias = useId()
@@ -123,6 +140,7 @@ export function InformeDelPiloto({ instituto, periodo, generado, turnos, hrefTod
         )}
         <ImprimirElInforme />
       </div>
+      {informe.actividad && <Actividad a={informe.actividad} />}
       <section className="space-y-3" aria-labelledby={idMaterias}>
         <h2 id={idMaterias} className="titulo-m text-texto">{T.materias}</h2>
         {informe.programas.length === 0 ? (

@@ -24,6 +24,11 @@ const PANTALLAS = [
 ] as const
 const VIDEO = '/profes/reel.mp4'
 
+/** L60-2: con `images.unoptimized` no hay optimizador; las versiones chicas están en public/ (las genera medios-profes.ts). */
+const conAnchosChicos = (src: string, ancho: number) =>
+  `${src.replace('.webp', '-640.webp')} 640w, ${src.replace('.webp', '-960.webp')} 960w, ${src} ${ancho}w`
+const TAMANO_DE_LA_CAPTURA = '(min-width: 640px) 576px, calc(100vw - 32px)'
+
 export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
   const gratis = cupoGratis()
   const bloque = precioMensual(1)
@@ -67,16 +72,18 @@ export function PaginaProfes({ angulo = null }: { angulo?: Angulo | null }) {
           const p = T.pantallas[clave]
           return (
             <figure key={clave} className="flex flex-col gap-2">
-              <Image
-                src={src}
-                alt={p.alt}
-                width={ancho}
-                height={alto}
-                sizes="(min-width: 640px) 576px, 100vw"
-                className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
-                loading="lazy"
-                data-captura-profes
-              />
+              <picture>
+                <source type="image/webp" srcSet={conAnchosChicos(src, ancho)} sizes={TAMANO_DE_LA_CAPTURA} />
+                <Image
+                  src={src}
+                  alt={p.alt}
+                  width={ancho}
+                  height={alto}
+                  className="h-auto w-full rounded-lg border border-borde dark:brightness-90"
+                  loading="lazy"
+                  data-captura-profes
+                />
+              </picture>
               <figcaption className="cuerpo-s text-texto">
                 <span className="font-semibold">{p.titulo}.</span> {p.detalle}
               </figcaption>

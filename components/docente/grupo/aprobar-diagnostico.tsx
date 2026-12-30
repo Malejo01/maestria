@@ -73,7 +73,8 @@ export function AprobarDiagnostico({
     if ('error' in respuesta) {
       // Quedó aprobado pero no se asignó: se queda el diálogo para volver a intentar.
       setTarea(aprobado)
-      setError(respuesta.error === FUERA_DEL_CUPO.nadie ? respuesta.error : T.noSeMando)
+      // L59 (K11): con el plan vencido (o nadie con cupo) se dice eso, no «no se mandó».
+      setError(respuesta.codigo === 'planVencido' || respuesta.codigo === 'fueraDelCupo' ? respuesta.error : T.noSeMando)
       return
     }
     // L59 (O3): el aviso va en un toast porque esta fila se vuelve a leer.

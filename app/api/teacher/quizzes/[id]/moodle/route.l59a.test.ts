@@ -6,6 +6,7 @@ const m = vi.hoisted(() => ({
   delCurso: false,
   filas: [] as Record<string, unknown>[],
   pedido: [] as unknown[],
+  falla: false,
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => m.docente) }))
@@ -17,10 +18,21 @@ vi.mock('@/lib/db', () => ({
 }))
 vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: vi.fn(async () => ({ plan: { permiteImprimirYMoodle: m.permite }, renovar: null })) }))
 vi.mock('@/lib/plan-del-curso-server', () => ({ esDeUnCursoSinPlan: vi.fn(async () => m.delCurso) }))
+vi.mock('@/lib/moodle-xml', async (original) => {
+  const real = await original<typeof import('@/lib/moodle-xml')>()
+  return {
+    archivoParaMoodle: (...a: Parameters<typeof real.archivoParaMoodle>) => {
+      if (m.falla) throw new Error('detalle interno')
+      return real.archivoParaMoodle(...a)
+    },
+  }
+})
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { GET } from './route'
+import { captureRouteFailure } from '@/lib/observability'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
+import { ERRORES_API } from '@/lib/textos'
 
 const pedir = (formato = 'gift', id = '7') => GET(new Request(`http://localhost/x?formato=${formato}`), { params: Promise.resolve({ id }) })
 
@@ -29,6 +41,7 @@ beforeEach(() => {
     docente: { id: 'doc', email: null },
     permite: true,
     delCurso: false,
+    falla: false,
     filas: [
       {
         id: 7,
@@ -69,6 +82,14 @@ describe('GET /api/teacher/quizzes/[id]/moodle (L59 K13)', () => {
     expect(m.pedido).toEqual([7, 'doc'])
     m.filas = []
     expect((await pedir()).status).toBe(404)
+  })
+
+  it('si el XML no pasa la validación, 422 con un texto propio y el detalle al registro', async () => {
+    m.falla = true
+    const res = await pedir('xml')
+    expect(res.status).toBe(422)
+    expect(await res.json()).toEqual({ error: ERRORES_API.moodleNoLoImportaria })
+    expect(captureRouteFailure).toHaveBeenCalledWith(expect.objectContaining({ message: 'detalle interno' }), expect.anything())
   })
 
   it('sin docente, 403; con un id que no es de la base, 400', async () => {

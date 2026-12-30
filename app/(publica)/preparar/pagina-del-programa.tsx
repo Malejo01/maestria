@@ -6,6 +6,7 @@ import { LegalNotice } from '@/components/legal-notice'
 import { EntrarConGoogle } from './entrar-con-google'
 import { EmpezarConElPrograma, IrALaMateria } from './empezar-con-el-programa'
 import { getViewer } from '@/lib/auth-session'
+import { ingresoEnAppDelPedido } from '@/lib/app-de-meta-server'
 import { materiaDelProgramaDe } from '@/lib/materia-del-programa-server'
 import { linkDeEntradaAlPrograma, programaDelLink, vueltaDelPrograma } from '@/lib/preparar-programa'
 import { obtenerPublicadoPorSlug } from '@/lib/programas-compartidos-server'
@@ -52,6 +53,8 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
     }
   }
 
+  const ingresoEnApp = conCuenta ? null : await ingresoEnAppDelPedido()
+
   return (
     <div className="mx-auto w-full max-w-md space-y-6" data-preparar={conCuenta ? 'programa-con-cuenta' : 'programa-sin-cuenta'}>
       <header className="space-y-3 text-center">
@@ -84,7 +87,7 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
               {T.programa.conCodigo(codigo)}
             </p>
           )}
-          <EntrarConGoogle codigo={codigo} programa={slug} hrefDeRespaldo={linkDeEntradaAlPrograma(slug, codigo)} vuelta={vueltaDelPrograma(slug, codigo)} />
+          <EntrarConGoogle ingresoEnApp={ingresoEnApp} codigo={codigo} programa={slug} hrefDeRespaldo={linkDeEntradaAlPrograma(slug, codigo)} vuelta={vueltaDelPrograma(slug, codigo)} />
           <p className="nota -mt-3 text-center text-texto-suave">{T.programa.paraGuardar}</p>
           <LegalNotice action="ingresar" />
         </>

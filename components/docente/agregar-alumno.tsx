@@ -1,5 +1,6 @@
 'use client'
 
+import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { Check, ChevronDown, Copy } from 'lucide-react'
@@ -350,6 +351,7 @@ export function AgregarAlumno({
   }
 
   const link = listo ? `${window.location.origin}/aula/${listo.codigo}` : ''
+  const delCurso = useEsGrupoDelCurso(listo?.codigo)
 
   const opcionDeMateria = (materia: MateriaDelDocente) => (
     <option key={materia.id} value={materia.id}>
@@ -389,35 +391,41 @@ export function AgregarAlumno({
             <DialogDescription className="text-texto-suave">{T.listo.detalle}</DialogDescription>
 
             <div className="flex flex-col gap-3">
-              <div>
-                <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                  {L.etiquetaLinkDe(primerNombre(listo.nombre))}
-                </label>
-                <input
-                  id={`${id}-link`}
-                  readOnly
-                  value={link}
-                  onFocus={(evento) => evento.currentTarget.select()}
-                  className={`${CAMPO} bg-superficie-base`}
-                />
-              </div>
-              <Boton ancho variante={listo.materiaNueva ? 'secundario' : 'principal'} onClick={copiar}>
-                {copiado === 'si' ? (
-                  <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                ) : (
-                  <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {delCurso ? (
+                <MandarElLinkDelCurso />
+              ) : (
+                <>
+                <div>
+                  <label htmlFor={`${id}-link`} className={ETIQUETA}>
+                    {L.etiquetaLinkDe(primerNombre(listo.nombre))}
+                  </label>
+                  <input
+                    id={`${id}-link`}
+                    readOnly
+                    value={link}
+                    onFocus={(evento) => evento.currentTarget.select()}
+                    className={`${CAMPO} bg-superficie-base`}
+                  />
+                </div>
+                <Boton ancho variante={listo.materiaNueva ? 'secundario' : 'principal'} onClick={copiar}>
+                  {copiado === 'si' ? (
+                    <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  ) : (
+                    <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  )}
+                  <span aria-live="polite">{copiado === 'si' ? L.copiado : L.copiar}</span>
+                </Boton>
+                <BotonWhatsApp mensaje={L.mensajeWhatsApp(primerNombre(listo.nombre), link)} etiqueta={L.whatsApp} para={listo.nombre} />
+                {copiado === 'fallo' && (
+                  <p className="nota text-flojo" role="alert">
+                    {L.noSeCopio}
+                  </p>
                 )}
-                <span aria-live="polite">{copiado === 'si' ? L.copiado : L.copiar}</span>
-              </Boton>
-              <BotonWhatsApp mensaje={L.mensajeWhatsApp(primerNombre(listo.nombre), link)} etiqueta={L.whatsApp} para={listo.nombre} />
-              {copiado === 'fallo' && (
-                <p className="nota text-flojo" role="alert">
-                  {L.noSeCopio}
+                <p className="nota text-texto-suave">
+                  {L.recordatorio} {L.codigo(listo.codigo)}
                 </p>
+                </>
               )}
-              <p className="nota text-texto-suave">
-                {L.recordatorio} {L.codigo(listo.codigo)}
-              </p>
               {listo.materiaNueva ? (
                 <div className="flex flex-col gap-2 border-t border-borde pt-3">
                   <p className="nota text-texto-suave">{T.listo.programa.detalle}</p>

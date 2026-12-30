@@ -1,5 +1,6 @@
 'use client'
 
+import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
@@ -197,6 +198,7 @@ export function PaginaDelGrupo({
   }, [leerInforme, leerGrupo, leerDiagnosticos])
 
   const link = `${origen}/aula/${grupo.codigo}`
+  const delCurso = useEsGrupoDelCurso(grupo.codigo)
   const alumnos = informe?.students ?? []
   // AT3: los invitados que no entraron cuentan en el contador de la cabecera, como en el cupo.
   const invitados = informe?.summary?.invitedCount ?? 0
@@ -256,7 +258,9 @@ export function PaginaDelGrupo({
 
   // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
   // EQB22.2 · Sin el dominio todavía, ocupa su lugar pero no se ve ni se toca.
-  const filaDelLink = (
+  const filaDelLink = delCurso ? (
+    <MandarElLinkDelCurso />
+  ) : (
     <div className={cn('flex flex-wrap items-center gap-2', !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton

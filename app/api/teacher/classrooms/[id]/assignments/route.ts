@@ -8,7 +8,8 @@ import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, REVISA_Y_APROBA, TAREA_PARA_VARIOS, ERRORES_API, FECHA_DE_LA_TAREA, FUERA_DEL_CUPO } from '@/lib/textos'
 import { cierreYaPasado } from '@/lib/fecha-de-cierre'
 import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
-import { crearTareaParaAlumnos } from '@/lib/destinatarios-server'
+import { crearTareaParaAlumnos, type AlumnoDestinatario } from '@/lib/destinatarios-server'
+import { pendientesDelGrupo } from '@/lib/invitaciones-pendientes-server'
 import { leerDestinatariosDelPedido, respuestaDelMotivo } from '@/lib/destinatarios-pedido'
 import { quedaAfuera } from '@/lib/fuera-del-cupo'
 import { fueraDelCupoDelGrupo } from '@/lib/fuera-del-cupo-server'
@@ -214,7 +215,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       LIMIT 1
     `) as { id: number; para_varios: string | null; solo_user_id?: string | null; solo_invitacion_id?: string | null }[]
     if (previa[0]?.para_varios === 'true') {
-      return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' }, { status: 409 })
+      if (body.sumarALosQueFaltan !== true) return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada, codigo: 'yaMandada' }, { status: 409 })
+      return await mandarALosQueFaltan(teacher.id, teacher.email, classroomId, teacherQuizId)
     }
 
     // EQB18.2: una individual (028) mandada al grupo se abre a todos. Es la misma asignación (los intentos cuelgan de
@@ -228,24 +230,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const fuera = previa.length === 0 || individual ? await fueraDelCupoDelGrupo(teacher.id, teacher.email, classroomId) : null
     if (fuera) {
       if (fuera.adentro.length === 0) return nadieConCupo()
-      if (individual) {
-        await sql`
-          UPDATE classroom_assignments
-          SET opens_at = ${opensAt ?? null}, due_at = ${dueAt ?? null}, max_attempts = ${maxAttempts ?? null}, updated_at = NOW()
-          WHERE id = ${previa[0].id}
-        `
-      }
       const creada = await crearTareaParaAlumnos(
         teacher.id,
         classroomId,
         individual
-          ? { teacherQuizId, sumarSiYaEsta: true }
+          ? { teacherQuizId, sumarSiYaEsta: true, cierreNuevo: dueAt ?? null }
           : { teacherQuizId, opensAt: opensAt ?? null, dueAt: dueAt ?? null, maxAttempts: maxAttempts ?? null },
         fuera.adentro,
       )
       if (!creada.ok) {
         const { status, error, codigo } = respuestaDelMotivo(creada.motivo)
         return NextResponse.json({ error, ...(codigo ? { codigo } : {}) }, { status })
+      }
+      // Las fechas, recién con la lista hecha: si falla, la individual queda como estaba.
+      if (individual) {
+        await sql`
+          UPDATE classroom_assignments
+          SET opens_at = ${opensAt ?? null}, due_at = ${dueAt ?? null}, max_attempts = ${maxAttempts ?? null}, updated_at = NOW()
+          WHERE id = ${previa[0].id}
+        `
       }
       return NextResponse.json({
         assignment: {
@@ -314,4 +317,36 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       { status: 500 }
     )
   }
+}
+
+/**
+ * L62-3 · Suma a la lista de la tarea a los del grupo que todavía no la tienen (miembros activos e invitaciones
+ * pendientes, sin los que quedan fuera del cupo). No toca fechas ni intentos, y no repite a quien ya estaba. Es mandar
+ * «al grupo», así que no pasa por el freno de alumnos sueltos.
+ */
+async function mandarALosQueFaltan(teacherId: string, email: string | null, classroomId: number, teacherQuizId: number) {
+  const fuera = await fueraDelCupoDelGrupo(teacherId, email, classroomId)
+  let reciben: AlumnoDestinatario[]
+  if (fuera) {
+    if (fuera.adentro.length === 0) return nadieConCupo()
+    reciben = fuera.adentro
+  } else {
+    const miembros = (await sql`
+      SELECT user_id FROM classroom_members WHERE classroom_id = ${classroomId} AND status = 'active'
+    `) as { user_id: string }[]
+    const pendientes = await pendientesDelGrupo(classroomId)
+    reciben = [...miembros.map((m) => ({ userId: m.user_id })), ...pendientes.map((i) => ({ invitacionId: i.id }))]
+  }
+  const creada = await crearTareaParaAlumnos(teacherId, classroomId, { teacherQuizId, sumarSiYaEsta: true }, reciben)
+  if (!creada.ok) {
+    const { status, error, codigo } = respuestaDelMotivo(creada.motivo)
+    return NextResponse.json({ error, ...(codigo ? { codigo } : {}) }, { status })
+  }
+  const excluidos = fuera ? fuera.userIds.length + fuera.invitacionIds.length : 0
+  return NextResponse.json({
+    assignment: { id: creada.assignmentId, classroom_id: classroomId, teacher_quiz_id: teacherQuizId },
+    destinatarios: reciben.length,
+    ...(excluidos > 0 ? { fueraDelCupo: excluidos } : {}),
+    assignments: await getClassroomAssignments(classroomId),
+  })
 }

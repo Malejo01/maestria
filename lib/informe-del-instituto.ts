@@ -39,14 +39,35 @@ export function turnoDeLaUrl(valor: string | string[] | undefined): number | nul
   return Number(valor)
 }
 
+/**
+ * L62-5 · Docentes, cursos y tareas del instituto, solo contados. Las docentes, como en `listo-para-el-piloto` (E11: la
+ * coordinación con un curso abierto también); las tareas, las de los grupos de quienes son del instituto, como en la vista de
+ * coordinación. `$1` desde, `$2` instituto, `$3` hasta (día argentino). Sin la 076 no nombra la tabla de cursos.
+ */
+function consultaDeActividad(hay076: boolean): string {
+  const enLaVentana = (columna: string) => `(${columna} AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN $1::date AND $3::date`
+  const daClases = hay076
+    ? `(m.rol = 'docente' OR (m.rol = 'coordinacion' AND EXISTS (SELECT 1 FROM cursos_institucion c WHERE c.institucion_id = m.institucion_id AND c.docente_id = m.user_id AND c.cerrado_el IS NULL)))`
+    : `m.rol = 'docente'`
+  const cursos = hay076
+    ? `,
+  (SELECT COUNT(*) FROM cursos_institucion c WHERE c.institucion_id = $2 AND c.cerrado_el IS NULL)::int AS cursos_abiertos,
+  (SELECT COUNT(*) FROM cursos_institucion c WHERE c.institucion_id = $2 AND ${enLaVentana('c.cerrado_el')})::int AS cursos_cerrados`
+    : ''
+  return `SELECT
+  (SELECT COUNT(*) FROM miembros_institucion m WHERE m.institucion_id = $2 AND ${daClases})::int AS docentes,
+  (SELECT COUNT(*) FROM classroom_assignments a JOIN classrooms g ON g.id = a.classroom_id
+     JOIN miembros_institucion m ON m.user_id = g.teacher_id AND m.institucion_id = $2 WHERE ${enLaVentana('a.created_at')})::int AS tareas${cursos}`
+}
+
 export interface ConsultaDelInforme {
-  nombre: 'piloto' | 'practicas' | 'temas' | 'aprobados' | 'nombres'
+  nombre: 'piloto' | 'practicas' | 'temas' | 'aprobados' | 'nombres' | 'actividad'
   texto: string
   parametros: unknown[]
 }
 
 /** Las consultas del informe con sus parámetros, a la vista para un test: el `$n` más alto de cada una es su cantidad de parámetros. */
-export function consultasDelInforme(o: { tp: boolean; encuesta: boolean; hay082: boolean; institucionId: number; ventana: VentanaDelInforme }): ConsultaDelInforme[] {
+export function consultasDelInforme(o: { tp: boolean; encuesta: boolean; hay082: boolean; hay076?: boolean; institucionId: number; ventana: VentanaDelInforme }): ConsultaDelInforme[] {
   const fechas = [o.ventana.desde, o.institucionId, o.ventana.hasta]
   const lista: ConsultaDelInforme[] = [
     { nombre: 'piloto', texto: consultaDelPiloto({ tp: o.tp, encuesta: o.encuesta, fechas: true }), parametros: fechas },
@@ -54,6 +75,7 @@ export function consultasDelInforme(o: { tp: boolean; encuesta: boolean; hay082:
     { nombre: 'temas', texto: CONSULTA_TEMAS_DEL_PILOTO, parametros: fechas },
   ]
   if (o.hay082) lista.push({ nombre: 'aprobados', texto: CONSULTA_APROBADOS_DEL_PILOTO, parametros: [...fechas, o.ventana.turno] })
+  lista.push({ nombre: 'actividad', texto: consultaDeActividad(o.hay076 === true), parametros: fechas })
   lista.push({ nombre: 'nombres', texto: 'SELECT id, nombre FROM programas_compartidos WHERE institucion_id = $1', parametros: [o.institucionId] })
   return lista
 }

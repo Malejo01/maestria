@@ -6,6 +6,8 @@ import { SincronizaContexto } from '@/components/caparazon/sincroniza-contexto'
 import { COOKIE_CONTEXTO_ALUMNO, leerContexto } from '@/lib/contexto-alumno'
 import { SessionProvider } from 'next-auth/react'
 import { getSession, getViewer } from '@/lib/auth-session'
+import { ingresoEnAppDelPedido } from '@/lib/app-de-meta-server'
+import { IngresoEnAppProvider } from '@/components/entrada/ingreso-en-app'
 import { leerModalidad } from '@/lib/modalidad-server'
 import { COOKIE_DE_PERFIL, normalizarPerfil } from '@/lib/perfil-de-inicio'
 import { quienEntroDe } from '@/lib/quien-entro'
@@ -34,8 +36,12 @@ export default async function AppShellLayout({ children }: { children: React.Rea
   const esAlumnoConCuenta = !!viewer && !viewer.isGuest && viewer.role === 'ALUMNO'
   const contextoAlumno = esAlumnoConCuenta ? leerContexto(jar.get(COOKIE_CONTEXTO_ALUMNO)?.value, viewer.id) : null
 
+  // L60-7c: adentro de Instagram o Facebook, los botones de Google de adentro de la app cambian.
+  const ingresoEnApp = await ingresoEnAppDelPedido()
+
   return (
     <SessionProvider session={session}>
+      <IngresoEnAppProvider valor={ingresoEnApp}>
       <AppGuards>
         {esAlumnoConCuenta && !contextoAlumno && <SincronizaContexto userId={viewer.id} />}
         <Caparazon quien={quienEntroDe(viewer, modalidad, inicio, contextoAlumno)}>
@@ -44,6 +50,7 @@ export default async function AppShellLayout({ children }: { children: React.Rea
           {children}
         </Caparazon>
       </AppGuards>
+      </IngresoEnAppProvider>
     </SessionProvider>
   )
 }

@@ -16,7 +16,7 @@ vi.mock('@/lib/db', () => {
   const sql = async (strings: TemplateStringsArray) => {
     const t = strings.join('?')
     if (t.includes('c.join_code =')) return [{ id: 2, name: 'Comisión A', status: 'open', teacher_program_id: 7, teacher_id: 'doc', subject_name: 'Análisis' }]
-    if (t.includes('/* materia-del-grupo */')) return [{ programa_compartido_id: m.programaDelGrupo }]
+    if (t.includes('/* docente-del-grupo */')) return [{ teacher_id: 'doc' }]
     if (t.includes('/* ya-es-del-curso */')) {
       if (m.fallaLaLectura) throw new Error('caída')
       return m.esMiembro || m.vinoPorElLink ? [{ si: 1 }] : []
@@ -33,6 +33,9 @@ vi.mock('@/lib/auth-session', () => ({ getViewer: vi.fn(async () => m.viewer) })
 vi.mock('@/lib/cursos-institucion-server', () => ({
   cursosDisponibles: vi.fn(async () => m.disponibles),
   cursosDeLaDocente: vi.fn(async () => m.cursos),
+}))
+vi.mock('@/lib/plan-del-curso-server', () => ({
+  gruposDeSusCursos: vi.fn(async (_docente: string, programaId: number) => ({ materias: [], grupos: programaId === m.programaDelGrupo ? [2] : [] })),
 }))
 vi.mock('@/lib/duenio-del-pedido-server', () => ({ esPantallaDeQuienPide: vi.fn(async () => true) }))
 vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn(async () => 'grupos') }))
@@ -94,22 +97,6 @@ describe('K9 · el grupo de un curso del instituto', () => {
     m.viewer = { ...cuenta, isGuest: true }
     m.esMiembro = true
     expect((await entrar()).status).toBe(200)
-  })
-
-  it('la invitación por nombre de ese grupo entra, con cuenta o sin ella', async () => {
-    m.pendientes = [{ id: 3, nombre: 'Ana Paz' }]
-    m.viewer = cuenta
-    expect((await entrar()).status).toBe(200)
-    m.viewer = null
-    expect((await entrar({ invitacionId: 3 })).status).toBe(200)
-    expect((await entrar({ displayName: 'ana paz' })).status).toBe(200)
-  })
-
-  it('sin nombre todavía y con invitaciones esperando, pide el nombre como siempre', async () => {
-    m.pendientes = [{ id: 3, nombre: 'Ana Paz' }]
-    const res = await entrar()
-    expect(res.status).toBe(400)
-    expect((await res.json()).needsName).toBe(true)
   })
 
   it('un grupo que no es del curso, los cursos apagados o la lectura caída: como siempre', async () => {

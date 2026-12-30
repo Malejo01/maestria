@@ -23,6 +23,9 @@ import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
 import { EmbudoPorAngulo } from '@/components/admin/embudo-por-angulo'
+import { EmbudoDePublico } from '@/components/admin/embudo-publicos'
+import { PASOS_AUTODIDACTA, PASOS_DE_CURSO } from '@/lib/embudo-publicos'
+import { autodidactasDelEmbudo, docentesDeCursoDelEmbudo } from '@/lib/embudo-publicos-server'
 import { tieneLa067 } from '@/lib/hitos-server'
 import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F } from '@/lib/textos'
 import { SECCION_ADMIN, tituloDeAdmin } from '@/lib/titulos'
@@ -87,6 +90,8 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
     // BU3: sin la 067 no hay utm_content y la tabla por ángulo solo avisa.
     tieneLa067().catch(() => false),
   ])
+  // L60-4: los otros dos públicos; si una consulta falla, su cuadro no aparece.
+  const [autodidactas, deCurso] = await Promise.all([autodidactasDelEmbudo().catch(() => null), docentesDeCursoDelEmbudo().catch(() => null)])
   const docentes = filtrarPorIds(todosLosDocentes, (d) => d.id, idsFiltrados)
   const personas = filtrarPorIds(todasLasPersonas, (p) => (p as { id?: string }).id, idsFiltrados)
   const hitos = todosLosHitos && idsFiltrados ? filtrarPorIds(todosLosHitos, (h) => h.id, idsFiltrados) : todosLosHitos
@@ -183,6 +188,8 @@ export default async function EmbudoAdminPage({ searchParams = Promise.resolve({
       )}
       {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} cargados={listado ?? []} hoy={lunesDe(new Date())} />}
       {hitos && gastos !== undefined && <EmbudoPorAngulo docentes={hitos} gastos={gastos ?? []} tieneLa067={conLa067} conFiltro={idsFiltrados !== null} />}
+      {autodidactas && <EmbudoDePublico publico="autodidacta" pasos={PASOS_AUTODIDACTA} personas={filtrarPorIds(autodidactas, (p) => p.id, idsFiltrados)} />}
+      {deCurso && <EmbudoDePublico publico="curso" pasos={PASOS_DE_CURSO} personas={filtrarPorIds(deCurso, (p) => p.id, idsFiltrados)} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
       {gasto !== null && <GastoDeIA filas={gasto} hoy={diaArgentino(new Date())} />}
     </div>

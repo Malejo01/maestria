@@ -9,9 +9,13 @@ import { NAVEGACION } from '@/lib/textos'
 const RUTAS = new Set(['/', '/privacidad', '/terminos'])
 
 export function IngresarArriba() {
-  const ruta = usePathname()
+  // L60-2: la sesión se lee solo donde el enlace puede salir: en las páginas de anuncio no hay proveedor.
+  return RUTAS.has(usePathname() ?? '') ? <SiNoEntro /> : null
+}
+
+function SiNoEntro() {
   const { status } = useSession()
-  if (!RUTAS.has(ruta ?? '') || status === 'authenticated') return null
+  if (status === 'authenticated') return null
   return (
     <Link href="/sign-in" className="cuerpo-s inline-flex min-h-11 items-center px-3 font-semibold text-texto underline underline-offset-4">
       {NAVEGACION.ingresar}

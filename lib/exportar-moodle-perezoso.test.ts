@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
+import { ERRORES } from '@/lib/textos'
 import { exportarParaMoodleAlPedirlo } from './exportar-moodle-perezoso'
 
 afterEach(() => {
@@ -30,5 +31,10 @@ describe('exportarParaMoodleAlPedirlo (L59 K13)', () => {
     await expect(exportarParaMoodleAlPedirlo({ id: 7 } as never, 'xml')).rejects.toThrow(MENSAJE_CON_UN_PLAN)
     responder(422, { error: 'Moodle no lo importaría: x' })
     await expect(exportarParaMoodleAlPedirlo({ id: 7 } as never, 'xml')).rejects.toThrow('Moodle no lo importaría')
+  })
+
+  it('sin red, el error es el texto de siempre y no el del navegador', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    await expect(exportarParaMoodleAlPedirlo({ id: 7 } as never, 'xml')).rejects.toThrow(ERRORES.generico)
   })
 })

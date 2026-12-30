@@ -6,6 +6,7 @@ import { Portada } from '@/components/portal/portada'
 import { RecuperadoDelPortal } from '@/components/portal/recuperado-del-portal'
 import { TraspasoDelPortal } from '@/components/portal/traspaso-del-portal'
 import { getViewer } from '@/lib/auth-session'
+import { ingresoEnAppDelPedido } from '@/lib/app-de-meta-server'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
 import { cuantasParaRepasar } from '@/lib/repaso-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -128,6 +129,7 @@ export default async function PortalDelInstitutoPage({ params, searchParams }: {
     pedidas = ya
   }
   const miPanel = await panelDe(viewer)
-  const portada = <Portada miPanel={miPanel} portal={portal} quien={quien} viewerId={viewer?.id ?? null} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} practicoEnOtro={practicoEnOtro} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
+  const ingresoEnApp = await ingresoEnAppDelPedido()
+  const portada = <Portada ingresoEnApp={ingresoEnApp} miPanel={miPanel} portal={portal} quien={quien} viewerId={viewer?.id ?? null} paso={{ carrera: typeof carrera === 'string' ? carrera : null, anio: typeof anio === 'string' ? anio : null }} empezadas={empezadas} practicoEnOtro={practicoEnOtro} pedidas={pedidas} repasar={repasar} traspaso={traspasoPendiente ? <TraspasoDelPortal slug={slug} /> : null} recuperado={viewer && !viewer.isGuest ? <RecuperadoDelPortal slug={slug} /> : null} />
   return portada
 }

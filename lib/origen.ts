@@ -96,7 +96,8 @@ export function separarRef(valor: unknown): { ref: string | null; campana?: stri
 export function origenDeLaUrl(params: URLSearchParams): Origen | null {
   const pedido = params.get('origen')?.trim().toLowerCase() ?? ''
   // BU1: `origen=profes` solo le avisa al píxel que viene del embudo de docentes (lib/pixel-guardia.ts); no es un canal.
-  const crudo = pedido === 'profes' ? '' : pedido
+  // L61-4: `origen=cursos` dice de qué página viene el alta; tampoco es un canal.
+  const crudo = pedido === 'profes' || pedido === 'cursos' ? '' : pedido
   const { ref, campana } = separarRef(params.get('ref'))
   const utmSource = normalizarUtm(params.get('utm_source'))
   const utmMedium = normalizarUtm(params.get('utm_medium'))

@@ -370,8 +370,14 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   const estado = estadoDelPago(pago.status)
 
   if (estado !== 'aprobado') {
+    // L62-2: el porqué del estado, para no decir «en revisión» de un cupón en efectivo que falta pagar.
+    const porque = JSON.stringify(pago.detalleDelEstado ? { statusDetail: pago.detalleDelEstado } : {})
     await sql`
       UPDATE pagos SET estado = ${estado}, mp_payment_id = COALESCE(mp_payment_id, ${pago.id}), actualizado_el = NOW()
+      WHERE id = ${pagoId} AND estado <> 'aprobado'
+    `
+    await sql`
+      UPDATE pagos SET detalle = (COALESCE(detalle, '{}'::jsonb) - 'statusDetail') || ${porque}::jsonb
       WHERE id = ${pagoId} AND estado <> 'aprobado'
     `
     if (estado === 'cancelado') {
@@ -585,6 +591,8 @@ export interface PagoLeido {
   materia?: number | null
   /** L40-b: pendiente hace más de 7 días. Solo presentación. */
   vencido?: boolean
+  /** L62-2: hay un cupón en efectivo generado y sin pagar. */
+  faltaPagarElCupon?: boolean
   /** L52 (C628b): adónde volver a armar el mismo pedido (no viene si está aprobado o ya no se puede). */
   reintento?: string
 }
@@ -597,10 +605,12 @@ export async function leerPago(userId: string, pagoId: number, ahora: Date = new
     `) as Record<string, unknown>[]
     const f = filas[0]
     if (!f) return null
-    const detalle = (f.detalle ?? {}) as { descripcion?: string; materia?: number; alcance?: string; revisar?: string }
+    const detalle = (f.detalle ?? {}) as { descripcion?: string; materia?: number; alcance?: string; revisar?: string; statusDetail?: string }
+    const faltaPagarElCupon = f.estado === 'pendiente' && !detalle.revisar && detalle.statusDetail === 'pending_waiting_payment'
     const reintento = f.estado === 'aprobado' ? null : linkDeReintento({ plan: f.plan, forma: f.forma, cantidad: f.cantidad, materia: detalle.materia, alcance: detalle.alcance })
     return {
       ...(reintento ? { reintento } : {}),
+      ...(faltaPagarElCupon ? { faltaPagarElCupon } : {}),
       id: Number(f.id),
       estado: f.estado as PagoLeido['estado'],
       descripcion: String(detalle.descripcion ?? ''),

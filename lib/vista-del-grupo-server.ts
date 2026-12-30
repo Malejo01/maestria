@@ -1,3 +1,4 @@
+import { soloEntraPorElInstituto } from '@/lib/grupo-del-curso-server'
 import { sql } from '@/lib/db'
 import { ERRORES_API, vocabularioDe } from '@/lib/textos'
 import { getViewer } from '@/lib/auth-session'
@@ -110,7 +111,8 @@ export async function vistaDelGrupo(codigoCrudo: string): Promise<ResultadoVista
           LIMIT 1
         `) as unknown[]).length > 0
       : false
-    if (!yaEsMiembro) pendientes = await pendientesSinRomper(Number(rows[0].id))
+    // L59 (K9): en el grupo de un curso del instituto, con el código suelto no se muestran los nombres que esperan.
+    if (!yaEsMiembro && !(await soloEntraPorElInstituto(Number(rows[0].id), viewer?.id ?? null))) pendientes = await pendientesSinRomper(Number(rows[0].id))
     const sinGrupo =
       viewer?.isGuest && !yaEsMiembro
         ? ((await sql`

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** L48-8 (J5) · Cuántos alumnos pasan a contar al cerrar un curso y si el plan alcanza. */
-const m = vi.hoisted(() => ({ sql: vi.fn(), cursos: vi.fn(), sinPlan: vi.fn(), lugares: vi.fn(), resumen: vi.fn() }))
+const m = vi.hoisted(() => ({ sql: vi.fn(), cursos: vi.fn(), sinPlan: vi.fn(), lugares: vi.fn(), crudos: vi.fn(), resumen: vi.fn() }))
 vi.mock('@/lib/db', () => ({ sql: m.sql }))
 vi.mock('@/lib/cursos-institucion-server', () => ({ cursosDeLaDocente: m.cursos }))
 vi.mock('@/lib/plan-del-curso-server', () => ({ cursosSinPlan: m.sinPlan }))
-vi.mock('@/lib/alumnos-docente-server', () => ({ lugaresDelDocente: m.lugares }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ lugaresDelDocente: m.lugares, lugaresCrudos: m.crudos }))
+vi.mock('@/lib/destinatarios-server', () => ({ tieneLa052: async () => true }))
 vi.mock('@/lib/planes-server', () => ({ resumenDelPlan: m.resumen }))
 
 import { alCerrarElCurso } from './cierre-de-curso-en-el-plan-server'
@@ -24,6 +25,11 @@ beforeEach(() => {
   m.sinPlan.mockResolvedValue({ materias: [2, 3], grupos: [20, 30] })
   m.sql.mockResolvedValue([{ grupo_id: 20 }])
   m.lugares.mockImplementation(lugares)
+  m.crudos.mockImplementation(async (_id: string, sin: readonly number[]) => [
+    Object.entries(porGrupo).filter(([g]) => !sin.includes(Number(g))).flatMap(([g, n]) => Array.from({ length: n }, (_, i) => ({ userId: `${g}-${i}`, nombre: `A ${g}-${i}`, grupoId: Number(g), seSumoEl: '2026-12-01T00:00:00Z', ejemplo: false }))),
+    [],
+    [],
+  ])
   m.resumen.mockResolvedValue({ estado: 'activo', cupo: 10, cupoGratis: 2, alumnosPorCurso: 35 })
 })
 

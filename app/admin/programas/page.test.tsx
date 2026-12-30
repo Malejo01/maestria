@@ -17,6 +17,7 @@ const { admin, listarProgramas, obtenerPrograma, listarCodigos, institutoDeLosPr
 vi.mock('@/lib/portal-institucion-server', () => ({ institutoDeLosProgramas, portalDelPrograma: vi.fn() }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: capturar }))
 vi.mock('@/components/admin/subir-programas', () => ({ SubirProgramas: () => null }))
+vi.mock('@/components/admin/cargar-a-mano', () => ({ CargarAMano: () => null }))
 vi.mock('@/lib/auth-session', () => ({ getAdminViewer: async () => admin.actual }))
 vi.mock('@/lib/programas-compartidos-server', () => ({ listarProgramas, obtenerPrograma }))
 vi.mock('@/lib/codigos-descuento-server', () => ({ listarCodigos }))

@@ -97,6 +97,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
       if (guardado === 'conflicto') return NextResponse.json({ error: T.errores.cambioAjeno, codigo: 'conflicto' }, { status: 409 })
     }
 
+    // K20-3: publicar sin mandar temario publica lo guardado; que pase la misma validación.
+    if (estado === 'publicado' && !edita) {
+      const guardadas = validarTemario(actual.temario)
+      if (!guardadas.ok) return NextResponse.json({ error: guardadas.error }, { status: 400 })
+    }
+
     if (estado) {
       // Si ya se guardó arriba, el chequeo de concurrencia ya se hizo (y `actualizado_el` cambió).
       const cambio = await cambiarEstado(actual.id, estado, edita ? undefined : version)

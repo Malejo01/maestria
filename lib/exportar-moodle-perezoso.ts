@@ -8,7 +8,12 @@ import type { FormatoMoodle } from '@/lib/moodle-xml'
  * (~70 KB, LS346) ya no viaja al navegador. Devuelve el nombre del archivo y, si falla, el error le llega a quien lo pidió.
  */
 export async function exportarParaMoodleAlPedirlo(quiz: TeacherQuiz, formato: FormatoMoodle): Promise<string> {
-  const respuesta = await fetch(`/api/teacher/quizzes/${quiz.id}/moodle?formato=${formato}`)
+  let respuesta: Response
+  try {
+    respuesta = await fetch(`/api/teacher/quizzes/${quiz.id}/moodle?formato=${formato}`)
+  } catch (error) {
+    throw new Error(ERRORES.generico, { cause: error })
+  }
   if (respuesta.status === 402) throw new Error(MENSAJE_CON_UN_PLAN)
   const cuerpo = (await respuesta.json().catch(() => null)) as { nombre?: string; contenido?: string; tipo?: string; error?: string } | null
   if (!respuesta.ok || !cuerpo?.nombre || typeof cuerpo.contenido !== 'string') throw new Error(cuerpo?.error || ERRORES.generico)

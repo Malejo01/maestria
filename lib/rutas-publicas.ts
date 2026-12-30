@@ -11,6 +11,9 @@ export const RUTAS_PUBLICAS = [
   '/sign-up',
   '/precios',             // G5: lo que Mauro le manda a un cliente por WhatsApp
   '/profes',              // AA3: la página del anuncio de Meta
+  '/alumnos',             // L61-2: la del anuncio para quien se prepara solo
+  '/institutos',          // L61-3: la de los directivos
+  '/cursos',              // L61-4: la de quien da clases en un curso
   '/terminos',            // Legales: los linkea la pantalla de ingreso, y Google
   '/privacidad',          //   pide la política de privacidad pública
   '/api/auth',            // NextAuth's own routes

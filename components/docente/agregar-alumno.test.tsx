@@ -299,7 +299,8 @@ describe('EQD5.1 (2) · ya hay un alumno con ese nombre', () => {
     const { f, alAgregar } = await preguntar()
     fireEvent.click(screen.getByRole('button', { name: AGREGAR_ALUMNO.repetido.esElMismo }))
     expect(((await screen.findByRole('textbox')) as HTMLInputElement).value).toContain('/aula/ABC123')
-    expect(f).toHaveBeenCalledTimes(1)
+    // L59 (K9): además se pregunta si el grupo es de un curso; acá importa que no se vuelva a mandar.
+    expect(f.mock.calls.filter(([u]) => String(u) === '/api/teacher/alumnos')).toHaveLength(1)
     expect(alAgregar).toHaveBeenCalled()
   })
 

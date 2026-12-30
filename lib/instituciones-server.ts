@@ -451,44 +451,40 @@ export async function docentesDeLaInstitucion(userId: string): Promise<DocenteDe
 export type ResultadoDeQuitar = 'quitada' | 'no_existe' | 'no_permitido' | null
 
 /**
- * Quita a una docente de la institución de quien llama. Sus grupos (aulas) y sus alumnos siguen siendo suyos (la institución
- * es solo una vista). Con la 076, además, sus CURSOS del instituto se cierran y sueltan a sus alumnos en la MISMA transacción
- * que borra la membresía (BZ2). No se puede quitar a la coordinación (ni a una misma).
- * null si quien llama no es coordinación de una institución.
+ * Quita a una docente de la institución. Sus grupos (aulas) y sus alumnos siguen siendo suyos (la institución es solo una
+ * vista). Con la 076, además, sus CURSOS del instituto se cierran y sueltan a sus alumnos en la MISMA transacción que borra
+ * la membresía (BZ2). No se puede quitar a la coordinación (ni a una misma).
+ *
+ * `quien` es la cuenta que llama (su coordinación; null si no lo es) o, desde el admin, el instituto: ver
+ * `quitarDocenteComoAdmin`. Las dos entradas terminan acá para que los cursos se toquen en un solo lugar.
  */
-export async function quitarDocente(userId: string, docenteId: string): Promise<ResultadoDeQuitar> {
-  const mia = await miInstitucion(userId)
-  if (!mia || !puedeQuitar(mia.rol)) return null
-  if (typeof docenteId !== 'string' || !docenteId) return 'no_existe'
-  const filas = (await sql`
-    SELECT user_id, rol FROM miembros_institucion
-    WHERE institucion_id = ${mia.id} AND user_id = ${docenteId}
-    LIMIT 1
-  `) as { user_id: string; rol: RolEnInstitucion }[]
-  const objetivo = filas[0] ? { userId: filas[0].user_id, rol: filas[0].rol } : null
-  if (!objetivo) return 'no_existe'
-  if (!sePuedeQuitarA({ userId, rol: mia.rol }, objetivo)) return 'no_permitido'
-  return sacarDocente(mia.id, docenteId)
-}
+export async function quitarDocente(quien: string | { institucionId: number }, docenteId: string): Promise<ResultadoDeQuitar> {
+  let institucionId: number
+  if (typeof quien === 'string') {
+    const mia = await miInstitucion(quien)
+    if (!mia || !puedeQuitar(mia.rol)) return null
+    if (typeof docenteId !== 'string' || !docenteId) return 'no_existe'
+    const filas = (await sql`
+      SELECT user_id, rol FROM miembros_institucion
+      WHERE institucion_id = ${mia.id} AND user_id = ${docenteId}
+      LIMIT 1
+    `) as { user_id: string; rol: RolEnInstitucion }[]
+    const objetivo = filas[0] ? { userId: filas[0].user_id, rol: filas[0].rol } : null
+    if (!objetivo) return 'no_existe'
+    if (!sePuedeQuitarA({ userId: quien, rol: mia.rol }, objetivo)) return 'no_permitido'
+    institucionId = mia.id
+  } else {
+    if (!institucionesActivas() || !(await tieneLa066())) return 'no_existe'
+    const [fila] = (await sql`
+      SELECT user_id, rol FROM miembros_institucion
+      WHERE institucion_id = ${quien.institucionId} AND user_id = ${docenteId}
+      LIMIT 1
+    `) as { user_id: string; rol: RolEnInstitucion }[]
+    if (!fila) return 'no_existe'
+    if (fila.rol !== 'docente') return 'no_permitido'
+    institucionId = quien.institucionId
+  }
 
-/**
- * L59 (O1) · Lo mismo, hecho por el admin desde la ficha del instituto (la ruta ya chequeó que lo sea). `no_existe` si esa
- * cuenta no es de ESE instituto; a la coordinación tampoco la quita.
- */
-export async function quitarDocenteComoAdmin(institucionId: number, docenteId: string): Promise<Exclude<ResultadoDeQuitar, null>> {
-  if (!institucionesActivas() || !(await tieneLa066())) return 'no_existe'
-  const [fila] = (await sql`
-    SELECT user_id, rol FROM miembros_institucion
-    WHERE institucion_id = ${institucionId} AND user_id = ${docenteId}
-    LIMIT 1
-  `) as { user_id: string; rol: RolEnInstitucion }[]
-  if (!fila) return 'no_existe'
-  if (fila.rol !== 'docente') return 'no_permitido'
-  return sacarDocente(institucionId, docenteId)
-}
-
-/** La baja de un docente ya autorizada. */
-async function sacarDocente(institucionId: number, docenteId: string): Promise<'quitada' | 'no_existe'> {
   // BZ2 · Con la 076, irse del instituto cierra los cursos de la docente: UNA transacción (el driver HTTP de Neon no tiene
   // transacciones interactivas, así que va como lista), para que no quede un curso abierto sin docente del instituto ni
   // materias con un consentimiento hacia alguien que ya no está. Sin la 076, solo la membresía, como antes.
@@ -519,4 +515,13 @@ async function sacarDocente(institucionId: number, docenteId: string): Promise<'
     `) as { user_id: string }[]
   }
   return borradas.length > 0 ? 'quitada' : 'no_existe'
+}
+
+/**
+ * L59 (O1) · Lo mismo, hecho por el admin desde la ficha del instituto (la ruta ya chequeó que lo sea). `no_existe` si esa
+ * cuenta no es de ESE instituto; a la coordinación tampoco la quita.
+ */
+export async function quitarDocenteComoAdmin(institucionId: number, docenteId: string): Promise<Exclude<ResultadoDeQuitar, null>> {
+  // Con el instituto en vez de una cuenta, nunca da null.
+  return (await quitarDocente({ institucionId }, docenteId)) ?? 'no_existe'
 }

@@ -176,6 +176,7 @@ export function DocentesDelInstituto({
     <section aria-labelledby={idDelTitulo} className="space-y-6" data-docentes-del-instituto>
       <div className="space-y-3">
         <h2 id={idDelTitulo} className="titulo-m text-texto">{g.docentes.titulo}</h2>
+        <p className="nota text-texto-suave">{g.docentes.aCoordinacion}</p>
         {docentes.length === 0 ? null : (
           <ul role="list" className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta" data-docentes-lista>
             {docentes.map((d, i) => (
@@ -193,8 +194,8 @@ export function DocentesDelInstituto({
                 {d.cursos && (!d.esCoordinacion || d.cursos.abiertos > 0) && <LineaDeCursos cursos={d.cursos} />}
                 {d.id && !d.esCoordinacion && (
                   <div className="mt-2">
-                    <Boton variante="secundario" aria-label={g.docentes.quitarA(d.nombre)} disabled={quitando} onClick={() => setPorQuitar({ id: d.id!, nombre: d.nombre, abiertos: d.cursos?.abiertos ?? null })}>
-                      {g.docentes.quitar}
+                    <Boton variante="secundario" aria-label={T.gestion.docentes.quitarA(d.nombre)} disabled={quitando} onClick={() => setPorQuitar({ id: d.id!, nombre: d.nombre, abiertos: d.cursos?.abiertos ?? null })}>
+                      {T.gestion.docentes.quitar}
                     </Boton>
                   </div>
                 )}

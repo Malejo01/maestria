@@ -7,6 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { lugaresDelDocente, lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { normalizarModalidad, usaCursos } from '@/lib/modalidad'
 import { avisarMuroAlDocente } from '@/lib/avisos-guardados-server'
+import { pagoVencido } from '@/lib/pagos'
 import { fechaCompletaAR } from '@/lib/fecha-ar'
 import type { CursoDelPedido } from '@/lib/plan-del-curso'
 import { cursosSinPlan, esDeUnCursoSinPlan } from '@/lib/plan-del-curso-server'
@@ -149,6 +150,40 @@ async function leerPlan(
       captureRouteFailure(error, { endpoint: 'lib/planes-server', operation: 'leerPlan' })
     }
     return vacio
+  }
+}
+
+export interface TuPlan {
+  estado: EstadoPlan
+  /** El nivel guardado; null si es exento. */
+  nivel: number | null
+  tipo: TipoDePlan
+  /** ISO. En el gratis y en el exento, null. */
+  venceEl: string | null
+  diasRestantes: number | null
+  /** Hay un pago que Mercado Pago ya conoce y todavía no se acreditó: `PAGAR.enRevision`. */
+  pagoEnRevision: boolean
+}
+
+/** L59 (K14) · Lo de «Tu plan» en Mi cuenta. El email se lee de la cuenta. */
+export async function tuPlan(userId: string, ahora: Date = new Date()): Promise<TuPlan> {
+  const resumen = await resumenDelPlan(userId, await emailDeUsuario(userId), ahora)
+  const { estado, nivel, tipo, venceEl, diasRestantes } = resumen
+  return { estado, nivel, tipo, venceEl, diasRestantes, pagoEnRevision: await hayPagoEnRevision(userId, ahora) }
+}
+
+/** Sin `mp_payment_id` ni `revisar` es un checkout abandonado (o sin pagar): no hay nada en revisión. */
+async function hayPagoEnRevision(userId: string, ahora: Date): Promise<boolean> {
+  try {
+    const filas = (await sql`
+      SELECT estado, creado_el, detalle ->> 'revisar' AS revisar FROM pagos
+      WHERE user_id = ${userId} AND estado = 'pendiente' AND (mp_payment_id IS NOT NULL OR detalle ->> 'revisar' IS NOT NULL)
+    `) as Fila[]
+    return filas.some((f) => !pagoVencido({ estado: 'pendiente', creadoEl: f.creado_el as string, revisar: f.revisar }, ahora))
+  } catch (error) {
+    // 42P01: todavía no hay tabla de pagos.
+    if ((error as { code?: string })?.code !== '42P01') captureRouteFailure(error, { endpoint: 'lib/planes-server', operation: 'pagoEnRevision' })
+    return false
   }
 }
 
@@ -318,7 +353,8 @@ export async function bloqueoParaMandar(teacherId: string, email: string | null,
   const { datos } = await leerPlan(teacherId, email, new Date())
   if (estadoDelPlan(datos) !== 'vencido') return null
   if (await esDelCurso(teacherId, curso)) return null
-  return NextResponse.json(cuerpoDeBloqueo(await resumenDelPlan(teacherId, email), 'vencido'), { status: 402 })
+  // `codigo` estable: quien lee con `pedirJson` no ve el `plan` y así reconoce que es el vencimiento.
+  return NextResponse.json({ ...cuerpoDeBloqueo(await resumenDelPlan(teacherId, email), 'vencido'), codigo: 'planVencido' }, { status: 402 })
 }
 
 /**

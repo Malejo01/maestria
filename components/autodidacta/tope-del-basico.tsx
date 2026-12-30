@@ -2,6 +2,8 @@
 
 import { useId, type ReactNode } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { EntrarPorEmail, GoogleNoAbre, useIngresoEnApp } from '@/components/entrada/ingreso-en-app'
+import { linkAlIngreso } from '@/lib/app-de-meta'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { AUTODIDACTA as T, INGRESO, PASES_DEL_INSTITUTO, PORTAL } from '@/lib/textos'
@@ -18,6 +20,7 @@ import { cn } from '@/lib/utils'
 export function TopeDelBasico({ texto, invitado, volverA, cajaDePases }: { texto?: string; invitado: boolean; volverA?: string; cajaDePases?: ReactNode }) {
   const google = useEntrarConGoogle(rutaDeVuelta(volverA), () => guardarRolElegido('alumno'))
   const idTexto = useId()
+  const ingresoEnApp = useIngresoEnApp()
   return (
     <section
       aria-label={T.topeDelBasico.regionDelTope}
@@ -31,9 +34,14 @@ export function TopeDelBasico({ texto, invitado, volverA, cajaDePases }: { texto
       {invitado && (
         <>
           <p className="cuerpo-s text-texto">{PASES_DEL_INSTITUTO.caja.invitado}</p>
-          <Boton disabled={google.abriendo} onClick={google.entrar}>
-            {google.abriendo ? INGRESO.abriendoGoogle : T.topeDelBasico.entrar}
-          </Boton>
+          {ingresoEnApp && <GoogleNoAbre />}
+          {ingresoEnApp === 'con-email' ? (
+            <EntrarPorEmail href={linkAlIngreso(rutaDeVuelta(volverA))} />
+          ) : (
+            <Boton disabled={google.abriendo} onClick={google.entrar}>
+              {google.abriendo ? INGRESO.abriendoGoogle : T.topeDelBasico.entrar}
+            </Boton>
+          )}
           {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
         </>
       )}

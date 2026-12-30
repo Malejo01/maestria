@@ -8,6 +8,7 @@ import { ConfirmarAccion } from '@/components/sistema/confirmar-accion'
 import { CompartirElPortal } from '@/components/portal/compartir-el-portal'
 import { EntrarAlPortal } from '@/components/portal/entrar-al-portal'
 import { GuardarAlVolver, olvidarElCierre } from '@/components/portal/guardar-al-volver'
+import type { IngresoEnApp } from '@/lib/app-de-meta'
 import { ListaDeCarreras, type PasoDelPortal } from '@/components/portal/lista-de-carreras'
 import type { MateriaDelPortal, PortalDeInstituto } from '@/lib/portal-institucion'
 import { CUESTIONARIO_EMPEZADO, PEDIDO_LISTO, PORTAL, REPASO } from '@/lib/textos'
@@ -37,7 +38,10 @@ export function Portada({
   traspaso = null,
   paso: pasoInicial = { carrera: null, anio: null },
   miPanel = '/teacher',
+  ingresoEnApp = null,
 }: {
+  /** L60-7b · Si la abrieron adentro de Instagram o Facebook, los ingresos con Google cambian. */
+  ingresoEnApp?: IngresoEnApp
   portal: PortalDeInstituto
   quien: { nombre: string; esInvitado: boolean; rol?: string | null } | null
   /** L53 (C654) · Para leer lo que dejó a medias en este navegador. */
@@ -318,7 +322,7 @@ export function Portada({
         </section>
       )}
 
-      {quien?.esInvitado && empezadas.length > 0 && <GuardarAlVolver slug={portal.slug} />}
+      {quien?.esInvitado && empezadas.length > 0 && <GuardarAlVolver ingresoEnApp={ingresoEnApp} slug={portal.slug} />}
 
       <ListaDeCarreras slug={portal.slug} carreras={portal.carreras} paso={paso} alCambiar={cambiarPaso} alElegir={(m) => void elegir(m)} abriendo={abriendo} fallo={fallo?.enPedidas ? null : fallo} soloMirar={esDocente} />
 
@@ -342,6 +346,7 @@ export function Portada({
 
       <EntrarAlPortal
         key={vuelta}
+        ingresoEnApp={ingresoEnApp}
         abierto={elegida !== null}
         slug={portal.slug}
         materia={elegida?.nombre ?? ''}

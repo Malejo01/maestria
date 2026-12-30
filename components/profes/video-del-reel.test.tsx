@@ -39,7 +39,7 @@ describe('VideoDelReel (AU1)', () => {
     expect(v.getAttribute('preload')).toBe('none')
     expect(v.hasAttribute('controls')).toBe(true)
     expect(v.muted).toBe(true)
-    expect(v.getAttribute('poster')).toBe('/profes/reel-poster.webp')
+    expect(v.hasAttribute('poster')).toBe(false) // L60-2: se pide al acercarse (l60b.test.tsx)
     expect(container.querySelector('source')).toBeNull()
     expect(play).not.toHaveBeenCalled()
   })

@@ -18,6 +18,8 @@ export function VideoDelReel({
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const [visible, setVisible] = useState(false)
+  // L60-2: el póster está muy abajo; se pide recién cuando el video está por entrar en pantalla.
+  const [cerca, setCerca] = useState(false)
 
   useEffect(() => {
     const el = video.current
@@ -25,8 +27,11 @@ export function VideoDelReel({
     if (typeof IntersectionObserver === 'undefined') {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- sin IntersectionObserver en el navegador, el video se muestra directo
       setVisible(true)
+      setCerca(true)
       return
     }
+    const porAcercarse = new IntersectionObserver(([entrada]) => entrada?.isIntersecting && setCerca(true), { rootMargin: '300px' })
+    porAcercarse.observe(el)
     const observador = new IntersectionObserver(
       ([entrada]) => {
         const dentro = entrada?.isIntersecting === true
@@ -36,7 +41,10 @@ export function VideoDelReel({
       { threshold: 0.5 },
     )
     observador.observe(el)
-    return () => observador.disconnect()
+    return () => {
+      porAcercarse.disconnect()
+      observador.disconnect()
+    }
   }, [])
 
   useEffect(() => {
@@ -55,7 +63,7 @@ export function VideoDelReel({
       muted
       playsInline
       preload="none"
-      poster={poster}
+      poster={cerca ? poster : undefined}
       aria-label={etiqueta}
       data-video-profes
     >

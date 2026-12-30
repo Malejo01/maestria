@@ -74,6 +74,23 @@ describe('L59 (O3): mandar una tarea con el cupo pasado', () => {
     expect(crear).not.toHaveBeenCalled()
   })
 
+  it('una individual que se abre: las fechas se cambian solo si la creación salió bien', async () => {
+    previa = [{ id: 9, para_varios: 'false', solo_user_id: 'a', solo_invitacion_id: null }]
+    fuera.mockResolvedValue(conAfuera)
+    const actualizo = () => consulta().some((q) => q.includes('SET opens_at'))
+    crear.mockResolvedValue({ ok: false, motivo: 'alumnoAjeno' })
+    await mandar({ dueAt: '2099-01-01T00:00:00Z' })
+    expect(actualizo()).toBe(false)
+    crear.mockImplementation(async () => {
+      expect(actualizo()).toBe(false)
+      return { ok: true, assignmentId: 9 }
+    })
+    await mandar({ dueAt: '2099-01-01T00:00:00Z' })
+    expect(actualizo()).toBe(true)
+    // Con la fecha nueva, una que ya había cerrado se vuelve a abrir.
+    expect(crear.mock.calls[1][2]).toMatchObject({ sumarSiYaEsta: true, cierreNuevo: null })
+  })
+
   it('a algunos alumnos: a los de afuera no les llega', async () => {
     fuera.mockResolvedValue(conAfuera)
     const r = await mandar({ destinatarios: [{ userId: 'a' }, { userId: 'c' }] })

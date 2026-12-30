@@ -50,7 +50,7 @@ describe('K12 · el diálogo de cerrar un curso que no entra en el plan', () => 
     render(<CursosDocente cursosIniciales={[{ id: 1, nombre: 'Curso', programaId: 5, programa: 'M', creadoEl: new Date().toISOString(), linkVenceEl: null, linkVigente: false, alumnos: 0, sumados: 0 } as never]} programas={[]} />)
     fireEvent.click(screen.getByRole('button', { name: C.boton }))
     const dialogo = screen.getByRole('alertdialog')
-    await waitFor(() => expect(dialogo.textContent).toContain('4 alumnos quedan fuera del cupo.'))
+    await waitFor(() => expect(dialogo.textContent).toContain('fuera del cupo.'))
     return dialogo.textContent
   }
 
@@ -64,7 +64,20 @@ describe('K12 · el diálogo de cerrar un curso que no entra en el plan', () => 
     expect(texto).not.toContain(C.sinTareas)
   })
 
-  it('en un plan pago no dice nada de las tareas', async () => {
+  it.each([
+    [4, 'Esos 4 alumnos no van a recibir tareas nuevas hasta que amplíes el plan. Lo que ya tienen lo siguen viendo.'],
+    [1, 'Ese alumno no va a recibir tareas nuevas hasta que amplíes el plan. Lo que ya tiene lo sigue viendo.'],
+  ])('en un plan pago (O3), que los %i de afuera no reciben tareas nuevas', async (n, frase) => {
+    expect(await abrir({ tipo: 'cupo', cupo: 5 }, { fuera: n })).toContain(frase)
+  })
+
+  it('Aula con un curso pasado de 35: dice el tope por curso y lo de las tareas', async () => {
+    const texto = await abrir({ tipo: 'porCurso', porCurso: 35 })
+    expect(texto).toContain('Tu plan alcanza para 35 alumnos por curso.')
+    expect(texto).toContain('no van a recibir tareas nuevas')
+  })
+
+  it('en un plan pago no dice que la docente no pueda mandar', async () => {
     expect(await abrir({ tipo: 'cupo', cupo: 5 })).not.toContain(C.sinTareas)
   })
 })

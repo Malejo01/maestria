@@ -40,8 +40,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     try {
       return NextResponse.json(archivoParaMoodle(tareaDesdeFila(fila), formato))
     } catch (error) {
-      // El XML se valida antes de entregarlo: se dice por qué no se puede.
-      return NextResponse.json({ error: error instanceof Error ? error.message : ERRORES_API.noPudimosObtenerLaTareaProba }, { status: 422 })
+      // El XML se valida antes de entregarlo. El porqué va al registro, no a la respuesta (LS351).
+      captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/moodle', operation: 'armar' })
+      return NextResponse.json({ error: ERRORES_API.moodleNoLoImportaria }, { status: 422 })
     }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/moodle', operation: 'GET' })

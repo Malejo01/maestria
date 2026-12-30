@@ -311,4 +311,39 @@ A, por su lado, va a hacer que el servidor frene una práctica libre que viene d
 
 Decisión de Mauro (K9). `POST /api/classrooms/join` ahora puede contestar 403 con `{ error, soloPorElInstituto: true }`. Entra quien ya está en el grupo, quien vino por el link del curso o quien tiene invitación por nombre de ese grupo. El resto no se suma.
 
+**Cambio de la revisión (decisión del consejo, para revisar por Mauro):** la invitación por nombre ya no alcanza sola. Sin el link del curso, el `GET` devuelve `pendientes: []` y el `POST` contesta el mismo 403, con o sin `invitacionId`.
+
 A tocó solo la ruta. La pantalla `/aula/{codigo}` es de ustedes: hoy muestra el texto de `error`. Si quieren un estado propio (sin el campo de nombre, por ejemplo), usen `soloPorElInstituto`. El texto está en `CURSO_DEL_INSTITUTO` (`lib/textos.ts`), en Borrador.
+
+## §41 · 30/12 · L59 (K14): los datos de «Tu plan» en Mi cuenta
+
+La pantalla es de ustedes. A expone, en `lib/planes-server.ts` (solo servidor):
+
+`tuPlan(userId: string, ahora?: Date): Promise<TuPlan>`, con `TuPlan = { estado: 'exento' | 'prueba' | 'activo' | 'gratis' | 'vencido'; nivel: number | null; tipo: 'particular' | 'aula'; venceEl: string | null; diasRestantes: number | null; pagoEnRevision: boolean }`.
+
+`venceEl` es ISO y en el gratis y el exento viene `null`. Con `pagoEnRevision` en `true`, mostrar `PAGAR.enRevision` (`lib/textos.ts`). Es el plan de docente: no dice nada de los pases de «Me preparo solo».
+
+## 30/12 · §40 (ux63-a): el servidor ya frena la revancha sin cupo
+
+`POST /api/generate-quiz` sin `teacherProgramId`, de una cuenta, con la materia y todos los temas (id y nombre) de una materia suya de «Me preparo solo» sin cupo, contesta 402 como cualquier práctica de esa materia. `results-screen` es de ustedes y no la tocamos: hoy muestra el aviso de corte. Lo mejor sigue siendo que la revancha mande la materia y el tipo, y que sin cupo no se ofrezca.
+
+## §42 · 30/12 · L60-7: Google no abre dentro de Instagram y Facebook
+
+El navegador que abren esas apps rechaza el ingreso con Google (`disallowed_useragent`), y es donde cae quien toca un anuncio o un link compartido ahí. A lo cubrió en `/sign-in`, `/preparar`, el portal `/i/…` y `components/autodidacta/`. Quedan de ustedes, sin tocar:
+
+- `components/alumno/pases-del-instituto.tsx` (el botón del invitado);
+- `components/caparazon/caparazon.tsx` (el aviso de invitado);
+- `/aula/{codigo}`, «Ya tengo cuenta» (`components/entrada/link-de-grupo.tsx`). La entrada con el nombre no usa Google y queda igual.
+
+La regla: adentro de esas apps, con email, en lugar del botón de Google va la línea y un link al ingreso que vuelve al mismo lugar; sin email, la línea y Google igual. Afuera, nada cambia.
+
+Qué usar:
+
+- `enAppDeMeta(userAgent)`, `linkAlIngreso(vuelta)` y el tipo `IngresoEnApp` (`'con-email' | 'sin-email' | null`), en `lib/app-de-meta.ts`.
+- `<GoogleNoAbre />` (la línea) y `<EntrarPorEmail href={linkAlIngreso(vuelta)} />`, en `components/entrada/ingreso-en-app.tsx`.
+- Dentro de la app (`app/(app)/`, incluido el cuestionario de encima): `useIngresoEnApp()`, del mismo archivo. El marco ya lo provee, no hay que pasar nada. Sirve para el caparazón y los pases.
+- Fuera de `app/(app)/` (como `/aula`): la página del servidor llama a `ingresoEnAppDelPedido()` (`lib/app-de-meta-server.ts`) y lo pasa por prop.
+
+Ejemplo: `components/autodidacta/tope-del-basico.tsx`.
+
+**30/12 · §K9, el link que copia la docente:** en un grupo de un curso del instituto ya no se ofrece `/aula/<código>` para sumar gente (agregar alumno, importar, la página y la tarjeta del grupo, la planilla). Dice «Este grupo es de un curso del instituto: mandales el link del curso.» (Borrador L59, K9). El link del curso no se puede volver a leer (queda hasheado). Los recordatorios de tarea siguen con `/aula/<código>`: quien ya está en el grupo entra igual.

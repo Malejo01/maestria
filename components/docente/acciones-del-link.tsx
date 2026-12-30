@@ -1,5 +1,6 @@
 'use client'
 
+import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -32,6 +33,7 @@ export function AccionesDelLink({
 }) {
   const [estado, setEstado] = useState<'nada' | 'copiado' | 'fallo'>('nada')
   const origen = useOrigen()
+  const delCurso = useEsGrupoDelCurso(codigo)
   const link = `${origen}/aula/${codigo}`
   const primero = primerNombreDe(nombre).trim() || nombre
   // Como «Mandarle el link»: a los 3 s el botón vuelve a decir «Copiar el link».
@@ -49,6 +51,8 @@ export function AccionesDelLink({
       setEstado('fallo')
     }
   }
+
+  if (delCurso) return <MandarElLinkDelCurso />
 
   return (
     // EQB21.2 · Sin el dominio todavía (servidor e hidratación) ocupa su lugar pero no se ve ni se toca.

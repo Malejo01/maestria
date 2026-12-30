@@ -33,16 +33,24 @@ export async function cursosSinPlanOFalla(docenteId: string, ahora: Date = new D
   return leerSinPlan(docenteId, ahora, true)
 }
 
-async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false): Promise<SinPlan> {
+/**
+ * L59 (K9) · Las materias y los grupos de sus cursos abiertos, haya piloto o no (no habla del plan). Con `programaId`, solo los de
+ * ese programa. Con los cursos apagados, nada; si la lectura falla, lanza.
+ */
+export async function gruposDeSusCursos(docenteId: string, programaId?: number): Promise<SinPlan> {
+  return leerSinPlan(docenteId, new Date(), false, { sinMirarElPiloto: true, programaId })
+}
+
+async function leerSinPlan(docenteId: string, ahora: Date, confirmarElNo = false, opciones: { sinMirarElPiloto?: boolean; programaId?: number } = {}): Promise<SinPlan> {
   // Lo barato primero: sin la variable de cursos o fuera del piloto no se consulta nada.
-  if (!cursosActivos(process.env) || cuentaParaElPlanDeLaDocente({ delInstituto: true }, process.env, ahora)) return NADA
+  if (!cursosActivos(process.env) || (!opciones.sinMirarElPiloto && cuentaParaElPlanDeLaDocente({ delInstituto: true }, process.env, ahora))) return NADA
   if (!(await cursosDisponibles())) {
     if (!confirmarElNo) return NADA
     const [fila] = (await sql`SELECT to_regclass('cursos_institucion') AS tabla`) as { tabla: string | null }[]
     if (fila?.tabla) throw new Error('No se pudo comprobar la función de cursos')
     return NADA
   }
-  const programas = (await cursosDeLaDocente(docenteId)).map((c) => c.programaId)
+  const programas = (await cursosDeLaDocente(docenteId)).map((c) => c.programaId).filter((id) => opciones.programaId === undefined || id === opciones.programaId)
   if (programas.length === 0) return NADA
   const filas = (await sql`
     SELECT p.id AS materia_id, c.id AS grupo_id

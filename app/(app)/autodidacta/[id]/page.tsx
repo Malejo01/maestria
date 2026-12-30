@@ -609,7 +609,7 @@ export default function MateriaAutodidactaPage() {
       {avisoDeLoEmpezado}
       <ConfirmarAccion
         abierto={simulacroPorConfirmar !== null}
-        titulo={simulacroPorConfirmar ? T.confirmarSimulacro.titulo(simulacroPorConfirmar.cantidad) : ''}
+        titulo={T.confirmarSimulacro.titulo(simulacroPorConfirmar?.cantidad ?? 0)}
         textoConfirmar={T.confirmarSimulacro.si}
         textoCancelar={T.confirmarSimulacro.no}
         confirmarComo="principal"

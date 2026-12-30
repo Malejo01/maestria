@@ -16,10 +16,11 @@ import { cursoQueRecibe } from '@/lib/recibe-por-link'
 import { AvisoSinLink } from '@/components/docente/aviso-sin-link'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle, TriangleAlert, X } from 'lucide-react'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { FaltaAprobar } from '@/components/docente/falta-aprobar'
-import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO } from '@/lib/textos'
+import { COMPARTIR_TAREA as T, CURSO_POR_LINK, FECHA_DE_LA_TAREA, MANDAR_A_ALUMNOS as MA, detalleSinAlumnosAlMandar, vocabularioDe, FUERA_DEL_CUPO, TAREA_PARA_VARIOS } from '@/lib/textos'
 import { esTemaDeRelleno } from '@/lib/importar-moodle-constantes'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -357,7 +358,8 @@ function ShareQuizDialogConEstado({
     setEnfocarDesde((n) => n + 1)
   }
 
-  async function mandar() {
+  /** L62-3 · `aLosQueFaltan`: la tarea ya está mandada a algunos; se suman los demás, sin tocar fechas ni intentos. */
+  async function mandar(aLosQueFaltan = false) {
     if (!quiz || (!grupo && !porCrear)) return
     if (quien.cargando || faltaElLimite || yaCerro) return
     if (hastaElegido !== null && cierreYaPasado(cierraEl, null, new Date(), 0)) return setError({ texto: FECHA_DE_LA_TAREA.yaPaso })
@@ -391,6 +393,7 @@ function ShareQuizDialogConEstado({
           dueAt: cierraEl,
           maxAttempts: maximo,
           ...(quien.todoElGrupo ? {} : { destinatarios: quien.destinatarios }),
+          ...(aLosQueFaltan ? { sumarALosQueFaltan: true } : {}),
         }),
       })
       const data = await res.json().catch(() => null)
@@ -406,6 +409,9 @@ function ShareQuizDialogConEstado({
         throw new Error(data?.error || T.mandar.fallo)
       }
 
+      // L62-3: al sumar a los que faltan, el servidor no toca las fechas: valen las que la tarea ya tiene.
+      const abre = aLosQueFaltan ? vigenteDesde : abreEl
+      const cierra = aLosQueFaltan ? vigenteHasta : cierraEl
       // A una sola persona elegida se la saluda por su nombre de pila, igual que a un grupo de uno.
       const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
       const texto = armarMensaje({
@@ -413,10 +419,10 @@ function ShareQuizDialogConEstado({
         temas: temasDeLaTarea,
         materia: quiz.subjectName,
         link: linkDe(destino),
-        hasta: aFecha(hasta),
-        desde: abreEl ? new Date(abreEl) : null,
+        hasta: aLosQueFaltan ? (cierra ? new Date(cierra) : null) : aFecha(hasta),
+        desde: abre ? new Date(abre) : null,
       })
-      setAbreDespues(abreEl && new Date(abreEl) > new Date() ? abreEl : null)
+      setAbreDespues(abre && new Date(abre) > new Date() ? abre : null)
       setMensaje(noRecibe(destino) ? '' : texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setFueraDelCupo(data?.fueraDelCupo ?? 0)
@@ -426,7 +432,7 @@ function ShareQuizDialogConEstado({
       const estado = useAppStore.getState()
       if (estado.teacherQuizzes.some((t) => t.id === quiz.id && t.mandadas)) {
         const idDelDestino = destino.id
-        const nueva: MandadaA = { classroomId: idDelDestino, grupo: destino.name, hasta: cierraEl, desde: abreEl, alumnos: quien.todoElGrupo ? null : quien.elegidos }
+        const nueva: MandadaA = { classroomId: idDelDestino, grupo: destino.name, hasta: cierra, desde: abre, alumnos: aLosQueFaltan ? (data?.destinatarios ?? null) : quien.todoElGrupo ? null : quien.elegidos }
         estado.setTeacherQuizzes(
           estado.teacherQuizzes.map((t) =>
             t.id === quiz.id && t.mandadas ? { ...t, mandadas: [...t.mandadas.filter((m) => m.classroomId !== idDelDestino), nueva] } : t,
@@ -512,6 +518,8 @@ function ShareQuizDialogConEstado({
             />
           </div>
         )}
+        {/* L62 (O3): fuera del cambio de vista, para que el lector de pantalla lo anuncie. */}
+        <Anuncio texto={mandada && fueraDelCupo > 0 && FUERA_DEL_CUPO.aviso(fueraDelCupo)} data-fuera-del-cupo="" />
         {/* EQB19.3 · Uno solo para las dos vistas: la X es el mismo botón antes y después de mandar. */}
         {!verLimite && <Encabezado>
           <DialogTitle className="min-w-0 break-words leading-snug text-texto">
@@ -542,11 +550,8 @@ function ShareQuizDialogConEstado({
               </DialogDescription>
             </div>
 
-            {fueraDelCupo > 0 && (
-              <p className="nota text-texto" role="status">
-                {FUERA_DEL_CUPO.aviso(fueraDelCupo)}
-              </p>
-            )}
+            {/* Lo anuncia la región de arriba, que ya estaba montada antes de mandar. */}
+            {fueraDelCupo > 0 && <p className="nota text-texto" aria-hidden="true">{FUERA_DEL_CUPO.aviso(fueraDelCupo)}</p>}
 
             {sinLink ? (
               avisoSinLink
@@ -845,7 +850,7 @@ function ShareQuizDialogConEstado({
                       <Boton
                         ref={botonMandar}
                         ancho
-                        onClick={mandar}
+                        onClick={() => void mandar()}
                         disabled={mandando || sinElegir || cargandoDestinatarios || faltaElLimite || yaCerro || yaPaso || frenadoPorElPlan}
                         aria-describedby={[seAbreATodos && `${id}-era-individual`, ayuda && `${id}-sin-elegir`, avisoDeFecha && conOpciones && idDelError(`${id}-hasta`)].filter(Boolean).join(' ') || undefined}
                       >
@@ -879,6 +884,11 @@ function ShareQuizDialogConEstado({
                         <p ref={errorDelPie} tabIndex={-1} className="cuerpo-s text-flojo" role="alert">
                           {textoDeError}
                         </p>
+                      )}
+                      {error?.codigo === 'yaMandada' && quien.todoElGrupo && (
+                        <Boton variante="secundario" disabled={mandando} onClick={() => void mandar(true)}>
+                          {TAREA_PARA_VARIOS.mandarALosQueFaltan}
+                        </Boton>
                       )}
                     </div>
                   )

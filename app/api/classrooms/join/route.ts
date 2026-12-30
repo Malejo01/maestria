@@ -124,6 +124,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: ERRORES_API.eseGrupoEsTuyo, grupoPropio: true }, { status: 403 })
     }
 
+    // L59 (K9): al grupo de un curso del instituto no se entra con el código suelto, tampoco eligiendo un nombre que espera.
+    if (await soloEntraPorElInstituto(Number(classroom.id), viewer?.id ?? null)) {
+      return NextResponse.json({ error: CURSO_DEL_INSTITUTO.soloPorElInstituto, soloPorElInstituto: true }, { status: 403 })
+    }
+
     // K5: ¿entra como un alumno que el docente ya había sumado por nombre? Lo
     // eligió en "¿Sos alguno de estos?", o escribió exactamente ese nombre.
     const pendientes = await pendientesSinRomper(Number(classroom.id))
@@ -141,21 +146,6 @@ export async function POST(req: Request) {
     }
     const nombreDeInvitacion = invitacion?.nombre ?? ''
 
-    // L59 (K9): al grupo de un curso del instituto no se entra con el código suelto. La invitación manda. Sin cuenta, sin nombre
-    // y con invitaciones esperando, primero se pide el nombre (puede ser el de una de ellas).
-    const faltaElNombre = !viewer && !requestedName && pendientes.length > 0
-    if (
-      !invitacion &&
-      !faltaElNombre &&
-      (await soloEntraPorElInstituto({
-        docenteId: String(classroom.teacher_id),
-        materiaId: Number(classroom.teacher_program_id),
-        classroomId: Number(classroom.id),
-        userId: viewer?.id ?? null,
-      }))
-    ) {
-      return NextResponse.json({ error: CURSO_DEL_INSTITUTO.soloPorElInstituto, soloPorElInstituto: true }, { status: 403 })
-    }
 
     // Already identified (Google account or an existing guest cookie).
     if (viewer) {

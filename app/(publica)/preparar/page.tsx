@@ -3,6 +3,7 @@ import { Logo } from '@/components/sistema/logo'
 import { LegalNotice } from '@/components/legal-notice'
 import { EntrarConGoogle } from './entrar-con-google'
 import { getViewer } from '@/lib/auth-session'
+import { ingresoEnAppDelPedido } from '@/lib/app-de-meta-server'
 import { codigoDelLink, destinoDelPrograma, linkDeEntrada } from '@/lib/codigo-del-link'
 import { PaginaDelPrograma } from './pagina-del-programa'
 import { PREPARAR as T } from '@/lib/textos'
@@ -27,6 +28,7 @@ export default async function PrepararPage({ searchParams }: { searchParams: Pro
   if (params.programa !== undefined) return <PaginaDelPrograma programa={params.programa} codigo={codigo} />
   const viewer = await getViewer()
   if (viewer && !viewer.isGuest) redirect(destinoDelPrograma(codigo))
+  const ingresoEnApp = await ingresoEnAppDelPedido()
 
   return (
     <div className="w-full max-w-md space-y-6" data-preparar={codigo ? 'con-codigo' : 'sin-codigo'}>
@@ -46,6 +48,7 @@ export default async function PrepararPage({ searchParams }: { searchParams: Pro
         </p>
       )}
       <EntrarConGoogle
+        ingresoEnApp={ingresoEnApp}
         codigo={codigo}
         hrefDeRespaldo={linkDeEntrada(codigo)}
         vuelta={codigo ? `/preparar?codigo=${encodeURIComponent(codigo)}` : '/preparar'}

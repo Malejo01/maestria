@@ -1,5 +1,6 @@
 'use client'
 
+import { MandarElLinkDelCurso, useEsGrupoDelCurso } from '@/components/docente/grupo-del-curso'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Copy } from 'lucide-react'
@@ -70,6 +71,7 @@ export function TarjetaDeGrupo({
   const ruta = rutaDelGrupo(grupo.id)
   const origen = useOrigen()
   const link = `${origen}/aula/${grupo.join_code}`
+  const delCurso = useEsGrupoDelCurso(grupo.join_code)
   // EQB23.1 · Con un solo invitado sin entrar, se dice quién es. El nombre no viene con el grupo: sale del listado.
   // EQB36.2 · `undefined`: todavía se busca el nombre; `null`: no se pudo saber.
   const [invitado, setInvitado] = useState<string | null | undefined>(undefined)
@@ -90,7 +92,9 @@ export function TarjetaDeGrupo({
     }
   }, [unSoloInvitado, grupo.join_code])
 
-  const filaDelLink = (
+  const filaDelLink = delCurso ? (
+    <MandarElLinkDelCurso />
+  ) : (
     // EQB22.2 · Sin el dominio todavía, la fila ocupa su lugar pero no se ve ni se toca.
     <div className={cn('relative z-10 flex flex-wrap items-center gap-2', BOTONES_QUE_PARTEN, !origen && 'invisible')}>
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>

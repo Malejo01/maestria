@@ -4,6 +4,7 @@ import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
+import { CargarAMano } from '@/components/admin/cargar-a-mano'
 import { SubirProgramas } from '@/components/admin/subir-programas'
 import { fechaCorta } from '@/lib/pedido-de-materia'
 import type { EstadoDePrograma } from '@/lib/programas-compartidos'
@@ -126,6 +127,7 @@ export default async function ProgramasAdminPage() {
             </h2>
             <p className="cuerpo-s text-texto-suave">{T.subir.detalle}</p>
             <SubirProgramas />
+            <CargarAMano />
           </section>
 
           {(resto.length > 0 || pedidos.length === 0) && (

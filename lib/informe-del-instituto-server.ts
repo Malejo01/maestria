@@ -2,7 +2,7 @@ import { sql } from '@/lib/db'
 import { diaIsoAR } from '@/lib/fecha-ar'
 import {
   CONSULTA_HAY_078, CONSULTA_HAY_082, CONSULTA_HAY_OPINIONES,
-  aprobadosDelPiloto, informeDelPiloto, practicasPorAlumno, temasMasFlojos,
+  aprobadosDelPiloto, informeDelPiloto, practicasPorAlumno, suprimir, temasMasFlojos,
   type AprobadosDelPiloto, type Conteo, type EncuestaDelPiloto, type FilaDeTema, type FilaDelPiloto, type PasoDelPiloto, type SIN_DATO_APROBADOS,
   type TemaFlojo,
 } from '@/lib/lectura-del-piloto'
@@ -38,11 +38,24 @@ export interface MateriaDelInforme {
   aprobados: AprobadosDelPiloto | typeof SIN_DATO_APROBADOS
 }
 
+const CONSULTA_HAY_076 = `SELECT to_regclass('public.cursos_institucion') IS NOT NULL AS hay`
+export const SIN_DATO_CURSOS = 'sin dato (falta la 076)'
+
+/** L62-5 · Solo conteos, con la misma supresión de 1 a 4 que promete la nota de arriba. */
+export interface ActividadDelInstituto {
+  docentes: Conteo
+  /** Mandadas dentro del período. */
+  tareas: Conteo
+  /** Abiertos hoy y cerrados dentro del período. */
+  cursos: { abiertos: Conteo; cerrados: Conteo } | typeof SIN_DATO_CURSOS
+}
+
 export interface InformeDelInstituto {
   institucionId: number
   ventana: VentanaDelInforme
   hay082: boolean
   programas: MateriaDelInforme[]
+  actividad?: ActividadDelInstituto
 }
 
 
@@ -65,13 +78,14 @@ export function tieneLaTablaDeResultados(): Promise<boolean> {
 export async function leerInformeDelInstituto(institucionId: number, ventana: VentanaDelInforme): Promise<InformeDelInstituto | 'sin_migracion'> {
   if (!Number.isSafeInteger(institucionId) || institucionId <= 0) return { institucionId, ventana, hay082: false, programas: [] }
   try {
-    const [tpDisponible, encuestaDisponible, hay082] = await Promise.all([
+    const [tpDisponible, encuestaDisponible, hay082, hay076] = await Promise.all([
       hay(CONSULTA_HAY_078, 'tieneLa078ParaElInforme'),
       hay(CONSULTA_HAY_OPINIONES, 'tieneLa072ParaElInforme'),
       tieneLaTablaDeResultados(),
+      hay(CONSULTA_HAY_076, 'tieneLa076ParaElInforme'),
     ])
     // Todas las lecturas van juntas en UNA transacción READ ONLY (como el script de CU1): la base misma rechaza cualquier escritura.
-    const consultas = consultasDelInforme({ tp: tpDisponible, encuesta: encuestaDisponible, hay082, institucionId, ventana })
+    const consultas = consultasDelInforme({ tp: tpDisponible, encuesta: encuestaDisponible, hay082, hay076, institucionId, ventana })
     const resultados = (await sql.transaction((txn) => consultas.map((c) => txn.query(c.texto, c.parametros)), { readOnly: true })) as unknown as Record<string, unknown>[][]
     const de = (nombre: string) => (resultados[consultas.findIndex((c) => c.nombre === nombre)] ?? []) as never[]
     const filas = de('piloto') as FilaDelPiloto[]
@@ -97,7 +111,14 @@ export async function leerInformeDelInstituto(institucionId: number, ventana: Ve
         aprobados: aprobadosDelPiloto(aprobados.find((x) => Number(x.programa_id) === id), hay082),
       }
     })
-    return { institucionId, ventana, hay082, programas }
+    const a = (de('actividad')[0] ?? {}) as { docentes?: number; tareas?: number; cursos_abiertos?: number; cursos_cerrados?: number }
+    const contado = (n: number | undefined) => suprimir(Number(n ?? 0))
+    const actividad: ActividadDelInstituto = {
+      docentes: contado(a.docentes),
+      tareas: contado(a.tareas),
+      cursos: hay076 ? { abiertos: contado(a.cursos_abiertos), cerrados: contado(a.cursos_cerrados) } : SIN_DATO_CURSOS,
+    }
+    return { institucionId, ventana, hay082, programas, actividad }
   } catch (error) {
     if (esFaltaDeMigracion(error)) return 'sin_migracion'
     throw error

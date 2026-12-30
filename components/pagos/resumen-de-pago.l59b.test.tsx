@@ -32,3 +32,13 @@ describe('K16 · sin precio', () => {
     expect(screen.queryByText(T.sinCheckout)).toBeNull()
   })
 })
+
+describe('K16 · el pase sin precio', () => {
+  it('deja tipear un código (un 100 % lo canjea)', async () => {
+    vi.mocked(pedirJson).mockResolvedValue({ data: { cobro: null, codigo: null, conCheckout: true, manual: { link: null, whatsapp: 'https://wa.me/1' }, canje: false } } as never)
+    render(<ResumenDePago pedido={{ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 3 } as unknown as PedidoDePago} />)
+    await screen.findByText(T.sinPrecio)
+    expect(screen.getByLabelText(T.tenesUnCodigo)).toBeTruthy()
+    expect(screen.getByRole('link', { name: new RegExp(T.escribile) })).toBeTruthy()
+  })
+})

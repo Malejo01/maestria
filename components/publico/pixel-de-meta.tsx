@@ -22,6 +22,8 @@ function useMarcaSinPixel(): boolean {
  * tests/aw3-pixel-solo-en-tres-paginas.test.ts). Carga solo si hay `pixelId`
  * y la cookie de consentimiento dice `si`, y el proxy no marcó al visitante como alumno o invitado (BU1, C16); dispara PageView y, con
  * `verContenido`, ViewContent. Incluye el aviso de cookies.
+ * L60-1: el script queda vivo al navegar dentro de la app, así que no sigue los cambios de URL ni captura clics solo:
+ * sin eso, quien entra por email desde el ingreso mandaba eventos desde las pantallas de alumno.
  */
 export function PixelDeMeta({ pixelId, verContenido = false }: { pixelId?: string | null; verContenido?: boolean }) {
   const consentimiento = useConsentimiento()
@@ -36,7 +38,7 @@ export function PixelDeMeta({ pixelId, verContenido = false }: { pixelId?: strin
       <AvisoDeCookies />
       {consentimiento === 'si' && (
         <Script id="pixel-de-meta" strategy="afterInteractive">
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${id}');fbq('track','PageView');${verContenido ? "fbq('track','ViewContent');" : ''}`}
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');window.fbq.disablePushState=true;fbq('set','autoConfig',false,'${id}');fbq('init','${id}');fbq('track','PageView');${verContenido ? "fbq('track','ViewContent');" : ''}`}
         </Script>
       )}
     </>

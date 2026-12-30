@@ -3,6 +3,8 @@
 import { useId, useState, useSyncExternalStore } from 'react'
 import { rutaDeVuelta, useSoloSiSigue } from '@/components/autodidacta/guardar-progreso'
 import { Boton } from '@/components/sistema/boton'
+import { EntrarPorEmail, GoogleNoAbre } from '@/components/entrada/ingreso-en-app'
+import { linkAlIngreso, type IngresoEnApp } from '@/lib/app-de-meta'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { INGRESO, PORTAL, PORTAL_VUELTA as T } from '@/lib/textos'
@@ -31,7 +33,7 @@ export function olvidarElCierre(slug: string): void {
  * C337 · La invitada que vuelve con algo empezado: su avance vive solo en este navegador. Entra con Google y vuelve a la portada,
  * donde `TraspasoDelPortal` pasa lo practicado a la cuenta. «Ahora no» vale por la visita (`sessionStorage`, por instituto).
  */
-export function GuardarAlVolver({ slug }: { slug: string }) {
+export function GuardarAlVolver({ slug, ingresoEnApp = null }: { slug: string; ingresoEnApp?: IngresoEnApp }) {
   const idTitulo = useId()
   const cerradoAntes = useSyncExternalStore(sinSuscripcion, () => estaCerrado(slug), () => false)
   const [cerrado, setCerrado] = useState(false)
@@ -62,10 +64,15 @@ export function GuardarAlVolver({ slug }: { slug: string }) {
         {T.titulo}
       </h2>
       <p className="cuerpo-s text-texto">{T.detalle}</p>
+      {ingresoEnApp && <GoogleNoAbre />}
       <div className="flex flex-wrap gap-2">
-        <Boton disabled={google.abriendo} onClick={google.entrar}>
-          {google.abriendo ? INGRESO.abriendoGoogle : T.boton}
-        </Boton>
+        {ingresoEnApp === 'con-email' ? (
+          <EntrarPorEmail href={linkAlIngreso(rutaDeVuelta(`/i/${slug}`))} />
+        ) : (
+          <Boton disabled={google.abriendo} onClick={google.entrar}>
+            {google.abriendo ? INGRESO.abriendoGoogle : T.boton}
+          </Boton>
+        )}
         <Boton variante="terciario" onClick={cerrar}>
           {T.cerrar}
         </Boton>

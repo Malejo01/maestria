@@ -6,7 +6,8 @@
  * campaña `AD-…`). El middleware ya guardó eso en la cookie en la primera
  * visita; repetirlo en la URL es por si la cookie no se pudo escribir.
  */
-import { normalizarRef, normalizarUtm } from '@/lib/origen'
+import { copiarDeDondeVino } from '@/lib/de-donde-vino'
+import { normalizarUtm } from '@/lib/origen'
 
 export const DESTINO_DEL_DOCENTE = '/teacher'
 
@@ -14,18 +15,9 @@ export const DESTINO_DEL_DOCENTE = '/teacher'
 export function linkParaEmpezar(params: URLSearchParams | null | undefined): string {
   // BJ1: no se fija la modalidad: la bienvenida pregunta «¿Cómo das clases?» (Particulares, En un curso, Las dos).
   const destino = new URLSearchParams({ rol: 'docente', callbackUrl: DESTINO_DEL_DOCENTE })
-  // El canal se pasa tal cual si tiene forma de canal (`meta`, `ig`…): quien lo
-  // valida contra la lista es el middleware al guardar la cookie (lib/origen.ts).
-  const origen = params?.get('origen')?.trim().toLowerCase() ?? ''
   // BU1 (C16): sin canal, `origen=profes`: es lo que deja cargar el píxel en /sign-in (solo depende de la URL). No es un canal.
-  destino.set('origen', /^[a-z]{2,12}$/.test(origen) ? origen : 'profes')
-  const ref = params ? normalizarRef(params.get('ref')) : null
-  if (ref) destino.set('ref', ref)
-  // L60-5: las UTM también viajan, por si la cookie de origen no se escribió.
-  for (const clave of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
-    const valor = normalizarUtm(params?.get(clave))
-    if (valor) destino.set(clave, valor)
-  }
+  destino.set('origen', 'profes')
+  copiarDeDondeVino(params, destino)
   return `/sign-in?${destino.toString()}`
 }
 

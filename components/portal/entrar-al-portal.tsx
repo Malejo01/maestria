@@ -6,6 +6,9 @@ import { Boton } from '@/components/sistema/boton'
 import { Campo } from '@/components/sistema/campo'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
+import Link from 'next/link'
+import { GoogleNoAbre } from '@/components/entrada/ingreso-en-app'
+import { linkAlIngreso, type IngresoEnApp } from '@/lib/app-de-meta'
 import { mensajeDeFalla } from '@/lib/falla-de-red'
 import { INGRESO, PORTAL } from '@/lib/textos'
 
@@ -25,7 +28,7 @@ function vueltaAlPaso(slug: string): string {
 }
 
 /** Vive dentro del diálogo: al cerrarlo se desmonta y el aviso sin red no queda para la materia siguiente. */
-function YaTengoCuenta({ slug, abierto, ocupado, alCambiar }: { slug: string; abierto: boolean; ocupado: boolean; alCambiar: (abriendo: boolean) => void }) {
+function YaTengoCuenta({ slug, abierto, ocupado, alCambiar, ingresoEnApp }: { slug: string; abierto: boolean; ocupado: boolean; alCambiar: (abriendo: boolean) => void; ingresoEnApp: IngresoEnApp }) {
   // `abierto` además del desmontaje: el diálogo sigue montado mientras dura su animación de cierre.
   const { exigir } = useSoloSiSigue(abierto)
   const { entrar, abriendo, sinRed } = useEntrarConGoogle(vueltaAlPaso(slug), exigir)
@@ -33,8 +36,23 @@ function YaTengoCuenta({ slug, abierto, ocupado, alCambiar }: { slug: string; ab
     alCambiar(abriendo)
     return () => alCambiar(false)
   }, [abriendo, alCambiar])
+  // L60-7b: adentro de Instagram o Facebook la cuenta se abre desde /sign-in, con el email primero. El diálogo solo se dibuja en
+  // el navegador: la vuelta puede leer la URL.
+  if (ingresoEnApp === 'con-email') {
+    return (
+      <>
+        <GoogleNoAbre />
+        {abierto && (
+          <Link href={linkAlIngreso(vueltaAlPaso(slug))} data-ingreso-por-email className={CLASE_ENLACE}>
+            {PORTAL.portada.yaTengoCuenta}
+          </Link>
+        )}
+      </>
+    )
+  }
   return (
     <>
+      {ingresoEnApp && <GoogleNoAbre />}
       <button type="button" className={CLASE_ENLACE} disabled={ocupado || abriendo} onClick={entrar}>
         {abriendo ? INGRESO.abriendoGoogle : PORTAL.portada.yaTengoCuenta}
       </button>
@@ -54,7 +72,9 @@ export function EntrarAlPortal({
   materia,
   alCerrar,
   alEntrar,
+  ingresoEnApp = null,
 }: {
+  ingresoEnApp?: IngresoEnApp
   abierto: boolean
   slug: string
   /** El nombre de la materia que tocó (va en el botón). */
@@ -131,7 +151,7 @@ export function EntrarAlPortal({
           <Boton type="submit" ancho disabled={ocupado || yendoAGoogle} aria-busy={ocupado || undefined}>
             {abriendo ? PORTAL.portada.abriendo : ocupado ? PORTAL.entrar.entrando : PORTAL.entrar.boton(materia)}
           </Boton>
-          <YaTengoCuenta slug={slug} abierto={abierto} ocupado={ocupado} alCambiar={setYendoAGoogle} />
+          <YaTengoCuenta ingresoEnApp={ingresoEnApp} slug={slug} abierto={abierto} ocupado={ocupado} alCambiar={setYendoAGoogle} />
         </form>
       </DialogContent>
     </Dialog>

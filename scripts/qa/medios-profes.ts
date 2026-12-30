@@ -134,7 +134,15 @@ async function webp(pagina, destino, { clip, calidad = 80, ancho = 1280 } = {}) 
     out = await sharp(buf).resize({ width: Math.min(meta.width, ancho) }).webp({ quality: q, effort: 6 }).toBuffer()
   }
   await sharp(out).toFile(destino)
+  await variantes(destino)
   log(`${path.basename(destino)}: ${(out.length / 1024).toFixed(0)} KB (calidad ${q})`)
+}
+
+/** L60-2 · Las versiones de 640 y 960 que ofrece el `srcSet` de /profes, a partir de la captura ya guardada. */
+async function variantes(destino) {
+  for (const ancho of [640, 960]) {
+    await sharp(destino).resize({ width: ancho }).webp({ quality: 80, effort: 6 }).toFile(destino.replace('.webp', `-${ancho}.webp`))
+  }
 }
 
 /** Crea la materia por el asistente (plan oficial de Matemática, 2.º año de secundaria). */
@@ -439,6 +447,7 @@ async function finalizar(marcas, videoCrudo) {
   log('Hoy completa', meta.width, meta.height)
   const alto = Math.min(meta.height, Number(process.env.AU1_ALTO_HOY ?? 1100))
   await sharp(completa).extract({ left: 0, top: 0, width: meta.width, height: alto }).resize({ width: 1280 }).webp({ quality: 80, effort: 6 }).toFile(path.join(SALIDA, 'para-hoy.webp'))
+  await variantes(path.join(SALIDA, 'para-hoy.webp'))
   log('para-hoy.webp', (statSync(path.join(SALIDA, 'para-hoy.webp')).size / 1024).toFixed(0), 'KB')
 
   const mp4 = path.join(SALIDA, 'reel.mp4')

@@ -25,6 +25,7 @@ import { pedidoDelCursoSinPlan } from '@/lib/plan-del-curso-server'
 import { pedidoParaElRegistro } from '@/lib/materia-del-registro-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { getViewer } from '@/lib/auth-session'
+import { materiasPropiasDelPedido } from '@/lib/revancha-sin-materia-server'
 import { liberarPracticaExtra, marcarPracticaExtraGenerada, paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso, simulacrosDeHoy } from '@/lib/autodidacta-server'
@@ -172,13 +173,7 @@ export async function POST(req: Request) {
       // COM5 · Con el tope del básico prendido, el invitado del portal también lo tiene (C287); sin él, no tiene ningún tope.
       const basico = acceso.acceso.basico
       if ((!delPortal || basico) && !puedeGenerar(acceso.acceso, tipo)) {
-        // El simulacro es del pase: va con el 402 de siempre. El diagnóstico y la práctica, con el motivo y el día en que se renueva.
-        if (basico && tipo !== 'simulacro') {
-          const renueva = fechaLargaDeDiaAR(basico.renuevaEl)
-          const error = tipo === 'diagnostico' ? AUTODIDACTA.topeDelBasico.diagnostico(basico.cupo.diagnostico, renueva) : AUTODIDACTA.topeDelBasico.practica(basico.cupo.practica, renueva)
-          return Response.json({ questions: [], error, pase: true, motivo: 'tope_basico', renuevaEl: basico.renuevaEl }, { status: 402 })
-        }
-        return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
+        return rechazoSinCupo(acceso.acceso.basico, tipo)
       }
       // L59 (K1): durante el piloto, 2 simulacros por día y por cuenta. Antes del guard: al tope no se le pide nada a la IA.
       if (tipo === 'simulacro' && pilotoVigente(process.env, new Date())) {
@@ -193,6 +188,18 @@ export async function POST(req: Request) {
       paseVigenteDeLaCuenta = acceso.acceso.pase !== null
       // L59 (K3): sin pase no hay respuesta corta, en la IA ni en el banco.
       if (!paseVigenteDeLaCuenta) params = { ...params, soloTipos: TIPOS_SIN_PASE }
+    }
+  }
+
+  // ux63-a: la revancha pide sin materia. Si es de una materia propia de «Me preparo solo» sin cupo, no se genera.
+  if (!params.teacherProgramId && viewer && !viewer.isGuest) {
+    const propias = await materiasPropiasDelPedido(viewer.id, params.subject, params.topics)
+    if (propias.length > 0) {
+      const accesos = await Promise.all(propias.map((id) => accesoParaGenerar(viewer.id, id)))
+      if (accesos.every((a) => a.personal && !a.ajena && !puedeGenerar(a.acceso, 'practica'))) {
+        const primero = accesos[0]
+        return rechazoSinCupo(primero.personal && !primero.ajena ? primero.acceso.basico : undefined, 'practica')
+      }
     }
   }
 
@@ -343,6 +350,16 @@ export async function POST(req: Request) {
       { status: 502 }
     )
   }
+}
+
+/** El 402 de una materia de «Me preparo solo» sin cupo. El simulacro es del pase: va con el de siempre. */
+function rechazoSinCupo(basico: Parameters<typeof puedeGenerar>[0]['basico'], tipo: TipoDeResultado): Response {
+  if (basico && tipo !== 'simulacro') {
+    const renueva = fechaLargaDeDiaAR(basico.renuevaEl)
+    const error = tipo === 'diagnostico' ? AUTODIDACTA.topeDelBasico.diagnostico(basico.cupo.diagnostico, renueva) : AUTODIDACTA.topeDelBasico.practica(basico.cupo.practica, renueva)
+    return Response.json({ questions: [], error, pase: true, motivo: 'tope_basico', renuevaEl: basico.renuevaEl }, { status: 402 })
+  }
+  return Response.json({ questions: [], error: AUTODIDACTA.paseNecesario, pase: true }, { status: 402 })
 }
 
 /**

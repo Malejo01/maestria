@@ -153,8 +153,9 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       )}
       {resumen && !cobro && <p className="cuerpo-s text-flojo">{T.sinPrecio}</p>}
 
-      {/* L59 (K16): sin precio no hay nada que descontar: no se pide código. */}
-      {!sinPrecio && (
+      {/* L59 (K16): sin precio no hay nada que descontar: no se pide código. El pase sí: un código del 100 % lo canjea.
+          LS358: si ya se mandó un código y no sirvió, el campo se queda con el motivo (si no, desaparecería sin decir por qué). */}
+      {(!sinPrecio || pedido.plan === 'pase_alumno' || resumen?.codigo?.ok === false) && (
       <form onSubmit={aplicar} className="flex flex-col gap-1">
         {/* LS130b · Un `label` es inline: dentro de un contenedor flex-col se estiraría a todo el ancho (y mediría 4 px más). `self-start` lo deja del tamaño de su texto, como antes. */}
         <label htmlFor="codigo" className="cuerpo-s self-start font-semibold text-texto">

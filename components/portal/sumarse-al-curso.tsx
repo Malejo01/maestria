@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { EntrarPorEmail, GoogleNoAbre } from '@/components/entrada/ingreso-en-app'
+import { linkAlIngreso, type IngresoEnApp } from '@/lib/app-de-meta'
 import { PreguntaDelTraspaso, marcaVale } from '@/components/alumno/pregunta-del-traspaso'
 import { useEntrarConGoogle } from '@/hooks/use-entrar-con-google'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
@@ -30,7 +32,9 @@ export function SumarseAlCurso({
   materiaId,
   cursoAnterior,
   conPortal = false,
+  ingresoEnApp = null,
 }: {
+  ingresoEnApp?: IngresoEnApp
   slug: string
   token: string
   curso: string
@@ -127,9 +131,14 @@ export function SumarseAlCurso({
         <>
           <h1 id={idTitulo} className="titulo-m break-words text-texto">{T.sumarse.invitadoTitulo(curso, materia)}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
-          <Boton variante="principal" disabled={google.abriendo} onClick={google.entrar}>
-            {google.abriendo ? INGRESO.abriendoGoogle : T.sumarse.entrar}
-          </Boton>
+          {ingresoEnApp && <GoogleNoAbre />}
+          {ingresoEnApp === 'con-email' ? (
+            <EntrarPorEmail href={linkAlIngreso(`/i/${slug}/c/${token}`)} />
+          ) : (
+            <Boton variante="principal" disabled={google.abriendo} onClick={google.entrar}>
+              {google.abriendo ? INGRESO.abriendoGoogle : T.sumarse.entrar}
+            </Boton>
+          )}
           {google.sinRed && <p role="alert" className="cuerpo-s text-flojo">{PORTAL.errores.sinRed}</p>}
           {conPortal && (
             <Link href={`/i/${slug}`} className="flex min-h-11 w-fit items-center rounded-sm cuerpo-s font-semibold text-accion hover:text-accion-hover">
