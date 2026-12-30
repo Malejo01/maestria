@@ -40,12 +40,15 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
   let cortasDisponibles = true
   try {
     cortas = await cortasParaRevisar(teacher.id, filtro)
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'app/(app)/teacher/correcciones', operation: 'cortas' })
     cortasDisponibles = false
   }
   const claveDelFiltro = filtro ? `${filtro.alumnoId}|${filtro.asignacionId}` : 'todas'
   let delAlumno: Awaited<ReturnType<typeof intentosDelAlumnoEnLaTarea>> | null = null
   let erradas: PreguntaErrada[] = []
+  // EQJ4 · «No hay respuestas para mirar» solo si se pudo leer.
+  let falloDeLectura = false
   let repaso: Awaited<ReturnType<typeof repasoDeLaTarea>> = null
   // L15-a · Sin el nombre (de otra docente, o no se pudo leer) no se muestra nada. Cada caso dice lo suyo.
   let soloAlumno: { nombre: string | null; fallo: boolean } | null = null
@@ -69,8 +72,14 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
       // CE7a · Solo lectura; si esta lectura falla, lo demás sigue andando.
       // CO3 · Con el cuestionario de la docente (si es suyo y tiene materia) cada errada puede llevar su clave; si falla, sin repaso.
       repaso = await repasoDeLaTarea(teacher.id, filtro.asignacionId).catch(() => null)
-      erradas = await preguntasErradasDelAlumno(teacher.id, filtro, repaso).catch(() => [])
-    } catch {
+      erradas = await preguntasErradasDelAlumno(teacher.id, filtro, repaso).catch((error) => {
+        captureRouteFailure(error, { endpoint: 'app/(app)/teacher/correcciones', operation: 'erradas' })
+        falloDeLectura = true
+        return []
+      })
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: 'app/(app)/teacher/correcciones', operation: 'intentos-del-alumno' })
+      falloDeLectura = true
       delAlumno = { intentos: new Set(), alumno: null, tarea: null }
       cortas = []
       ensayos = []
@@ -102,7 +111,7 @@ export default async function CorreccionesPage({ searchParams }: { searchParams?
         <h1 className="titulo-l text-texto">{soloRespuestasDe ? ENSAYO.correcciones.tituloDe(soloRespuestasDe) : ENSAYO.correcciones.titulo}</h1>
         {!sinLargas && <p className="cuerpo-s text-texto-suave">{ENSAYO.correcciones.detalle}</p>}
       </header>
-      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} erradas={agruparErradas(erradas).length} fichaHref={ficha?.href} />}
+      {filtro && delAlumno && <FiltroDeRevision alumno={delAlumno.alumno} tarea={delAlumno.tarea} hayAlgo={hayAlgo} falloDeLectura={falloDeLectura} erradas={agruparErradas(erradas).length} fichaHref={ficha?.href} />}
       {soloAlumno && <FiltroDeAlumno alumno={soloAlumno.nombre} hayPendiente={hayPendiente} falloDeLectura={soloAlumno.fallo} sinSaber={!disponible || !cortasDisponibles} fichaHref={ficha?.href} />}
       {conAnclas && <AnclasDeCorrecciones largas={largasALaVista} cortas={cortasALaVista} />}
       {/* EQB38.1: con filtro y sin largas no se arma la sección: lo primero son las cortas. EQB38.1b: si las largas no están disponibles, el aviso sigue. */}

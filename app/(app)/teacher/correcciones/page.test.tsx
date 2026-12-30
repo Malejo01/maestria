@@ -8,7 +8,7 @@ vi.mock('@/lib/correcciones-server', () => ({ ensayosParaCorregir: m.ensayos }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({ cortasParaRevisar: m.cortas }))
 vi.mock('@/components/docente/correcciones', () => ({ Correcciones: ({ tareaInicial }: { tareaInicial?: string }) => <div>lista-de-largas{tareaInicial ? ` tarea-${tareaInicial}` : ''}</div> }))
 vi.mock('@/components/docente/cortas-para-revisar', () => ({ CortasParaRevisar: ({ disponible, tareaInicial }: { disponible?: boolean; tareaInicial?: string }) => <div>lista-de-cortas{disponible === false && ' sin-lectura'}{tareaInicial ? ` cortas-de-${tareaInicial}` : ''}</div> }))
-vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeAlumno: ({ alumno, hayPendiente, falloDeLectura }: { alumno: string | null; hayPendiente: boolean; falloDeLectura?: boolean }) => <div>{`de:${alumno}:${falloDeLectura ? 'fallo' : hayPendiente ? 'pendiente' : 'al-dia'}`}</div>, FiltroDeRevision: ({ hayAlgo }: { hayAlgo: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}</div> }))
+vi.mock('@/components/docente/filtro-de-revision', () => ({ FiltroDeAlumno: ({ alumno, hayPendiente, falloDeLectura }: { alumno: string | null; hayPendiente: boolean; falloDeLectura?: boolean }) => <div>{`de:${alumno}:${falloDeLectura ? 'fallo' : hayPendiente ? 'pendiente' : 'al-dia'}`}</div>, FiltroDeRevision: ({ hayAlgo, falloDeLectura }: { hayAlgo: boolean; falloDeLectura?: boolean }) => <div>{hayAlgo ? 'hay-algo' : 'nada'}{falloDeLectura && ' sin-poder-leer'}</div> }))
 vi.mock('@/components/docente/preguntas-erradas', () => ({ PreguntasErradas: () => null }))
 vi.mock('@/components/docente/pestanas-de-tareas', () => ({ PestanasDeTareas: () => null }))
 vi.mock('@/lib/revision-del-alumno-server', () => ({
@@ -137,6 +137,7 @@ describe('L15-a · con solo ?alumno=', () => {
     expect(m.erradas).not.toHaveBeenCalled()
   })
   it('un alumno de otro docente: nada, sin error y sin datos', async () => {
+    m.capturar.mockClear()
     m.nombre.mockResolvedValueOnce(null)
     const html = await pagina({ alumno: 'ajeno' })
     expect(html).toContain('de:null:al-dia')
@@ -231,4 +232,18 @@ describe('L27 · C444 · el título no engaña', () => {
     expect(h1(await pagina({ alumno: 'nadia' }))).toBe(ENSAYO.correcciones.titulo)
     expect(h1(await pagina({}))).toBe(ENSAYO.correcciones.titulo)
   })
+})
+
+describe('EQJ4 · un alumno en una tarea y una lectura que falla', () => {
+  const pagina = async () => renderToStaticMarkup(await CorreccionesPage({ searchParams: Promise.resolve({ alumno: 'nadia', tarea: '77' }) }))
+  it.each([
+    ['los intentos', m.intentos, 'intentos-del-alumno'],
+    ['lo que erró', m.erradas, 'erradas'],
+  ])('si fallan %s, lo dice y queda registrado', async (_que, lectura, operation) => {
+    const error = new Error('caída')
+    lectura.mockRejectedValueOnce(error)
+    expect(await pagina()).toContain('sin-poder-leer')
+    expect(m.capturar).toHaveBeenLastCalledWith(error, { endpoint: 'app/(app)/teacher/correcciones', operation })
+  })
+  it('sin fallas, no', async () => expect(await pagina()).not.toContain('sin-poder-leer'))
 })

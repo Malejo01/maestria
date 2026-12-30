@@ -275,6 +275,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         return []
       }),
       // EQB4.2: la mejor nota de cada alumno en cada tarea, para el CSV de notas del grupo (una sola consulta, sin las prácticas extra).
+      // EQJ4 · Si falla, falla la pantalla y ofrece reintentar: con una lista vacía, el CSV salía sin las notas y sin avisar.
       sql`
         SELECT x.user_id, x.assignment_id, MAX(x.score) FILTER (WHERE x.total_questions > COALESCE(x.ungraded_answers, 0)) AS mejor,
                COUNT(*) FILTER (WHERE x.passed)::int AS aprobados,
@@ -288,10 +289,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           AND x.assignment_id IS NOT NULL
           AND (to_jsonb(x) ->> 'practica_extra_id') IS NULL
         GROUP BY x.user_id, x.assignment_id
-      `.catch((error: unknown) => {
-        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'notas-por-tarea' })
-        return []
-      }),
+      `,
     ])
     const notasPorAlumno = notasPorTareaDeAlumno(notasRows as FilaDeNotaPorTarea[])
     const porCorregir = porCorregirPorTareaDeAlumno(notasRows as FilaDeNotaPorTarea[])

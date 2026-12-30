@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 /** EQB4.2 · La planilla del grupo trae la mejor nota de cada alumno por tarea, con una sola consulta. */
 const consultas: string[] = []
+let fallanLasNotas = false
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: vi.fn(async () => ({ id: 'irina', email: 'i@x' })) }))
 vi.mock('@/lib/classrooms-server', () => ({
@@ -25,6 +26,7 @@ vi.mock('@/lib/db', () => ({
       ])
     }
     if (texto.includes('GROUP BY x.user_id, x.assignment_id')) {
+      if (fallanLasNotas) return Promise.reject(new Error('caída'))
       return Promise.resolve([
         { user_id: 'ana', assignment_id: 10, mejor: '8.5' },
         { user_id: 'ana', assignment_id: 11, mejor: 6, sin_calificar: 2 },
@@ -67,6 +69,16 @@ describe('report · lo que falta corregir por tarea (EQB39.2)', () => {
     expect(students[0].porCorregirPorTarea).toEqual({ '11': 2 })
     expect(students[1]).not.toHaveProperty('porCorregirPorTarea')
     expect(consultas.filter((c) => c.includes('AS sin_calificar'))).toHaveLength(1)
+  })
+})
+
+describe('report · EQJ4', () => {
+  it('si no se pueden leer las notas, contesta error: nunca una planilla sin notas', async () => {
+    fallanLasNotas = true
+    const res = await GET(new Request('http://x'), { params: Promise.resolve({ id: '4' }) })
+    fallanLasNotas = false
+    expect(res.status).toBe(500)
+    expect(await res.json()).not.toHaveProperty('students')
   })
 })
 
