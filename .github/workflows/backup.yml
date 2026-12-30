@@ -16,6 +16,12 @@ on:
         required: false
         default: '30'
 
+# Sin `issues: write`, el paso «Abrir issue si falló» da 403 y nadie se entera:
+# así pasaron 30 noches sin respaldo (30/11 al 30/12/2026).
+permissions:
+  contents: read
+  issues: write
+
 # Dos corridas simultáneas se pisarían al podar los backups viejos.
 concurrency:
   group: db-backup
