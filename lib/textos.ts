@@ -242,7 +242,7 @@ export const TRASPASO_COMPARTIDO = {
 } as const
 
 export const INVITADO = {
-  aviso: 'Estás como invitado. Creá tu cuenta para no perder tu progreso.',
+  aviso: 'Estás como invitado. Con tu cuenta entrás desde cualquier celular.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',
   crearCuenta: 'Crear mi cuenta',
   /** Nombre de la franja, para que el aviso quede dentro de un punto de referencia. */
@@ -3304,6 +3304,8 @@ export const MI_PROGRESO = {
   bien: 'Bien',
   mal: 'Mal',
   tuRespuesta: 'Tu respuesta:',
+  /** EQF7 · La tarea deja otro intento: el servidor no manda la correcta. */
+  correctaMasTarde: 'Como te quedan intentos, las respuestas correctas todavía no se muestran acá.',
   correcta: 'Correcta:',
   sinDetalles: 'No se pudieron cargar los detalles.',
   cargandoDetalles: 'Buscando tus respuestas…',
@@ -6792,8 +6794,10 @@ export const PRACTICA_SIN_CUENTA = {
     erro: 'No es esa.',
     laRespuesta: 'La respuesta era:',
     resultado: (aciertos: number, total: number) => `Acertaste ${aciertos} de ${total}.`,
-    cierre: 'Así se ve una tarea. Creá tu cuenta para armar las tuyas.',
-    crearCuenta: 'Crear mi cuenta',
+    /** EQF7 · Acá llega tanto la docente como quien estudia. */
+    cierre: 'Así se ve una tarea. ¿Para qué querés tu cuenta?',
+    paraEnsenar: 'Para armar tareas',
+    paraEstudiar: 'Para practicar yo',
     otroNivel: 'Probar otro nivel',
     volver: 'Volver al inicio',
     sinGuardar: 'Es una muestra fija: no se guarda nada.',
@@ -6966,7 +6970,12 @@ export const NOMBRE_REPETIDO = {
     detalle: (nombre: string, v: Vocabulario = vocabularioDe(null)) => `Ya hay alguien que se llama ${nombre} ${v('en este grupo')}.`,
     soyYo: 'Soy yo',
     soyOtra: 'Soy otra persona',
-    pediElLink: 'Pedile a tu profe tu link personal. Con ese link entrás a tu cuenta de siempre, con tus tareas y tu progreso.',
+    /** EQF7 · Primero lo que puede hacer solo: el que abre el link desde WhatsApp cae en otro navegador. */
+    pediElLink: 'Si entraste desde otro celular o navegador, abrí el link ahí y seguís donde estabas. Si no podés, pedile a tu profe tu link personal: con ese entrás a tus tareas y tu progreso.',
+    copiarPedido: 'Copiar el mensaje para tu profe',
+    copiado: 'Copiado. Pegalo en el chat con tu profe.',
+    noSeCopio: 'No se pudo copiar. Escribile a tu profe que necesitás tu link personal.',
+    pedido: (nombre: string, grupo: string) => `Hola, soy ${nombre}. ¿Me pasás mi link personal de MaestrIA para volver a entrar a ${grupo}?`,
     volver: 'Volver',
   },
   docente: {
@@ -9411,8 +9420,10 @@ export const PANTALLA_DE_RESULTADOS = {
   buenTrabajo: {
     titulo: (esPrimario: boolean) => (esPrimario ? 'Muy bien hecho' : 'Buen trabajo'),
     subtitulo: (esPrimario: boolean) =>
-      esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
+      esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Mirá abajo las que te salieron mal.',
   },
+  /** EQF7 · Los temas con menos de la mitad bien (`lib/temas-que-costaron.ts`). */
+  teCosto: (temas: readonly string[]) => `Lo que más te costó: ${temas.join(' y ')}.`,
   excelente: {
     titulo: (esPrimario: boolean) => (esPrimario ? 'Espectacular' : 'Excelente trabajo'),
     subtitulo: (esPrimario: boolean) => (esPrimario ? 'Dominaste este cuestionario por completo.' : '¡Te salió muy bien!'),

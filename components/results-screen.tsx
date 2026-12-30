@@ -9,6 +9,7 @@ import { SESION_VENCIDA, MI_PROGRESO, NOTA_PARCIAL, AUTODIDACTA, ENSAYO, ESPERAN
 import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, esResultadoBajo, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno, nombreDeTemaParaAlumno } from '@/lib/tema-corto'
+import { temasQueCostaron } from '@/lib/temas-que-costaron'
 import { esPruebaDeLaDocente, revanchaPermitida } from '@/lib/revancha'
 import { claveDelEnvio, enviarResultado, envioRecordado } from '@/lib/envio-autodidacta'
 import { notaSola } from '@/lib/nota'
@@ -708,16 +709,17 @@ export function ResultsScreen() {
       const { titulo: t, subtitulo } = NOTA_PARCIAL.encabezado
       return { title: t, subtitle: subtitulo }
     }
+    const costaron = temasQueCostaron(results.correctAnswers, results.incorrectAnswers)
     if (!aprueba(results.score)) {
       return {
         title: PR.aSeguirPracticando.titulo(isPrimario),
-        subtitle: PR.aSeguirPracticando.subtitulo(isPrimario),
+        subtitle: costaron.length > 0 ? PR.teCosto(costaron) : PR.aSeguirPracticando.subtitulo(isPrimario),
       }
     }
     if (results.score < 9) {
       return {
         title: PR.buenTrabajo.titulo(isPrimario),
-        subtitle: PR.buenTrabajo.subtitulo(isPrimario),
+        subtitle: costaron.length > 0 ? PR.teCosto(costaron) : PR.buenTrabajo.subtitulo(isPrimario),
       }
     }
     return {

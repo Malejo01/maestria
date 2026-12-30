@@ -54,8 +54,9 @@ describe('CuestionarioDeMuestra', () => {
 
     expect(screen.getByText(T.resultado(5, 5))).toBeTruthy()
     expect(screen.getByText(T.cierre)).toBeTruthy()
-    const crear = screen.getByRole('link', { name: T.crearCuenta })
-    expect(crear.getAttribute('href')).toBe('/sign-in?rol=docente')
+    // EQF7: quien estudia no cae en el ingreso de docentes.
+    expect(screen.getByRole('link', { name: T.paraEnsenar }).getAttribute('href')).toBe('/sign-in?rol=docente')
+    expect(screen.getByRole('link', { name: T.paraEstudiar }).getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=%2Fautodidacta')
     expect(pedido).not.toHaveBeenCalled()
   })
 

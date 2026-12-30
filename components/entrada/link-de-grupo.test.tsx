@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import { LinkDeGrupo } from './link-de-grupo'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
-import { ENTRADA, GRUPO } from '@/lib/textos'
+import { ENTRADA, GRUPO, NOMBRE_REPETIDO } from '@/lib/textos'
 
 const inicial = {
   ok: true,
@@ -378,5 +378,23 @@ describe('LinkDeGrupo · EQF5', () => {
     render(<LinkDeGrupo codigo="ABC234" inicial={{ ...cerrado, eraParte: true } as ResultadoVistaDelGrupo} />)
     expect(screen.queryByText(GRUPO.cerradoQueHacer)).toBeNull()
     expect(screen.getByText(GRUPO.cerradoEraParte)).toBeTruthy()
+  })
+})
+
+describe('LinkDeGrupo · EQF7 · «Soy yo» desde otro navegador', () => {
+  it('dice cómo seguir solo y copia el mensaje para su profe; si no se puede copiar, lo dice', async () => {
+    const usuario = userEvent.setup()
+    const copiar = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('no'))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ nombreRepetido: true }), { status: 409 })))
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    await usuario.type(screen.getByRole('textbox'), 'Ana Paz')
+    await usuario.click(screen.getByRole('button', { name: GRUPO.entrar }))
+    await usuario.click(await screen.findByRole('button', { name: NOMBRE_REPETIDO.alumno.soyYo }))
+    expect(screen.getByText(NOMBRE_REPETIDO.alumno.pediElLink)).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: NOMBRE_REPETIDO.alumno.copiarPedido }))
+    expect(copiar.mock.calls[0][0]).toBe('Hola, soy Ana Paz. ¿Me pasás mi link personal de MaestrIA para volver a entrar a Matemática (4.º A)?')
+    expect(await screen.findByText(NOMBRE_REPETIDO.alumno.copiado)).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: NOMBRE_REPETIDO.alumno.copiarPedido }))
+    expect(await screen.findByText(NOMBRE_REPETIDO.alumno.noSeCopio)).toBeTruthy()
   })
 })

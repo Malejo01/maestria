@@ -7,6 +7,7 @@ import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { Boton } from '@/components/sistema/boton'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@/lib/answer-grading'
 import { PREGUNTAS_DE_MUESTRA, type NivelDeMuestra } from '@/lib/muestra'
+import { DESTINO_DEL_CAMINO } from '@/lib/portada'
 import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
@@ -92,9 +93,12 @@ export function CuestionarioDeMuestra({ nivel }: { nivel: NivelDeMuestra }) {
           {T.resultado(aciertos, preguntas.length)}
         </h1>
         <p className="cuerpo text-texto">{T.cierre}</p>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <Boton asChild>
-            <Link href="/sign-in?rol=docente">{T.crearCuenta}</Link>
+            <Link href="/sign-in?rol=docente">{T.paraEnsenar}</Link>
+          </Boton>
+          <Boton asChild>
+            <Link href={DESTINO_DEL_CAMINO.examen}>{T.paraEstudiar}</Link>
           </Boton>
           <Boton asChild variante="secundario">
             <Link href="/probar">{T.otroNivel}</Link>

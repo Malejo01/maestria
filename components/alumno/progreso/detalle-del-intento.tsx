@@ -62,7 +62,21 @@ export function DetalleDelIntento({
   }
   if (!respuestas) return <p className="cuerpo-s py-2 text-center text-texto-suave">{MI_PROGRESO.sinDetalles}</p>
 
+  // EQF7 · Una errada sin la correcta: la tarea deja otro intento (lib/intento-del-alumno-server.ts). Se dice una vez, arriba.
+  const faltaLaCorrecta =
+    !esPractica &&
+    respuestas.some(
+      (r) =>
+        !r.is_correct &&
+        r.answer_payload?.noCuenta !== true &&
+        !esEnsayoGuardado(r.question_type, r.answer_payload) &&
+        !(r.question_type === 'short_answer' && estadoDeLaCorta(r.answer_payload, r.is_correct) === 'sin-calificar') &&
+        formatAttemptAnswerText(r, 'correct') === '',
+    )
+
   return (
+    <>
+    {faltaLaCorrecta && <p className="nota mb-3 text-texto-suave" data-correcta-mas-tarde="">{MI_PROGRESO.correctaMasTarde}</p>}
     <ol role="list" className="flex flex-col gap-3">
       {respuestas.map((respuesta, i) => {
         // AL0: vacía cuando la clave no viene: ni «Correcta:» ni explicación (la IA la diría).
@@ -153,6 +167,7 @@ export function DetalleDelIntento({
         )
       })}
     </ol>
+    </>
   )
 }
 

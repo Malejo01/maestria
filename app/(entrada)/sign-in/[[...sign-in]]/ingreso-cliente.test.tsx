@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { signIn } from 'next-auth/react'
 import { IngresoCliente } from './ingreso-cliente'
+import { vieneDePreparar } from '@/lib/codigo-del-link'
 import { INGRESO, INSTITUCION } from '@/lib/textos'
 
 let busqueda = ''
@@ -10,6 +12,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(busqueda),
 }))
+vi.mock('@/lib/hay-conexion-para-entrar', () => ({ hayConexionParaEntrar: async () => true }))
 vi.mock('next-auth/react', () => ({ signIn: vi.fn(), useSession: () => ({ status: 'unauthenticated' }) }))
 
 afterEach(() => {
@@ -100,5 +103,25 @@ describe('/sign-in · L37 (C516) la invitación a un instituto', () => {
     busqueda = 'callbackUrl=%2Fteacher'
     render(<IngresoCliente conEmail />)
     expect(screen.queryByText(INSTITUCION.unirse.sinSesion)).toBeNull()
+  })
+})
+
+describe('EQF7 · «Armar mi plan» de la portada', () => {
+  const entrar = async (query: string) => {
+    busqueda = query
+    window.localStorage.clear()
+    vi.mocked(signIn).mockClear()
+    render(<IngresoCliente conEmail={false} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: INGRESO.conGoogle }))
+    await waitFor(() => expect(signIn).toHaveBeenCalledTimes(1))
+    return vieneDePreparar(window.localStorage)
+  }
+  it('quien va a prepararse solo tiene la bienvenida corta', async () => {
+    expect(await entrar('rol=alumno&callbackUrl=%2Fautodidacta')).toBe(true)
+  })
+  it('un docente, u otro destino, la de siempre', async () => {
+    expect(await entrar('rol=docente&callbackUrl=%2Fautodidacta')).toBe(false)
+    cleanup()
+    expect(await entrar('rol=alumno&callbackUrl=%2Faulas')).toBe(false)
   })
 })

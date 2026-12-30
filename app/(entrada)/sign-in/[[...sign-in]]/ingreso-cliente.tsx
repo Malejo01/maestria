@@ -17,7 +17,7 @@ import {
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
 import { IngresoConEmail, type PasoDeIngresoConEmail } from '@/components/entrada/ingreso-con-email'
-import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
+import { almacenLocal, olvidarVieneDePreparar, recordarVieneDePreparar } from '@/lib/codigo-del-link'
 import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
 import { safeCallbackUrl } from '@/lib/safe-callback-url'
@@ -76,12 +76,15 @@ function Ingreso({
 }) {
   const router = useRouter()
   const { status } = useSession()
+  // EQF7 · «Armar mi plan» de la portada: no tiene profe ni código, así que la bienvenida es la corta, la de /preparar.
+  const sePreparaSolo = rol !== 'docente' && /^\/autodidacta(?:[/?#]|$)/.test(callbackUrl)
   const { entrar: entrarConGoogle, abriendo, sinRed } = useEntrarConGoogle(callbackUrl, () => {
     // El rol tiene que sobrevivir a la ida y vuelta a Google: la bienvenida lo
     // lee al volver y no pregunta de nuevo. Ver lib/rol-elegido.ts.
     if (rol) guardarRolElegido(rol)
     // Quien entra por acá no viene de /preparar: la marca de otro alumno no le toca.
-    olvidarVieneDePreparar(almacenLocal())
+    if (sePreparaSolo) recordarVieneDePreparar(almacenLocal())
+    else olvidarVieneDePreparar(almacenLocal())
   })
   // LS118d: el error viene del servidor y ya está dibujado al cargar; un role="alert" que no aparece después del primer dibujo
   // puede no anunciarse. El foco al montar sí lo hace leer, no mueve nada en pantalla y el aviso queda antes del botón de Google en el orden de Tab.
@@ -138,6 +141,7 @@ function Ingreso({
             alCambiarDePaso={setPasoDelEmail}
             alEntrar={() => {
               if (rol) guardarRolElegido(rol)
+              if (sePreparaSolo) recordarVieneDePreparar(almacenLocal())
             }}
           />
         </>

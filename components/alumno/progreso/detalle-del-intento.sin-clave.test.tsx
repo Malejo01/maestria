@@ -6,6 +6,7 @@ import type { AttemptAnswer, QuizAttempt } from '@/lib/types'
 import { DetalleDelIntento } from './detalle-del-intento'
 import { IntentoDelInvitado } from './intento-del-invitado'
 import { formatAttemptAnswerText } from './texto-de-respuesta'
+import { MI_PROGRESO } from '@/lib/textos'
 
 /** EQB33.1b · AL0: sin la clave (quedan intentos) no se dibuja «Correcta:» ni se ofrece explicar el error. */
 afterEach(cleanup)
@@ -32,6 +33,7 @@ describe.each(QUIENES)('%s', (_quien, dibujar) => {
   it.each(CASOS)('%s con clave: muestra la correcta', (_tipo, respuesta, correcta) => {
     dibujar(respuesta)
     expect(screen.getByText(/^Correcta:/).textContent).toContain(correcta)
+    expect(screen.queryByText(MI_PROGRESO.correctaMasTarde)).toBeNull()
     // La corta nunca ofrece explicación.
     expect(screen.queryByRole('button', { name: /Explic/i }) !== null).toBe(respuesta.question_type !== 'short_answer')
   })
@@ -42,6 +44,7 @@ describe.each(QUIENES)('%s', (_quien, dibujar) => {
     dibujar(sinClave)
     expect(screen.getByText(/^Tu respuesta/)).toBeTruthy()
     expect(screen.queryByText(/Correcta:/)).toBeNull()
+    expect(screen.getByText(MI_PROGRESO.correctaMasTarde)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Explic/i })).toBeNull()
   })
 })

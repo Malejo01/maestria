@@ -75,6 +75,34 @@ function enviarLoPendiente(cola: ColaDeGuardado, viewerId: string): Promise<Envi
   })
 }
 
+/** EQF7 · El mensaje para pedirle el link personal a su profe, listo para pegar. */
+function CopiarElPedido({ mensaje }: { mensaje: string }) {
+  const [estado, setEstado] = useState<'nada' | 'copiado' | 'fallo'>('nada')
+  const T = NOMBRE_REPETIDO.alumno
+  return (
+    <>
+      <Boton
+        ancho
+        variante="secundario"
+        className="mt-3"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(mensaje)
+            setEstado('copiado')
+          } catch {
+            setEstado('fallo')
+          }
+        }}
+      >
+        {T.copiarPedido}
+      </Boton>
+      <p role="status" className="nota mt-2 text-texto-suave empty:sr-only">
+        {estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSeCopio : ''}
+      </p>
+    </>
+  )
+}
+
 /**
  * EQC6.1 · Un celular, dos alumnos: «¿No sos Ana? Entrar con otro nombre». Primero sale lo que Ana no llegó a enviar;
  * después se borra su cookie (no sus datos) y lo que el aparato recuerda sin decir de quién es, y la página se carga de cero.
@@ -487,6 +515,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                   <p className="cuerpo-s text-texto" role="status">
                     {NOMBRE_REPETIDO.alumno.pediElLink}
                   </p>
+                  <CopiarElPedido mensaje={NOMBRE_REPETIDO.alumno.pedido(nombreRepetido, `${preview.subject_name} (${preview.name})`)} />
                   <button type="button" className={`${CLASE_ENLACE_ENTRADA} mt-3`} onClick={() => setNombreRepetido(null)}>
                     {NOMBRE_REPETIDO.alumno.volver}
                   </button>
