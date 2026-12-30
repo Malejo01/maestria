@@ -212,8 +212,6 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
   }, [yaCargadas, alCargarPreguntas])
   const minQuestionCount = minimoDeArmar({ vieneDelRepaso, vieneDelBanco, llegaron: llegadasDelRepaso, pedidas: pedidasDelRepaso })
   const parsedQuestionCount = Number(questionCountValue)
-  // L66 · Con el tope, una tarea armada solo con preguntas del banco no gasta nada: con las suficientes elegidas, el diálogo se abre.
-  const frenoAlGenerar = frenoPorVencido?.plan.motivo === 'tope_cuestionarios' && bancoElegidas.size >= minQuestionCount ? null : frenoPorVencido
   const isQuestionCountValid = Number.isInteger(parsedQuestionCount)
     && parsedQuestionCount >= minQuestionCount
     && parsedQuestionCount <= MAX_QUESTION_COUNT
@@ -659,6 +657,11 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
     const base = armadaDelBancoSinTema ? null : cuerpoDeGeneracion({ ...datosDelPedido(mode, 1), topics })
     // CQ7b: con «solo lo cargado» nunca se llama a la IA, falten o no. El modo queda como etiqueta neutra del borrador (el diálogo no pidió enfoque).
     const cuerpo = faltan === 0 || soloLoCargado ? null : { ...base, questionCount: faltan }
+    // L66 · El tope solo frena lo que va a la IA: «Solo del banco», o una mezcla que el banco cubre entera, no gastan nada.
+    if (cuerpo && frenoPorVencido) {
+      setBloqueoPlan(frenoPorVencido)
+      return
+    }
     setRevision({ cuerpo, base, delBanco, mode, topics })
     if (cuerpo) {
       if (materiaRecordada) {
@@ -1159,7 +1162,7 @@ export function SubjectContent({ subject, classroomId, etiqueta, nivelDelTitulo 
       <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-superficie-base border-t-2 border-borde z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
           <Button
-            onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => (frenoAlGenerar ? setBloqueoPlan(frenoAlGenerar) : setShowModeDialog(true))}
+            onClick={bancoEnteroSinIA ? armarConLoDelBanco : () => (frenoPorVencido && frenoPorVencido.plan.motivo !== 'tope_cuestionarios' ? setBloqueoPlan(frenoPorVencido) : setShowModeDialog(true))}
             data-recorrido="cuestionario"
             data-foco-de-limite="generar"
             disabled={isLoading || !listaParaGenerar}

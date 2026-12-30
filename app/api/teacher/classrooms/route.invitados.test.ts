@@ -37,12 +37,13 @@ describe('GET /api/teacher/classrooms (AT3)', () => {
     expect(classrooms[0]).toMatchObject({ member_count: 25, invited_count: 2, student_count: 27 })
     // Un grupo sin invitaciones ni miembros en la lectura: cuenta a los que entraron.
     expect(classrooms[1]).toMatchObject({ member_count: 3, invited_count: 0, student_count: 3 })
+    expect(classrooms[1].sinContarInvitados).toBeUndefined()
   })
 
   it('si falla la lectura de lugares, la tarjeta cuenta sólo a los que entraron', async () => {
     lectura.falla = true
     const { classrooms } = await (await GET()).json()
-    expect(classrooms[0]).toMatchObject({ invited_count: 0, student_count: 25 })
+    expect(classrooms[0]).toMatchObject({ invited_count: 0, student_count: 25, sinContarInvitados: true })
   })
 })
 

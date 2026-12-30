@@ -102,6 +102,7 @@ export async function GET() {
         invited_count: lugares?.porGrupo.get(Number(row.id))?.invitados ?? 0,
         student_count: lugares?.porGrupo.get(Number(row.id))?.total ?? Number(row.member_count ?? 0),
         recibePorLink: !sinLink.has(Number(row.id)),
+        ...(lugares ? {} : { sinContarInvitados: true }),
         new_guests_today: newGuestCounts[index],
         guest_join_limit: guestJoinLimit,
       })),

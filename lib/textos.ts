@@ -3501,7 +3501,7 @@ export const PLAN = {
     /** Borrador L66 · Cuando ya se sabe en qué momento se libera un lugar de la ventana de 30 días. */
     vuelveEl: (dia: string, hora: string) => `Podés armar otra desde el ${dia} a las ${hora}.`,
     /** Borrador L66 · Lo que el tope no frena. */
-    mientrasTanto: 'Mientras tanto podés seguir mandando las tareas que ya armaste, ver cómo les fue y armar otra con preguntas de tu banco.',
+    mientrasTanto: 'Mientras tanto podés seguir mandando las tareas que ya armaste, ver cómo les fue y armar otra eligiendo 5 o más preguntas de tu banco.',
     vencido: (cupoGratis: number) =>
       /* Borrador L52 (C623). */
       `Tu plan venció, así que por ahora no se puede generar, crear materias o grupos, ni sumar alumnos. Con ${contar(cupoGratis, 'alumno', 'alumnos')} o menos, seguís gratis.`,
@@ -10083,6 +10083,8 @@ export const CURSOS_INSTITUTO = {
     invitadoTitulo: (curso: string, materia?: string) => `Sumate al curso «${curso}»${materia ? ` de ${materia}` : ''}`,
     /** Borrador (L28), C451 */
     invitadoDetalle: 'Entrá con Google para sumarte. Tu docente ve tu avance solo si después vos querés.',
+    /** Borrador L66 · Solo si este navegador ya practicó sin cuenta. «Puede»: con otro nombre se pregunta antes (C203). */
+    practicaDeInvitado: 'Al sumarte, lo que practicaste en este navegador puede pasar a tu cuenta. Si el nombre no coincide, primero te preguntamos.',
     entrar: 'Entrar con Google',
     sumarte: (curso: string, docente: string) => `Sumarte a ${curso} con ${docente}`,
     detalle: 'Al sumarte no compartís nada: vas a poder elegir después, desde tu materia, si tu docente ve tu avance. Podés salir del curso cuando quieras.',

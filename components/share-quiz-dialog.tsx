@@ -58,6 +58,8 @@ interface Grupo {
   member_count: number
   /** Miembros más invitados que todavía no entraron: el mismo número que «Alumnos (n)» en la página del curso. */
   student_count?: number
+  /** L66: no se pudo leer a los invitados: `student_count` son solo los que entraron. */
+  sinContarInvitados?: boolean
   /** EQB28.2 · false: el plan gratis no deja entrar alumnos nuevos por este link. */
   recibePorLink?: boolean
 }
@@ -463,11 +465,11 @@ function ShareQuizDialogConEstado({
       setAbreDespues(abre && new Date(abre) > new Date() ? abre : null)
       setMensaje(noRecibe(destino) ? '' : texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
-      setYaAdentro(
-        quien.todoElGrupo
-          ? (destino.student_count ?? destino.member_count) === destino.member_count ? destino.member_count : 0
-          : quien.destinatarios.every((d) => 'userId' in d) ? quien.destinatarios.length : 0,
-      )
+      // Ni con alguno fuera del cupo ni sin haber podido contar a los invitados se afirma que entraron todos.
+      const todosEntraron = quien.todoElGrupo
+        ? !destino.sinContarInvitados && (destino.student_count ?? destino.member_count) === destino.member_count
+        : quien.destinatarios.every((d) => 'userId' in d)
+      setYaAdentro(!todosEntraron || data?.fueraDelCupo ? 0 : quien.todoElGrupo ? destino.member_count : quien.destinatarios.length)
       setFueraDelCupo(data?.fueraDelCupo ?? 0)
       setMandada(true)
       // CG6 · «Mandada a…» de Guardadas al día sin releer. EQB16.2b: vale lo que tenga la lista, aunque `quiz` haya llegado sin el dato

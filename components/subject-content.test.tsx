@@ -75,7 +75,15 @@ vi.mock('@/components/docente/banco-de-preguntas', () => ({
 }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(tienda.query) }))
 vi.mock('./share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
-vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: () => null }))
+vi.mock('@/components/docente/pantalla-de-limite', () => ({
+  DialogoDeLimite: ({ bloqueo, onCerrar }: { bloqueo: { plan: { motivo: string } } | null; onCerrar: () => void }) =>
+    bloqueo ? (
+      <>
+        <p>límite {bloqueo.plan.motivo}</p>
+        <button onClick={onCerrar}>cerrar límite</button>
+      </>
+    ) : null,
+}))
 
 import { SubjectContent } from './subject-content'
 import { olvidarLectura } from '@/lib/pedir-json'
@@ -967,6 +975,42 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     expect(fuenteDeLaRevision().cuerpo).toMatchObject({ questionCount: 10 })
   })
 
+  /** L66 · Con el tope de tareas, lo que se arma solo con el banco no gasta nada: el diálogo se abre y frena solo si va a la IA. */
+  describe('con el tope de tareas del gratis', () => {
+    const entrar = async (cuantas: number) => {
+      olvidarLectura('/api/teacher/plan')
+      conBanco(cuantas)
+      const banco = fetchMock.getMockImplementation()!
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === '/api/teacher/plan'
+          ? { ok: true, status: 200, json: async () => ({ plan: { estado: 'gratis', nivel: 0, cupo: 2, alumnos: 1, cupoGratis: 2, tipo: 'particular', cuestionarios: 10, topeCuestionarios: 10 }, renovar: null }) }
+          : banco(url, init))
+      render(<SubjectContent subject={subject} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'cerrar límite' }))
+      abrir()
+      await esperarLaCuenta()
+    }
+    afterEach(() => olvidarLectura('/api/teacher/plan'))
+
+    it.each([['«Mezcla» que el banco cubre entera', /^Mezcla/], ['«Solo del banco»', /^Solo/]])('%s: abre la revisión sin IA', async (_caso, fuenteDe) => {
+      await entrar(10)
+      elegir(fuenteDe)
+      fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
+      await revisionAbierta()
+      expect(screen.queryByText(/^límite/)).toBeNull()
+      expect(vivo.generar).not.toHaveBeenCalled()
+    })
+
+    it.each([['«Con IA»', 10, /^Con IA/], ['una mezcla con faltantes', 3, /^Mezcla/]])('%s: el límite al elegir el modo, sin generar', async (_caso, cuantas, fuenteDe) => {
+      await entrar(cuantas)
+      elegir(fuenteDe)
+      fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+      expect(screen.getByText('límite tope_cuestionarios')).toBeTruthy()
+      expect(screen.queryByText('revisión abierta')).toBeNull()
+      expect(vivo.generar).not.toHaveBeenCalled()
+    })
+  })
+
   it('un alumno, o una materia de ejemplo, no piden el banco', async () => {
     conBanco(10)
     tienda.rol = 'ALUMNO'
@@ -978,7 +1022,8 @@ describe('SubjectContent · L11-2, el banco del programa al armar', () => {
     render(<SubjectContent subject={{ ...subject, source: 'core', programId: undefined } as unknown as Subject} />)
     abrir()
     await act(async () => { await dejarPasar(400) })
-    expect(fetchMock).not.toHaveBeenCalled()
+    // Solo el banco: el plan se lee igual (y según la caché, o no).
+    expect(llamadas()).not.toContain('/api/teacher/banco-del-programa')
     expect(fuente()).toBeNull()
   })
 })

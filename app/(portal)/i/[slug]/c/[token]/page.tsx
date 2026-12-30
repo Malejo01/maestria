@@ -7,6 +7,7 @@ import { SumarseAlCurso } from '@/components/portal/sumarse-al-curso'
 import { getViewer } from '@/lib/auth-session'
 import { ingresoEnAppDelPedido } from '@/lib/app-de-meta-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { invitadoYaPractico } from '@/lib/practica-de-invitado-server'
 import { cursoCerradoDelLink, materiaDelCursoCerrado } from '@/lib/curso-cerrado-server'
 import { leerPortal, nombreDelPortal } from '@/lib/portal-institucion-server'
 import { cursoAnteriorDe, cursoDelLink, cursosDisponibles, materiaEnElCurso } from '@/lib/cursos-institucion-server'
@@ -79,8 +80,10 @@ export default async function CursoDelInstitutoPage({ params }: { params: Promis
       captureRouteFailure(error, { endpoint: 'portal-del-curso', operation: 'portal-activo' })
     }
   }
+  // L66: en «sin cuenta» nadie está todavía en el curso; solo falta saber si este navegador ya practicó.
+  const conPractica = estado === 'sin_cuenta' && viewer ? await invitadoYaPractico(viewer.id) : false
   const ingresoEnApp = estado === 'sin_cuenta' ? await ingresoEnAppDelPedido() : null
-  return <SumarseAlCurso ingresoEnApp={ingresoEnApp} conPortal={conPortal} slug={slug} token={token} curso={curso.nombre} materia={curso.programa} docente={estado === 'sin_cuenta' ? '' : curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
+  return <SumarseAlCurso ingresoEnApp={ingresoEnApp} conPortal={conPortal} conPractica={conPractica} slug={slug} token={token} curso={curso.nombre} materia={curso.programa} docente={estado === 'sin_cuenta' ? '' : curso.docente} instituto={curso.institucion} estado={materiaId !== null ? 'ya_esta' : estado} materiaId={materiaId} cursoAnterior={cursoAnterior} />
 }
 
 /** El link no sirve. Solo si era de un curso cerrado Y quien mira era de ese curso se lo dice; a cualquier otro, la 404 de siempre. */

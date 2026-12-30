@@ -91,14 +91,15 @@ describe('SubjectContent · el tope de tareas del gratis', () => {
     await dejarPasar(30)
   }
 
-  it('sale sin tocar nada, y «Generar» lo vuelve a mostrar sin pedir cantidad ni enfoque', async () => {
+  it('sale sin tocar nada; «Generar» deja elegir la fuente y vuelve a salir si la tarea va a la IA', async () => {
     await entrar(10)
     expect(screen.getByText('límite tope_cuestionarios')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'cerrar límite' }))
     expect(screen.queryByText(/^límite/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Generar la tarea/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
     expect(screen.getByText('límite tope_cuestionarios')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'modo teórico' })).toBeNull()
+    expect(screen.queryByText('revisión abierta')).toBeNull()
   })
 
   it('con preguntas del banco elegidas, «Generar» abre el diálogo: armar con ellas no gasta el tope', async () => {

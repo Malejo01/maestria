@@ -32,9 +32,12 @@ export function SumarseAlCurso({
   materiaId,
   cursoAnterior,
   conPortal = false,
+  conPractica = false,
   ingresoEnApp = null,
 }: {
   ingresoEnApp?: IngresoEnApp
+  /** L66: el invitado de este navegador ya practicó. */
+  conPractica?: boolean
   slug: string
   token: string
   curso: string
@@ -131,6 +134,7 @@ export function SumarseAlCurso({
         <>
           <h1 id={idTitulo} className="titulo-m break-words text-texto">{T.sumarse.invitadoTitulo(curso, materia)}</h1>
           <p className="cuerpo-s text-texto-suave">{T.sumarse.invitadoDetalle}</p>
+          {conPractica && <p className="cuerpo-s text-texto">{T.sumarse.practicaDeInvitado}</p>}
           {ingresoEnApp && <GoogleNoAbre conEmail={ingresoEnApp === 'con-email'} />}
           {ingresoEnApp === 'con-email' ? (
             <EntrarPorEmail href={linkAlIngreso(`/i/${slug}/c/${token}`)} />
