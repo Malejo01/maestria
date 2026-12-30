@@ -34,3 +34,13 @@ Reglas de la tanda:
 | ux63-a | La revancha saltea el cupo | La pantalla es de B (§40). A frena en el servidor la práctica que llega sin materia desde una autodidacta sin cupo, si se puede saber de dónde viene. Si no se puede, queda en manos de B. | prog-l40d |
 
 **K21:** listo, en el informe. Lo midió el lead con consultas de solo lectura sobre producción.
+
+## Decisiones de Mauro del 29/12 a la noche (O1–O5)
+
+- **O1 (K7):** «Quitar» en la ficha del admin, con su excepción en la guardia de seguridad, aprobada por Mauro. Antes de quitar, un aviso dice cuántos cursos se cierran (Borrador L59). prog-l40c.
+- **O2 (K8):** la casilla para dejar de sumar sigue en el curso cerrado. prog-l40c.
+- **O3 (K12):** con un plan pago pasado de cupo, los que quedan afuera no reciben tareas nuevas, y el diálogo lo dice. Siguen viendo lo anterior. prog-l40b.
+
+## Decisiones del consejo (para revisar)
+
+- **O3, quiénes quedan afuera:** el código no lo definía en ningún lado (solo cuántos). Quedan adentro los primeros del cupo por fecha de llegada a la docente: la más vieja entre su ingreso a un grupo abierto y la creación de su invitación, con desempate por id. Se cuenta por persona, con el mismo criterio que el cupo. En Aula, el mismo orden dentro de cada curso. Una tarea al grupo con alguien afuera se guarda para la lista (052), así que quien entra después al grupo no la recibe solo. Sin la 052, se manda como hoy y no se muestra el aviso.
