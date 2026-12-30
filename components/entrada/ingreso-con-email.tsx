@@ -107,6 +107,12 @@ export function IngresoConEmail({
       }
       alEntrar()
       const res = await signIn(EMAIL_PROVIDER_ID, { email, codigo: limpio, redirect: false })
+      if (res?.error && res.error !== 'CredentialsSignin') {
+        // No falló el código sino el servidor: el mismo sirve para probar de nuevo.
+        setError(INGRESO.errores.configuracion)
+        setOcupado(false)
+        return
+      }
       if (res?.error) {
         setError(
           res.code === 'codigo_vencido' ? T.vencido : res.code === 'codigo_sin_intentos' ? T.sinIntentos : T.incorrecto,
