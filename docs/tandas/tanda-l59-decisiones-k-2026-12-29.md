@@ -60,6 +60,6 @@ Sin bloqueantes. Las rutas tocadas no tienen fallas de acceso, la excepción de 
 - **K7:** la línea de ayuda en la ficha del admin.
 
 **Para revisar (límites conocidos, anotados):**
-- **K1:** dos pedidos en paralelo pueden pasar el tope de 2 simulacros por día. Lo acota el tope diario de gasto.
+- **K1:** ~~dos pedidos en paralelo pueden pasar el tope de 2 simulacros por día~~. Cerrado el 30/12: el simulacro se reserva antes de generar, con un candado por cuenta (L62, `lib/autodidacta-server.l62d.test.ts`).
 - **K2:** el diagnóstico se descuenta al responder la primera pregunta. Pedir varios sin responder no se frena (era así antes).
 - **O3:** una tarea mandada al grupo con alguien afuera queda para una lista fija. Volver a mandarla «al grupo», aun después de ampliar el plan, da «ya está mandada».
